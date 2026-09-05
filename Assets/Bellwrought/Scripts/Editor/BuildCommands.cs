@@ -143,6 +143,7 @@ namespace Bellwrought.Editor
             // profile: a QACapture/Release build must not leave the DEV/QA-gated editor assemblies (scene generators, capture
             // tooling) unloaded for the next regenerate/test run (2026-09-05: a QACapture build silently dropped CombatLabScene).
             BuildProfile previousActive = BuildProfile.GetActiveBuildProfile();
+            string previousActivePath = previousActive != null ? AssetDatabase.GetAssetPath(previousActive) : null; // the object reference dies during the build (asset reload); restore by path
             Debug.Log(Tag + " previously active profile: " + (previousActive != null ? AssetDatabase.GetAssetPath(previousActive) : "(none / classic build settings)"));
             BuildProfile.SetActiveBuildProfile(profile);
 
@@ -214,10 +215,15 @@ namespace Bellwrought.Editor
                 bool ok = report != null && report.summary.result == BuildResult.Succeeded && File.Exists(exePath);
                 Debug.Log(Tag + (ok ? " succeeded: " : " FAILED: ") + json.result + " size " + json.totalSize + " B in " + json.totalSeconds.ToString("F1") + " s; report " + reportPath);
             }
-            if (previousActive != null && previousActive != profile)
+            if (!string.IsNullOrEmpty(previousActivePath) && previousActivePath != profileAsset)
             {
-                BuildProfile.SetActiveBuildProfile(previousActive);
-                Debug.Log(Tag + " restored the active build profile: " + AssetDatabase.GetAssetPath(previousActive));
+                BuildProfile previousReloaded = AssetDatabase.LoadAssetAtPath<BuildProfile>(previousActivePath);
+                if (previousReloaded != null)
+                {
+                    BuildProfile.SetActiveBuildProfile(previousReloaded);
+                    Debug.Log(Tag + " restored the active build profile: " + previousActivePath);
+                }
+                else Debug.LogWarning(Tag + " could not reload the previously active profile " + previousActivePath + "; run Tools\activate_profile.ps1");
             }
             return report != null && report.summary.result == BuildResult.Succeeded && File.Exists(exePath) ? 0 : 1;
         }

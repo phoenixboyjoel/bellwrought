@@ -63,7 +63,9 @@ Completion conditions (all required; each needs an evidence path, per SHARED_CON
       vigil/maul/glaive full kits each 1323 ticks, 8 hits, |T_hit - T_vis| = 0 ticks, 0 flags, contactPass true; 5 review cameras x 1323 PNG -> mp4/strips under
       `Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture\`; mirrors in `Captures/CombatLab/`, rows in `Docs/CAPTURE_INDEX.md`
 - [ ] Critic cycle 1 on the Combat Lab captures recorded in Docs/CRITIC_CYCLES.md with fixes at the cause (no particle/hit-stop masking)
-- [ ] `run_all_gates.ps1 -Fencepost 1` exits 0
+- [x] `run_all_gates.ps1 -Fencepost 1` exits 0 - run 2026-09-05 16:22-16:34 with `-SkipArt` (art validated separately the same day; R-021):
+      7/7 gates PASS on fd1030c (environment, content 16 generators/0 errors, EditMode 220/220, PlayMode 70/71 + 1 ignored, Development build,
+      QACapture build, vigil capture 8 hits/0 flags); summary `TestResults/gates_fencepost1_20260905-162255.md`
 
 ## Mechanism note
 
