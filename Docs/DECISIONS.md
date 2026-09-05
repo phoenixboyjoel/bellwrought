@@ -47,6 +47,83 @@ are starting values unless a capture/playtest changed them (then the evidence is
   creation (not scriptable).
 - Consequences: first import must run through the CLI wrapper once the license refreshes (R-001).
 
+## D-006 Hit truth is baked and collider-free (2026-09-05, from A3; A4 adapted)
+- Decision: weapon hit shapes and boss hurtboxes are capsule tracks baked at 60 Hz from clips by
+  an editor baker, transformed by the owner's simulation root pose. PhysX is used only for static
+  arena queries and camera collision. Boss exposure rules toggle named capsules in the track.
+- Rejected: live collider/trigger hit detection (render-rate dependent, not EditMode-testable);
+  single-frame overlap for fast arcs (spec §10.6 forbids).
+- Consequences: renamed/shortened clips fail validation; every boss clip with an active window
+  ships a `HurtboxTrack`; the visible-contact probe compares rendered sockets with the baked truth.
+
+## D-007 Simulation time and input timing (2026-09-05, from A3; A4/A6 aligned)
+- Decision: `SimulationDriver` owns a 60 Hz fixed-step accumulator stepped from `Update` with
+  render interpolation; input timestamps convert to combat ticks at ingestion; buffers are measured
+  in ticks; hit-stop is `Rate = 0` for real seconds (cap 0.14 s, max-blend); pause adds
+  `Time.timeScale = 0` only as a secondary safety.
+- Rejected: `FixedUpdate` (couples to `timeScale`, global `fixedDeltaTime`); `Update`-driven
+  variable delta (frame-rate dependent outcomes); Animator root motion for displacement.
+- Consequences: deterministic replays at 30/60/120/uncapped; Frame Lab scrubbing is exact.
+
+## D-008 FBX for project-local rigged art (2026-09-05, from A2)
+- Decision: `sk_*`/`sm_*` assets under `Assets/Bellwrought/Art/Generated/` are exported as FBX
+  with the recipe in SHARED_CONTRACTS §13; glTF is emitted only for props promoted to shared packs.
+  Sockets are deform bones. Staleness is gated on the source `.blend` SHA-256, never on the export.
+- Rejected: glTF + glTFast 6.20 (Mecanim clips "won't be assigned and cannot be played back
+  without further work"; no Rig tab; extra importer). Documented deviation from
+  `Q:\PFS-Media\PIPELINE-3D.md` §1, which governs *shared packs*, not project-local art.
+- Consequences: FBX bytes are non-deterministic (timestamp) — regenerable artifact, committed with
+  its `.meta` and an `.export.json` sidecar.
+
+## D-009 Guard pressure is flat stamina damage (2026-09-05, root ruling on A3 vs spec tables)
+- Decision: `staminaDamage = attack.guardPressure / weapon.GuardStability`. Spec tables give
+  absolute guard-pressure values that cannot be multipliers (Heel of Judgment 10 damage / 58 GP).
+  Player attacks against boss guard meters use a class table (light 10, heavy 30, charged 45,
+  shove 40, guard-counter 35) as starting values.
+- Rejected: `prevented × pressure` (A3's first draft).
+
+## D-010 Package pins for 6000.3.21f1 (2026-09-05, from A2 registry audit)
+- Decision: URP 17.3.0 (editor-bundled), Input System 1.20.0, Cinemachine 3.1.7 (pulls Splines
+  2.0.0), Animation Rigging 1.4.1, Test Framework 1.6.0 (built-in), uGUI 2.0.0 (contains TMP),
+  Memory Profiler 1.1.12, IDE VS 2.0.28. Not added: `com.unity.textmeshpro` (shim), Recorder
+  (Editor-only; in-game capture instead), glTFast (D-008), AI Navigation (spec §9.4), Timeline,
+  Visual Scripting, Collab, Rider.
+- Consequences: first resolve needs network; `packages-lock.json` is committed after it.
+  Cinemachine 3 API names only (`CinemachineCamera`, `CinemachinePositionComposer`, `CinemachineDeoccluder`).
+
+## D-011 Capture and evidence pipeline (2026-09-05, from A6)
+- Decision: A) in-game deterministic capture mode (`FixedStepCapture`, `Time.captureDeltaTime`,
+  `ScreenCapture.CaptureScreenshotIntoRenderTexture` + `AsyncGPUReadback`, ffmpeg assembly, JSON
+  analyzer with flags CONTACT_LATE/EARLY, GHOST_HIT, MISS_THROUGH, DOUBLE_HIT, AUDIO/VFX/HITSTOP
+  drift, BRANCH_SWITCH, TRACK_ACTIVE) for all evidence; C) ffmpeg `ddagrab` external capture for
+  Release footage. Unity Recorder rejected (Editor-only). Five review cameras. Heavy files on Q:,
+  records in repo. `TestResults/**/*.xml` ≤ 1 MB are committed.
+- Also: build profiles Development / QACapture / ReleaseWin64 with defines `BELLWROUGHT_DEV`,
+  `BELLWROUGHT_QA`, `BELLWROUGHT_CAPTURE`; an internal never-distributed `Release-Perf` variant
+  (Release + `BELLWROUGHT_PERF_RECORDER`) confirms 1080p numbers on the true release configuration.
+
+## D-012 Boss rulings (2026-09-05, from A4/A1 open questions)
+- Dying Orchard repeat policy `Cooldown(20 s)`; The Last Toll threshold = 12% of total (≤ 259 HP);
+  Break carries across phases except Odran (reset); perfect-guard Toll granted on absorbed hits,
+  hit Toll not.
+- Heal-punish cap on Standard: never on the first heal of an attempt, never twice within 20 s
+  (implemented as a `HealPunish` tag cooldown; A1 D-38 perception risk).
+- Mirror Choir: hitting a false copy does not dispel it; it produces a hollow glass sound.
+- Perfect-guarded shard redirect is a glass ricochet along a visible line, never a flash.
+- Spec dodge values stand (i-frames 0.17–0.39 s); quick checks with 0.12 s active windows remain
+  dodgeable within that window.
+
+## D-013 Research footage gap (2026-09-05)
+- A1's dossier is text-only (38 entries, 34 boss phases, all official/secondary/inference labeled).
+  Frame-stepping reference trailers is deferred to Fencepost 2 when the capture rig exists; clips
+  live on Q: (never in repo). Recorded in TASK_LEDGER F0-15. Fencepost 0 accepts the dossier with
+  this gap stated.
+
+## D-014 Naming and evidence placement confirmations (2026-09-05)
+- `Q:\PFS-Media\artifacts\BELLW\qa-captures\<category>\<date>_<build7>_<profile>\` confirmed as the
+  capture tree (A6 R16). Player CLI switches use the `-bw-` prefix (A2). Scripting defines per D-011
+  (A2's `BW_DEV` in templates is renamed). Test XML committed when ≤ 1 MB (A6 R17).
+
 ## D-005 Wave A execution mode (2026-09-04)
 - Decision: six `general-purpose` background agents carrying the A1–A6 contracts (definitions also
   written to `.claude/agents/wave-a*.md` for future sessions). Each owns only its report files;

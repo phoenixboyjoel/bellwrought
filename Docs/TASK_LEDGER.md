@@ -1,0 +1,39 @@
+# TASK_LEDGER.md — open work, owners, and the evidence that closes each item
+
+States: `open`, `active`, `blocked(<reason>)`, `done(<evidence>)`. One active fencepost at a time (`Docs/GOALS.md`).
+
+## Fencepost 0 — Preserve, research, architect
+
+| ID | Task | Owner | State | Evidence |
+|---|---|---|---|---|
+| F0-01 | Preserve baseline, rollback test, off-drive bundle | root | done | `Docs/ROLLBACK.md` (b0e455b, tag, bundle sha256) |
+| F0-02 | Verify session/model/effort/capabilities/toolchain | root | done | `Docs/CLAUDE_RUNTIME.md` |
+| F0-03 | Studio recall (prior art) | root | done | `Docs/RECALL_REPORT.md` |
+| F0-04 | Wave A1 research (dossier, principles, matrix, anti-patterns, board) | A1 | done (Partial: text-only, no footage) | `Docs/RESEARCH_DOSSIER.md` (38 entries), `REFERENCE_PRINCIPLES.md`, `BOSS_PATTERN_MATRIX.md`, `ANTI_PATTERN_REGISTER.md`, `Research/ReferenceBoard/README.md` |
+| F0-05 | Wave A2 toolchain audit | A2 | done (Partial: Unity CLI blocked by license R-001; Blender pass) | `Docs/WaveA/A2_*`, `Docs/TECHNICAL_SOURCE_LOG.md` |
+| F0-06 | Wave A3 combat architecture | A3 | done | `Docs/WaveA/A3_*` |
+| F0-07 | Wave A4 boss architecture | A4 | done | `Docs/WaveA/A4_*` |
+| F0-08 | Wave A5 art/audio/UI direction | A5 (rerun) | active | `Docs/WaveA/A5_*` |
+| F0-09 | Wave A6 QA/release architecture | A6 | done | `Docs/WaveA/A6_*` |
+| F0-10 | Reconcile → SHARED_CONTRACTS, DECISIONS, RISK_REGISTER, QA_MATRIX, ASSET_MANIFEST, BALANCE, CAPTURE_INDEX, TASK_LEDGER | root | active (A5 section pending) | this file + siblings |
+| F0-11 | Scaffold: manifest pinned to A2's resolved set; EditorBuildSettings scene path; first batchmode import with 0 errors | root | blocked(R-001 Unity license: Hub sign-in required) | `Logs/unity_scaffold_import_*.log` clean |
+| F0-12 | Baseline EditMode smoke test via CLI (XML) | root | blocked(R-001) | `TestResults/EditMode/*.xml` |
+| F0-13 | Write `Bellwrought.Contracts` assembly from SHARED_CONTRACTS §2–§6 (interfaces, enums, events, XorShift128, InputIntent, HitRequest, ScenarioDefinition) | root | open (can be authored offline; compiled when licensed) | asmdef + .cs files; compile log |
+| F0-14 | Commit `packages-lock.json` after first resolve | root | blocked(R-001) | lock file |
+| F0-15 | Footage frame-step of reference trailers to replace EST timings (A1 gap) | B6 (with capture rig) at Fencepost 2 | open | `BOSS_PATTERN_MATRIX.md` Section D updated; clips on Q: only |
+
+## Fencepost 1 — Combat Laboratory (opens when F0-10..F0-14 are done)
+
+| ID | Task | Owner | Closes with |
+|---|---|---|---|
+| F1-01 | Core: `SimulationDriver`, `CombatClock`, `EventBus`, `ComponentPool` (card), `PhysxWorldQuery`, `GameFlow`, `SettingsService`, `SaveService` (card), `BuildInfo`, `BuildCommands`, `ContentCommands` | B1 | EditMode tests E20–E21, E24; `Tools/*.ps1` all 15 wrappers pass on the scaffold; `build_windows.ps1 -Profile Development` produces an exe |
+| F1-02 | Player: state machine (35 states), motor, resources, InputBuffer, LockState, `IPlayerObservable`; Combat: `AttackDefinition`, `WeaponDefinition`, tracks, `HitDetection`, `CombatResolver`; all 33 move data rows for three weapons | B2 | A3 §10.2/10.3 tests EM_*/PM_* green; `player-*-full-kit` scenarios pass contact ±1 tick |
+| F1-03 | Input: `InputSystemSource`, `.inputactions` (KBM + Gamepad + Developer map), rebinding + conflicts + persistence, glyphs ≤250 ms, dead zones, rumble service; Camera: modes, `ICameraFrame(Query)`, impulse budget, Cinemachine 3.1.7 rig | B3 | E22, P04, P19, P26 green; camera stable in Combat Lab captures |
+| F1-04 | Player + three weapon models, rig, first-pass animation set (all 33 moves + locomotion/dodge/guard/hurt/heal/death), materials, previews, deterministic export, validators | B4 | `rebuild_art.ps1`/`validate_art.ps1` pass; contact sheets on Q:; imported clips validate against attack data |
+| F1-05 | Boss framework skeleton + Break dummy (Practice Effigy) for the Lab | B5 | dummy takes Break, exposes `IBreakable`; E12/E13 scaffolding compiles |
+| F1-06 | HUD, audio routing (mixer groups/snapshots), VFX framework, Combat Lab scene, Frame Lab (F8), capture (`ScenarioRunner`, analyzer, `PerfRecorder`), accessibility foundations, F1/F2 dev menus | B6 | `capture_combat_lab.ps1` produces analysis JSON with `contactPass`; P25–P29 green |
+| F1-07 | Five-minute live Combat Lab session without console errors; combat-kernel rubric | root | capture ids in `CAPTURE_INDEX.md`; `Reports/Playtests/f1-combat-kernel.md` |
+
+## Fencepost 2–5
+
+Populated when Fencepost 1 closes (Golden Boss tasks per spec §8 Wave B5/C1; roster per Wave C; demo per Wave D; release per Wave E).

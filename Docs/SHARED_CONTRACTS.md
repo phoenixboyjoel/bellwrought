@@ -1,0 +1,207 @@
+# SHARED_CONTRACTS.md — the binding interfaces between every BELLWROUGHT agent
+
+Reconciled by the root agent from Wave A reports A1–A6 on 2026-09-05. Changes to this file are
+root-only; every other agent requests changes through the "Shared-contract change requested"
+section of its return format. Spec numbers are starting values (see `Docs/BALANCE.md`).
+Source reports: `Docs/WaveA/A3_*` (combat), `A4_*` (bosses), `A6_*` (QA/release), `A2_*`
+(toolchain), `A1_*` (research), `A5_*` (art, pending). Rulings: `Docs/WaveA/_root_reconciliation_notes.md`.
+
+## 1. Authority owners (§10.1) — exactly one writer each
+
+| Truth | Owner (assembly.class) | Everyone else |
+|---|---|---|
+| Gameplay time | `Bellwrought.Core.SimulationDriver` → `ICombatClock` (60 Hz accumulator stepped from `Update`; render interpolates) | reads the clock; never `Time.time/deltaTime/timeScale/frameCount/unscaledTime` for combat, camera impulse, hit-stop, or UI timers; never `FixedUpdate`; never `WaitForSeconds` |
+| Input routing | `Bellwrought.Input.InputSystemSource` (callbacks enqueue only) → `Bellwrought.Player.InputBuffer` (ingests once per tick) | nobody else reads Input System state for gameplay |
+| Player state | `Bellwrought.Player.PlayerStateMachine` | Animator, camera, UI, audio read `PlayerStateChanged`; never write |
+| Movement motor | `Bellwrought.Player.PlayerMotor` (custom planar capsule sweep via `IWorldQuery`; authored displacement curves; `Animator.applyRootMotion=false`) | boss motors follow the same rule (`BossMotor`) |
+| Stamina, Health (player), Toll, Phials | `Bellwrought.Player.PlayerResources` | only `CombatResolver` and the state machine mutate |
+| Combat damage, Break damage, hit uniqueness, guard/perfect-guard resolution, death | `Bellwrought.Combat.CombatResolver` (single entry point) | animation events never subtract health; `IDamageable.ApplyHealthDamage` is called by the resolver only |
+| Boss health/Break/phase floors | `Bellwrought.Bosses.BossHealth : IDamageable, IBreakable` | phase state: `BossStateMachine`; selection: `BossBrain` (pure) |
+| Boss phase state | `Bellwrought.Bosses.BossStateMachine` | |
+| Save state | `Bellwrought.Save.SaveService` (studio card `unity/save-versioned-json`, `pfs:` stamped) | |
+| Scene flow, pause | `Bellwrought.Core.GameFlow` (`Bootstrap → Title → UnrungCloister → Bosses/<Id> → Ending`) | pause = `ICombatClock.Rate=0` + `Time.timeScale=0` (secondary) + combat action map disabled |
+| Settings | `Bellwrought.Core.SettingsService` (versioned JSON; Apply/Revert for display modes) | |
+
+UI, audio, VFX, camera impulse, captions, statistics subscribe to immutable presentation events
+(§6) and never mutate combat truth.
+
+## 2. Simulation and time
+
+- Tick = 1/60 s. All authored seconds are converted with `round(t × 60)` at load; runtime compares ticks.
+- Per render frame: `acc += min(unscaledDeltaTime, 0.100) × Rate`; while `acc ≥ TICK` and steps < 4: `InputBuffer.Ingest → PlayerStateMachine.Tick, BossBrains.Tick → Motors.Tick → HitDetection.Tick → CombatResolver.Tick → Resources.Tick → EventBus.Flush`. Then `Presentation.Interpolate(alpha)`; `Animator.speed = Rate`.
+- Hit-stop: `RequestHitStop(seconds, severity)` sets `Rate = 0` for real seconds, capped 0.14 s, stacked by max. Ticks, buffers, cooldowns, curves freeze coherently; particles/audio/camera damping continue.
+- Frame Lab / capture: `Rate` 0.5 / 0.25 / step; `ClockMode.FixedStepCapture` steps exactly one tick per rendered frame with `Time.captureDeltaTime = 1/60`.
+- Determinism contract for `Combat`, `Player`, `Bosses`: no `Time.*`, no `UnityEngine.Random`, no camera reads, no render-rate values; RNG only via `ICombatRng`; physics only via `IWorldQuery` against static geometry; the driver hashes emitted events per tick for replay tests.
+
+```csharp
+public interface ICombatClock {
+    long Tick { get; }  double Now { get; }  float Rate { get; }
+    bool IsHitStopped { get; }  bool IsPaused { get; }  ClockMode Mode { get; }
+    int TicksFromSeconds(float seconds);                 // round(t*60)
+    long InputTimestampToTick(double realTime, out float subTick);
+    void RequestHitStop(float seconds, byte severity);
+    int HitStopTicksRemainingEquivalent { get; }         // for capture overlays
+    ICombatRng Rng { get; }
+    event Action<long> OnTick;                           // after all authoritative systems advanced
+}
+public enum ClockMode : byte { Realtime, FixedStepCapture }
+public interface ICombatClockControl { void SetMode(ClockMode m); void Step(int ticks); void SetRate(float r); }   // Capture/Diagnostics only
+public interface ICombatRng { uint NextU32(); float NextFloat01(); int NextInt(int minInclusive, int maxExclusive); void Reseed(uint seed); uint State { get; } }
+```
+`ICombatRng` is implemented by a pure-C# `XorShift128` struct in Contracts (no package dependency); bosses derive two streams per attempt from `attemptSeed` (selection, cosmetic). Exactly one draw per boss selection; `rngStateBefore` is logged.
+
+## 3. Input contract
+
+- Capture in Input System `performed/canceled` callbacks (`ProcessEventsInDynamicUpdate`), writing `InputSample{context.time, actionId, phase, worldVector}` into a ring; move/aim vectors are converted to world space at capture through `ICameraFrame` (§7). Held values polled once per tick.
+- Timestamp conversion: `pressTick = floor((clock.Now − clamp(frameRealTime − t_in, 0, 0.050) × Rate) × 60)`.
+- Buffers measured in ticks: Dodge 10 (spec 0.16 s), Light 12, Heavy 12, Guard press 6, Utility 10, Art 10, Phial 7, lock/target-switch 0 (immediate).
+- Priority: `Dodge > Guard(press, still held) > WeaponArt > Utility > Heavy > Light > Phial`.
+- Consumed at acceptance (stamina/Toll committed then); expired at `now − pressTick ≥ buffer`; dropped on entering Hurt/Grabbed/GuardBreak/Death/Victory and at `ControlLock` entry and `ControlReturn` (hold during lock, expire stale on return; a held guard resumes with no perfect window).
+- Perfect-guard late grace = 2 ticks by input timestamp (§5.3).
+- `IInputSource { int Drain(Span<InputIntent> into); bool IsPlayback { get; } }` — live `InputSystemSource` and `RecordedInputSource` (`.bwrec`) feed the same `InputBuffer.Ingest`.
+- Hard lock, target switch (mouse wheel notch; right-stick flick ≥0.75 within ≤4 frames from <0.3, 250 ms cooldown) mutate `LockState` in Player.
+- Dev keys F1/F2/F8 live in a `Developer` action map enabled only by `Bellwrought.Diagnostics`.
+
+## 4. Attack data (§10.3) — `AttackDefinition : ScriptableObject` (assembly `Bellwrought.Combat`)
+
+Field list = A3 §4.1 with these root amendments:
+- `DeflectableBy deflectable ∈ {None, PerfectGuard, VigilArtOnly}` replaces the bool (Root-Crown Sweep = `VigilArtOnly`).
+- `float perfectGuardBreakDamage` (Break dealt to the attacker's `IBreakable` on a perfect guard; 0 when `None`).
+- `float guardPressure` is **flat stamina damage** on a guarded hit: `stamina = guardPressure / weapon.GuardStability`. There is no player Break meter; the spec's "Break damage to player" field is this value.
+- `float guardPierceFraction` (0 unless authored §12.5).
+- `InterruptClass interruptClass ∈ {Light, Medium, Heavy, Grab}`; `DamageClass damageClass ∈ {Low, Medium, High}` (duo scheduling: High = damage ≥ 24 or guardPressure ≥ 40).
+- `string accessibilityCueId` (required non-empty for boss attacks; validated), `string[] contactSocketIds` (sockets used by the visible-contact analyzer).
+- Boss-only: `AttackStep[] steps` (multi-step branch with `gapBefore`, `StepCondition`), `TrackingProfile`, `MotionProfile`, `DistanceBand`, `AngleBand`, `cooldown`, `antiRepeatGroup`, `noConsecutive`, `forbiddenPredecessors/Successors`, `baseWeight`, `WeightModifier[]`, `ResourceRequirement[]`, `requiresCommitToken`, `requiresBossInSafeFrame`, `ArenaSpaceRequirement`, `recoveryAnimationTruth`, `PunishClass`, `CueSet` (audio, VFX, floor cue, camera cue).
+- IDs: player `weapon.move` (`vigil.light1`, `maul.art.land`, `glaive.art.part3`); boss `boss.pN.snake_case` (`morrowfang.p1.bell_jaw_snap`); shared `player.dodge`, `player.phial`; cues `floorcue.broken_ring`, `audio.undeflectable_pulse`. Regex `^[a-z]+\.[a-z0-9]+(\.[a-z0-9]+)*$`, unique project-wide.
+- Validation V-1..V-20 (A3 §4.3) plus A4 rules: undeflectable melee attacks reference `floorcue.broken_ring` + `audio.undeflectable_pulse`; projectile `collisionRadius ≤ 0.8 × artRadius`; Veyr caps 90/160; Six Fragments lanes ≤ 36; transition first-view durations per boss; tracking commitment rate ≤ 40% of acquisition. A renamed or shortened clip fails validation (`expectedClipLength`, `expectedClipHash`).
+- Hit truth: `HitShapeTrack` (player weapon capsule chains) and `HurtboxTrack` (per boss clip, 6–10 named capsules with `HurtZone`, `SurfaceFamily`, exposure flags) are **baked at 60 Hz by `Bellwrought.Editor.HitShapeBaker`** from clips and transformed by the owner's sim root pose. No PhysX collider participates in hit detection. Sub-sampled sweeps between ticks with `maxSweepStepMetres` (V-8). One hit per target per attack instance (resolver-side table keyed by `AttackInstanceId`); `HitWindow.newInstance` mints additional instances; spawned debris/rings share the parent instance unless `newInstance`.
+
+## 5. Combat resolution contracts
+
+### 5.1 Interfaces (`Bellwrought.Contracts`, `UnityEngine.CoreModule` only)
+A3 §8.1 shapes with these amendments (A4 CR-1/CR-2/CR-5/CR-6, A6 #1/#5):
+```csharp
+public readonly struct DamageResult { public readonly float HealthApplied, BreakApplied, OverflowDiscarded; public readonly DamageReason Reason; public readonly string HurtboxId; }
+public enum DamageReason : byte { Ok, Invulnerable, ThresholdLocked, ArmorAbsorbed, Dead }
+public interface IDamageable : ICombatant {
+    float Health { get; } float MaxHealth { get; }
+    ZoneMultipliers ZoneMultiplier(HurtZone zone);
+    DamageResult ApplyHealthDamage(float amount, in HitContext ctx);      // resolver only
+    void ApplyReaction(ReactionKind kind, in KnockbackSpec kb, Vector3 normal, in HitContext ctx);
+    void MarkDead(in HitContext ctx);
+}
+public interface IBreakable { float BreakMeter { get; } float BreakThreshold { get; } bool BreakLocked { get; } float ApplyBreak(float amount, in HitContext ctx); }
+public interface IPlayerObservable {                                       // read-only, no input types; consumed by Bosses
+    Vector3 SimPosition { get; } Vector3 Forward { get; } Vector3 Velocity { get; }
+    PlayerCommittedState State { get; } long StateEnteredTick { get; }
+    bool GuardActive { get; } bool IsInIFrames { get; } int GuardStreak4s { get; }
+    int RecentActionCount { get; } RecentAction GetRecentAction(int i);   // completed actions only
+}
+public interface IBossEncounter { string BossId { get; } Team Team { get; } BossState State { get; } int Phase { get; } IBossPhase CurrentPhase { get; }
+    IReadOnlyList<string> AttackIds { get; } void Begin(); void ForceAttack(string attackId); void SetPhase(int phase, bool playTransition); void FreezeAI(bool on); }
+public interface IBossPhase { int Index { get; } float EntryAbsoluteHp { get; } }
+public interface IPracticeScenario { void Load(ScenarioDefinition def); void SetSeed(uint seed); void SetBossPosition(string anchorId); void SetPlayerPosition(string anchorId); void SuppressAutonomy(bool on); void Reset(); PracticeState Query(); }
+public interface ISeedable { void SetSeed(uint seed); }
+public interface ICameraFrame { float PlanarYawDegrees { get; } bool TryProjectCursorToFloor(Vector2 screen, float floorY, out Vector3 world); }
+public interface ICameraFrameQuery { bool IsInSafeFrame(Vector3 worldPos, float marginNormalized); void RequestReframe(string cueId, float leadSeconds); }
+```
+`ICombatant`, `IHitReceiver`, `IAttackSource`, `IGuardSource`, `ILockTarget`, `IWorldQuery`, `IPresentationEventSource` as in A3 §8.1. `IBossEncounter/IBossPhase/IPracticeScenario` are authored by the boss side (A4/B5) but live in Contracts.
+
+### 5.2 Rules (numbers from `BALANCE.md`)
+- Resolver order: validity → team → uniqueness → wall linecast (`ArenaSolid`) → invulnerability (dodge i-frames add the target to the instance's hit set and emit `Dodged(iframe)`) → post-hit protection 0.48 s (unless `piercesPostHitProtection`, capped by V-11 at 65 combo damage) → guard geometry (125° arc; frontal test uses attacker origin direction, projectile velocity for projectiles) → perfect guard (`guardPressTick − 2 ≤ contactTick ≤ guardPressTick + 8`, once per instance, `DeflectableBy` respected) → ordinary guard (20% health, flat stamina, counter window Vigil 0.65 / Maul 0.70 / Glaive 0.65) → unguarded guardable hit on a non-guarding player defers 2 ticks (`HitContact` emitted immediately; `graceTicks` knob) → `Finalize`.
+- `Finalize` uses `DamageResult.HealthApplied/BreakApplied` for stats, Toll, hit-stop severity, HUD. Perfect-guard Toll is granted even when the attack was absorbed (threshold-locked); hit Toll is not.
+- Break: player-caused only; `breakDamage × weapon.BreakMultiplier × zone.break × 1.25 when boss in Recover`; recovery starts 3.0 s after last Break damage; `BreakOccurred` → boss `Stagger(Break)` → `RiposteWindow` 2.0–3.5 s; lockout prevents chain-Break; Break intake frozen while a phase floor is locked.
+- Phase floors: `BossHealth.ApplyHealthDamage` clamps to the next phase entry HP; overflow is discarded and reported; death only when the floor is 0.
+- Death: one `Died`; hitboxes/buffers cancelled; boss freeze at +0.40 s; `DeathScreenRequested` at +1.20 s; menu at +1.80 s; Retry is an in-place `IEncounterReset` (< 5 s).
+- Toll gains/caps/decay per BALANCE §4; no gain during boss Intro/PhaseTransition/Death/Victory.
+
+## 6. Presentation events (one file: `Assets/Bellwrought/Scripts/Contracts/CombatEvents.cs`)
+
+All events are `readonly struct : ICombatEvent { long Tick }` published through `EventBus` (studio card `patterns/arch-event-bus`: disposable subscription, snapshot iteration, queued re-entrancy, per-handler try/catch; zero-alloc static `Channel<T>`). A3 §8.2 set plus:
+`HitRejected(instance, target, reason)` · `HitboxActivated/Deactivated(owner, attackId, instance, a, b, radius)` · `TelegraphStarted(bossId, attackId, branchSelectedTick, cueId, worldPos, accessibilityTag)` · `BossStateChanged(bossId, from, to)` · `PhaseTransitionStarted/Ended(bossId, phase)` · `BossAudioCue(cueId, worldPos, isOffscreen, captionKey, severity)` · `TokenHandoff(from, to)` · `ProjectileSpawned/Despawned(id, pool)` · `ControlLock/ControlReturn(reason)` · `GlyphSetChanged(scheme)` · `SceneFlow(kind)` · `PhaseThresholdReached(bossId, phase)` · `ActionRefused`.
+Presentation keys contact FX on `HitContact` and outcome FX on `HitLanded/Guarded/PerfectGuarded`.
+
+## 7. Camera contract (`Bellwrought.Camera`, Cinemachine **3.1.7** names only: `CinemachineCamera`, `CinemachinePositionComposer`, `CinemachineTargetGroup`, `CinemachineDeoccluder`, `CinemachineImpulseSource`)
+
+- Modes (§11.2): Hub, ArenaIntro, FreeCombat, SoftLockCombat, HardLockCombat, BossTransition, StaggerFocus, Death, Victory, PracticeReplay — each a data profile (target group weights, zoom range, damping, aim lead ≤ 8% width, rotation allowance, collision, safe regions, shake budget, transition, UI visibility).
+- Starting values: yaw 42–48°, pitch 48–56°, FOV 24–32°, distance 15–19 m, player at ~45% from bottom.
+- Implements `ICameraFrame` (for Input) and `ICameraFrameQuery` (for Bosses/projectiles). Camera never writes facing, lock state, or player state; it subscribes to `LockChanged`, `PlayerStateChanged`, `CameraImpulseRequested`.
+- Impulse/hit-stop budget service: light 0.20, heavy 0.38, perfect guard 0.30, Break 0.55, Weapon Art 0.60, boss phase 0.45; max-blend; `Reduced motion` and `camera shake 0` zero it.
+- Occlusion metrics logged in dev (player/boss obscured time, lock lost, collision duration, zoom oscillation); no single obstruction > 0.25 s.
+
+## 8. Boss framework contract (A4, accepted)
+
+- States: Dormant, Intro, Acquire, Reposition, Telegraph, Attack, Recover, PhaseTransition, Stagger, RiposteWindow, Death, EncounterComplete. Interrupt classes: Death, Break, Impact, DamageCancel (authored windows only), InvalidPath. Player input never interrupts.
+- `BossBrain.Select(in SelectionSnapshot, PhaseDefinition, ref rng)` is pure; the snapshot is built from `IPlayerObservable` and arena/camera queries and contains no input types. Branch (full step list) is frozen at `Telegraph` entry; `BranchRecord` logged.
+- `Bellwrought.Bosses.asmdef` references Contracts, Core, Combat only — never Input, Player, Camera.
+- Duo: `DuoCoordinator` Commit Token lease, reservations for High steps, ≥1.2 s handoffs, 0.55 s Break grace, survivor transitions; token log JSONL.
+- Projectiles: `ProjectilePool` caps 90 / 160 (Veyr peak) via `Reserve(count)`; collision ≤ 0.8 × art; no offscreen origins (`ICameraFrameQuery`); shared `floorcue.broken_ring` for undeflectable melee.
+- Practice: `IPracticeScenario` + `IBossEncounter.ForceAttack/SetPhase/FreezeAI`; practice attempts never write clears.
+- Telemetry (dev/QA): `Logs/boss/<attemptId>.jsonl` rows per A4 §11; release writes only the compact per-attempt summary for records.
+
+## 9. Assemblies, defines, build profiles
+
+| Assembly | Folder | References | Notes |
+|---|---|---|---|
+| `Bellwrought.Contracts` | Scripts/Contracts | UnityEngine.CoreModule | interfaces, enums, events, `InputIntent`, `HitRequest`, `XorShift128`, `ScenarioDefinition` |
+| `Bellwrought.Core` | Scripts/Core, Scripts/Save | Contracts | clock, driver, EventBus, `ComponentPool<T>` (card), `PhysxWorldQuery`, flow, settings, save, `BuildInfo` |
+| `Bellwrought.Combat` | Scripts/Combat | Contracts, Core | definitions, tracks, HitDetection, CombatResolver |
+| `Bellwrought.Player` | Scripts/Player | Contracts, Core, Combat | state machine, motor, resources, InputBuffer, LockState, `IPlayerObservable` impl |
+| `Bellwrought.Input` | Scripts/Input | Contracts, Core, Unity.InputSystem | source, rebinding, glyphs, device switching |
+| `Bellwrought.Camera` | Scripts/Camera | Contracts, Core, Unity.Cinemachine | modes, `ICameraFrame(Query)`, impulse budget |
+| `Bellwrought.Bosses` | Scripts/Bosses | Contracts, Core, Combat | framework; per-boss code under `Assets/Bellwrought/Bosses/<BossId>/` in the same assembly or `Bellwrought.Bosses.<BossId>` referencing it |
+| `Bellwrought.Presentation` | Scripts/UI, Audio, VFX, Accessibility, Hub | Contracts, Core | animation drivers, HUD, audio routing, VFX pools, hub |
+| `Bellwrought.Diagnostics` | Scripts/Diagnostics | all runtime | `defineConstraints: ["BELLWROUGHT_DEV"]`: F1 overlay, F2 capture menu, F8 Frame Lab, forced attacks, `DevLog` |
+| `Bellwrought.Capture` | Scripts/Capture | all runtime | `defineConstraints: ["BELLWROUGHT_QA"]`: `ScenarioRunner`, invariants, analysis writer, `PerfRecorder`, memory snapshots, `RecordedInputSource`, `ICombatClockControl` |
+| `Bellwrought.Editor` | Scripts/Editor | all runtime + UnityEditor | `HitShapeBaker`, validators, `BuildCommands`, `ContentCommands`, import postprocessors |
+| `Bellwrought.Tests.EditMode` / `.PlayMode` / `.Fixtures` | Tests/EditMode, Tests/PlayMode, Tests/Fixtures | per A6 §1.1 | `defineConstraints: ["UNITY_INCLUDE_TESTS"]` |
+
+Direction rule: references point toward Contracts/Core only. Player never references Input or Camera; Bosses never reference Player, Input, or Camera; runtime never references Diagnostics/Capture/Editor/Tests. EditMode test `Assemblies_NoForbiddenReferences` parses the asmdefs.
+
+Build profiles (`Assets/Bellwrought/Settings/BuildProfiles/`): **Development** (`BELLWROUGHT_DEV;BELLWROUGHT_QA`, Development Build, Mono, scenes incl. CombatLab/CaptureStage), **QACapture** (`BELLWROUGHT_QA;BELLWROUGHT_CAPTURE`, Development Build, Frame Timing Stats ON, Mono until the IL2CPP build is timed then matches Release, Release scenes + CaptureStage), **ReleaseWin64** (no defines, Development Build OFF, IL2CPP if the timed build passes else Mono with a recorded decision, Release scenes only). `BuildInfo` (commit, dirty, profile, defines, unityVersion, builtUtc, version) generated before every build; shown on the title; written into every `record.json`.
+
+## 10. Player CLI contract (parsed only under `BELLWROUGHT_QA`)
+
+`-bw-scenario <name>` `-bw-seed <uint>` `-bw-capture <contact|perf|memory|none>` `-bw-cameras <csv>` `-bw-out <dir>` `-bw-qa-save <dir>` `-bw-exit-after-seconds <n>` `-bw-perf-json <path>` `-bw-memory-snapshot-dir <dir>`. When `-bw-qa-save` is present the normal save path is never opened. Standard Unity player args (`-logFile`, `-screen-width/height`, `-screen-fullscreen`, `-window-mode`) are always honoured.
+
+## 11. Tools wrapper contract (Windows PowerShell 5.1)
+
+Dot-source `Tools\_common.ps1`; preamble per studio card; all native calls through `Invoke-BellwroughtNative` (redirected stdout/stderr, quoted args, timeout → 124); Unity exit **198 = license invalid → stop the gate chain with the Hub instruction**; never `-quit` with `-runTests`; test pass/fail from the NUnit XML (`result=="Passed" && failed==0 && inconclusive==0 && total>0`), never from the exit code; refuse to start Unity when `Temp\UnityLockfile` exists; exit codes 0 pass, 1 failure, 2 usage/config, 3 tool missing, 4 timeout, 5 Unity nonzero without parsed cause, 198 license; every wrapper logs to `Logs\<name>_<stamp>.log` and prints `ARTIFACT <path>` lines. Invoke wrappers with `powershell -NoProfile -ExecutionPolicy Bypass -File` and scalar parameters only (5.1 mis-binds array literals).
+
+## 12. Logging contract
+
+Runtime code never uses `Debug.LogError/LogException/Assert` for handled conditions (`LogWarning` with a `[Tag]`). `DevLog.*` is `[Conditional("BELLWROUGHT_DEV")]`. Release Info logs are limited to `[Boot]`, `[Save]`, `[Scene]`. Player.log scan (A6 §7.4) fails on `Exception|Assertion failed|NullReferenceException|MissingReferenceException|The referenced script|Shader error|A Native Collection has not been disposed|Skipping profile frame|error CS` and on Unity error-type prefixed lines.
+
+## 13. Art and animation conventions (A2 §E; A5 additions land here when accepted)
+
+- Blender 5.2.0 LTS, `--background --factory-startup --python <script> -- <args>`; scene 60 fps; metric, 1 BU = 1 m; author facing **−Y**; transforms applied; Triangulate + Apply Modifiers; backface culling on; no negative scale.
+- Interchange for project-local rigged art: **FBX** (`sk_<subject>.fbx` rigged, `sm_<subject>.fbx` static) exported with `axis_forward='-Z'`, `axis_up='Y'`, `apply_scale_options='FBX_SCALE_UNITS'`, `apply_unit_scale=True`, `bake_space_transform=True`, `add_leaf_bones=False`, `use_tspace=True`, `mesh_smooth_type='FACE'`, `use_armature_deform_only=True` **with sockets as deform bones**, `bake_anim_use_all_actions=True`, `bake_anim_use_nla_strips=False`, `bake_anim_simplify_factor=0.0`, `use_custom_props=True`. glTF (`.glb`, PIPELINE-3D §4.1 preset) is emitted only for props promoted to shared packs. Documented deviation from PIPELINE-3D §1 (shared-pack rule), recorded as D-008.
+- Rig: one armature `<subject>` (data `<subject>_rig`), root bone `Root`, bones exactly per spec §25.4 (`Pelvis, Spine_01, Spine_02, Chest, Neck, Head, Clavicle_L/R, UpperArm_L/R, LowerArm_L/R, Hand_L/R, Thigh_L/R, Shin_L/R, Foot_L/R, Toe_L/R, Weapon_R, Weapon_L_Helper, Mantle_01..n`), sockets `Weapon_R`, `Weapon_L_Helper`, `LockOn`, `VFX_Chest`, `VFX_Hand_L/R`, `VFX_Feet`, weapon sockets `wpn_base`, `wpn_mid`, `wpn_tip` as deform bones with no weights (non-deform sockets are dropped by the exporters).
+- Actions: one per clip, `use_fake_user=True`, one OBJECT slot (`act.slots.new(id_type='OBJECT', name=arm.name)`; assign `ad.action` and `ad.action_slot`), explicit frame range, name `<subject>_<clip>` lowercase snake, looping clips carry `_loop`. **Blender 5.2 has no `Action.fcurves`**; use `layers/strips/channelbag`.
+- Semantic metadata (§25.7): per-clip JSON written by the export script (`clip, frameRange, rootMotionPolicy, movementCurve, footPlants[], contactWindow, hitboxEvents[], vfxEvents[], soundEvents[], interruptWindows[]`) into `Docs/ASSET_MANIFEST.json`; Unity attack data stays authoritative and the importer warns on divergence.
+- Custom properties on the root: `library_id`, `pfs_forward="-Y"`, `pfs_version`, `pfs_source_sha256`.
+- Sources: `Q:\PFS-Media\source\<category>\bellwrought_<subject>\bellwrought_<subject>.blend` + `.asset.json` (`origin: self`, `LicenseRef-PFS-Proprietary`, `redistributable: false`). Exports: `Assets\Bellwrought\Art\Generated\<Category>\<subject>\` + `.meta` + `<file>.export.json {source, sourceSha256, dccVersion, exporter, exportedUtc, settingsHash}`. Previews and turntables: `Q:\PFS-Media\artifacts\BELLW\previews\<subject>\`.
+- Stale detection: source SHA-256 ≠ sidecar → fail; mtime newer → warn (fail under `-Strict`). FBX bytes are non-deterministic; never hash-gate exports.
+- Materials `m_<subject>[_<part>]`, textures `t_<subject>_<map>.png` (`_bc _n _orm _e`), metal-rough PBR, URP Lit.
+
+## 14. Evidence and naming
+
+- Captures: Q: `Q:\PFS-Media\artifacts\BELLW\qa-captures\<category>\<yyyy-mm-dd>_<build7>_<profile>\` with `cap_<scenario>_<camera>_t<nn>.mp4`, `_strip.png`, `<scenario>_t<nn>.analysis.json`, `.record.json`, `player.log`; repo `Captures\<Category>\*.record.json` (+ analysis ≤ 200 KB) and `Docs/CAPTURE_INDEX.md` rows regenerated from records. `captureId = <date>_<build7>_<scenario>_t<nn>`.
+- Test results: `TestResults\EditMode|PlayMode\<stamp>.xml` (committed when ≤ 1 MB) + `.md` summary.
+- Builds: `Builds\<profile>\` local; release archive `Q:\PFS-Media\artifacts\BELLW\builds\PFS_BELLW_ReleaseWin64_v<M>.<m>_<date>.zip`; `Builds\release\<build7>.json` committed with SHA-256 and size.
+- Scenario names exactly as spec §26.4; `ScenarioDefinition` JSON per A6 §3.1.
+- Critic cycles: `Reports/CriticCycles/cycle-<n>_<date>_<build7>.md` per A6 §8.1; final rescore enforced by `verify_release.ps1 -FinalGate` (hash + commit match).
+
+## 15. File ownership — Wave B (write agents)
+
+| Agent | Owns (write) | Read-only elsewhere; must not touch |
+|---|---|---|
+| B1 Core/Build/Save/Tooling | `Scripts/Core`, `Scripts/Save`, `Scripts/Editor` (build/content commands, validators, importers), `Tests/EditMode/Core`, `Tools/*.ps1`, `Tools/analyze/*.py` | `Packages/manifest.json`, `ProjectSettings/*`, `Scripts/Contracts` (root only; request changes) |
+| B2 Player Combat | `Scripts/Player`, `Scripts/Combat`, `Data/Weapons`, `Tests/EditMode/Combat`, `Tests/PlayMode/Combat` | Contracts, Input, Camera |
+| B3 Camera/Input | `Scripts/Input`, `Scripts/Camera`, `Input/*.inputactions`, `Tests/*/Input`, `Tests/*/Camera` | Player, Combat |
+| B4 Player/Weapon Blender artist | `Tools/blender/**` (shared library modules by agreement with B5), `Q:\PFS-Media\source\characters\bellwrought_unfinished\`, `source\weapons\bellwrought_*`, `Assets/Bellwrought/Art/Generated/Player|Weapons` (+ `.meta`), previews on Q: | boss art |
+| B5 Morrowfang vertical slice | `Assets/Bellwrought/Bosses/Morrowfang/**`, `Scenes/Bosses/Morrowfang.unity`, `Data/Bosses/Morrowfang`, `Q:\...\source\bosses\bellwrought_morrowfang\`, `Tools/blender/bosses/morrowfang/`, `Tests/*/Bosses/Morrowfang`; shared boss framework `Scripts/Bosses` (B5 authors the framework in Wave B; Wave C agents extend by data) | player, camera |
+| B6 Presentation/Combat-QA | `Scripts/UI`, `Scripts/Audio`, `Scripts/VFX`, `Scripts/Accessibility`, `Scripts/Diagnostics`, `Scripts/Capture`, `Scenes/CombatLab.unity`, `Scenes/CaptureStage.unity`, `Prefabs/UI`, `Audio/**`, `Art/VFX`, `Tools/audio/*.py` | combat truth |
+| Root | `Scripts/Contracts`, `Packages/manifest.json`, `ProjectSettings/*`, `Scenes/Bootstrap.unity`, `Docs/**` (except WaveA reports), integration commits | — |
+
+Scenes and prefabs: one per commit; never two agents on the same `.unity`/`.prefab`/manifest/ProjectSettings/Contracts file. Concurrent write-heavy agents run in git worktrees and hand back branches; the root integrates.
