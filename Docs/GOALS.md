@@ -27,9 +27,11 @@ Completion conditions (all required):
 - [x] architecture reconciled (Docs/DECISIONS.md D-001..D-014, SHARED_CONTRACTS.md, TASK_LEDGER.md, QA_MATRIX.md, ASSET_MANIFEST.md, BALANCE.md, CAPTURE_INDEX.md, RISK_REGISTER.md) — A5 art-direction section to be merged when its report lands
 - [ ] project scaffold compiles (Unity batchmode log with 0 errors) — **BLOCKED (R-001)**: the
       cached Unity Personal entitlement has expired for offline use and Unity Hub is signed out;
-      batchmode exits 198 before importing. Joel must sign in to Unity Hub; then run
-      `Tools\verify_environment.ps1` and re-run the scaffold import. Scaffold sources are committed
-      (`2de6ba6`).
+      batchmode exits 198 before importing. Joel must sign in to Unity Hub; then
+      `Tools\verify_environment.ps1` → `Tools\open_editor.ps1 -Batch` (import, .meta generation,
+      package resolve) → commit `packages-lock.json` → `Tools\run_editmode_tests.ps1` (42 Core
+      tests) closes this and the next item. Everything the editor will compile has already been
+      compiled offline with the editor's own Roslyn (Contracts, Core, Editor, Tests: 0 errors).
 - [ ] baseline tests run (EditMode smoke test result XML)
 - [x] all six Wave A reports complete (Docs/WaveA/A1..A6) — all accepted 2026-09-05 (A1 Partial: text-only research, footage deferred to F0-15; A2 Partial: Unity CLI runs staged but blocked by R-001; A5 rerun after the 429 termination)
 - [ ] no unresolved P0 security, data-loss, licensing, or toolchain issue
