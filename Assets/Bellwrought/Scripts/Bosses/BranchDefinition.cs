@@ -1,0 +1,287 @@
+// Bellwrought.Bosses — an attack branch: the full ordered step list selected before the tell (A4 §3.1, spec §15.3/§15.4).
+// Authored as a ScriptableObject (immutable data, §10.8); converted once at load into BranchRuntime (plain class, no
+// UnityEngine.Object) so BossBrain and the EditMode tests never touch assets. Baked hit tracks (HitShapeTrack) are B2's
+// Combat types; this fencepost references them by clip/attack id only (see B5 report, integration points).
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Bellwrought.Bosses
+{
+    /// <summary>One step of a branch (A4 AttackStep, trimmed to the fields the framework schedules; damage lives on the Combat AttackDefinition with the same id).</summary>
+    [System.Serializable]
+    public sealed class BranchStep
+    {
+        [Tooltip("Attack id this step plays (boss.pN.snake_case). Its AttackDefinition/HitShapeTrack are resolved by id on the Combat side.")]
+        public string attackId = "";
+        [Tooltip("Tell duration in seconds (branch is frozen when the first step's tell begins).")]
+        public float tellSeconds = 0.5f;
+        [Tooltip("Active window start, seconds after the tell ends.")]
+        public float activeStartSeconds = 0f;
+        [Tooltip("Active window end, seconds after the tell ends.")]
+        public float activeEndSeconds = 0.12f;
+        [Tooltip("Recovery after the active window ends (last step only feeds Recover; inner steps use gapBefore of the next step).")]
+        public float recoverySeconds = 0.6f;
+        [Tooltip("Authored pause before this step (0 for the first step). Rake–Bite Delay = 0.34 s.")]
+        public float gapBeforeSeconds = 0f;
+        public DamageClass damageClass = DamageClass.Medium;
+        public DeflectableBy deflectable = DeflectableBy.PerfectGuard;
+        public InterruptClass interruptClass = InterruptClass.Medium;
+        [Tooltip("Only authored condition allowed inside a frozen branch; evaluated once at this step's scheduled start.")]
+        public StepConditionKind condition = StepConditionKind.Always;
+        public float conditionMin = 0f;
+        public float conditionMax = 0f;
+        [Tooltip("Hostile projectiles this step spawns (reserved from ProjectileBudget at selection).")]
+        public int projectileCount = 0;
+    }
+
+    [CreateAssetMenu(menuName = "Bellwrought/Bosses/Branch Definition", fileName = "Branch")]
+    public sealed class BranchDefinition : ScriptableObject
+    {
+        [Header("Identity")]
+        [Tooltip("Branch id (boss.pN.snake_case). Single attacks are one-step branches with branchId == step attackId.")]
+        public string branchId = "";
+        [Tooltip("Anti-repeat group (spec §15.3). Empty = its own group.")]
+        public string antiRepeatGroup = "";
+        public BranchTag tags = BranchTag.None;
+        public PunishClass punish = PunishClass.Medium;
+
+        [Header("Selection bands (spec §15.3)")]
+        public float distanceMin = 0f;
+        public float distanceMax = 4f;
+        [Tooltip("Half-width of the angle band in degrees; 180 = any angle.")]
+        public float angleHalfWidthDegrees = 180f;
+        public float cooldownSeconds = 2f;
+        public float baseWeight = 20f;
+
+        [Header("Hard rules (A4 §4.3)")]
+        [Tooltip("Cannot be selected when the previous branch shared its anti-repeat group (Dragging Circle).")]
+        public bool noConsecutive = false;
+        [Tooltip("Branch ids that may not directly precede this one.")]
+        public string[] forbiddenPredecessors = new string[0];
+        [Tooltip("Branch ids that may not directly follow this one (Twin Pounce → Shoulder Rush).")]
+        public string[] forbiddenSuccessors = new string[0];
+        public bool requiresCommitToken = true;
+        public bool requiresBossInSafeFrame = true;
+        public bool requiresLineOfSight = false;
+        [Tooltip("Selectable only while heal-punish is eligible (D-012 caps apply).")]
+        public bool healPunishOnly = false;
+        [Tooltip("Metres of free runway needed ahead of the boss (0 = none). Landing/arc fit uses this at selection.")]
+        public float requiredRunwayForward = 0f;
+        [Tooltip("Projectile steps draw from the Veyr peak budget (160) instead of the normal cap (90).")]
+        public bool usesPeakBudget = false;
+
+        [Header("Cues (spec §15.3; A4 §9 undeflectable pair)")]
+        public string cueId = "";
+        public AccessibilityTag accessibilityTag = AccessibilityTag.None;
+        public CueSeverity cueSeverity = CueSeverity.Medium;
+
+        [Header("Steps (frozen at the tell)")]
+        public BranchStep[] steps = new BranchStep[0];
+
+        /// <summary>Shared cue ids every deflectable = None melee branch must reference (SHARED_CONTRACTS §4, A4 §9).</summary>
+        public const string BrokenRingFloorCue = "floorcue.broken_ring";
+        public const string UndeflectablePulseAudio = "audio.undeflectable_pulse";
+
+        public BranchRuntime ToRuntime(int index)
+        {
+            return BranchRuntime.From(this, index);
+        }
+
+        public int Validate(List<string> problems)
+        {
+            int before = problems.Count;
+            string n = name;
+            if (!IdRules.IsValidId(branchId)) problems.Add(n + ": branchId '" + branchId + "' violates ^[a-z]+\\.[a-z0-9]+(\\.[a-z0-9]+)*$");
+            if (steps == null || steps.Length == 0) problems.Add(n + ": a branch needs at least one step");
+            if (distanceMin < 0f || distanceMax <= distanceMin) problems.Add(n + ": distance band invalid [" + distanceMin + "," + distanceMax + "]");
+            if (angleHalfWidthDegrees <= 0f || angleHalfWidthDegrees > 180f) problems.Add(n + ": angleHalfWidthDegrees must be in (0,180]");
+            if (cooldownSeconds < 0f) problems.Add(n + ": cooldownSeconds < 0");
+            if (baseWeight < 0f) problems.Add(n + ": baseWeight < 0");
+            if ((tags & BranchTag.Culmination) != 0 && baseWeight != 0f) problems.Add(n + ": culmination branches are forced, baseWeight must be 0");
+            if (healPunishOnly && (tags & BranchTag.HealPunish) == 0) problems.Add(n + ": healPunishOnly requires the HealPunish tag");
+            bool anyUndeflectable = false;
+            if (steps != null)
+            {
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    BranchStep s = steps[i];
+                    string sn = n + ".steps[" + i + "]";
+                    if (s == null) { problems.Add(sn + ": null"); continue; }
+                    if (!IdRules.IsValidId(s.attackId)) problems.Add(sn + ": attackId '" + s.attackId + "' invalid");
+                    if (s.tellSeconds < 0f) problems.Add(sn + ": tellSeconds < 0");
+                    if (i == 0 && s.tellSeconds <= 0f) problems.Add(sn + ": the first step must have a tell > 0 (spec §15.4 select before the tell)");
+                    if (s.activeStartSeconds < 0f || s.activeEndSeconds <= s.activeStartSeconds) problems.Add(sn + ": active window invalid");
+                    if (s.recoverySeconds < 0f) problems.Add(sn + ": recoverySeconds < 0");
+                    if (i == 0 && s.gapBeforeSeconds != 0f) problems.Add(sn + ": first step gapBefore must be 0");
+                    if (s.gapBeforeSeconds < 0f) problems.Add(sn + ": gapBeforeSeconds < 0");
+                    if (s.projectileCount < 0) problems.Add(sn + ": projectileCount < 0");
+                    if (s.condition == StepConditionKind.PlayerInDistanceBand && s.conditionMax <= s.conditionMin) problems.Add(sn + ": condition band invalid");
+                    if (s.condition != StepConditionKind.Always && i == 0) problems.Add(sn + ": the first step cannot be conditional (the branch is selected as a whole)");
+                    if (s.deflectable == DeflectableBy.None && s.projectileCount == 0) anyUndeflectable = true;
+                }
+                if (i0Last(steps) != null && i0Last(steps).recoverySeconds <= 0f) problems.Add(n + ": last step needs an honest recovery > 0 (spec §15.6)");
+            }
+            if (anyUndeflectable && cueId != BrokenRingFloorCue) problems.Add(n + ": undeflectable melee step must use the shared cue '" + BrokenRingFloorCue + "' (A4 §9)");
+            if (anyUndeflectable && accessibilityTag != AccessibilityTag.Undeflectable) problems.Add(n + ": undeflectable branches carry AccessibilityTag.Undeflectable");
+            if (forbiddenPredecessors != null) for (int i = 0; i < forbiddenPredecessors.Length; i++) if (!IdRules.IsValidId(forbiddenPredecessors[i])) problems.Add(n + ": forbiddenPredecessors[" + i + "] invalid id");
+            if (forbiddenSuccessors != null) for (int i = 0; i < forbiddenSuccessors.Length; i++) if (!IdRules.IsValidId(forbiddenSuccessors[i])) problems.Add(n + ": forbiddenSuccessors[" + i + "] invalid id");
+            return problems.Count - before;
+        }
+
+        private static BranchStep i0Last(BranchStep[] s) => s.Length == 0 ? null : s[s.Length - 1];
+    }
+
+    /// <summary>Plain-data step (ticks). Built once at load.</summary>
+    public sealed class StepRuntime
+    {
+        public string AttackId;
+        public int AttackIdHash;
+        public int TellTicks;
+        public int ActiveStartTicks;
+        public int ActiveEndTicks;
+        public int RecoveryTicks;
+        public int GapBeforeTicks;
+        public DamageClass DamageClass;
+        public DeflectableBy Deflectable;
+        public InterruptClass InterruptClass;
+        public StepConditionKind Condition;
+        public float ConditionMin;
+        public float ConditionMax;
+        public int ProjectileCount;
+
+        /// <summary>Total duration from step start to step end (tell + active end), excluding recovery.</summary>
+        public int BodyTicks => TellTicks + ActiveEndTicks;
+    }
+
+    /// <summary>Plain-data branch used by <see cref="BossBrain"/> and <see cref="BossStateMachine"/>; tests construct it directly.</summary>
+    public sealed class BranchRuntime
+    {
+        public int Index;
+        public string Id;
+        public int IdHash;
+        public string Group;
+        public int GroupHash;
+        public BranchTag Tags;
+        public PunishClass Punish;
+        public float DistanceMin;
+        public float DistanceMax;
+        public float AngleHalfWidthDegrees;
+        public int CooldownTicks;
+        public float BaseWeight;
+        public bool NoConsecutive;
+        public int[] ForbiddenPredecessorHashes = new int[0];
+        public int[] ForbiddenSuccessorHashes = new int[0];
+        public bool RequiresCommitToken;
+        public bool RequiresBossInSafeFrame;
+        public bool RequiresLineOfSight;
+        public bool HealPunishOnly;
+        public float RequiredRunwayForward;
+        public bool UsesPeakBudget;
+        public string CueId = "";
+        public AccessibilityTag AccessibilityTag;
+        public CueSeverity CueSeverity;
+        public StepRuntime[] Steps = new StepRuntime[0];
+
+        public bool Has(BranchTag tag) => (Tags & tag) != 0;
+        public bool IsCulmination => Has(BranchTag.Culmination);
+        public int TotalProjectiles
+        {
+            get { int n = 0; for (int i = 0; i < Steps.Length; i++) n += Steps[i].ProjectileCount; return n; }
+        }
+        public DamageClass HighestDamageClass
+        {
+            get { DamageClass c = DamageClass.Low; for (int i = 0; i < Steps.Length; i++) if (Steps[i].DamageClass > c) c = Steps[i].DamageClass; return c; }
+        }
+
+        /// <summary>Convenience for tests and offline tools: a one-step branch with explicit rules.</summary>
+        public static BranchRuntime Simple(int index, string id, string group, float baseWeight, float distMin, float distMax, float cooldownSeconds,
+            float tellSeconds, float activeSeconds, float recoverySeconds, BranchTag tags = BranchTag.None, bool noConsecutive = false)
+        {
+            BranchRuntime b = new BranchRuntime
+            {
+                Index = index, Id = id, IdHash = StableHash.Of(id),
+                Group = string.IsNullOrEmpty(group) ? id : group,
+                Tags = tags, Punish = PunishClass.Medium,
+                DistanceMin = distMin, DistanceMax = distMax, AngleHalfWidthDegrees = 180f,
+                CooldownTicks = Sim.TicksFromSeconds(cooldownSeconds), BaseWeight = baseWeight, NoConsecutive = noConsecutive,
+                RequiresCommitToken = true, RequiresBossInSafeFrame = true,
+                AccessibilityTag = AccessibilityTag.None, CueSeverity = CueSeverity.Medium,
+            };
+            b.GroupHash = StableHash.Of(b.Group);
+            b.Steps = new[]
+            {
+                new StepRuntime
+                {
+                    AttackId = id, AttackIdHash = b.IdHash,
+                    TellTicks = Sim.TicksFromSeconds(tellSeconds), ActiveStartTicks = 0, ActiveEndTicks = Sim.TicksFromSeconds(activeSeconds),
+                    RecoveryTicks = Sim.TicksFromSeconds(recoverySeconds), DamageClass = DamageClass.Medium, Deflectable = DeflectableBy.PerfectGuard,
+                    InterruptClass = InterruptClass.Medium, Condition = StepConditionKind.Always,
+                },
+            };
+            return b;
+        }
+
+        public static BranchRuntime From(BranchDefinition d, int index)
+        {
+            BranchRuntime b = new BranchRuntime
+            {
+                Index = index,
+                Id = d.branchId,
+                IdHash = StableHash.Of(d.branchId),
+                Group = string.IsNullOrEmpty(d.antiRepeatGroup) ? d.branchId : d.antiRepeatGroup,
+                Tags = d.tags,
+                Punish = d.punish,
+                DistanceMin = d.distanceMin,
+                DistanceMax = d.distanceMax,
+                AngleHalfWidthDegrees = d.angleHalfWidthDegrees,
+                CooldownTicks = Sim.TicksFromSeconds(d.cooldownSeconds),
+                BaseWeight = d.baseWeight,
+                NoConsecutive = d.noConsecutive,
+                RequiresCommitToken = d.requiresCommitToken,
+                RequiresBossInSafeFrame = d.requiresBossInSafeFrame,
+                RequiresLineOfSight = d.requiresLineOfSight,
+                HealPunishOnly = d.healPunishOnly,
+                RequiredRunwayForward = d.requiredRunwayForward,
+                UsesPeakBudget = d.usesPeakBudget,
+                CueId = d.cueId ?? "",
+                AccessibilityTag = d.accessibilityTag,
+                CueSeverity = d.cueSeverity,
+            };
+            b.GroupHash = StableHash.Of(b.Group);
+            b.ForbiddenPredecessorHashes = HashAll(d.forbiddenPredecessors);
+            b.ForbiddenSuccessorHashes = HashAll(d.forbiddenSuccessors);
+            int n = d.steps == null ? 0 : d.steps.Length;
+            b.Steps = new StepRuntime[n];
+            for (int i = 0; i < n; i++)
+            {
+                BranchStep s = d.steps[i];
+                b.Steps[i] = new StepRuntime
+                {
+                    AttackId = s.attackId,
+                    AttackIdHash = StableHash.Of(s.attackId),
+                    TellTicks = Sim.TicksFromSeconds(s.tellSeconds),
+                    ActiveStartTicks = Sim.TicksFromSeconds(s.activeStartSeconds),
+                    ActiveEndTicks = Sim.TicksFromSeconds(s.activeEndSeconds),
+                    RecoveryTicks = Sim.TicksFromSeconds(s.recoverySeconds),
+                    GapBeforeTicks = Sim.TicksFromSeconds(s.gapBeforeSeconds),
+                    DamageClass = s.damageClass,
+                    Deflectable = s.deflectable,
+                    InterruptClass = s.interruptClass,
+                    Condition = s.condition,
+                    ConditionMin = s.conditionMin,
+                    ConditionMax = s.conditionMax,
+                    ProjectileCount = s.projectileCount,
+                };
+            }
+            return b;
+        }
+
+        private static int[] HashAll(string[] ids)
+        {
+            if (ids == null || ids.Length == 0) return new int[0];
+            int[] r = new int[ids.Length];
+            for (int i = 0; i < ids.Length; i++) r[i] = StableHash.Of(ids[i]);
+            return r;
+        }
+    }
+}
