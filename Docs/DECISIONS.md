@@ -174,6 +174,20 @@ are starting values unless a capture/playtest changed them (then the evidence is
 - Consequences: agents' evidence is offline compile logs plus validator output; Unity-side proof (import, XML,
   captures) is produced by root at integration and recorded in `Docs/GOALS.md` Fencepost 1 rows.
 
+## D-019 Contracts consolidation after Wave B (2026-09-05)
+- Decision: three duplicated or missing shared types move into `Bellwrought.Contracts`: `AttackIdHash.Of` (FNV-1a 32 over
+  UTF-16; `AttackDefinition.HashId` and `Bosses.StableHash.Of` become forwarders), `SettingsSection` + `SettingsChanged`
+  (from B1's Core copy; Core's namespace sees `Bellwrought.*` without usings), and the new `PlayerAnimationCue` event
+  (published by `PlayerController.OnStateEntered`; Presentation drives the Animator from the bus). `IAttackTrackSource`
+  stays in Combat (it exposes `AttackDefinition`); Bosses references Combat from Fencepost 2.
+- Root rulings folded in: boss guard meters take no Break while the guard holds (D-009 reading confirmed);
+  `Bellwrought.Player.Editor` may reference `Bellwrought.Combat.Editor` (domain editor assemblies may reference each
+  other for generator ordering; D-017 clarified); B2's placeholder `PlayerAnimatorDriver` stays on the generated prefab
+  until B6's `PlayerAnimationDriver` binds through the cue, then it is deleted (one Animator, one driver).
+- Why: two private FNV copies and a Core-only settings event would drift; the animation seam needed a bus event so
+  Presentation never references Player.
+- Consequences: applied by root after B6 landed; every assembly recompiled offline; Unity import + tests follow.
+
 ## D-005 Wave A execution mode (2026-09-04)
 - Decision: six `general-purpose` background agents carrying the A1–A6 contracts (definitions also
   written to `.claude/agents/wave-a*.md` for future sessions). Each owns only its report files;

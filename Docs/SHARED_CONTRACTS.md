@@ -87,6 +87,13 @@ Field list = A3 §4.1 with these root amendments:
 - Validation V-1..V-20 (A3 §4.3) plus A4 rules: undeflectable melee attacks reference `floorcue.broken_ring` + `audio.undeflectable_pulse`; projectile `collisionRadius ≤ 0.8 × artRadius`; Veyr caps 90/160; Six Fragments lanes ≤ 36; transition first-view durations per boss; tracking commitment rate ≤ 40% of acquisition. A renamed or shortened clip fails validation (`expectedClipLength`, `expectedClipHash`).
 - Hit truth: `HitShapeTrack` (player weapon capsule chains) and `HurtboxTrack` (per boss clip, 6–10 named capsules with `HurtZone`, `SurfaceFamily`, exposure flags) are **baked at 60 Hz by `Bellwrought.Editor.HitShapeBaker`** from clips and transformed by the owner's sim root pose. No PhysX collider participates in hit detection. Sub-sampled sweeps between ticks with `maxSweepStepMetres` (V-8). One hit per target per attack instance (resolver-side table keyed by `AttackInstanceId`); `HitWindow.newInstance` mints additional instances; spawned debris/rings share the parent instance unless `newInstance`.
 
+Attack data source of truth (B2, 2026-09-05): `Assets/Bellwrought/Data/Weapons/attacks.json` (`bellwrought.attack-catalog/1`)
+is the single source of truth for player attack data; `Data/Weapons/**/*.asset` are generated from it by `WeaponData`
+(order 100) and never hand-edited. `windUpEnd` is the catalog wind-up column (the anticipation cue) and must be <= the
+first active start; `trackingEnd` = `windUpEnd` for player rows. 34 definitions = 32 weapon rows + `player.dodge` +
+`player.phial` (A3's "33" counted dodge). The project-wide id hash is `Bellwrought.AttackIdHash.Of` (FNV-1a 32, UTF-16;
+D-019); `AttackDefinition.HashId` and `Bosses.StableHash.Of` forward to it.
+
 ## 5. Combat resolution contracts
 
 ### 5.1 Interfaces (`Bellwrought.Contracts`, `UnityEngine.CoreModule` only)
@@ -126,6 +133,13 @@ public interface ICameraFrameQuery { bool IsInSafeFrame(Vector3 worldPos, float 
 - Death: one `Died`; hitboxes/buffers cancelled; boss freeze at +0.40 s; `DeathScreenRequested` at +1.20 s; menu at +1.80 s; Retry is an in-place `IEncounterReset` (< 5 s).
 - Toll gains/caps/decay per BALANCE §4; no gain during boss Intro/PhaseTransition/Death/Victory.
 
+Boss guard meters (B2 + B5, D-009, root ruling 2026-09-05): a frontal guardable player hit on an `IBossGuard` target with an
+active guard applies `raw x GuardResidualFraction` health through `ApplyHealthDamage`; guard damage =
+`rules.GuardDamageFor(attack.GuardDamageClass)` (`attack.GuardPressure` when the class is None) through `ApplyGuardDamage`;
+no Break intake and no reaction while the guard holds (ruling: accepted - Break is earned by breaking the guard first);
+the resolver publishes `Guarded` and, at 0, calls `OnGuardBroken` and publishes `GuardBroken`. Rear and unguardable hits
+bypass the meter. Hyperarmor = damage applies, reaction `None`.
+
 ## 6. Presentation events (one file: `Assets/Bellwrought/Scripts/Contracts/CombatEvents.cs`)
 
 All events are `readonly struct : ICombatEvent { long Tick }` published through `EventBus` (studio card `patterns/arch-event-bus`: disposable subscription, snapshot iteration, queued re-entrancy, per-handler try/catch; zero-alloc static `Channel<T>`). A3 §8.2 set plus:
@@ -158,6 +172,15 @@ Follow target = the player's render root passed to `SetPlayerVisualRoot`. Layers
 - Projectiles: `ProjectilePool` caps 90 / 160 (Veyr peak) via `Reserve(count)`; collision ≤ 0.8 × art; no offscreen origins (`ICameraFrameQuery`); shared `floorcue.broken_ring` for undeflectable melee.
 - Practice: `IPracticeScenario` + `IBossEncounter.ForceAttack/SetPhase/FreezeAI`; practice attempts never write clears.
 - Telemetry (dev/QA): `Logs/boss/<attemptId>.jsonl` rows per A4 §11; release writes only the compact per-attempt summary for records.
+
+Boss attack geometry (B2 + B5, 2026-09-05): `Bellwrought.Bosses` references `Bellwrought.Combat` from Fencepost 2 (allowed
+by the table above). Boss bodies implement `Bellwrought.Combat.IAttackTrackSource` - `AttackDefinition ActiveDefinition`,
+`long ActiveAttackStartTick`, `AttackInstanceId ParentInstance`, `AttackInstanceId InstanceForWindow(int)`,
+`void GetRootPose(long tick, out Vector3 position, out float yawDegrees)` - and boss step ids resolve to
+`AttackDefinition`s registered with the resolver (`CombatWorld.RegisterAttack`). Bosses with a guard meter implement
+`IBossGuard`; bosses implement `IRecoveryStateProvider` for the x1.25 Break rule. The interface stays in Combat because it
+exposes `AttackDefinition`. Player animation: the player publishes `PlayerAnimationCue` (Contracts) at every state entry;
+Presentation drives the Animator from the bus and never references Player.
 
 ## 9. Assemblies, defines, build profiles
 

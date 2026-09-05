@@ -95,3 +95,9 @@ the NUnit XML. Fencepost column = first fencepost that requires the test to be g
 | Release strip scan + smoke + Player.log clean + hash | `verify_release.ps1` | F5 |
 | Blind playtests ×3, live sessions A–D, ≥3 fresh critic cycles, final rescore hash match | manual + `verify_release.ps1 -FinalGate` | F5 |
 | Boss × weapon × mode × device matrix | `Docs/BOSS_MATRIX.md` (24 rows × 9 cells) | F3–F5 |
+
+Name mapping notes (B2, 2026-09-05): `PM_Moves_EveryMoveEntersAndExitsValidStates` is split per weapon
+(`_Vigil/_Maul/_Glaive`) under the canonical `PlayerStateTests.EveryMoveEntersAndExitsValidStates`;
+`PM_Determinism_ReplayHashMatches` lives in `PlayerStateTests`; `BossGuardTests` (D-009) and
+`EM_PerfectGuard_LatePressByTimestamp` are additional tests without a row; E32 (`EventsTests.AllReadonlyStructs`)
+is over Contracts and is root's to write.
