@@ -12,7 +12,8 @@ namespace Bellwrought.Combat
         /// <summary>V-8 global minimum hurtbox radius (Dame Avel wrist, A3 proposed 0.12 m).</summary>
         public const float MinHurtboxRadiusGlobal = 0.12f;
         public const float SweepCoverageFactor = 1.6f;
-        public const float ClipLengthToleranceSeconds = 0.001f;
+        /// <summary>Half a tick: catalog seconds (0.62) and clip lengths (37 ticks = 0.61667 s) meet on the 60 Hz grid, not at 1 ms.</summary>
+        public const float ClipLengthToleranceSeconds = 0.5f / Sim.TickHz;
 
         /// <summary>Per-definition rules that need no imported clip (V-4..V-20). Returns the number of problems added.</summary>
         public static int Validate(AttackDefinition d, WeaponDefinition weapon, CombatRulesDefinition rules, List<string> problems)

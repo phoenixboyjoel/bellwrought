@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c57c3a4851e2044983f73ac1b2ae95a, type: 3}
+  m_Name: maul
+  m_EditorClassIdentifier: Bellwrought.Combat::Bellwrought.Combat.WeaponDefinition
+  weaponId: 2
+  id: maul
+  displayName: Grave Maul
+  clipToken: maul
+  moveSpeedMultiplier: 0.96
+  dodgeDistanceMultiplier: 0.94
+  guardStability: 1.1
+  breakMultiplier: 1.32
+  counterWindowSeconds: 0.7
+  chargeHoldTurnRateDegPerSec: 90
+  artRecoverSeconds: 0
+  reachMetres: 1.55
+  dodgeAttackDirection: 0
+  utilityBehaviour: 1
+  chain:
+  - fromSocket: wpn_base
+    toSocket: wpn_mid
+    radius: 0.06
+    band: 3
+    restA: {x: 0, y: 0, z: 0.1}
+    restB: {x: 0, y: 0, z: 1.05}
+    shapeSet: 0
+  - fromSocket: wpn_mid
+    toSocket: wpn_tip
+    radius: 0.22
+    band: 2
+    restA: {x: 0, y: 0, z: 1.05}
+    restB: {x: 0, y: 0, z: 1.55}
+    shapeSet: 0
+  light1: {fileID: 11400000, guid: 2057016674ab9b643ae88d837d019382, type: 2}
+  light2: {fileID: 11400000, guid: f3ef73f6a0f68b74da29c71654ef395f, type: 2}
+  light3: {fileID: 11400000, guid: 6bff571e0376d8241920a3e828ed00cf, type: 2}
+  heavy: {fileID: 11400000, guid: 9f8f57c919c72cb4285c8234a946de50, type: 2}
+  charged: {fileID: 11400000, guid: 041aa33ee4ce76f42a829c7750960e97, type: 2}
+  dodgeAttack: {fileID: 11400000, guid: 912de5fb180b6b74b9d8f8d56d45b19c, type: 2}
+  guardCounter: {fileID: 11400000, guid: 49843c49c8e5e7d4fb6f774d2b9e6f3a, type: 2}
+  utility: {fileID: 11400000, guid: ce2f4c6320057934fb61a7f08cdc2eab, type: 2}
+  artParts:
+  - {fileID: 11400000, guid: 416a7afacce374545ac53ce2ca2947c7, type: 2}
+  - {fileID: 11400000, guid: 0f68d2514f9497c439cc81d41e7108df, type: 2}

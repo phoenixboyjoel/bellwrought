@@ -35,7 +35,13 @@ namespace Bellwrought.Editor
                 ctx.Warn("TmpResources: package file not found at " + package);
                 return;
             }
-            AssetDatabase.ImportPackage(package, false);
+            // ImportPackage is asynchronous in batchmode (the editor exits before it runs); the internal synchronous
+            // ImportPackageImmediately(string) exists in 6000.3 (string-probed and reflected). Fallback: the public async call.
+            System.Reflection.MethodInfo immediate = typeof(AssetDatabase).GetMethod("ImportPackageImmediately",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
+                null, new[] { typeof(string) }, null);
+            if (immediate != null) immediate.Invoke(null, new object[] { package });
+            else { ctx.Warn("TmpResources: AssetDatabase.ImportPackageImmediately not found; falling back to the asynchronous ImportPackage"); AssetDatabase.ImportPackage(package, false); }
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             if (File.Exists(settingsFull))

@@ -19,7 +19,7 @@ namespace Bellwrought.Player.Editor
         public const string PrefabFolder = "Assets/Bellwrought/Prefabs/Player";
         public const string PrefabPath = PrefabFolder + "/TheUnfinished.prefab";
         public const string ControllerPath = PrefabFolder + "/TheUnfinished.controller";
-        public const string ModelPath = WeaponDataGenerator.PlayerArtRoot + "/sk_unfinished.fbx";
+        public const string ModelPath = WeaponDataGenerator.PlayerArtRoot + "/unfinished/sk_unfinished.fbx";   // exporter writes Art/Generated/<Category>/<subject>/ (SHARED_CONTRACTS section 13)
         public const string ClipsJsonPath = WeaponDataGenerator.PlayerArtRoot + "/clips.json";
 
         [Serializable]

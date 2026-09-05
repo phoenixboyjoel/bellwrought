@@ -1,0 +1,573 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cce989a67a09be44f97a71a70381371d, type: 3}
+  m_Name: AudioCueLibrary
+  m_EditorClassIdentifier: Bellwrought.Presentation::Bellwrought.Presentation.AudioCueLibrary
+  cues:
+  - id: audio.undeflectable_pulse
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 81495978033dcec418a632e96dd65a82, type: 3}
+    gainDb: 0
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: break.burst
+    bus: 4
+    clips:
+    - {fileID: 8300000, guid: 58ef2a14c97afd542ab0111fb416653d, type: 3}
+    gainDb: 1
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 1
+    cooldownTicks: 60
+    loop: 0
+  - id: impact.bone
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: d41aca7649b09544f8a731275497ee89, type: 3}
+    - {fileID: 8300000, guid: b70639f7900c874448ed0ce95729b780, type: 3}
+    - {fileID: 8300000, guid: c8b11bf1753814a469d8ca485d4daac0, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.brass
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 2e2c86457a6d2c54f9d4ae670602431e, type: 3}
+    - {fileID: 8300000, guid: d06855493038d1d43bd0cf339ea24aa5, type: 3}
+    - {fileID: 8300000, guid: f6be1c9a3cc24e249b65caab963c4756, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.cloth
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 7ff450b97778f4b4fa26be91ee039ae6, type: 3}
+    - {fileID: 8300000, guid: e549f943c100b724cb841412dc73f44d, type: 3}
+    - {fileID: 8300000, guid: 7a96ce1d67cc78f4ab822c001b1c7fd3, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.flesh
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: d8f8bcc03581a1c43a3a97ce91990f06, type: 3}
+    - {fileID: 8300000, guid: 68c291170f04db44280016390f2f5c61, type: 3}
+    - {fileID: 8300000, guid: 71c06528b85dfd548862578d79514876, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.glass
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 6ca81d9ff626e714bb7d85845bddbf74, type: 3}
+    - {fileID: 8300000, guid: 286f8af1f92488045827a3536c0b2374, type: 3}
+    - {fileID: 8300000, guid: 3a450aaf210cb4a47877a6d771bd16e8, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.iron
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 2a51d5d717d6904478b2f299f78f06e8, type: 3}
+    - {fileID: 8300000, guid: 50a72159912456841934770c4f76a87a, type: 3}
+    - {fileID: 8300000, guid: 09aa2ac2cd232d34493c00f54a8f4d84, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.mud
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: c989365f3d66e754cbb775bb403629c2, type: 3}
+    - {fileID: 8300000, guid: 817f841cc7ee1094daffffd9e27173b5, type: 3}
+    - {fileID: 8300000, guid: 45158d2a69ced844c83de3a3659c6f42, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.root
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 495cf8f6bf2d2a947a1d264d321584bb, type: 3}
+    - {fileID: 8300000, guid: 87c6c908fbcf872478d7fa03792e7f6a, type: 3}
+    - {fileID: 8300000, guid: 0345c77632ced994986c07fec805f188, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.stone
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: c0eb6f4f3df4390458ed8206b4081dfb, type: 3}
+    - {fileID: 8300000, guid: 2fb22fcd488e7684385ee4ac9534043c, type: 3}
+    - {fileID: 8300000, guid: b614304ac59eb4643b288148289d9dd6, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: impact.wax
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 9f5f4485d96f8644391d7af0a43cdf0e, type: 3}
+    - {fileID: 8300000, guid: b9031eb8bd3e1c14c84d1ee5b6706d1d, type: 3}
+    - {fileID: 8300000, guid: 262ecd8c65b4dc74596bf154e0e9756e, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
+  - id: player.death
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 05aeaf3ad2d177f4ebaea4595072e9d6, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 120
+    loop: 0
+  - id: player.dodge
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 359d2a33ddd115341a95cdf17a306cda, type: 3}
+    - {fileID: 8300000, guid: 0adcf6418b3aabf4f919efbf67c59cff, type: 3}
+    gainDb: -6
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: player.guard_break
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: ebe2b2b4e02bbe346832af1eff656dd1, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: player.hurt
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: fc3d80b31585d78419e262c2890f9a8b, type: 3}
+    - {fileID: 8300000, guid: 94bcdfd6f49e2594a8ec8d57fac4e57d, type: 3}
+    - {fileID: 8300000, guid: ce7102ba634ce07419e4c587ffee490c, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 2
+    cooldownTicks: 4
+    loop: 0
+  - id: player.phial_apply
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: e79daa85f9f3c8f44b364bb6e857f849, type: 3}
+    gainDb: -4
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: player.phial_start
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: d5b49fee656657b43a17e6c5b197a75f, type: 3}
+    gainDb: -6
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: telegraph.generic
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 4c8c993c3f10451429c135074c9d7d71, type: 3}
+    - {fileID: 8300000, guid: 64b5948375ca17347bd7ec4c745dc272, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.5
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: toll.100
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 0f69a1c3e1d94a849adb88f661e342a6, type: 3}
+    gainDb: -3
+    gainJitterDb: 2
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: toll.25
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 5d4710f9e621afd4d8791a91936e5007, type: 3}
+    gainDb: -3
+    gainJitterDb: 2
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: toll.50
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 11dab971bf41fc84cb46a6e35d910c3c, type: 3}
+    gainDb: -3
+    gainJitterDb: 2
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: toll.75
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: acb3ffefbebebba419cdde27416555a9, type: 3}
+    gainDb: -3
+    gainJitterDb: 2
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: ui.confirm
+    bus: 8
+    clips:
+    - {fileID: 8300000, guid: 24e2ef3cfee2e5c49ac09d2a95ca4c8d, type: 3}
+    gainDb: -8
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 3
+    loop: 0
+  - id: ui.death_screen
+    bus: 8
+    clips:
+    - {fileID: 8300000, guid: 526113e096341664faa0d4819e29a8d8, type: 3}
+    gainDb: -2
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 120
+    loop: 0
+  - id: ui.move
+    bus: 8
+    clips:
+    - {fileID: 8300000, guid: 4150a0ccfa98db7458d265dbd73ce9be, type: 3}
+    gainDb: -12
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 2
+    loop: 0
+  - id: ui.refuse
+    bus: 8
+    clips:
+    - {fileID: 8300000, guid: 079d6940161926446a3b667bd735a232, type: 3}
+    gainDb: -8
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 3
+    loop: 0
+  - id: weapon.glaive.art
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: f7830311f38aeec4b8a3445807f8ee13, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.2
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: weapon.glaive.equip
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 618b0a1fe5a07e240bc1c05032b6ea2c, type: 3}
+    - {fileID: 8300000, guid: d0d9425e88ad7d04aa01db021f6b4a6b, type: 3}
+    gainDb: -4
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 6
+    loop: 0
+  - id: weapon.glaive.guard_impact
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 9093c03e793b62f4282bb10a928fe958, type: 3}
+    - {fileID: 8300000, guid: 925746207161e5d4c880d2eb389300e6, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.glaive.miss
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: c987ff7fea239bd41ac8a7cc9f27e676, type: 3}
+    - {fileID: 8300000, guid: 7020547eaf0cb4943a8c03c2eb3732b4, type: 3}
+    gainDb: -5
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.glaive.perfect_guard
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: fd94d1e5c55725a4794902aad67b33a6, type: 3}
+    - {fileID: 8300000, guid: 2cf6dd881b1895143b4bd192cf4e8b21, type: 3}
+    gainDb: 1
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.glaive.swing_heavy
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 4175f8a6f9d2a2745b39cc54d745abb8, type: 3}
+    - {fileID: 8300000, guid: f96bbcbf0224653489141992cab0fc0d, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.glaive.swing_light
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 6309789a9e1a3fd48a4ba18dbdcecebd, type: 3}
+    - {fileID: 8300000, guid: 0f617456b7905074f9d93652b91c14c9, type: 3}
+    - {fileID: 8300000, guid: 6983cce42ff7d4d44a442749a4726b42, type: 3}
+    gainDb: -3
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.glaive.utility
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: a01d8eb456d98434a98ac52e9f827aa7, type: 3}
+    - {fileID: 8300000, guid: 9bdf40f15ebb28e4186401fb67bddb20, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.maul.art
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 620e01b0dde78ef4c90d0be9c43bf838, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.2
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: weapon.maul.equip
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 0f306049e06212f4faa0ef42db36cd59, type: 3}
+    - {fileID: 8300000, guid: 5682818d95ed84647bea585ea4a7fdea, type: 3}
+    gainDb: -4
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 6
+    loop: 0
+  - id: weapon.maul.guard_impact
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: fa70a7bf57b339842b78fcfe4dc8d1f7, type: 3}
+    - {fileID: 8300000, guid: f7c28aaedb67c924ab131abaade7b1b9, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.maul.miss
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: ffe1cfe9e8610744b8da4c69bc554be0, type: 3}
+    - {fileID: 8300000, guid: 77d2b4258099fed4a9633dfa2b55bebb, type: 3}
+    gainDb: -5
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.maul.perfect_guard
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 588acb9e73e8d644f9a82a284d10673f, type: 3}
+    - {fileID: 8300000, guid: 451d760ab159b764c917c7d71c505c16, type: 3}
+    gainDb: 1
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.maul.swing_heavy
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 1c1f601462bc56a4c9304507835cd1e3, type: 3}
+    - {fileID: 8300000, guid: bf3e9990ca28d7a4da6876021022be2b, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.maul.swing_light
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: fe23bebcef0d0b749be22d9072664013, type: 3}
+    - {fileID: 8300000, guid: 42e5dac446f0d8247bf0f6e3e5b44ef5, type: 3}
+    - {fileID: 8300000, guid: 940595316140b874f8edc351b59c61de, type: 3}
+    gainDb: -3
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.maul.utility
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 3ee5b3d52cbc88e4281bde8c116c510b, type: 3}
+    - {fileID: 8300000, guid: fd1edb94fefbb1e4e96d75d7f6a30ba5, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.vigil.art
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: b4dcf696cc64c9b4aa124b3e43e2e741, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.2
+    maxVoices: 1
+    cooldownTicks: 30
+    loop: 0
+  - id: weapon.vigil.equip
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: ae70d62c42167db4292bb5e5f54f1d65, type: 3}
+    - {fileID: 8300000, guid: 5b91568731fdebf43bb6c25dc5f40583, type: 3}
+    gainDb: -4
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 6
+    loop: 0
+  - id: weapon.vigil.guard_impact
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 99c2a11d931362f4a8ec86d3331818e3, type: 3}
+    - {fileID: 8300000, guid: 225e5a11901e1654c89e3aaef5352051, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.vigil.miss
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: f22098284dcd22a488c6054c3946867f, type: 3}
+    - {fileID: 8300000, guid: 8399f7d2e16f32b469542d6d32c24cbe, type: 3}
+    gainDb: -5
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.vigil.perfect_guard
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 6cbd6958db657844e8574b70b20b8b7b, type: 3}
+    - {fileID: 8300000, guid: 20b4fd8b48c9e234487fbceaf8ff4b18, type: 3}
+    gainDb: 1
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.vigil.swing_heavy
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: eeaba753fcb5b6a43b17e90f7fb2431f, type: 3}
+    - {fileID: 8300000, guid: 94c578c4c20589245b5d077b6056c8d9, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.vigil.swing_light
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 4a40b5b0bb3f30e4a9ef40018668397f, type: 3}
+    - {fileID: 8300000, guid: 16ccf8a91fd97cc4ba7b85174dd2ef96, type: 3}
+    - {fileID: 8300000, guid: e6107279086cfe444a5eb2cde24ad233, type: 3}
+    gainDb: -3
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.vigil.utility
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 64616772cb938724b906de4198fd4ebd, type: 3}
+    - {fileID: 8300000, guid: e77359f1968b2ea42a1e283f6f75f4f8, type: 3}
+    gainDb: -2
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c57c3a4851e2044983f73ac1b2ae95a, type: 3}
+  m_Name: vigil
+  m_EditorClassIdentifier: Bellwrought.Combat::Bellwrought.Combat.WeaponDefinition
+  weaponId: 1
+  id: vigil
+  displayName: Vigil Blade
+  clipToken: vigil
+  moveSpeedMultiplier: 1
+  dodgeDistanceMultiplier: 1
+  guardStability: 1
+  breakMultiplier: 1
+  counterWindowSeconds: 0.65
+  chargeHoldTurnRateDegPerSec: 90
+  artRecoverSeconds: 0
+  reachMetres: 1.35
+  dodgeAttackDirection: 0
+  utilityBehaviour: 0
+  chain:
+  - fromSocket: wpn_base
+    toSocket: wpn_mid
+    radius: 0.09
+    band: 0
+    restA: {x: 0, y: 0, z: 0.15}
+    restB: {x: 0, y: 0, z: 0.75}
+    shapeSet: 0
+  - fromSocket: wpn_mid
+    toSocket: wpn_tip
+    radius: 0.09
+    band: 0
+    restA: {x: 0, y: 0, z: 0.75}
+    restB: {x: 0, y: 0, z: 1.35}
+    shapeSet: 0
+  light1: {fileID: 11400000, guid: f4fd3dc68bf5ce54faebc452e02435d7, type: 2}
+  light2: {fileID: 11400000, guid: 166a85a50e12b2943957452218853187, type: 2}
+  light3: {fileID: 11400000, guid: b0223f07d8bcd9b40b99cfb419df0c95, type: 2}
+  heavy: {fileID: 11400000, guid: b5513afeb2e7ad34d85511cc6cb0e067, type: 2}
+  charged: {fileID: 11400000, guid: 3cfc7880990751145bbd760bf3a1e99f, type: 2}
+  dodgeAttack: {fileID: 11400000, guid: 1c27b50c9b4952a4c9486619cddb9c29, type: 2}
+  guardCounter: {fileID: 11400000, guid: 00e9be2460c93ac46bb958381b85e465, type: 2}
+  utility: {fileID: 11400000, guid: 4e62fd981aa14bd498e5fe8ea8a140c9, type: 2}
+  artParts:
+  - {fileID: 11400000, guid: 72d203ac54c590b43b91b50ecfd639c7, type: 2}
+  - {fileID: 11400000, guid: 7c5dc17a80bdfd54c942d6ab3895beb5, type: 2}
+  - {fileID: 11400000, guid: 8b1775bec2d6dd04193a3cc115eca277, type: 2}

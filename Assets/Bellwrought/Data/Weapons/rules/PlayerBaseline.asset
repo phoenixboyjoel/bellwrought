@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d5981f628380b648948b359ed0a53e4, type: 3}
+  m_Name: PlayerBaseline
+  m_EditorClassIdentifier: Bellwrought.Combat::Bellwrought.Combat.PlayerBaselineDefinition
+  maxHealth: 100
+  maxStamina: 100
+  maxToll: 100
+  phials: 3
+  baseMoveSpeed: 4.65
+  acceleration: 34
+  deceleration: 46
+  facingSpeedFree: 900
+  facingSpeedLocked: 660
+  staminaRegen: 30
+  guardedStaminaRegen: 10
+  regenDelaySeconds: 0.62
+  exhaustionDelaySeconds: 1.05
+  dodgeStamina: 22
+  dodgeDurationSeconds: 0.62
+  dodgeIFrameStart: 0.17
+  dodgeIFrameEnd: 0.39
+  dodgeTravelMetres: 3.35
+  dodgeTravelEndSeconds: 0.49
+  dodgeBufferSeconds: 0.16
+  dodgeLateCancelSeconds: 0.49
+  dodgeAttackEarliestSeconds: 0.39
+  dodgeEaseExponent: 2
+  phialDurationSeconds: 1.15
+  phialApplySeconds: 0.78
+  phialHeal: 42
+  phialMoveSpeedScale: 0.35
+  phialCancelFromSeconds: 0.85
+  guardEnterTicks: 2
+  guardExitSeconds: 0.1
+  guardImpactSeconds: 0.12
+  deflectSeconds: 0.22
+  deflectCancelFromSeconds: 0.08
+  guardBreakSeconds: 1.15
+  guardMoveSpeedScale: 0.55
+  guardFacingScale: 0.55
+  hurtLightSeconds: 0.28
+  hurtHeavySeconds: 0.62
+  victoryBeatSeconds: 1
+  bufferLightTicks: 12
+  bufferHeavyTicks: 12
+  bufferGuardTicks: 6
+  bufferUtilityTicks: 10
+  bufferArtTicks: 10
+  bufferPhialTicks: 7
+  tollDecayDelaySeconds: 8
+  tollDecayPerSecond: 5
+  tollFloor: 25
+  capsuleRadius: 0.38
+  capsuleHeight: 1.7
+  skinMetres: 0.02
+  softPushSpeed: 6
+  bodyOverlapReportSeconds: 0.5
+  hurtboxBodyRadius: 0.32
+  hurtboxHeadRadius: 0.18
+  chestHeight: 1.2
+  softLockAngleDegrees: 30
+  lockSwitchCooldownSeconds: 0.25
+  aimDeadZoneMetres: 0.35
+  moveDeadZone: 0.18

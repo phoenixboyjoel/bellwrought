@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d178dd4f7e01e8b478a205b7ddc01782, type: 3}
+  m_Name: player.phial
+  m_EditorClassIdentifier: Bellwrought.Combat::Bellwrought.Combat.AttackDefinition
+  id: player.phial
+  displayName: Mourning Phial
+  debugName: PHIAL
+  owner: 0
+  bossId: 
+  weapon: 0
+  category: 16
+  clipName: unfinished_heal
+  expectedClipLength: 1.1500001
+  expectedClipHash: a9e06f22
+  entryBlend: 0
+  windUpEnd: 0
+  trackingStart: 0
+  trackingEnd: 0
+  correctionCapDegrees: 0
+  sweepTracking: 0
+  activeWindows: []
+  recoveryEnd: 1.15
+  recoveryEndMax: 0
+  cancelWindows:
+  - start: 0.85
+    end: 1.15
+    allowed: 3
+  hyperarmorWindows: []
+  invulnerabilityWindows: []
+  comboWindowStart: 0
+  comboWindowEnd: 0
+  chargeThreshold: 0
+  fullCharge: 0
+  branchAt: 0
+  motion:
+    forwardMetres: 0
+    lateralMetres: 0
+    start: 0
+    end: 0
+  turnRateDegPerSec: 0
+  stopsAtArenaSolid: 1
+  hitShapes:
+    chainLength: 0
+    sampleCount: 0
+    sampleRate: 60
+    source: 0
+    sourceClip: 
+    a: []
+    b: []
+    radius: []
+    band: 
+    shapeSet: 
+    boundingRadius: 0
+  maxSweepStepMetres: 0
+  arc:
+    kind: 0
+    startYaw: 0
+    endYaw: 0
+    startPitch: 0
+    endPitch: 0
+    gripHeight: 0
+    reachScale: 1
+    radialMetres: 0
+  healthDamage: 0
+  healthDamageMax: 0
+  breakDamage: 0
+  breakDamageMax: 0
+  guardPressure: 0
+  perfectGuardBreakDamage: 0
+  guardPierceFraction: 0
+  guardDamageClass: 0
+  knockback:
+    metres: 0
+    seconds: 0
+    direction: 1
+    authored: {x: 0, y: 0, z: 0}
+  interruptClass: 0
+  damageClass: 0
+  punishClass: 0
+  hitStopSeconds: 0
+  cameraImpulse: 0
+  impulseCategory: 0
+  deflectable: 0
+  guardable: 1
+  dodgeOnly: 0
+  piercesPostHitProtection: 0
+  onePerTargetPerInstance: 1
+  contactBands:
+    bladeDamage: 1
+    bladeBreak: 1
+    shaftDamage: 1
+    shaftBreak: 1
+    headDamage: 1
+    headBreak: 1
+    haftDamage: 1
+    haftBreak: 1
+  staminaCost: 0
+  tollCost: 0
+  audioCues: []
+  vfxCues: []
+  accessibilityCueId: 
+  contactSocketIds: []
+  qaTags: []
+  notes: 'spec 12.10: application at 0.78 s (+42 HP, charge consumed then), 35% move
+    speed, interruptible'

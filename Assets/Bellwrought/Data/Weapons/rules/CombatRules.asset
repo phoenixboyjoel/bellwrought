@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7685e01bd914e164da26acc75e6e6ee8, type: 3}
+  m_Name: CombatRules
+  m_EditorClassIdentifier: Bellwrought.Combat::Bellwrought.Combat.CombatRulesDefinition
+  guardArcDegrees: 125
+  guardReduction: 0.8
+  perfectWindowSeconds: 0.13
+  perfectGraceTicks: 2
+  perfectGuardStaminaScale: 0.25
+  postHitProtectionSeconds: 0.48
+  perfectGuardTollLight: 14
+  perfectGuardTollMedium: 18
+  perfectGuardTollHeavy: 22
+  perfectGuardTollGrab: 25
+  breakRecoverMultiplier: 1.25
+  tollOnBreak: 20
+  tollDodgeFollowUp: 6
+  dodgeFollowUpWindowSeconds: 1
+  tollLightChain: 8
+  tollRecoveryHeavy: 8
+  tollCloseCall: 2
+  closeCallCooldownSeconds: 1.5
+  closeCallMetres: 0.6
+  closeCallMaxPerInstance: 3
+  hitStopGuarded: 0.04
+  hitStopPerfectGuard: 0.06
+  impulseGuarded: 0.15
+  impulsePerfectGuard: 0.3
+  impulseCapLight: 0.2
+  impulseCapHeavy: 0.38
+  impulseCapPerfectGuard: 0.3
+  impulseCapBreak: 0.55
+  impulseCapArt: 0.6
+  impulseCapPhase: 0.45
+  trueComboDamageCap: 65
+  deathBossFreezeSeconds: 0.4
+  deathScreenSeconds: 1.2
+  deathMenuSeconds: 1.8
+  guardDamageLight: 10
+  guardDamageHeavy: 30
+  guardDamageCharged: 45
+  guardDamageShove: 40
+  guardDamageGuardCounter: 35

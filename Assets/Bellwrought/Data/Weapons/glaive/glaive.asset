@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c57c3a4851e2044983f73ac1b2ae95a, type: 3}
+  m_Name: glaive
+  m_EditorClassIdentifier: Bellwrought.Combat::Bellwrought.Combat.WeaponDefinition
+  weaponId: 3
+  id: glaive
+  displayName: Thorn Glaive
+  clipToken: glaive
+  moveSpeedMultiplier: 1.03
+  dodgeDistanceMultiplier: 1.05
+  guardStability: 0.82
+  breakMultiplier: 0.9
+  counterWindowSeconds: 0.65
+  chargeHoldTurnRateDegPerSec: 90
+  artRecoverSeconds: 0.7
+  reachMetres: 2.25
+  dodgeAttackDirection: 1
+  utilityBehaviour: 2
+  chain:
+  - fromSocket: wpn_base
+    toSocket: wpn_mid
+    radius: 0.05
+    band: 1
+    restA: {x: 0, y: 0, z: 0.2}
+    restB: {x: 0, y: 0, z: 1.1}
+    shapeSet: 0
+  - fromSocket: wpn_mid
+    toSocket: wpn_tip
+    radius: 0.05
+    band: 1
+    restA: {x: 0, y: 0, z: 1.1}
+    restB: {x: 0, y: 0, z: 1.85}
+    shapeSet: 0
+  - fromSocket: wpn_tip
+    toSocket: wpn_hook
+    radius: 0.1
+    band: 0
+    restA: {x: 0, y: 0, z: 1.85}
+    restB: {x: 0, y: 0, z: 2.25}
+    shapeSet: 0
+  light1: {fileID: 11400000, guid: b699c0e3eda3cc34488642696297a7dc, type: 2}
+  light2: {fileID: 11400000, guid: 0615152dbf6a49c4e8480c73fe32081b, type: 2}
+  light3: {fileID: 11400000, guid: 28e17d617e39c51459f59805c1118b99, type: 2}
+  heavy: {fileID: 11400000, guid: 4112a2623fb42c54782368270fd29142, type: 2}
+  charged: {fileID: 11400000, guid: 82efddd3076eda64ab613b39fa5074ef, type: 2}
+  dodgeAttack: {fileID: 11400000, guid: b77b71da97b3a404098bed83fc313c45, type: 2}
+  guardCounter: {fileID: 11400000, guid: 540047fc32032ed4e9951be75dd1f64b, type: 2}
+  utility: {fileID: 11400000, guid: fefe0b4b2f61c674e9bdd6066cec0561, type: 2}
+  artParts:
+  - {fileID: 11400000, guid: 0fa957c0b97f98a4b884e36d590d5adb, type: 2}
+  - {fileID: 11400000, guid: a7ef2522b5f611649a22c76d484c92a2, type: 2}
+  - {fileID: 11400000, guid: ad4965cbd7326dd41b04b657f3b0b562, type: 2}

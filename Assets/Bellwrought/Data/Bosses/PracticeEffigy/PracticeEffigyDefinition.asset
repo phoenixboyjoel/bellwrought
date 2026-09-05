@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54fbef10e11af6d409aed4dd30f4651f, type: 3}
+  m_Name: PracticeEffigyDefinition
+  m_EditorClassIdentifier: Bellwrought.Bosses::Bellwrought.Bosses.PracticeEffigyDefinition
+  maxHealth: 1000
+  canDie: 0
+  healthRefillAfterSeconds: 4
+  breakProfile:
+    threshold: 255
+    recoveryDelaySeconds: 3
+    recoveryPerSecond: 30
+    breakStaggerSeconds: 0.6
+    riposteSeconds: 2.4
+    getUpSeconds: 0.8
+    riposteWeakPointHealthMultiplier: 1.15
+    riposteWeakPointSeconds: 1.4
+  zoneMultipliers:
+  - zone: 0
+    health: 1
+    brk: 1
+  - zone: 1
+    health: 1
+    brk: 1
+  - zone: 3
+    health: 1
+    brk: 1
+  guardMeterMax: 110
+  guardLightDamage: 10
+  guardHeavyDamage: 30
+  guardChargedDamage: 45
+  guardShoveDamage: 40
+  guardCounterDamage: 35
+  guardBreakStaggerSeconds: 1.2
+  guardRegenDelaySeconds: 2
+  guardRegenPerSecond: 20
+  guardArcDegrees: 125
+  guardedResidualHealthFraction: 0.2
+  guardClassTable:
+  - attackId: vigil.light1
+    cls: 0
+  - attackId: vigil.light2
+    cls: 0
+  - attackId: vigil.light3
+    cls: 0
+  - attackId: vigil.heavy
+    cls: 1
+  - attackId: vigil.heavy_charged
+    cls: 2
+  - attackId: vigil.dodge_attack
+    cls: 0
+  - attackId: vigil.guard_counter
+    cls: 4
+  - attackId: vigil.utility
+    cls: 3
+  - attackId: vigil.art
+    cls: 2
+  - attackId: maul.light1
+    cls: 0
+  - attackId: maul.light2
+    cls: 0
+  - attackId: maul.light3
+    cls: 0
+  - attackId: maul.heavy
+    cls: 1
+  - attackId: maul.heavy_charged
+    cls: 2
+  - attackId: maul.dodge_attack
+    cls: 0
+  - attackId: maul.guard_counter
+    cls: 4
+  - attackId: maul.utility
+    cls: 3
+  - attackId: maul.art
+    cls: 2
+  - attackId: glaive.light1
+    cls: 0
+  - attackId: glaive.light2
+    cls: 0
+  - attackId: glaive.light3
+    cls: 0
+  - attackId: glaive.heavy
+    cls: 1
+  - attackId: glaive.heavy_charged
+    cls: 2
+  - attackId: glaive.dodge_attack
+    cls: 0
+  - attackId: glaive.guard_counter
+    cls: 4
+  - attackId: glaive.utility
+    cls: 3
+  - attackId: glaive.art
+    cls: 2
+  behaviour: 0
+  swingIntervalSeconds: 2.5
+  swingTellSeconds: 0.6
+  swingActiveSeconds: 0.15
+  swingRecoverySeconds: 0.8
+  swingDamage: 15
+  swingGuardPressure: 18
+  swingDeflectable: 1
+  swingDamageClass: 0
+  swingInterruptClass: 0
+  swingReach: 2
+  swingArcDegrees: 120
+  swingCapsuleRadius: 0.35
+  trainerIntervalSeconds: 2
+  trainerTellSeconds: 0.5
+  reactionsInterruptSwing: 0
+  bodyRadius: 0.6
+  chestHeight: 1.3
+  lockPriority: 5
+  hurtboxes:
+  - id: base
+    zone: 3
+    surface: 7
+    a: {x: 0, y: 0.15, z: 0}
+    b: {x: 0, y: 0.45, z: 0}
+    radius: 0.55
+    healthMultiplier: 1
+    breakMultiplier: 1
+  - id: body
+    zone: 0
+    surface: 1
+    a: {x: 0, y: 0.7, z: 0}
+    b: {x: 0, y: 1.6, z: 0}
+    radius: 0.5
+    healthMultiplier: 1
+    breakMultiplier: 1
+  - id: crown
+    zone: 1
+    surface: 2
+    a: {x: 0, y: 1.85, z: 0}
+    b: {x: 0, y: 2.05, z: 0}
+    radius: 0.3
+    healthMultiplier: 1
+    breakMultiplier: 1

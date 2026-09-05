@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b725707b75c87e047af5685e9c4cbd72, type: 3}
+  m_Name: BossBalance
+  m_EditorClassIdentifier: Bellwrought.Bosses::Bellwrought.Bosses.BossBalanceDefinition
+  projectileNormalCap: 90
+  projectilePeakCap: 160
+  breakRecoveryDelaySeconds: 3
+  breakPunishMinSeconds: 2
+  breakPunishMaxSeconds: 3.5
+  healPunishFirstHealExempt: 1
+  healPunishMinIntervalSeconds: 20
+  healPunishWindowStartSeconds: 0.1
+  healPunishWindowEndSeconds: 1.15
+  sameGroupWeightFactor: 0.35
+  previousTwoWeightFactor: 0.5
+  healPunishWeightFactor: 3
+  guardStreakThreshold: 2
+  guardStreakWeightFactor: 1.8
+  retreatDistanceThresholdMetres: 3
+  retreatWeightFactor: 1.5
+  huggingSecondsThreshold: 2.5
+  huggingWeightFactor: 1.6
+  antiIdleWeightFactor: 2.5
+  antiIdleHardStopFactor: 1.5
+  distanceBandEdgeWeight: 0.5
+  distanceBandTaperFraction: 0.2
+  idleRelaxedCooldownFraction: 0.5
+  decisionIntervalSeconds: 0.1
+  repositionTimeoutSeconds: 1.2
+  minNeutralGapSeconds: 0.35
+  postTransitionNeutralSeconds: 0.5
+  duoMinHandoffIntervalSeconds: 1.2
+  duoBreakGraceSeconds: 0.55
