@@ -137,6 +137,7 @@ trivializes every boss with one repeated action.
 | Pell | 900 (780–920) | 230 | — | shared | Commit Token min bounce 1.2 s |
 | Cardinal Veyr | 1,480 (1,350–1,600) | glass armor 240 → body 210 | — | armor destroyed or 58% | armor −12% dmg; projectile caps 90 / peak 160; Break punish 2.35 s; seam 1.2× |
 | Odran | 2,160 total (760 / 820 / 580) | 240 / 300 / 190 | resets per phase | phase HP pools | target clean clear 3.5–5.0 min; Phials expected 0–3 |
+| Practice Effigy (Combat Lab) | 1,000 (never dies) | 255 | delay 3.0 s, 30/s | — | guard meter 110 (D-009 classes 10/30/45/40/35); Break punish 2.4 s; head 1.15× first 1.4 s; swing tell 0.6 s / active 0.15 s / recovery 0.8 s |
 
 ### 7.1 Morrowfang attacks (§16.5–16.7)
 

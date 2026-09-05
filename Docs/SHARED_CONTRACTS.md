@@ -25,6 +25,10 @@ Source reports: `Docs/WaveA/A3_*` (combat), `A4_*` (bosses), `A6_*` (QA/release)
 UI, audio, VFX, camera impulse, captions, statistics subscribe to immutable presentation events
 (§6) and never mutate combat truth.
 
+Boss health placement (B5, 2026-09-05): `BossHealth` is a plain class owned by `BossEncounter` (the MonoBehaviour),
+not a component; the resolver targets `BossEncounter.Health`. `PracticeEffigy` is its own `IDamageable`/`IBreakable`
+with no separate health object.
+
 ## 2. Simulation and time
 
 - Tick = 1/60 s. All authored seconds are converted with `round(t × 60)` at load; runtime compares ticks.
@@ -62,6 +66,12 @@ public interface ICombatRng { uint NextU32(); float NextFloat01(); int NextInt(i
 - `IInputSource { int Drain(Span<InputIntent> into); bool IsPlayback { get; } }` — live `InputSystemSource` and `RecordedInputSource` (`.bwrec`) feed the same `InputBuffer.Ingest`.
 - Hard lock, target switch (mouse wheel notch; right-stick flick ≥0.75 within ≤4 frames from <0.3, 250 ms cooldown) mutate `LockState` in Player.
 - Dev keys F1/F2/F8 live in a `Developer` action map enabled only by `Bellwrought.Diagnostics`.
+
+Hold/toggle and hub actions (B3, 2026-09-05): hold/toggle for Guard and HardLock is applied in `Bellwrought.Input`
+(toggle latches `GuardHeld` and emits Pressed/Released edges; hard-lock hold emits a second `Pressed` on release).
+`TargetSwitch` intents carry the switch direction in `InputIntent.AimWorld` (mouse wheel: +/-camera-right in world;
+right-stick flick: the flick direction in world). Hub-only actions without a `PlayerAction` (Records, WeaponSwitch)
+are C# events on `InputRig`.
 
 ## 4. Attack data (§10.3) — `AttackDefinition : ScriptableObject` (assembly `Bellwrought.Combat`)
 
@@ -122,6 +132,9 @@ All events are `readonly struct : ICombatEvent { long Tick }` published through 
 `HitRejected(instance, target, reason)` · `HitboxActivated/Deactivated(owner, attackId, instance, a, b, radius)` · `TelegraphStarted(bossId, attackId, branchSelectedTick, cueId, worldPos, accessibilityTag)` · `BossStateChanged(bossId, from, to)` · `PhaseTransitionStarted/Ended(bossId, phase)` · `BossAudioCue(cueId, worldPos, isOffscreen, captionKey, severity)` · `TokenHandoff(from, to)` · `ProjectileSpawned/Despawned(id, pool)` · `ControlLock/ControlReturn(reason)` · `GlyphSetChanged(scheme)` · `SceneFlow(kind)` · `PhaseThresholdReached(bossId, phase)` · `ActionRefused`.
 Presentation keys contact FX on `HitContact` and outcome FX on `HitLanded/Guarded/PerfectGuarded`.
 
+Break event names (B5, 2026-09-05): the Break events are `BreakOccurred` -> `BreakEnded` around the riposte window,
+plus `BreakMeterChanged` on every applied Break. There is no `BreakStarted`; do not add a duplicate.
+
 ## 7. Camera contract (`Bellwrought.Camera`, Cinemachine **3.1.7** names only: `CinemachineCamera`, `CinemachinePositionComposer`, `CinemachineTargetGroup`, `CinemachineDeoccluder`, `CinemachineImpulseSource`)
 
 - Modes (§11.2): Hub, ArenaIntro, FreeCombat, SoftLockCombat, HardLockCombat, BossTransition, StaggerFocus, Death, Victory, PracticeReplay — each a data profile (target group weights, zoom range, damping, aim lead ≤ 8% width, rotation allowance, collision, safe regions, shake budget, transition, UI visibility).
@@ -129,6 +142,12 @@ Presentation keys contact FX on `HitContact` and outcome FX on `HitLanded/Guarde
 - Implements `ICameraFrame` (for Input) and `ICameraFrameQuery` (for Bosses/projectiles). Camera never writes facing, lock state, or player state; it subscribes to `LockChanged`, `PlayerStateChanged`, `CameraImpulseRequested`.
 - Impulse/hit-stop budget service: light 0.20, heavy 0.38, perfect guard 0.30, Break 0.55, Weapon Art 0.60, boss phase 0.45; max-blend; `Reduced motion` and `camera shake 0` zero it.
 - Occlusion metrics logged in dev (player/boss obscured time, lock lost, collision duration, zoom oscillation); no single obstruction > 0.25 s.
+
+CameraRig prefab contract (B3, 2026-09-05): `Prefabs/Camera/CameraRig.prefab` carries `CameraRigRoot` (facade),
+`CameraModeService` (mode authority), `CameraFrameService` (`ICameraFrame` + `ICameraFrameQuery`),
+`CameraImpulseService` (budget); children `MainCamera`, `FramingGroup`, `CM_Lab`, `CM_Arena`, `CM_Hub`, `CueProbe`.
+Follow target = the player's render root passed to `SetPlayerVisualRoot`. Layers `ArenaSolid` (6), `ArenaLow` (7),
+`CameraCollision` (8) exist in TagManager.
 
 ## 8. Boss framework contract (A4, accepted)
 
