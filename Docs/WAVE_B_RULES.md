@@ -40,7 +40,9 @@ source report before writing anything. Spec sections are in `Docs/MASTER_PROMPT.
   (B1 provides the attribute and context; until it lands, write the method and note it).
 - New asmdefs: name references (never GUIDs), `autoReferenced: false`, exact reference sets from §9 (the EditMode
   test `Assemblies_NoForbiddenReferences` enforces them), `defineConstraints` only where §9 says so.
-- Tests: EditMode tests for pure logic (no scene), PlayMode tests for MonoBehaviour behaviour. Name them exactly as
+- Tests: EditMode tests for pure logic (no scene), PlayMode tests for MonoBehaviour behaviour. Every
+  `Tests/<Mode>/<Domain>/` folder carries its own `Bellwrought.Tests.<Mode>.<Domain>.asmdef`; a test folder without
+  one silently joins the parent test assembly and inherits the wrong references. Name them exactly as
   `Docs/QA_MATRIX.md` lists for your ids. Test fixtures that are MonoBehaviours go in a runtime test assembly
   (`Bellwrought.Tests.Fixtures` pattern), never in an Editor-only one.
 - No stubs presented as done. If something cannot be finished, leave it visibly incomplete (a `// TODO(F1-xx)` with

@@ -145,7 +145,7 @@ Presentation keys contact FX on `HitContact` and outcome FX on `HitLanded/Guarde
 | Assembly | Folder | References | Notes |
 |---|---|---|---|
 | `Bellwrought.Contracts` | Scripts/Contracts | UnityEngine.CoreModule | interfaces, enums, events, `InputIntent`, `HitRequest`, `XorShift128`, `ScenarioDefinition` |
-| `Bellwrought.Core` | Scripts/Core, Scripts/Save | Contracts | clock, driver, EventBus, `ComponentPool<T>` (card), `PhysxWorldQuery`, flow, settings, save, `BuildInfo` |
+| `Bellwrought.Core` | Scripts/Core (incl. `Core/Save/`) | Contracts | clock, driver, EventBus, `ComponentPool<T>` (card), `PhysxWorldQuery`, `GameFlow`/`IGameFlow` (scene flow + pause authority), `ScenePaths`, `SettingsService`, `SaveService` + `ISaveParticipant` (`Bellwrought.Core` namespace; `SaveData` is Core's, so the participant interface cannot live in Contracts), `BuildInfo`, `RuntimeCli` |
 | `Bellwrought.Combat` | Scripts/Combat | Contracts, Core | definitions, tracks, HitDetection, CombatResolver |
 | `Bellwrought.Player` | Scripts/Player | Contracts, Core, Combat | state machine, motor, resources, InputBuffer, LockState, `IPlayerObservable` impl |
 | `Bellwrought.Input` | Scripts/Input | Contracts, Core, Unity.InputSystem | source, rebinding, glyphs, device switching |
@@ -154,7 +154,7 @@ Presentation keys contact FX on `HitContact` and outcome FX on `HitLanded/Guarde
 | `Bellwrought.Presentation` | Scripts/UI, Audio, VFX, Accessibility, Hub | Contracts, Core, UnityEngine.UI, Unity.TextMeshPro | animation drivers, HUD (uGUI + TMP), audio routing, VFX pools, hub |
 | `Bellwrought.Diagnostics` | Scripts/Diagnostics | all runtime | `defineConstraints: ["BELLWROUGHT_DEV"]`: F1 overlay, F2 capture menu, F8 Frame Lab, forced attacks, `DevLog` |
 | `Bellwrought.Capture` | Scripts/Capture | all runtime | `defineConstraints: ["BELLWROUGHT_QA"]`: `ScenarioRunner`, invariants, analysis writer, `PerfRecorder`, memory snapshots, `RecordedInputSource`, `ICombatClockControl` |
-| `Bellwrought.Editor` | Scripts/Editor | all runtime + UnityEditor | `HitShapeBaker`, validators, `BuildCommands`, `ContentCommands`, import postprocessors |
+| `Bellwrought.Editor` | Scripts/Editor | all runtime + UnityEditor + UnityEngine.UI + Unity.InputSystem | `HitShapeBaker`, validators, `BuildCommands`, `ContentCommands`, `ContentGenerators`, `BuildProfileGenerator`, `BootstrapSceneGenerator`, import postprocessors |
 | `Bellwrought.Tests.EditMode` / `.PlayMode` / `.Fixtures` | Tests/EditMode, Tests/PlayMode, Tests/Fixtures | per A6 §1.1 | `defineConstraints: ["UNITY_INCLUDE_TESTS"]` |
 
 Direction rule: references point toward Contracts/Core only. Player never references Input or Camera; Bosses never reference Player, Input, or Camera; runtime never references Diagnostics/Capture/Editor/Tests. EditMode test `Assemblies_NoForbiddenReferences` parses the asmdefs.
@@ -173,9 +173,13 @@ Dot-source `Tools\_common.ps1`; preamble per studio card; all native calls throu
 Unity wrappers accept `-ClearStaleLock`: it deletes `Temp\UnityLockfile` only when an exclusive open proves no process holds it; the default remains "refuse, exit 2". Unity itself leaves a stale lockfile after an exit-198 launch. Scripting defines are never declared as C# string constants in runtime assemblies (they would embed the literal in every build and defeat the Release string scan); they appear only in `[Conditional("…")]` attributes, `#if` blocks, and asmdef `defineConstraints`. `Assets/Bellwrought/Generated/` (per-build `BuildInfo.asset`) is gitignored so `verify_release -FinalGate`'s clean-tree check can pass.
 Offline compile (no editor needed): `Tools\compile_offline.ps1 -Assembly Contracts|Core|Editor|TestsEditMode|All` uses the editor's bundled Roslyn; `-noconfig` must be on the command line, and `Managed\UnityEditor.dll` must not be referenced alongside the `UnityEditor.*Module.dll` files (CS0433).
 
+Wrapper flags added in Wave B (B1, 2026-09-05): `compile_offline.ps1 [-Assembly <asmdef|All>] [-ListOnly] [-AsEditor] [-Define <a;b>] [-WarnAsError] [-OutDir <dir>]` (plan-wide `UNITY_INCLUDE_TESTS` whenever a test assembly is in the plan, mirroring Unity); `regenerate_unity_content.ps1 [-Only <Generator>] [-Verbose] [-ReportPath <json>]` (schema `bellwrought.content-report/2`: generators, ran[], items[], problems[]); `build_windows.ps1 -Profile <name> [-Mono]` (build-report.json schema 2 adds developmentBuild/scriptingBackend/strippingLevel/frameTimingStats/playerSettingsRestored); `run_editmode_tests.ps1` / `run_playmode_tests.ps1 [-Assembly <a;b>]` (maps to `-assemblyNames`).
+
 ## 12. Logging contract
 
 Runtime code never uses `Debug.LogError/LogException/Assert` for handled conditions (`LogWarning` with a `[Tag]`). `DevLog.*` is `[Conditional("BELLWROUGHT_DEV")]`. Release Info logs are limited to `[Boot]`, `[Save]`, `[Scene]`. Player.log scan (A6 §7.4) fails on `Exception|Assertion failed|NullReferenceException|MissingReferenceException|The referenced script|Shader error|A Native Collection has not been disposed|Skipping profile frame|error CS` and on Unity error-type prefixed lines.
+
+GameFlow log lines (exact, Info level; the capture wrappers wait for the first): `[Boot] Title ready`; `[Boot] <TitleLine> | unity <version> | save root <path>`; `[Scene] ready <name> (<state>)`; `[Scene] unloaded <name>`; `[Save] wrote <path>`.
 
 ## 13. Art and animation conventions (A2 §E; A5 additions land here when accepted)
 
