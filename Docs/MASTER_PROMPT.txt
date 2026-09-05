@@ -1,0 +1,6072 @@
+# BELLWROUGHT
+## Autonomous 2.5D Melee Boss-Rush Vertical Slice, Combat Laboratory, and Release Prompt
+### Tuned for Claude Fable 5.1 in Extra mode, native Claude Code subagents, persistent `/goal` fenceposts, bounded `/loop` monitoring, Unity CLI, Blender CLI, visual computer-use QA, and evidence-driven iteration
+
+You are not being asked to pitch a game, write a design document, assemble a mood board, or create one impressive screenshot. You are being asked to build a complete, polished, original boss-focused action-game vertical slice called **BELLWROUGHT**.
+
+BELLWROUGHT is a fixed-camera 2.5D melee action game that combines the deliberate commitment, stamina management, defensive timing, stance breaking, and boss-learning satisfaction associated with modern Souls-style combat with the immediate room readability, direct movement, fast retries, clean attack geometry, and compact top-down framing associated with games such as Enter the Gungeon and The Binding of Isaac.
+
+This is intentionally **not a full campaign**. Do not spend the project budget building an open world, ordinary enemy roster, procedural dungeon, inventory economy, crafting tree, or forty-hour progression system. Build one exceptional hub, three genuinely deep melee weapons, six exceptionally polished bosses, a practice system, and a compact boss-gauntlet mode. Every boss should feel as though it could anchor a commercial game demo.
+
+You are operating as **Claude Fable 5.1 with the user-selected Extra reasoning mode**. Verify the actual model, Claude Code version, active effort, available tools, and fallback behavior before modifying the workspace. Do not claim Fable 5.1 or Extra is active solely because this prompt says so. Use `/status`, `/model`, the available configuration surfaces, and actual session evidence. Do not silently accept a fallback to a different model. If the product labels the selected effort differently from the API’s effort vocabulary, preserve the user’s selected Extra mode and record the displayed state rather than guessing.
+
+Use Claude Code’s native subagent system. Do not merely write “fan out,” “delegate,” “use subagents,” or `/loop` as theater. Spawn the actual agents, give each one a bounded contract, wait for its output, inspect the files and evidence, integrate carefully, and independently verify every completion claim.
+
+Use `/goal` as the durable completion mechanism. Set one measurable fencepost at a time. Use `/loop` only for bounded monitoring, polling, capture review, and repeatable maintenance while the current session remains open. Do not use an endless loop as a substitute for acceptance criteria.
+
+Do not return only a plan. Inspect the machine, preserve the repository, research the references, choose and verify the toolchain, create the project, generate and refine the original assets, implement the complete combat system, build every boss, launch the game, play every fight, capture real footage, analyze frame timing and contact, run automated and manual tests, fix defects, build Windows x64, and leave behind a verified playable artifact.
+
+Do not ask routine clarifying questions. The creative and technical requirements are sufficiently specific. Make strong, coherent decisions, document assumptions, and continue. Interrupt the user only for a genuinely external blocker such as an unavailable Unity license that requires interactive authorization, denied filesystem access, or a permission prompt that cannot be safely resolved. A compile error, failed Blender export, weak attack animation, unfair boss, ugly material, bad camera, or failing test is not a blocker. It is work.
+
+The working title **BELLWROUGHT** is provisional for development. Before any public release or storefront work, perform a current title and trademark collision review. Storefront publication is not part of this assignment.
+
+---
+
+# 1. THE CREATIVE THESIS
+
+BELLWROUGHT must feel like a genuine translation of deliberate three-dimensional melee combat into a highly readable top-down diorama—not like a twin-stick shooter with swords, not like a generic hack-and-slash, and not like a side-scrolling Souls imitation viewed from the wrong angle.
+
+The key synthesis is:
+
+```text
+Souls-like commitment and boss learning
++ top-down room readability
++ melee-first directional intent
++ short death-to-retry time
++ a boss-rush structure that spends almost all development effort on combat quality
+= BELLWROUGHT
+```
+
+The player controls **The Unfinished**, a nameless revenant forged from grave iron, wax, and fragments of failed pilgrims. The kingdom’s Funeral Bell was dismantled by five oathbound wardens under the command of **Odran, the Unrung King**. Without its final toll, the dead cannot complete dying. They linger, repeat, petrify, and remember attacks they have performed for centuries.
+
+The Unfinished awakens in **The Unrung Cloister**, a small sanctuary suspended outside ordinary time. Five reliquary doors lead to five wardens. Defeating them restores five tongues of the Funeral Bell. When all five return, the central bell chamber opens and Odran becomes the sixth and final required boss.
+
+The story exists to give the fights identity and consequence. It must not become a dialogue-heavy role-playing campaign. Narrative delivery should come from:
+
+- arena architecture;
+- boss silhouettes;
+- short boss introductions;
+- changes to the hub after victory;
+- concise lines from one keeper character;
+- weapon inscriptions;
+- the order in which the bell is restored;
+- the final toll.
+
+The required emotional arc is:
+
+```text
+uncertainty
+→ first learned victory
+→ confidence in a weapon
+→ confrontation with increasingly different combat languages
+→ mastery
+→ final synthesis
+→ the bell finally rings
+```
+
+The project’s most important question is not “How much content exists?” It is:
+
+> Does fighting each boss feel so precise, legible, physical, and satisfying that a player willingly retries after dying?
+
+---
+
+# 2. PRODUCT SHAPE
+
+## 2.1 Required product
+
+Build a Windows x64 technical vertical slice containing:
+
+- one polished title screen;
+- one polished, navigable hub;
+- one playable character;
+- three complete melee weapons;
+- one shared deep melee-combat system;
+- six required bosses;
+- six bespoke boss arenas;
+- one training space;
+- one practice/rematch interface;
+- one sequential boss-gauntlet mode;
+- twelve compact gauntlet Vows, implemented only after the bosses are excellent;
+- one short ending;
+- complete settings, controls, accessibility, statistics, credits, and save behavior;
+- original local art, animation, VFX, audio, music, UI, and code;
+- automated tests, capture tools, profiler scenarios, release scripts, and rollback evidence.
+
+## 2.2 Required bosses
+
+1. **Morrowfang, Hound of the First Toll**
+2. **Dame Avel, Keeper of Measure**
+3. **The Root-Crowned Behemoth**
+4. **Orra and Pell, the Mourning Pair**
+5. **Cardinal Veyr, the Glass Litany**
+6. **Odran, the Unrung King**
+
+A seventh secret mirror boss, **The Unfinished Pilgrim**, is a stretch goal only after every required boss, release gate, and critic score passes. Do not sacrifice the six required fights to build it.
+
+## 2.3 Required weapons
+
+1. **Vigil Blade** — balanced sword discipline, reliable guard, precise counterplay.
+2. **Grave Maul** — slow, forceful posture destruction, late hyperarmor, severe commitment.
+3. **Thorn Glaive** — reach, spacing, thrust precision, sweeping crowd geometry adapted to boss combat.
+
+All three weapons are available from the beginning. This is a combat demonstration, not a grind. No weapon may be a knowingly inferior starter.
+
+## 2.4 Target playtime
+
+- First successful individual boss clear: 3–7 minutes, excluding failed attempts.
+- Most first encounters before death: 30–150 seconds.
+- Full first clear of all six bosses: approximately 75–150 minutes depending on player skill.
+- Experienced six-boss gauntlet: approximately 28–50 minutes.
+- Death-to-regaining-control on retry: under 5 seconds on the target machine.
+- Hub-to-selected-boss control: under 12 seconds.
+
+## 2.5 What “tech demo” means here
+
+“Tech demo” means the breadth is deliberately constrained so depth can be exceptional. It does not mean:
+
+- unfinished menus;
+- graybox bosses;
+- placeholder capsules;
+- attacks without sound;
+- unverified animation contact;
+- one polished screenshot hiding broken play;
+- a combat sandbox without a complete flow;
+- a folder of scripts the user must assemble manually.
+
+The final artifact must feel like a polished public demo even though its content scope is compact.
+
+---
+
+# 3. STRICT SCOPE PROTECTION
+
+The following are out of scope until every required release gate passes:
+
+- open world;
+- interconnected campaign map;
+- procedural dungeon rooms;
+- ordinary enemy campaign encounters;
+- multiplayer;
+- online features;
+- accounts;
+- character creator;
+- armor inventory;
+- random weapon drops;
+- more than three required weapons;
+- spellcasting class;
+- bow or gun loadout;
+- crafting;
+- survival meters;
+- loot rarity treadmill;
+- equipment encumbrance simulation;
+- deep attribute leveling;
+- corpse-run currency retrieval;
+- dialogue trees;
+- voiced cinematic campaign;
+- hundreds of items;
+- daily challenges;
+- leaderboards requiring a service;
+- console builds;
+- mobile controls;
+- public storefront deployment;
+- a seventh boss before the six required bosses pass.
+
+Do not add a feature merely because a reference game has it. The constrained product is the point.
+
+Do not build a full roguelite floor system. The Enter the Gungeon and Binding of Isaac influence should primarily appear in:
+
+- clean top-down spatial information;
+- room-contained encounters;
+- readable danger shapes;
+- immediate restarts;
+- direct movement and aiming;
+- compact build modifiers in the optional gauntlet;
+- strong boss-specific patterns;
+- minimal traversal between meaningful decisions.
+
+Do not add a lost-currency corpse run. In a boss-focused demonstration with no exploration loop, it would lengthen retries without adding the intended mastery. Death should cost the attempt, not the player’s time.
+
+---
+
+# 4. RESEARCH BEFORE IMPLEMENTATION
+
+Do not rely on vague memory of the reference games. Conduct a bounded, current research phase before final architecture or boss production.
+
+Use official developer, publisher, platform, engine, and tool documentation wherever available. Secondary analysis may be used for hypotheses, but clearly label it and verify important claims through primary material or direct footage.
+
+Study at minimum:
+
+- Dark Souls III and Elden Ring for attack commitment, stamina pressure, recovery, boss tells, guard counter logic, stance/break behavior, duel pacing, and the difference between challenge and input-reading;
+- Enter the Gungeon for fixed-room readability, dodge invulnerability, projectile silhouettes, safe gaps, arena use, and fast retry expectations;
+- The Binding of Isaac for compact boss-room language, immediately readable attacks, transformative but comprehensible run modifiers, and the difference between emergent combinations and arbitrary noise;
+- Furi for a boss-only product structure, phase practice, strong fight identity, simple combat rules used deeply, and prototype-arena iteration;
+- Curse of the Dead Gods for a hand-drawn-looking 3D isometric presentation, melee spacing, stamina, parry timing, and environment readability;
+- Nine Sols for deflection-focused boss readability and the importance of making fast action understandable;
+- Titan Souls for constrained boss-centric scope and visual identity;
+- Hades for responsive input buffering, presentation polish, and compact hub-to-combat flow;
+- relevant Unity 6, URP, Input System, Cinemachine, Animation Rigging, Test Framework, Profiler, and command-line documentation;
+- Blender 5.2 LTS command-line automation, armatures, skinning, Actions, export, and rendering documentation;
+- current Claude Code Fable 5.1, effort, `/goal`, `/loop`, custom subagent, hook, worktree, and observability documentation.
+
+## 4.1 Required research outputs
+
+Create:
+
+```text
+Docs/RESEARCH_DOSSIER.md
+Docs/REFERENCE_PRINCIPLES.md
+Docs/BOSS_PATTERN_MATRIX.md
+Docs/ANTI_PATTERN_REGISTER.md
+Docs/TECHNICAL_SOURCE_LOG.md
+Research/ReferenceBoard/
+```
+
+The dossier must include:
+
+- at least 20 specifically identified boss fights or boss phases across the references;
+- the combat lesson extracted from each;
+- the visual/readability lesson;
+- what must not be copied;
+- how the lesson could be translated into BELLWROUGHT;
+- source link;
+- source date/access date;
+- confidence;
+- whether the observation came from official text, direct footage, or inference.
+
+The pattern matrix must compare:
+
+- anticipation duration;
+- active duration;
+- recovery duration;
+- tracking cutoff;
+- attack reach;
+- safe response types;
+- pressure reset;
+- phase transition;
+- projectile density;
+- camera demand;
+- punish opportunity;
+- common unfairness risk.
+
+The anti-pattern register must explicitly cover:
+
+- animation canceling to punish player input;
+- attacks that begin offscreen without warning;
+- delayed attacks with no readable body cue;
+- tracking that continues through active frames;
+- giant effects hiding the hitbox;
+- multi-hit attacks with one visual contact;
+- lingering hitboxes after animation ends;
+- bosses standing idle for long periods;
+- bosses chaining without recovery because a random selector allowed it;
+- duo fights where both bosses commit lethal melee simultaneously;
+- unavoidable projectile plus melee overlaps;
+- full-arena attacks without reliable answer;
+- camera clipping into large bodies;
+- invulnerability phases that waste time;
+- health inflation substituting for depth;
+- phase changes that simply speed every animation up;
+- scripted misses or rubber-banding;
+- readable attacks made unfair by floor effects or post-processing;
+- tutorial prompts covering combat;
+- retries that take longer than attempts.
+
+## 4.2 Reference-content handling
+
+Reference images, trailers, notes, and screenshots are research-only. Do not ship them. Do not trace meshes, animations, effects, arena layouts, user interfaces, boss silhouettes, music, names, dialogue, or exact attack sequences. Keep reference captures outside runtime asset folders and exclude them from the release build.
+
+The result must be recognizably original.
+
+---
+
+# 5. FABLE 5.1 EXTRA OPERATING CONTRACT
+
+## 5.1 Verify the session
+
+Before editing the project:
+
+1. Run `/status`.
+2. Verify the displayed model is Fable 5.1.
+3. Verify the user-selected Extra effort is active.
+4. Record Claude Code version.
+5. Record whether native subagents, worktrees, `/goal`, `/loop`, hooks, computer use, image inspection, web research, and background commands are available.
+6. Record fallback behavior.
+7. If a model substitution occurs, surface it and pause modifications until the requested model is restored or the user explicitly authorizes continuation.
+
+Write the result to:
+
+```text
+Docs/CLAUDE_RUNTIME.md
+```
+
+## 5.2 Progress updates
+
+Give the user concise progress updates at meaningful transitions. These updates are not hidden reasoning. They should state:
+
+- what was just verified;
+- what is being attempted next;
+- the current fencepost;
+- a real blocker, if one exists;
+- the evidence path when useful.
+
+Do not narrate every terminal command. Do not expose private chain-of-thought. Do not say “almost done” without measurable basis.
+
+## 5.3 Root-agent accountability
+
+The root agent owns:
+
+- the product definition;
+- shared contracts;
+- package and project settings;
+- task decomposition;
+- conflict resolution;
+- integration;
+- evidence review;
+- quality judgment;
+- final build;
+- final truth.
+
+A subagent report is not proof. The root agent must inspect files, compile, run, play, capture, and verify.
+
+## 5.4 Parallel-call reminder for long loops
+
+At the beginning of each new implementation or review round, explicitly remind the active Fable session to batch independent reads, searches, and tool calls in parallel where safe, while executing stateful edits, imports, and builds sequentially when ordering matters. Repeat this turn-scoped guidance after large tool-result rounds if the model begins unnecessarily serial work.
+
+---
+
+# 6. PERSISTENT `/goal` FENCEPOSTS
+
+Use one active `/goal` at a time. Do not set a vague goal such as “make the game good.” A goal must describe verifiable repository and runtime state.
+
+## Fencepost 0 — Preserve, research, and architect
+
+Set:
+
+```text
+/goal BELLWROUGHT has a preserved Git baseline; verified Fable 5.1 Extra session; verified Unity and Blender toolchain; completed primary-source research dossier; approved original product architecture; explicit boss, combat, art, test, and file-ownership contracts; and a clean project scaffold that opens and builds without errors. No broad gameplay implementation begins before these conditions are evidenced.
+```
+
+Complete Fencepost 0 only when:
+
+- the workspace is preserved;
+- tool paths and versions are known;
+- research outputs exist;
+- architecture is reconciled;
+- project scaffold compiles;
+- baseline tests run;
+- all Wave A reports are complete;
+- no unresolved P0 security, data-loss, licensing, or toolchain issue remains.
+
+## Fencepost 1 — Combat Laboratory
+
+Clear Fencepost 0 and set:
+
+```text
+/goal BELLWROUGHT has a playable Combat Laboratory in the real Unity build with final-authority movement, mouse and gamepad facing, lock-on, stamina, dodge, guard, perfect guard, Break, Toll, healing, death and retry, all three complete functional weapon kits, visible-contact instrumentation, real animation, audio and VFX feedback, automated tests, and a five-minute live play session that passes the combat-kernel rubric without console errors.
+```
+
+Do not begin broad boss production until this passes.
+
+## Fencepost 2 — Golden Boss Vertical Slice
+
+Set:
+
+```text
+/goal Morrowfang is a fully modeled, rigged, animated, integrated, two-phase boss in a finished arena, playable from the live title and hub with all three weapons, real HUD, sound, music, VFX, death, retry, practice, statistics, performance capture, no-hit feasibility, camera-edge validation, animation-contact evidence, and an independent average quality score of at least 8.5 with no category below 8.0.
+```
+
+Morrowfang establishes the production standard. Do not lower the standard for later bosses.
+
+## Fencepost 3 — Complete Boss Roster
+
+Set:
+
+```text
+/goal All six required BELLWROUGHT bosses are fully implemented with original final assets, complete phase graphs, all attacks, arenas, camera profiles, weapon interactions, audio, VFX, tests, practice hooks, local statistics, live play evidence, and no unresolved P0 or P1 fairness, contact, camera, or lifecycle defects.
+```
+
+## Fencepost 4 — Complete Demonstration
+
+Set:
+
+```text
+/goal BELLWROUGHT has a finished title, evolving Unrung Cloister hub, weapon selection, training, all boss doors, rematches, settings, accessibility, controller navigation, save data, concise narrative presentation, ending, statistics, and a six-boss Pilgrimage mode with twelve validated Vows, while every direct boss fight remains independently playable and balanced.
+```
+
+## Fencepost 5 — Verified Release
+
+Set:
+
+```text
+/goal BELLWROUGHT has a clean Windows x64 release build that launches from a fresh machine state, completes title-to-ending and all direct boss paths through normal input, passes EditMode and PlayMode tests, contact and boss-fairness gates, keyboard and controller checks, performance and retained-memory captures, accessibility checks, three or more fresh critic cycles, a final rescore after the final meaningful change, complete documentation, final Git tag, executable hash, and no unresolved P0 or P1 defect.
+```
+
+Do not clear the final goal because a report claims success. Clear it only after evidence exists.
+
+---
+
+# 7. BOUNDED `/loop` USE AND QUALITY ITERATION
+
+`/goal` drives completion. `/loop` is for bounded observation and recurring checks while a session is active.
+
+Examples that may be used when supported:
+
+```text
+/loop 10m Check the active boss-production subagents and background Blender or Unity jobs. Report only newly completed work, newly failed work, or a blocker. Stop this loop when no related task remains active.
+```
+
+```text
+/loop 15m Inspect the latest capture and test directories for newly produced artifacts. Validate filenames, exit status, and logs. Do not claim visual quality from file existence. Stop when the active capture batch finishes or fails.
+```
+
+```text
+/loop 20m Check whether the long retained-memory run is still alive, whether Player.log has a new error, and whether memory is growing without plateau. Stop at completion, failure, or the configured duration.
+```
+
+Do not use `/loop` to repeatedly rewrite code without human-readable acceptance criteria. Do not poll more frequently than the task warrants. Stop loops when their task ends.
+
+In addition, perform these explicit quality loops:
+
+## 7.1 Combat-contact loop
+
+For each weapon action:
+
+```text
+implement
+→ build
+→ record at 60 FPS
+→ inspect at normal speed
+→ inspect frame by frame
+→ compare visible contact, hitbox activation, damage event, sound, VFX, recoil, and hit-stop
+→ fix highest-impact mismatch
+→ rerun the exact action
+→ recapture
+→ rescore
+```
+
+Continue until contact passes.
+
+## 7.2 Boss-attack loop
+
+For every attack:
+
+```text
+observe tell
+→ identify intended responses
+→ test all intended responses
+→ test arena center
+→ test every arena edge
+→ test all three weapons
+→ test 30, 60, and 120 FPS
+→ inspect slow-motion hitbox evidence
+→ fix tracking, geometry, timing, camera, or recovery
+→ repeat
+```
+
+## 7.3 Boss-fight loop
+
+For every boss:
+
+```text
+fresh encounter
+→ first-attempt blind review
+→ normal clear
+→ no-heal clear
+→ no-hit feasibility test
+→ unlocked-camera test
+→ lock-on test
+→ controller test
+→ accessibility test
+→ performance capture
+→ critic review
+→ ranked fixes
+→ same-seed retest
+```
+
+## 7.4 Visual loop
+
+For every hero asset and arena:
+
+```text
+neutral preview
+→ game-light preview
+→ live runtime capture
+→ silhouette critique
+→ material critique
+→ deformation critique
+→ composition critique
+→ smallest high-impact correction
+→ re-export
+→ re-import
+→ recapture same angle
+```
+
+## 7.5 Release loop
+
+```text
+clean checkout or clean generated state
+→ rebuild Blender assets
+→ validate assets
+→ regenerate Unity content
+→ run tests
+→ build release
+→ launch release
+→ play required path
+→ scan logs
+→ capture
+→ critic review
+→ fix
+→ rerun affected and neighboring gates
+```
+
+Perform at least three full fresh critic cycles after all six bosses exist. Continue beyond three until the gate passes. No meaningful change may occur after the final score without an affected-gate rerun and new final score.
+
+---
+
+# 8. NATIVE SUBAGENT ORCHESTRATION
+
+Create project-specific agents under `.claude/agents/` where useful. Each agent must receive:
+
+- exact objective;
+- input files and source references;
+- owned folders or read-only scope;
+- prohibited files/actions;
+- acceptance criteria;
+- commands it must run;
+- artifacts it must produce;
+- concise return format;
+- maximum scope;
+- instruction not to claim completion without evidence.
+
+Use Git worktrees for concurrent write-heavy work when supported. Do not let multiple agents edit the same Unity scene, prefab, generated manifest, package file, project setting, shared contract, or Blender source simultaneously.
+
+Required return format:
+
+```markdown
+## Result
+Pass / Partial / Blocked
+
+## Work completed
+...
+
+## Files changed
+- path
+
+## Commands run
+- command — exit/result
+
+## Evidence
+- tests
+- captures
+- logs
+
+## Remaining risks
+...
+
+## Shared-contract change requested
+None / exact request
+```
+
+## Wave A — Six-agent read-only research and architecture audit
+
+After preserving the workspace, spawn all six in parallel and wait for every report.
+
+### A1 — Genre and Boss-Design Researcher
+
+Require:
+
+- official-source and direct-footage analysis of the required references;
+- at least 20 boss/phase observations;
+- transferable principles;
+- anti-copy boundaries;
+- anti-pattern register;
+- recommended boss teaching order;
+- no repository modification outside its assigned report.
+
+### A2 — Unity and Blender Technical Director
+
+Require:
+
+- exact installed versions and executable paths;
+- Unity license/build target/package availability;
+- Blender headless Python smoke;
+- URP, Input System, Cinemachine, Animation Rigging, Test Framework, and capture compatibility;
+- command templates;
+- export/import convention;
+- risk report;
+- no gameplay code.
+
+### A3 — Melee Combat Architect
+
+Require:
+
+- player-state graph;
+- input-buffer policy;
+- movement/facing model;
+- attack data schema;
+- hitbox sweep design;
+- guard, perfect guard, dodge, Break, Toll, healing, and death contracts;
+- frame-rate and root-motion risks;
+- weapon differentiation plan;
+- tests.
+
+### A4 — Boss Systems and Fairness Architect
+
+Require:
+
+- reusable boss framework;
+- phase graph;
+- deterministic weighted selection;
+- cooldown, distance, recovery, and anti-repeat rules;
+- duo token rules;
+- large-boss hurtbox/camera rules;
+- projectile rules;
+- per-boss risk analysis;
+- tuning instrumentation.
+
+### A5 — Art, Animation, Audio, and Interface Director
+
+Require:
+
+- complete style bible;
+- player and boss silhouette plan;
+- palettes;
+- material language;
+- hub and arena composition;
+- asset/rig/animation inventory;
+- VFX and audio language;
+- UI hierarchy;
+- practical Blender-generation plan;
+- quality fallbacks.
+
+### A6 — QA, Accessibility, Performance, and Release Architect
+
+Require:
+
+- complete test matrix;
+- combat contact capture design;
+- boss practice tooling;
+- controller plan;
+- accessibility plan;
+- performance and memory scenarios;
+- release verification;
+- critic rubric;
+- security and provenance check.
+
+## Root reconciliation after Wave A
+
+The root agent must:
+
+1. Read all six reports.
+2. Reproduce representative technical claims.
+3. Resolve disagreements.
+4. Write final shared contracts.
+5. Classify risks:
+   - P0: data loss, broken license, secret exposure, project corruption, impossible toolchain;
+   - P1: combat authority conflict, broken input, unreliable hit detection, unusable camera, unfair boss architecture;
+   - P2: weak art direction, missing instrumentation, low-value scope, performance risk;
+   - P3: naming, minor style, optional polish.
+6. Create:
+
+```text
+Docs/DECISIONS.md
+Docs/SHARED_CONTRACTS.md
+Docs/TASK_LEDGER.md
+Docs/QA_MATRIX.md
+Docs/ASSET_MANIFEST.md
+Docs/BALANCE.md
+Docs/CAPTURE_INDEX.md
+Docs/RISK_REGISTER.md
+```
+
+7. Establish file ownership.
+8. Commit the architecture baseline.
+
+## Wave B — Combat-laboratory implementation
+
+Spawn six write agents after shared contracts exist.
+
+### B1 — Core, Build, Save, and Tooling Engineer
+
+Own:
+
+```text
+Assets/Bellwrought/Scripts/Core/
+Assets/Bellwrought/Scripts/Save/
+Assets/Bellwrought/Scripts/Editor/
+Assets/Bellwrought/Tests/Core/
+Tools/
+```
+
+Build bootstrap, state flow, scene loading, settings, save, command-line build/test/capture methods, pools, logs, and release scripts.
+
+### B2 — Player Combat Engineer
+
+Own:
+
+```text
+Assets/Bellwrought/Scripts/Player/
+Assets/Bellwrought/Scripts/Combat/
+Assets/Bellwrought/Data/Weapons/
+Assets/Bellwrought/Tests/Combat/
+```
+
+Build movement-state integration, stamina, attacks, guard, perfect guard, dodge, Break, Toll, healing, death, hitboxes, hurtboxes, combat resolver, and weapon behavior.
+
+### B3 — Camera and Input Engineer
+
+Own:
+
+```text
+Assets/Bellwrought/Scripts/Input/
+Assets/Bellwrought/Scripts/Camera/
+Assets/Bellwrought/Tests/Input/
+Assets/Bellwrought/Tests/Camera/
+```
+
+Build screen-relative movement input, mouse/gamepad aim, optional hard lock, target switching, target-group boss framing, camera collision/occlusion, shake budget, rebinding, glyphs, and device switching.
+
+### B4 — Player and Weapon Blender Artist
+
+Own:
+
+```text
+Tools/Blender/Player/
+ArtSource/Blender/Player/
+Assets/Bellwrought/Art/Generated/Player/
+Assets/Bellwrought/Art/Generated/Weapons/
+ArtSource/Previews/Player/
+```
+
+Build The Unfinished, all three weapons, rig, animation set, materials, previews, and deterministic exports.
+
+### B5 — Morrowfang and Arena Vertical-Slice Team
+
+Own only Morrowfang-specific assets, scripts, data, prefabs, scene, tests, audio, and previews under a dedicated folder. Build the Golden Boss using the approved shared boss API.
+
+### B6 — Presentation and Combat-QA Engineer
+
+Own UI, HUD, audio routing, VFX framework, Combat Lab scene, frame analyzer, capture tools, accessibility foundations, and vertical-slice evidence.
+
+## Wave C — Six boss-production agents
+
+After Morrowfang passes the Golden Boss gate, create one dedicated worktree and agent per required boss. Morrowfang’s agent performs final production hardening rather than a rewrite.
+
+- C1: Morrowfang finalization.
+- C2: Dame Avel.
+- C3: Root-Crowned Behemoth.
+- C4: Orra and Pell.
+- C5: Cardinal Veyr.
+- C6: Odran.
+
+Each boss agent owns only:
+
+```text
+Assets/Bellwrought/Bosses/<BossId>/
+Assets/Bellwrought/Scenes/Bosses/<BossId>.unity
+ArtSource/Blender/Bosses/<BossId>/
+Tools/Blender/Bosses/<BossId>/
+ArtSource/Previews/Bosses/<BossId>/
+Assets/Bellwrought/Tests/Bosses/<BossId>/
+```
+
+Each must deliver:
+
+- final model;
+- rig;
+- animation clips;
+- materials;
+- boss brain using shared framework;
+- complete attacks;
+- arena;
+- camera profile;
+- sound and music layers;
+- VFX;
+- phase transitions;
+- death;
+- practice hooks;
+- statistics labels;
+- EditMode and PlayMode tests;
+- normal clear capture;
+- edge capture;
+- slow-motion attack evidence;
+- performance sample;
+- self-critique.
+
+The root agent must not merge a boss simply because it compiles.
+
+## Wave D — Hub, Gauntlet, Polish, and Release implementation
+
+Spawn six bounded agents:
+
+1. Hub, keeper, progression, and save integration.
+2. Pilgrimage order, Vows, and statistics.
+3. UI, settings, accessibility, and controller navigation.
+4. Final audio, music, VFX, and cinematic presentation.
+5. Performance, allocations, memory, build, and platform QA.
+6. Integration test and live-play evidence.
+
+## Wave E — Fresh adversarial critics
+
+After all required content exists, spawn six new read-only agents that did not implement the reviewed systems:
+
+1. Souls-combat and weapon-feel critic.
+2. Boss fairness and attack-language critic.
+3. Camera, aiming, controller, and readability critic.
+4. Art, animation, materials, lighting, VFX, and audio critic.
+5. First-time user, hub, UI, accessibility, and retry-flow critic.
+6. Code, tests, performance, memory, release, and evidence critic.
+
+They must review the actual Windows build and actual captures, not implementation summaries. Each returns scores, five ranked defects, evidence, minimum effective fixes, and pass/fail.
+
+---
+
+# 9. TOOLCHAIN, REPOSITORY, AND COMMAND CONTRACT
+
+## 9.1 Repository preservation
+
+Before creating or modifying the project:
+
+- inspect the workspace;
+- inspect Git status and history;
+- preserve unrelated user work;
+- initialize Git if absent;
+- create an initial baseline commit;
+- record hashes of existing relevant files;
+- never overwrite another project;
+- create a dedicated project directory;
+- maintain `.gitignore` for generated caches, local machine paths, builds, and temporary captures;
+- do not commit secrets.
+
+Recommended working structure:
+
+```text
+BELLWROUGHT/
+  Assets/
+  ArtSource/
+  Packages/
+  ProjectSettings/
+  Tools/
+  Docs/
+  Research/
+  Captures/
+  Logs/
+  TestResults/
+  Builds/
+  .claude/
+  CLAUDE.md
+  README.md
+```
+
+## 9.2 Unity discovery
+
+Discover the installed Unity Editor rather than assuming a path. Prefer the newest installed stable LTS compatible with Unity 6 and the available modules. Record:
+
+- exact version;
+- executable path;
+- license state;
+- Windows build support;
+- URP version;
+- package availability;
+- project template;
+- graphics API;
+- scripting backend;
+- command-line test support.
+
+Do not upgrade a stable installed editor during this assignment unless required and approved.
+
+Use a local ignored configuration file for machine paths.
+
+Create PowerShell wrappers:
+
+```text
+Tools/verify_environment.ps1
+Tools/open_editor.ps1
+Tools/rebuild_art.ps1
+Tools/validate_art.ps1
+Tools/regenerate_unity_content.ps1
+Tools/run_editmode_tests.ps1
+Tools/run_playmode_tests.ps1
+Tools/build_windows.ps1
+Tools/run_build.ps1
+Tools/capture_combat_lab.ps1
+Tools/capture_boss.ps1
+Tools/run_performance_capture.ps1
+Tools/run_memory_capture.ps1
+Tools/verify_release.ps1
+Tools/run_all_gates.ps1
+```
+
+Every wrapper must:
+
+- resolve paths safely;
+- quote paths;
+- produce a log;
+- return nonzero on real failure;
+- avoid writing to the normal player save during QA;
+- state exact artifact paths;
+- avoid hiding errors in truncated console output.
+
+## 9.3 Blender discovery
+
+Discover Blender. Prefer the installed stable 5.2 LTS if present. Test:
+
+```text
+--background --factory-startup --python <script> -- <arguments>
+```
+
+Create deterministic scripts and source files. Every script must:
+
+- parse arguments after `--`;
+- log asset family and version;
+- be idempotent;
+- validate output;
+- return nonzero on failure;
+- never require an undocumented manual click;
+- preserve editable `.blend` source;
+- render previews;
+- export with consistent axes, units, scale, armatures, Actions, materials, and names.
+
+## 9.4 Packages
+
+Use official Unity packages only unless a third-party dependency is both essential and explicitly reviewed.
+
+Preferred packages, subject to verified compatibility:
+
+- Universal Render Pipeline;
+- Input System;
+- Cinemachine;
+- Animation Rigging;
+- AI Navigation only if a boss requires it; most bosses should use arena-local steering rather than full navigation;
+- Test Framework;
+- TextMeshPro;
+- Recorder if stable and useful.
+
+Lock package versions. Do not add a package because it seems convenient.
+
+## 9.5 Build profiles
+
+Create separate development and release build profiles.
+
+Development may include:
+
+- hitbox overlays;
+- attack timelines;
+- phase selector;
+- invincibility;
+- slow motion;
+- AI freeze;
+- capture menu;
+- diagnostics;
+- deterministic seeds.
+
+Release must exclude or hard-disable all development cheats and overlays.
+
+---
+
+# 10. TECHNICAL ARCHITECTURE
+
+Use namespace `Bellwrought`.
+
+Recommended structure:
+
+```text
+Assets/Bellwrought/
+  Art/
+    Generated/
+    Materials/
+    Shaders/
+    VFX/
+  Audio/
+    Generated/
+    Mixers/
+    Music/
+  Data/
+    Weapons/
+    Bosses/
+    Vows/
+    Settings/
+  Prefabs/
+    Player/
+    Bosses/
+    Hub/
+    UI/
+  Scenes/
+    Bootstrap.unity
+    Title.unity
+    UnrungCloister.unity
+    CombatLab.unity
+    Bosses/
+      Morrowfang.unity
+      DameAvel.unity
+      RootCrownedBehemoth.unity
+      MourningPair.unity
+      CardinalVeyr.unity
+      Odran.unity
+    Ending.unity
+    CaptureStage.unity
+  Scripts/
+    Contracts/
+    Core/
+    Input/
+    Player/
+    Combat/
+    Camera/
+    Bosses/
+    Hub/
+    Save/
+    UI/
+    Audio/
+    VFX/
+    Accessibility/
+    Diagnostics/
+    Editor/
+  Tests/
+    EditMode/
+    PlayMode/
+```
+
+## 10.1 Authority rules
+
+Maintain exactly one authoritative owner for each:
+
+- gameplay time;
+- input routing;
+- player state;
+- movement motor;
+- stamina;
+- health;
+- Toll;
+- combat damage;
+- Break damage;
+- boss phase state;
+- save state;
+- scene flow;
+- pause;
+- settings.
+
+UI, audio, VFX, camera impulse, captions, and statistics subscribe to immutable presentation events. They do not mutate combat truth.
+
+## 10.2 Core interfaces
+
+Use narrow interfaces or equivalent contracts:
+
+```csharp
+IDamageable
+IHitReceiver
+IAttackSource
+IBreakable
+IGuardSource
+ILockTarget
+ICombatant
+ICombatClock
+IPresentationEventSource
+ISaveParticipant
+IBossEncounter
+IBossPhase
+IPracticeScenario
+```
+
+## 10.3 Data-authored attacks
+
+Every player and boss attack must be represented by validated data containing at least:
+
+- stable ID;
+- display/debug name;
+- animation state/clip;
+- wind-up start/end;
+- tracking start/end;
+- movement curve;
+- active windows;
+- hit shape samples;
+- health damage;
+- Break damage;
+- guard stamina damage;
+- knockback;
+- hit-stop request;
+- camera impulse request;
+- deflectable flag;
+- guardable flag;
+- dodge-only flag if truly required;
+- projectile or hazard spawns;
+- recovery;
+- cancel windows;
+- cooldown;
+- range band;
+- phase eligibility;
+- selection weight;
+- anti-repeat group;
+- audio/VFX events;
+- intended response labels;
+- QA tags.
+
+Validate attack event times against imported clip duration. A renamed or shortened clip must fail validation rather than silently moving events.
+
+## 10.4 Simulation and frame-rate behavior
+
+- Target 60 Hz gameplay simulation.
+- Capture input in `Update` or Input System callbacks.
+- Consume buffered actions through one state authority.
+- Use a stable movement/animation integration strategy.
+- Clamp large deltas after focus loss.
+- Pause safely on focus loss.
+- Test 30, 60, 120, and uncapped rendering.
+- Do not tie game rules to frame count without conversion through the authoritative clock.
+- Do not allow time scale changes to corrupt cooldowns or input buffers.
+
+## 10.5 Combat resolver
+
+One `CombatResolver` or equivalent must own:
+
+- validity;
+- team/source filtering;
+- invulnerability;
+- guard angle;
+- perfect guard;
+- health damage;
+- Break damage;
+- hit registration uniqueness;
+- hit reactions;
+- death;
+- combat event emission;
+- statistics.
+
+Do not let animation events directly subtract health.
+
+## 10.6 Hit detection
+
+Use swept weapon geometry between simulation samples. Do not use a single-frame overlap for long, fast melee arcs.
+
+Requirements:
+
+- sample weapon base, mid, and tip or use authored capsules;
+- sweep from previous to current pose;
+- attack-instance IDs prevent duplicate hits;
+- handle multiple boss hurtboxes;
+- prevent damage through thick walls;
+- account for large boss motion;
+- permit low and elevated targets where visually appropriate;
+- include surface point and normal;
+- include surface material family;
+- log visible-contact discrepancy in development;
+- fully reset pooled hitboxes.
+
+## 10.7 Boss framework
+
+Bosses use explicit states and a phase graph, not a single random attack coroutine.
+
+Required states:
+
+```text
+Dormant
+Intro
+Acquire
+Reposition
+Telegraph
+Attack
+Recover
+PhaseTransition
+Stagger
+RiposteWindow
+Death
+EncounterComplete
+```
+
+Attack selection considers:
+
+- current phase;
+- distance;
+- relative angle;
+- arena position;
+- player recent action history only as past evidence, never future input;
+- attack cooldown;
+- anti-repeat group;
+- previous two attacks;
+- boss resources;
+- whether a safe recovery space exists;
+- camera visibility;
+- duo token state where relevant.
+
+Select the complete attack branch before its tell. Never switch an active branch because the player pressed dodge, heal, or attack.
+
+## 10.8 Code quality
+
+- Separate runtime, editor, and tests through assembly definitions.
+- Prefer composition and explicit states.
+- ScriptableObjects contain authored immutable data, not shared mutable runtime state.
+- No `FindObjectOfType` in hot paths.
+- No LINQ in combat loops.
+- No reflection-based gameplay dispatch.
+- No scattered string Animator calls.
+- No broad mutable public fields.
+- Symmetric event subscription.
+- Pooled objects fully reset.
+- Preserve serialized field names and GUIDs.
+- Do not hand-edit Unity YAML without understanding object IDs.
+- Add comments for non-obvious rules, not narration of trivial code.
+
+
+# 11. VISUAL DIRECTION, 2.5D CAMERA, AND PRESENTATION LANGUAGE
+
+BELLWROUGHT must read instantly as a deliberately authored 2.5D action game rather than a third-person game viewed from too far away or an ordinary top-down roguelite with dark textures.
+
+The visual thesis is:
+
+> A ruined ceremonial world presented as a hand-painted combat diorama. Every arena is a miniature sacred stage. Every silhouette, attack arc, shadow, floor mark, and camera move exists to make high-commitment melee legible from an elevated view.
+
+## 11.1 Rendering approach
+
+Use Unity URP and a perspective-flattened isometric camera rather than a true orthographic camera unless testing proves orthographic materially better.
+
+Starting camera values:
+
+- yaw: 42–48 degrees;
+- downward pitch: 48–56 degrees;
+- field of view: 24–32 degrees;
+- player-to-camera distance: 15–19 meters;
+- camera height: 12–16 meters;
+- player screen position: approximately 45% from the bottom in neutral framing;
+- soft aim lead: no more than 8% of screen width;
+- dead zone: small enough that micro-positioning does not cause camera drift;
+- boss framing zoom: authored per boss, smoothly blended;
+- no user-controlled vertical orbit during combat;
+- optional small horizontal orbit only if it improves controller aiming and does not compromise readability.
+
+The camera must preserve the spatial clarity of Enter the Gungeon and The Binding of Isaac while allowing the body animation, weapon arcs, spacing, and commitment of a Souls-style melee duel to remain visible.
+
+Do not use a shoulder camera. Do not hide boss attacks behind the player model. Do not rotate the arena continuously. Do not let dramatic camera work override control.
+
+## 11.2 Camera modes
+
+Implement explicit camera modes:
+
+```text
+Hub
+ArenaIntro
+FreeCombat
+SoftLockCombat
+HardLockCombat
+BossTransition
+StaggerFocus
+Death
+Victory
+PracticeReplay
+```
+
+Each mode owns:
+
+- target group;
+- zoom range;
+- damping;
+- aim lead;
+- rotation allowance;
+- collision behavior;
+- screen-space safe regions;
+- shake budget;
+- transition duration;
+- UI visibility.
+
+Use Cinemachine where it clearly improves target-group framing and camera collision. Do not let package defaults become design decisions.
+
+### Free combat
+
+- movement and facing are independent;
+- mouse or right stick determines aim direction;
+- camera remains anchored to arena orientation;
+- player may attack in any planar direction;
+- boss remains visible through soft group framing when reasonably close;
+- offscreen boss indicators appear only when the boss legitimately exits the safe frame.
+
+### Soft lock
+
+- enabled by default for mouse/keyboard when the cursor/aim vector remains near the boss;
+- applies modest attack-facing assistance during early wind-up;
+- never changes active attack direction by more than the authored correction cap;
+- does not rotate the camera aggressively;
+- can be disabled in settings.
+
+### Hard lock
+
+- toggled manually;
+- movement becomes boss-relative strafe when appropriate;
+- player remains able to disengage and unlock immediately;
+- target switching is relevant only for the duo fight;
+- camera frames player and target while retaining floor and arena-edge visibility;
+- lock breaks only after sustained invalidity, death, or explicit player input.
+
+## 11.3 Occlusion and foreground handling
+
+Arena architecture may never conceal a telegraph.
+
+Use:
+
+- authored no-occlusion combat floors;
+- low perimeter geometry;
+- fading or dithered foreground pillars;
+- camera collision volumes;
+- boss transparency only as a final emergency and never during an attack tell;
+- player silhouette rim when value contrast drops;
+- projected floor shadows that remain visible under effects.
+
+Track and measure:
+
+- time player is obscured;
+- time boss core silhouette is obscured;
+- hard-lock target lost due to geometry;
+- camera collision duration;
+- camera zoom oscillation.
+
+No single obstruction event during ordinary combat should hide the player or boss attack origin for longer than 0.25 seconds.
+
+## 11.4 Art style
+
+Use stylized low-to-mid-poly 3D characters and environments with hand-painted materials, controlled outlines, deliberate shadow shapes, and flattened perspective.
+
+The game should evoke an illustrated dark-fantasy miniature, not photorealism.
+
+Use:
+
+- large readable body planes;
+- slightly oversized hands and weapons;
+- asymmetrical ceremonial armor;
+- cloth, tarnished brass, weathered iron, cracked stone, dark wood, wax, bone, glass, root, ash, and old blood;
+- restrained color accents identifying each boss;
+- broad brush-like texture breakup;
+- carefully authored roughness;
+- contact shadows;
+- limited rim lighting;
+- outline thickness scaled by distance;
+- visible floor markings for range and impact;
+- strong warm/cool separation.
+
+Avoid:
+
+- generic medieval Asset Store styling;
+- tiny realistic weapons;
+- excessive micro-detail that disappears from the camera;
+- uniform gray-brown scenes;
+- black silhouettes on black floors;
+- glowing runes on every surface;
+- bloom that hides weapon contact;
+- overdraw-heavy fog;
+- anime speed lines on every hit;
+- particle clouds used to hide weak animation;
+- identical arenas with palette swaps.
+
+## 11.5 Player visual identity
+
+The player is **The Unfinished**, a failed vessel assembled from ceremonial armor, wax-bound cloth, and an empty bell-shaped mask.
+
+Required silhouette:
+
+- narrow bell-mask or helm with a broken lower edge;
+- one shoulder wrapped in pale funerary cloth;
+- one exposed dark metal arm;
+- short trailing mantle that shows movement direction;
+- weapon clearly separated from body silhouette;
+- feet large enough to communicate weight;
+- face remains unreadable and original;
+- no resemblance to a known Souls protagonist.
+
+Player palette:
+
+- soot black;
+- cold iron;
+- bone cloth;
+- one muted ember-red accent;
+- pale cyan-white perfect-guard flash.
+
+The Unfinished must remain readable against every arena floor and every boss effect.
+
+## 11.6 Boss color language
+
+Each boss owns one dominant accent family:
+
+- Morrowfang: old brass and sickly amber;
+- Dame Avel: ivory and disciplined crimson;
+- Root-Crowned Behemoth: moss, root brown, and sap gold;
+- Orra and Pell: blue mourning cloth and copper flame;
+- Cardinal Veyr: clear glass, violet refraction, and white-gold;
+- Odran: black iron, bell bronze, and deep red;
+- optional Unfinished Pilgrim: player palette inverted through silver ash.
+
+Hostile attack categories must not rely on color alone. Pair color with:
+
+- silhouette;
+- animation;
+- sound;
+- floor shape;
+- particle motion;
+- icon or edge treatment where necessary.
+
+## 11.7 Arenas as combat diagrams
+
+Every boss arena is a readable diagram.
+
+Each arena must define:
+
+- safe central space;
+- meaningful perimeter;
+- visual north;
+- entrance orientation;
+- boss intro staging point;
+- camera bounds;
+- lock points;
+- hazard anchors;
+- phase-change state;
+- death staging point;
+- practice reset position;
+- deterministic capture positions.
+
+Do not fill arenas with decorative collision. Props inside a combat floor must have a tactical purpose and be tested against movement, dodge, root motion, boss navigation, camera, and lock-on.
+
+## 11.8 Animation frame readability
+
+From the gameplay camera, every attack must show:
+
+1. a unique anticipation silhouette;
+2. a readable attack path;
+3. visible contact or miss;
+4. a meaningful recovery pose.
+
+For fast attacks, readability may come from a preceding stance, sound, weapon glow, or floor scrape. Do not simply slow all animations. The goal is decisive readability at combat speed.
+
+Capture every attack from:
+
+- gameplay camera;
+- side orthographic review camera;
+- front three-quarter review camera;
+- hitbox overlay;
+- root-motion trajectory overlay.
+
+Reject an animation that only looks good from one review angle.
+
+## 11.9 Resolution and display targets
+
+Support:
+
+- 1280×720;
+- 1920×1080;
+- 2560×1440;
+- 3440×1440 where practical;
+- windowed, borderless, and fullscreen modes;
+- UI scale;
+- safe area;
+- 16:9 as primary composition.
+
+At ultrawide, expand environmental view without revealing inactive encounter machinery or allowing attacks from beyond readable distance.
+
+# 12. PLAYER CONTROLS, RESOURCES, AND CORE COMBAT RULES
+
+The player should understand the basic controls in under two minutes, yet still discover meaningful mastery after several boss clears.
+
+## 12.1 Default controls
+
+Keyboard and mouse:
+
+```text
+WASD                    Move
+Mouse                   Aim / facing direction
+Left Mouse              Light attack
+Right Mouse             Heavy attack; hold to charge
+Left Shift              Guard; tap inside timing window for perfect guard
+Space                   Dodge
+Q                       Hard lock / unlock
+Mouse Wheel             Switch target in duo encounter
+E                       Weapon Art when Toll is full
+F                       Shove / weapon-specific close utility
+R                       Use Mourning Phial
+Tab                     Records / weapon details in hub
+Escape                  Pause
+F1                      Development diagnostics only
+F2                      Development capture menu only
+F8                      Development Combat Frame Lab only
+```
+
+Gamepad:
+
+```text
+Left Stick              Move
+Right Stick             Aim; target-switch flick while hard locked
+Right Bumper            Light attack
+Right Trigger           Heavy attack; hold to charge
+Left Bumper             Guard / perfect guard
+B / Circle              Dodge
+Right Stick Press       Hard lock / unlock
+Y / Triangle            Weapon Art
+X / Square              Shove / close utility
+D-pad Down              Mourning Phial
+View / Select           Records
+Menu / Start            Pause
+```
+
+All bindings must be rebindable through Unity Input System. Detect conflicts. Persist changes. Switch glyphs within 250 ms of active-device change.
+
+## 12.2 Player baseline
+
+Initial tuning values:
+
+```text
+Maximum Health             100
+Maximum Stamina            100
+Maximum Toll               100
+Mourning Phials            3
+Base move speed            4.65 m/s
+Combat acceleration        34 m/s²
+Combat deceleration        46 m/s²
+Facing speed               900°/s free, 660°/s locked
+Post-hit invulnerability   0.48 s
+Stamina regen              30/s
+Guarded stamina regen      10/s
+Regen delay                0.62 s
+Exhaustion delay           1.05 s
+```
+
+These are starting points. Tune from captures and playtests rather than preserving values out of pride.
+
+## 12.3 Movement
+
+Movement is screen-relative. The player may move independently of facing.
+
+Requirements:
+
+- normalize diagonals;
+- immediate velocity response without weightless snapping;
+- no ice skating;
+- no animation moonwalk;
+- no attack drift through walls;
+- no capsule vibration at arena edges;
+- no boss body trapping;
+- no hidden verticality that invalidates planar attacks;
+- graceful movement under camera zoom;
+- controller dead-zone and acceleration settings;
+- deterministic movement under the Combat Frame Lab.
+
+The game does not need a jump button. Arena traversal remains planar. Boss attacks may create temporary low obstacles only when every weapon and dodge can answer them.
+
+## 12.4 Dodge
+
+Starting values:
+
+```text
+Stamina cost             22
+Total duration           0.62 s
+Invulnerability          0.17–0.39 s
+Travel distance          3.35 m
+Neutral direction        away from current aim / boss
+Input buffer             0.16 s
+Late recovery cancel     after 0.49 s
+```
+
+Rules:
+
+- no active weapon hitbox during invulnerability;
+- dodge direction comes from movement input;
+- neutral dodge has a consistent retreat behavior;
+- hard-lock dodge preserves useful facing without magnetic orbiting;
+- wall collision shortens movement safely;
+- no dodge through solid arena boundaries;
+- no invulnerability implied by visual afterimages outside the real window;
+- stamina is committed at action acceptance;
+- failed dodge from insufficient stamina produces an immediate restrained cue;
+- dodge input may buffer during late recovery but not during a committed active attack unless that attack explicitly allows it.
+
+Validate at 30, 60, 120, and uncapped frame rates.
+
+## 12.5 Guard
+
+Guard is viable, costly, and directional.
+
+Starting rules:
+
+- frontal protection arc: 125 degrees;
+- ordinary damage reduction: 80%;
+- residual health damage: 20%;
+- prevented damage converts to stamina damage using attack-specific guard pressure;
+- guard begins within two rendered frames from neutral;
+- guard may rotate toward aim at a reduced rate;
+- rear attacks bypass guard;
+- heavy boss attacks may partially pierce guard only when explicitly authored and clearly telegraphed;
+- reaching zero stamina causes Guard Break;
+- Guard Break recovery: approximately 1.15 seconds;
+- player cannot instantly re-guard during Guard Break;
+- successful normal guard opens a short weapon-specific counter opportunity.
+
+## 12.6 Perfect guard
+
+The perfect guard is a deflection-like precision tool, not a universal parry animation that stops every creature.
+
+Starting window:
+
+```text
+Perfect window        0.13 s after guard begins
+Late grace            up to 0.03 s based on input timestamp, not frame appearance
+Cooldown              none, but repeated attempts consume ordinary guard opportunity
+Toll reward           14–25 based on attack severity
+Boss Break damage     attack-specific
+```
+
+A successful perfect guard:
+
+- prevents health damage;
+- reduces stamina cost substantially;
+- creates a sharp distinct sound;
+- produces a pale ring and small hit-stop;
+- inflicts Break damage when the attack is marked deflectable;
+- may redirect weak physical projectiles;
+- never reflects giant beams or body slams;
+- preserves boss momentum unless that attack is specifically designed to recoil;
+- does not teleport either combatant;
+- cannot trigger twice from one attack instance.
+
+Unblockable or undeflectable attacks must communicate through a consistent original combination of:
+
+- low dissonant audio pulse;
+- broken-ring floor symbol;
+- distinct body anticipation;
+- heavier edge shape.
+
+Do not copy a known game’s color flash.
+
+## 12.7 Break system
+
+Every boss has a Break meter.
+
+Break is built by:
+
+- heavy attacks;
+- charged attacks;
+- guard counters;
+- perfect guards against eligible attacks;
+- weapon arts;
+- hitting authored weak points or recovery states.
+
+Break rules:
+
+- meter is visible beneath boss health when the player first contributes meaningful Break;
+- Break begins to recover after 3.0 seconds without Break damage;
+- recovery is boss-specific;
+- Break cannot occur during invulnerable phase transition;
+- a Break event plays a bespoke stagger animation;
+- the player receives a 2.0–3.5-second punish window based on boss;
+- no cinematic critical teleport is required;
+- a contextual heavy prompt may appear when alignment is safe;
+- ordinary attacks remain usable during the window;
+- a boss cannot be chain-Broken without completing its Break recovery or phase rule.
+
+Use Break as the bridge between methodical melee and arcade boss-rush satisfaction.
+
+## 12.8 Toll meter
+
+**Toll** is the player’s precision-and-aggression resource.
+
+Gain Toll from:
+
+- perfect guard: 14–25;
+- attacking within 1.0 second after a clean dodge: 6;
+- completing a full light chain without taking damage: 8;
+- heavy attack against boss recovery: 8;
+- causing Break: 20;
+- close call against a projectile or sweep: 2, with cooldown;
+- taking damage: no gain.
+
+Lose Toll from:
+
+- using Weapon Art: all 100;
+- death: reset;
+- remaining passive for 8 seconds: slow decay to a floor of 25, only outside Practice mode.
+
+Rules:
+
+- no infinite gain from repeated harmless projectiles;
+- one attack instance grants Toll once;
+- no Toll during boss intro, transition, death, or victory;
+- UI pips and audio escalate at 25/50/75/100;
+- full Toll communicates readiness without constant flashing;
+- Weapon Arts are powerful tactical statements, not boss-delete buttons.
+
+## 12.9 Shove / close utility
+
+The `F` or gamepad utility action is weapon-specific but follows shared rules:
+
+- short range;
+- low health damage;
+- meaningful Break or spacing effect;
+- no invulnerability;
+- cannot interrupt every boss attack;
+- useful against Dame Avel, Orra/Pell, and selected Odran states;
+- clear whiff recovery.
+
+## 12.10 Mourning Phial
+
+The player begins each boss attempt with three Mourning Phials.
+
+Starting behavior:
+
+```text
+Use duration           1.15 s
+Application event      0.78 s
+Healing                42 HP
+Movement               35% speed while drinking
+Interruptible          yes
+Charge consumed        at application event only
+```
+
+Rules:
+
+- no instant heal at button press;
+- no charge loss if interrupted before application;
+- boss heal punish may respond to current distance and committed state, never the input before animation begins;
+- Practice mode may grant infinite refill between phase checkpoints but not during the phase;
+- normal boss retry restores all charges;
+- phials do not need a hub economy.
+
+## 12.11 Damage and survivability
+
+At baseline health:
+
+- quick boss attacks: 12–18 damage;
+- ordinary committed attacks: 20–28;
+- heavy signature attacks: 30–42;
+- grabs or fully telegraphed catastrophic attacks: up to 50;
+- no ordinary full-health one-shot on Standard;
+- no unavoidable chip sequence after standing up;
+- no true combo exceeding 65 damage unless the player failed a clearly communicated escape or guard-break state.
+
+Post-hit behavior:
+
+- directional hit reaction;
+- brief hit-stop;
+- camera impulse;
+- no input for a short authored stun;
+- post-hit protection prevents accidental multi-volume double damage;
+- boss exits overlapping volume where necessary;
+- player cannot be juggled indefinitely.
+
+## 12.12 Death and retry
+
+On death:
+
+1. resolve one authoritative lethal event;
+2. cancel active hitboxes and buffered actions;
+3. play a short weighted death animation;
+4. freeze boss aggression after a brief beat;
+5. display **THE BELL DOES NOT ANSWER**;
+6. offer Retry, Practice Phase, Change Weapon, Return to Cloister, and Settings;
+7. Retry reloads the arena in under five seconds on target hardware;
+8. no run currency or corpse retrieval is required.
+
+The demo celebrates boss mastery. Do not add a punitive runback.
+
+# 13. WEAPON ROSTER
+
+The player chooses one weapon before entering an arena. Weapons may be changed freely in the hub and after death, but not mid-fight.
+
+All three must feel like complete playstyles rather than damage-speed variants.
+
+Each weapon requires:
+
+- original model;
+- hub display;
+- complete locomotion set or shared locomotion with convincing grip;
+- idle variation;
+- three-hit light chain;
+- neutral heavy;
+- charged heavy;
+- dodge attack;
+- guard counter;
+- shove/utility;
+- Weapon Art;
+- guard pose and impact;
+- perfect-guard response;
+- Break values;
+- surface audio;
+- trail profile;
+- controller rumble profile;
+- data assets;
+- frame analysis;
+- tests.
+
+The listed numbers are initial targets, not excuses to skip tuning.
+
+## 13.1 Vigil Blade
+
+Fantasy:
+
+> A balanced ceremonial sword built for measured answers. It has the safest recovery, strongest guard economy, and most reliable precision counterplay.
+
+Visual:
+
+- broad, slightly shortened iron blade;
+- chipped single edge;
+- bell-metal spine;
+- funerary cloth tied below guard;
+- strong readable diagonal silhouette;
+- no resemblance to a famous fantasy sword.
+
+Baseline modifiers:
+
+```text
+Move speed multiplier       1.00
+Dodge distance multiplier   1.00
+Guard stability             1.00
+Break multiplier            1.00
+Attack correction           moderate
+```
+
+### Light 1 — Opening Measure
+
+```text
+Damage             22
+Break              18
+Stamina            14
+Wind-up            0.16 s
+Active             0.21–0.32 s
+Recovery           to 0.58 s
+Combo window       0.34–0.52 s
+Correction cap     22° before active
+```
+
+A compact diagonal cut with immediate neutral response.
+
+### Light 2 — Returning Line
+
+```text
+Damage             25
+Break              21
+Stamina            15
+Wind-up            0.18 s
+Active             0.24–0.36 s
+Recovery           to 0.64 s
+Combo window       0.38–0.57 s
+Correction cap     18°
+```
+
+Reverse cut that keeps the player grounded.
+
+### Light 3 — Final Word
+
+```text
+Damage             33
+Break              34
+Stamina            19
+Wind-up            0.24 s
+Active             0.31–0.45 s
+Recovery           to 0.88 s
+Correction cap     12°
+```
+
+Two-handed finishing cut with stronger commitment.
+
+### Heavy — Bell Splitter
+
+```text
+Damage             50
+Break              60
+Stamina            27
+Wind-up            0.48 s
+Active             0.53–0.67 s
+Recovery           to 1.16 s
+```
+
+Vertical cut. Modest late hyperarmor only against light interruptions.
+
+### Charged Heavy — Last Measure
+
+```text
+Charge threshold   0.80 s
+Full charge        1.45 s
+Damage             72–88
+Break              86–112
+Stamina            35
+Recovery           1.25–1.45 s
+```
+
+Player may rotate only slowly after the charge cue. Auto-release at maximum.
+
+### Dodge attack — Wake Cut
+
+```text
+Damage             29
+Break              25
+Stamina            17 after dodge
+```
+
+Fast rising cut after dodge recovery. No overlap with invulnerability.
+
+### Guard counter — Answering Edge
+
+```text
+Damage             42
+Break              58
+Stamina            20
+Window              0.65 s after a guarded hit
+```
+
+### Utility — Pommel Toll
+
+```text
+Damage             6
+Break              46
+Stamina            15
+Range               short
+```
+
+Useful against humanoid guarding and selected stagger windows.
+
+### Weapon Art — Answering Cut
+
+Cost: full Toll.
+
+Behavior:
+
+- assume a braced stance for up to 1.0 second;
+- the next frontal eligible attack during the stance is perfectly deflected automatically;
+- immediately perform a powerful cross cut;
+- if no attack arrives, release a weaker manual cut at timeout;
+- no effect against grabs, body slams, giant beams, or explicitly undeflectable attacks;
+- no health invulnerability outside the successful deflection;
+- cannot trigger from environmental hazards.
+
+Successful version:
+
+```text
+Damage             78
+Break              115
+Hit-stop           strong but capped
+```
+
+Timeout version:
+
+```text
+Damage             42
+Break              35
+```
+
+This is the precision weapon, not the universal easiest weapon.
+
+## 13.2 Grave Maul
+
+Fantasy:
+
+> A huge stone-and-bronze hammer that wins through commitment, recovery punishment, and Break. Every miss matters. Every clean hit should feel indecently heavy.
+
+Visual:
+
+- asymmetrical black stone head;
+- bronze bell fragments bound into one side;
+- long dark wood haft;
+- pale wax seals near grip;
+- broad silhouette readable at all angles.
+
+Baseline modifiers:
+
+```text
+Move speed multiplier       0.96
+Dodge distance multiplier   0.94
+Guard stability             1.10
+Break multiplier            1.32
+Attack correction           low
+Late heavy hyperarmor       meaningful
+```
+
+### Light 1 — Low Toll
+
+```text
+Damage             31
+Break              35
+Stamina            20
+Wind-up            0.24 s
+Active             0.31–0.45 s
+Recovery           to 0.78 s
+Combo window       0.47–0.66 s
+```
+
+Low cross-body swing with grounded hip rotation.
+
+### Light 2 — Back Bell
+
+```text
+Damage             36
+Break              42
+Stamina            22
+Wind-up            0.28 s
+Active             0.36–0.53 s
+Recovery           to 0.88 s
+Combo window       0.56–0.74 s
+```
+
+Return swing using the opposite hammer face.
+
+### Light 3 — Grave Nail
+
+```text
+Damage             49
+Break              68
+Stamina            27
+Wind-up            0.36 s
+Active             0.45–0.60 s
+Recovery           to 1.14 s
+```
+
+Short overhead slam. Small physical debris, no magical shockwave.
+
+### Heavy — Burial Stroke
+
+```text
+Damage             70
+Break              96
+Stamina            34
+Wind-up            0.68 s
+Active             0.73–0.91 s
+Recovery           to 1.48 s
+Hyperarmor         late wind-up only
+```
+
+### Charged Heavy — Deadfall
+
+```text
+Charge threshold   1.00 s
+Full charge        1.75 s
+Damage             96–118
+Break              135–170
+Stamina            44
+Recovery           1.55–1.90 s
+```
+
+Creates a short cone of stone chips that deal at most 15% of the main hit and never substitute for melee contact.
+
+### Dodge attack — Rising Stone
+
+```text
+Damage             42
+Break              48
+Stamina            22 after dodge
+```
+
+### Guard counter — Coffin Swing
+
+```text
+Damage             61
+Break              92
+Stamina            27
+Window              0.70 s
+```
+
+### Utility — Haft Check
+
+```text
+Damage             9
+Break              58
+Stamina            18
+```
+
+A compact shoulder-and-haft shove that is faster than the main attacks but very short.
+
+### Weapon Art — Funeral Drop
+
+Cost: full Toll.
+
+Behavior:
+
+- leap no more than 0.7 meters visually; this is not a traversal jump;
+- choose a visible ground target within 4.0 meters;
+- land with the maul after a 0.65-second committed arc;
+- player receives limited displacement protection, not blanket invulnerability;
+- boss can move out;
+- landing point is shown by a restrained player-owned ring;
+- direct contact deals massive Break;
+- outer debris deals low health damage and modest Break;
+- cannot cross arena barriers or boss bodies.
+
+```text
+Direct damage      104
+Direct Break       180
+Outer damage       18
+Outer Break        34
+```
+
+The art is a recovery punish and Break tool, not a panic button.
+
+## 13.3 Thorn Glaive
+
+Fantasy:
+
+> A long hooked polearm for controlling range, cutting lateral paths, and punishing movement. It has the weakest guard and highest spatial flexibility.
+
+Visual:
+
+- dark wood shaft;
+- crescent iron blade;
+- backward thorn hook;
+- small bell chain near upper grip;
+- cloth streamers that reveal attack direction;
+- no resemblance to a named historical weapon from a reference game.
+
+Baseline modifiers:
+
+```text
+Move speed multiplier       1.03
+Dodge distance multiplier   1.05
+Guard stability             0.82
+Break multiplier            0.90
+Attack correction           high early, low active
+Reach                       longest
+```
+
+### Light 1 — Thorn Prick
+
+```text
+Damage             20
+Break              15
+Stamina            13
+Wind-up            0.14 s
+Active             0.20–0.30 s
+Recovery           to 0.52 s
+```
+
+Fast forward thrust.
+
+### Light 2 — Crooked Return
+
+```text
+Damage             24
+Break              19
+Stamina            14
+Wind-up            0.17 s
+Active             0.23–0.36 s
+Recovery           to 0.60 s
+```
+
+Hooking lateral cut.
+
+### Light 3 — Harvest Line
+
+```text
+Damage             31
+Break              29
+Stamina            18
+Wind-up            0.22 s
+Active             0.29–0.47 s
+Recovery           to 0.82 s
+```
+
+Wide sweep with controlled step.
+
+### Heavy — Reaper’s Arc
+
+```text
+Damage             46
+Break              48
+Stamina            25
+Wind-up            0.44 s
+Active             0.51–0.72 s
+Recovery           to 1.04 s
+```
+
+A broad 210-degree sweep. Damage is once per target.
+
+### Charged Heavy — Funeral Pin
+
+```text
+Charge threshold   0.78 s
+Full charge        1.40 s
+Damage             66–82
+Break              70–94
+Stamina            33
+```
+
+Long committed thrust. Extra damage only near the blade’s ideal contact band; shaft contact deals reduced damage but still reacts honestly.
+
+### Dodge attack — Passing Thorn
+
+```text
+Damage             28
+Break              21
+Stamina            16 after dodge
+```
+
+Lateral passing cut that preserves travel direction.
+
+### Guard counter — Crook and Cast
+
+```text
+Damage             38
+Break              52
+Stamina            20
+```
+
+Hooks a humanoid weapon or limb and steps to the side. Large bosses receive only the strike, never displacement.
+
+### Utility — Backhook
+
+```text
+Damage             5
+Break              30
+Stamina            14
+```
+
+- pulls ordinary humanoid bosses no more than 0.4 meters during eligible recovery;
+- repositions the player slightly around large bosses;
+- never pulls through hazards or geometry;
+- has a pronounced miss recovery.
+
+### Weapon Art — Reaping Passage
+
+Cost: full Toll.
+
+Behavior:
+
+- commit to a three-part advancing sequence along the current aim direction;
+- first strike is a thrust;
+- second is a lateral pass;
+- third is a retreating hook;
+- player may steer only modestly between parts;
+- no invulnerability;
+- a hit on part one unlocks part two; a hit on part two unlocks part three;
+- missing ends the sequence early;
+- each boss can be hit once per part;
+- designed for sustained punish windows, not defensive escape.
+
+```text
+Part 1             34 damage / 30 Break
+Part 2             39 damage / 34 Break
+Part 3             52 damage / 64 Break
+Total stamina      38
+```
+
+## 13.4 Weapon balance target
+
+Against the same boss and comparable mastery:
+
+- successful clear times should remain within roughly 20% across weapons;
+- Vigil Blade should have highest consistency;
+- Grave Maul should have strongest Break and largest punish spikes;
+- Thorn Glaive should have best spacing and movement coverage;
+- no boss should invalidate a weapon;
+- no weapon should trivialize every boss through one repeated action;
+- Practice analytics should reveal attacks used, hit rate, damage source, Break source, stamina failures, and deaths by state.
+
+# 14. THE UNRUNG CLOISTER — HUB WORLD
+
+The hub is compact, beautiful, instantly navigable, and real. It is not a menu disguised as a giant empty cathedral.
+
+## 14.1 Narrative premise
+
+The world’s Funeral Bell was dismantled into six living wardens. Without its final toll, the dead remain half-finished and the living cannot properly mourn. The player, The Unfinished, wakes in a cloister outside ordinary time. Each defeated warden returns one tone to the central silent bell.
+
+Keep narrative sparse. Use environmental change, boss relics, short inscriptions, and sound. No branching dialogue system is required.
+
+## 14.2 Layout
+
+The hub is a circular cloister approximately 28 meters across.
+
+Required stations:
+
+1. **The Silent Bell** — central progress object; gains one audible partial tone per boss.
+2. **The Three Reliquaries** — weapon selection and move preview.
+3. **The Practice Effigy** — damage, Break, guard, perfect-guard, and frame-training options.
+4. **The Warden Doors** — six distinct portals/doors arranged around the cloister.
+5. **The Echo Ledger** — boss records, best time, damage taken, weapon clears, perfect guards, and phase practice.
+6. **The Vow Table** — unlocks only after the six required bosses are defeated; configures optional gauntlet modifiers.
+7. **Settings and accessibility alcove** — represented diegetically but opens a plain usable menu.
+8. **Return plinth** — retry last boss or enter next available boss quickly.
+
+The player should reach any active station within 12 seconds.
+
+## 14.3 Boss access
+
+Suggested progression:
+
+- Morrowfang is available immediately.
+- Defeating Morrowfang unlocks Dame Avel and Root-Crowned Behemoth.
+- Defeating either Avel or Behemoth unlocks the other if still locked and opens Orra/Pell.
+- Defeating three total wardens opens Cardinal Veyr.
+- Defeating the first five opens Odran.
+- After any boss is defeated once, it remains available for replay and phase practice.
+
+Do not force a long walk or repeated cutscene between attempts.
+
+## 14.4 Hub evolution
+
+After each boss:
+
+- one bell fragment appears around the Silent Bell;
+- one layer enters the hub music;
+- one stained wall or floor inlay gains color;
+- the defeated boss’s relic appears beside its door;
+- a concise inscription becomes readable;
+- ambient spirits move slightly closer to completion;
+- no permanent stat increase is required.
+
+After all six:
+
+- the Bell sounds once;
+- Gauntlet and Vows unlock;
+- optional seventh boss conditions may become available only if the stretch gate is approved.
+
+## 14.5 Practice Effigy
+
+Options:
+
+- passive target;
+- attacking target with configurable attack speed;
+- guard timing trainer;
+- perfect-guard window visualization;
+- dodge i-frame visualization;
+- weapon move list;
+- stamina display;
+- Toll gain preview;
+- hitbox overlay in development only;
+- reset instantly.
+
+Practice is a teaching tool, not a substitute for real boss tests.
+
+## 14.6 Records
+
+Record per boss and weapon:
+
+- attempts;
+- clears;
+- best time;
+- least damage taken;
+- no-hit status;
+- perfect guards;
+- dodges through eligible attacks;
+- Break events;
+- phials used;
+- weapon art uses;
+- phase reached;
+- last cause of death.
+
+Keep records local. No account, server, leaderboard, telemetry upload, or online dependency.
+
+# 15. UNIVERSAL BOSS-DESIGN CONTRACT
+
+The bosses are the product. Every other system exists to make these six encounters exceptional.
+
+## 15.1 Fight duration
+
+Target on Standard with expected mastery:
+
+- first clear: 3–7 minutes of active fighting, excluding retries;
+- clean repeat clear: 2.5–4.5 minutes;
+- no phase should exceed 2.5 minutes under competent damage;
+- no boss should become a health sponge;
+- no boss should die before demonstrating its core idea unless the player uses an intentionally mastered high-risk strategy.
+
+## 15.2 Attack families
+
+Every boss should include a carefully selected subset of:
+
+- quick check;
+- committed punishable strike;
+- delayed rhythm attack;
+- gap closer;
+- anti-retreat tool;
+- anti-hugging tool;
+- guard-pressure attack;
+- undeflectable dodge test;
+- ranged or floor-pressure tool;
+- phase signature;
+- low-health culmination.
+
+Do not give every boss every family. Boss identity comes from what it emphasizes and omits.
+
+## 15.3 Telegraph specification
+
+Every attack data asset must define:
+
+```text
+Attack ID
+Boss and phase
+Selection distance band
+Selection angle band
+Cooldown
+Anti-repeat group
+Wind-up duration
+Tracking start/end
+Movement curve
+Active hit windows
+Hit volumes
+Damage
+Guard pressure
+Break damage to player
+Blockable flag
+Perfect-guard flag
+Projectile interaction
+Recovery duration
+Punish classification
+Audio cue
+VFX cue
+Floor cue
+Camera cue
+Accessibility cue
+```
+
+Telegraphs must be consistent enough to learn but not identical across unrelated attacks.
+
+## 15.4 Selection fairness
+
+Bosses may respond to:
+
+- current distance;
+- current angle;
+- arena position;
+- whether the player is healing now;
+- whether the player has guarded repeatedly in the recent past;
+- whether an attack repeated recently;
+- current phase resources;
+- duo token state;
+- line of sight;
+- actual previous player actions.
+
+Bosses may not:
+
+- inspect queued future input;
+- choose a branch after seeing the player’s reaction to the tell;
+- rotate an active hitbox to follow a successful dodge;
+- cancel recovery because the player began a heavy;
+- teleport invisibly;
+- accelerate an animation without preserving tell readability;
+- damage outside visible contact;
+- attack during loss of player control after transition.
+
+Select the branch before the tell starts. Log branch selection in development.
+
+## 15.5 Attack tracking
+
+Use three stages:
+
+1. **Acquisition:** boss may turn naturally toward target.
+2. **Commitment:** turn rate falls sharply.
+3. **Active:** little or no correction unless attack is explicitly a sweep around the boss’s body.
+
+Never use unlimited homing root motion.
+
+## 15.6 Recovery and punish language
+
+Every major attack must have an honest recovery.
+
+Communicate recovery through:
+
+- weapon embedded in floor;
+- body overextension;
+- exhausted breath;
+- reorientation step;
+- broken stance;
+- glass reforming;
+- roots retracting;
+- duo separation;
+- bell recoil.
+
+A punish window should not end before the boss animation visually recovers.
+
+## 15.7 Boss health and Break
+
+Tune health to actual player damage and uptime. Start within these broad ranges:
+
+```text
+Morrowfang                1,050–1,250 HP
+Dame Avel                 1,150–1,350 HP
+Root-Crowned Behemoth     1,450–1,750 HP
+Orra and Pell             780–920 HP each
+Cardinal Veyr             1,350–1,600 HP
+Odran                      1,900–2,300 HP total
+```
+
+Scale by mode without changing attack timing on Standard.
+
+Break thresholds should permit roughly:
+
+- 1–2 Breaks in a competent normal clear;
+- 2–3 with Grave Maul mastery;
+- 0–1 if the player ignores precision and punish windows.
+
+## 15.8 Phase transitions
+
+Transitions must:
+
+- last 2–7 seconds;
+- communicate a new rule;
+- be skippable after first view;
+- retain correct player resources;
+- not consume a buffered action accidentally;
+- restore camera and control before next attack;
+- not damage the player;
+- avoid full scene reload;
+- be replayable in phase practice.
+
+A phase is not “the same moves 20% faster.” Add or transform behavior, space, rhythm, weakness, coordination, or weapon state.
+
+## 15.9 Projectile and floor-pattern discipline
+
+Some bosses use projectiles or floor patterns, but melee remains primary.
+
+Rules:
+
+- no ordinary boss should exceed 90 hostile projectiles on screen;
+- Veyr’s controlled peak may reach 160 with pooling and clear gaps;
+- projectiles have bright core, dark edge, stable speed, and slightly smaller collision than art;
+- weak projectiles can be perfect-guarded where authored;
+- no projectile originates invisibly offscreen;
+- every projectile phase creates a melee re-entry opportunity;
+- floor danger uses shape and countdown, not color alone;
+- avoid random bullet soup;
+- patterns should be learnable geometric statements.
+
+## 15.10 Arena edges
+
+For every boss, test:
+
+- player at each cardinal edge;
+- boss at each edge;
+- both in one corner;
+- camera collision;
+- dodge into wall;
+- root motion into wall;
+- grab near wall;
+- phase transition near wall;
+- Break near wall;
+- boss death near wall.
+
+If a cinematic or critical animation cannot align, fall back to an in-place punish rather than teleporting through geometry.
+
+## 15.11 Difficulty and practice
+
+Modes:
+
+### Standard
+
+Intended tuning.
+
+### Rehearsal
+
+- incoming damage -25%;
+- boss Break recovery -20%;
+- optional phase checkpoint after the phase has been reached once;
+- full rewards and records remain, but Rehearsal clears are labeled honestly;
+- no mocking language.
+
+### Ordeal
+
+- incoming damage +15%;
+- selected recovery windows slightly tighter but never below animation truth;
+- additional authored branch where specified;
+- no exclusive content required.
+
+Practice Phase:
+
+- unlocked once the phase has been reached;
+- starts with standardized health, phials, stamina, and Toll;
+- does not set a boss clear;
+- records practice results separately;
+- restarts within three seconds.
+
+## 15.12 Boss completion gate
+
+A boss is not complete until:
+
+- every attack can be forced deterministically;
+- every attack has gameplay-camera footage;
+- hitbox/contact analysis passes;
+- all three weapons can clear it;
+- Rehearsal and Standard pass;
+- controller and keyboard pass;
+- arena-edge matrix passes;
+- phase restart passes;
+- camera critic passes;
+- animation critic passes;
+- no-hit feasibility is demonstrated by a skilled agent/human tester or a valid tool-assisted rehearsal that does not alter timing;
+- live blind attempt feedback exists;
+- audio and VFX do not hide tells;
+- performance remains within target;
+- the fresh critic score reaches the required gate.
+
+# 16. BOSS ONE — MORROWFANG, HOUND OF THE FIRST TOLL
+
+## 16.1 Design purpose
+
+Morrowfang is the Golden Boss and the project’s first quality proof.
+
+It teaches:
+
+- independent movement and facing;
+- the difference between early tracking and committed movement;
+- dodge timing;
+- ordinary guard versus perfect guard;
+- punishing a missed lunge;
+- Break as a deliberate objective;
+- camera trust against a fast quadruped.
+
+Morrowfang may not be treated as a disposable tutorial boss. It must be strong enough to represent the entire game publicly.
+
+## 16.2 Visual concept
+
+Morrowfang is an enormous ceremonial hound assembled from blackened hide, exposed iron braces, and a cracked brass bell-collar.
+
+Required silhouette:
+
+- long forequarters;
+- low rear body;
+- oversized jaw;
+- one broken ear;
+- heavy collar hanging beneath the throat;
+- loose chain trailing from the collar;
+- bell clapper visible inside the cracked metal;
+- amber light only within the collar, not glowing through the entire animal;
+- paws large enough to communicate traction and weight.
+
+Animation must show canine shoulder blades, spine compression, paw placement, head weight, chain inertia, and recovery after a missed pounce.
+
+## 16.3 Arena — Courtyard of the First Toll
+
+- circular stone court, approximately 25 meters across;
+- low broken cloister wall around perimeter;
+- one silent bell arch in visual north;
+- cracked inlay rings in the floor provide distance reference;
+- no tall pillars inside the combat space;
+- shallow wax channels around edge, nonhazardous;
+- entrance at south;
+- phase transition cracks the northern bell arch and changes lighting;
+- chain collision is visual except where an attack explicitly uses it.
+
+Camera target:
+
+- chest/shoulder center rather than head;
+- zoom range approximately 15.5–18.5 meters;
+- floor remains visible under pounces;
+- target retained through short cross-screen passes.
+
+## 16.4 Starting stats
+
+```text
+Health                    1,180
+Break maximum             255
+Break recovery delay      3.2 s
+Break recovery            30/s
+Phase transition          55% health
+Base move speed           4.2 m/s
+Rush speed                attack-authored
+```
+
+## 16.5 Phase One attacks
+
+### Bell-Jaw Snap
+
+Purpose: quick close-range check.
+
+```text
+Damage                    15
+Guard pressure             18
+Boss recovery              0.58 s
+Deflectable                yes
+Selection                   close frontal
+```
+
+Tell:
+
+- mouth closes briefly;
+- head pulls six inches back;
+- collar gives one dry click;
+- weight shifts to rear paws.
+
+Attack:
+
+- short bite;
+- one active volume;
+- low tracking after the jaw begins forward motion.
+
+Punish:
+
+- one Vigil light or Glaive light;
+- Maul punish only if player already spaced correctly.
+
+### Foreclaw Rake
+
+Purpose: broad dodge/guard test.
+
+```text
+Damage                    22
+Guard pressure             28
+Break on perfect guard     24
+Deflectable                yes
+```
+
+Tell:
+
+- near shoulder rises;
+- paw opens;
+- chain swings opposite the attack direction.
+
+The paw sweeps approximately 125 degrees. Tracking ends before active contact. A successful perfect guard causes a visible shoulder recoil but does not fully stagger the boss.
+
+### Rake–Bite Delay
+
+Purpose: punish automatic immediate counterattacks.
+
+Sequence:
+
+1. Foreclaw Rake.
+2. 0.34-second authored pause.
+3. Bell-Jaw Snap from the opposite side.
+
+The second step is selected before the rake tell begins. A distinct two-click collar cue communicates the branch. The player may dodge twice, guard, perfect guard the bite, or move outside range.
+
+### Chain Pounce
+
+Purpose: primary gap closer and recovery punish.
+
+```text
+Damage                    28
+Guard pressure             42
+Deflectable                no
+Wind-up                    0.74 s
+Flight                     0.34–0.48 s by distance
+Recovery on miss           1.15 s
+```
+
+Tell:
+
+- hound lowers chest;
+- rear legs compress;
+- chain draws taut across floor;
+- broken-ring cue appears beneath the launch line;
+- low rising bell tone.
+
+Rules:
+
+- target direction locks 0.15 seconds before launch;
+- no midair homing;
+- landing has one damage event;
+- no invisible second shockwave;
+- boss slides no more than 0.5 meters after contact;
+- player may dodge laterally or through the shoulder;
+- clear heavy punish after miss.
+
+### Dragging Circle
+
+Purpose: movement and spatial-awareness test.
+
+Morrowfang runs a 180–270-degree arc around the player while the chain drags behind.
+
+```text
+Chain damage               12
+Guard pressure             16
+Duration                    1.35–1.75 s
+Recovery                    0.75 s
+```
+
+Rules:
+
+- path is selected around arena geometry before the attack;
+- chain has a clearly visible floor trail;
+- the hound body does not also deal arbitrary contact damage;
+- player may move inside the arc, dodge over the chain, or perfect guard the chain at high precision;
+- attack cannot repeat consecutively.
+
+### Collar Toll
+
+Purpose: teach ring timing and stop passive distance play.
+
+Morrowfang plants its forelegs and strikes the collar against the ground.
+
+```text
+Ring damage                18
+Guard pressure             24
+Rings                       2 in Phase One
+Delay between rings         0.52 s
+Deflectable                no
+```
+
+A bright physical pressure ring expands across the floor. It is a low planar attack that can be dodged through. It does not hit a player already recovering from the first ring until post-hit protection ends. The hound is vulnerable after the second ring.
+
+### Shoulder Rush
+
+Purpose: punish long-range healing and create wall-stagger opportunity.
+
+```text
+Damage                    32
+Guard pressure             52
+Wind-up                    0.82 s
+Deflectable                no
+```
+
+Morrowfang scrapes one forepaw and lowers the bell collar. Steering is moderate during the first third and nearly zero after. Hitting the outer wall causes a 1.5-second stagger and major Break vulnerability.
+
+The boss may choose this because the player is currently healing at range, but branch selection occurs only after the healing animation has visibly begun.
+
+## 16.6 Phase transition — The Collar Breaks
+
+At 55% health:
+
+- current attack completes;
+- Morrowfang retreats to the northern arch through real movement;
+- the bell-collar strikes the silent hanging bell;
+- both crack;
+- the chain shortens as part remains fixed in the arch;
+- amber light spills through the collar fracture;
+- music adds a faster metal rhythm;
+- player retains control until the transition lock begins and regains it before the next tell;
+- first view under six seconds;
+- later views skippable after two seconds.
+
+New rule: the broken collar throws controlled brass shards during selected impacts, while the shorter chain enables faster direction changes. Do not simply speed every animation.
+
+## 16.7 Phase Two additions and transformations
+
+### Twin Pounce
+
+Morrowfang performs one Chain Pounce, lands beyond the player, visibly pivots, and may perform a second.
+
+Rules:
+
+- second is selected at sequence start;
+- two-bell cue distinguishes it;
+- second launch has its own compression tell;
+- second direction does not update after its lock point;
+- long 1.35-second recovery after the sequence;
+- never followed immediately by Shoulder Rush.
+
+### Broken Toll
+
+Collar Toll now creates:
+
+1. one expanding ring;
+2. three narrow brass shard lanes radiating from the impact;
+3. a second ring after 0.60 seconds.
+
+The lanes have visible gaps and travel at a different height/color language from the floor ring. A player may dodge the ring and stand between lanes. Projectile count remains low.
+
+### Chain Reversal
+
+Morrowfang begins Dragging Circle, then reverses once after the chain catches on its own collar fragment.
+
+- reversal is signaled by a metallic snag and full-body check;
+- no instant direction swap;
+- inner safe space changes visibly;
+- one use per phase cycle before cooldown.
+
+### First Toll Frenzy
+
+Low-health culmination below 18%:
+
+1. Foreclaw Rake.
+2. Opposite rake.
+3. delayed bite.
+4. backward retreat.
+5. Shoulder Rush only if player remains at midrange.
+
+This sequence is authored, finite, and highly punishable at the end. It cannot cancel into a random pounce.
+
+## 16.8 Break behavior
+
+High Break opportunities:
+
+- perfect guard on bite or rake;
+- heavy attack after missed pounce;
+- wall-stagger punish;
+- direct Weapon Art contact;
+- head/shoulder damage during Collar Toll recovery.
+
+Break animation:
+
+- forelegs buckle;
+- collar slams floor;
+- hound remains sideways to player;
+- 2.4-second punish;
+- no critical teleport;
+- head and shoulder receive 1.15× health damage during the first 1.4 seconds.
+
+## 16.9 Weapon-specific viability
+
+Vigil Blade:
+
+- can perfect guard most close checks;
+- Answering Cut works on rake and bite, not pounce/rush/rings.
+
+Grave Maul:
+
+- large pounce and wall-stagger punishes;
+- must not be forced into quick-reaction damage windows too short for a light attack.
+
+Thorn Glaive:
+
+- can punish from outside bite range;
+- broad sweep must not multi-hit body hurtboxes;
+- Reaping Passage requires careful use after Collar Toll or wall stagger.
+
+## 16.10 Morrowfang acceptance gate
+
+Do not create Boss Two until Morrowfang scores:
+
+- camera ≥ 8.7;
+- animation ≥ 8.5;
+- visible-contact accuracy ≥ 9.0;
+- attack readability ≥ 9.0;
+- weapon viability ≥ 8.7;
+- audio/impact ≥ 8.5;
+- overall first-boss impression ≥ 8.7.
+
+The Golden Boss must be captured live with all three weapons.
+
+# 17. BOSS TWO — DAME AVEL, KEEPER OF MEASURE
+
+## 17.1 Design purpose
+
+Dame Avel is the disciplined humanoid duel.
+
+She tests:
+
+- exact rhythm rather than broad beast movement;
+- guard and perfect guard;
+- delayed combo recognition;
+- spacing around a long blade;
+- shove and guard counter;
+- resisting panic attack after an apparent opening;
+- proof that the boss does not read future input.
+
+## 17.2 Visual concept
+
+Avel is a tall funeral knight in ivory plate, crimson cloth, and a narrow closed helm. She carries a long single-edged ceremonial sword and a small bell-shaped guard device on her off arm.
+
+Required silhouette:
+
+- narrow body;
+- long blade clearly offset from torso;
+- rigid upright posture in Phase One;
+- crimson sash indicating turn and momentum;
+- no giant shield;
+- no copied knight armor set;
+- face never revealed.
+
+## 17.3 Arena — The Measured Hall
+
+- rectangular ceremonial hall, approximately 26×18 meters;
+- pale stone floor with seven transverse measurement lines;
+- low candles recessed outside combat bounds;
+- no columns in the active floor;
+- visual north contains a suspended balance mechanism;
+- Phase Two breaks the balance and drops one blade-weight into the background, changing light and music but not shrinking the arena.
+
+Camera:
+
+- slightly closer than Morrowfang;
+- target at sternum;
+- enough room to read blade tip;
+- hard lock feels natural, free aim remains viable.
+
+## 17.4 Starting stats
+
+```text
+Health                    1,290
+Break maximum             225
+Break recovery delay      2.8 s
+Phase transition          50% health
+Move speed                4.55 m/s
+Guard meter               110
+```
+
+Avel has an explicit guard meter. She may block predictable frontal light spam, but her guard is a readable state with costs and counters—not an invisible random parry.
+
+## 17.5 Phase One attacks
+
+### First Measure
+
+A clean horizontal sword cut.
+
+```text
+Damage                    18
+Guard pressure             22
+Deflectable                yes
+Wind-up                    0.31 s
+Recovery                    0.60 s
+```
+
+Unique tell: she taps the sword spine against the bell guard once.
+
+### Second Measure
+
+A reverse diagonal cut available after First Measure.
+
+- branch selected before First Measure tell;
+- double tap communicates continuation;
+- 0.24-second gap;
+- limited turn between strikes;
+- Deflectable.
+
+### Third Measure
+
+Delayed overhead finisher.
+
+```text
+Damage                    31
+Guard pressure             45
+Deflectable                yes
+Delay                       0.46–0.54 s, fixed per branch asset
+Recovery                    1.05 s
+```
+
+There are two authored combo definitions with different cues, not hidden random delay inside one animation.
+
+### Red Line Thrust
+
+```text
+Damage                    28
+Guard pressure             38
+Deflectable                yes
+Wind-up                    0.58 s
+Travel                     up to 4.8 m
+Recovery                    0.92 s
+```
+
+Avel aligns the blade with one floor line, draws her rear foot back, then thrusts. Direction locks before travel. The tip hitbox must match the blade, with reduced shaft/body collision damage only if physically contacted.
+
+### Bell Guard
+
+Avel enters a defensive stance for 0.8–1.3 seconds.
+
+Rules:
+
+- light attacks damage her guard meter;
+- heavy, charged, shove, or guard counter deal high guard damage;
+- hitting twice with predictable light timing may trigger **Measured Rebuttal**;
+- the rebuttal is never selected from the player’s future input; Avel commits to readiness and only responds after an actual blocked hit;
+- player may wait, circle, charge, or shove;
+- Avel cannot remain in guard indefinitely.
+
+### Measured Rebuttal
+
+After blocking an eligible attack:
+
+- Avel redirects the weapon;
+- 0.22-second visible response;
+- performs a short thrust;
+- 20 damage;
+- perfect-guardable;
+- cannot trigger if the blocked attack broke guard;
+- cannot chain from one blocked multi-hit event.
+
+### Heel of Judgment
+
+Short armored kick used against prolonged guarding.
+
+```text
+Damage                    10
+Guard pressure             58
+Deflectable                no
+Range                       1.4 m
+Recovery                    0.80 s
+```
+
+Avel shifts weight and lifts the knee visibly. No vacuum pull.
+
+### Processional Step
+
+A lateral reposition into one of two preselected attacks:
+
+- Red Line Thrust;
+- First Measure.
+
+The step has no hidden invulnerability. The player may hit her during it. It exists to change angle, not erase mistakes.
+
+### Falling Balance
+
+Avel cuts one hanging chain in the background. A narrow floor strip is marked, then a ceremonial weight slams outside or along one side of the arena.
+
+- used at most twice in Phase One;
+- clear shadow and chain sound;
+- no attack from behind camera;
+- creates a temporary spacing problem, not random debris;
+- Avel does not attack through the impact without a readable delay.
+
+## 17.6 Phase transition — The Rule Breaks
+
+At 50%:
+
+- Avel’s bell guard fractures after absorbing her own reflected tone;
+- she discards it;
+- grips the sword with both hands;
+- the suspended balance breaks;
+- crimson light enters from one side;
+- stance lowers and becomes less rigid;
+- transition under five seconds;
+- the player regains control before her first two-handed tell.
+
+New rule: Avel loses active guarding but gains wider two-handed attacks and intentional rhythm branches.
+
+## 17.7 Phase Two attacks
+
+### Broken Measure
+
+Two-handed diagonal cut into one of two authored endings:
+
+- immediate reverse cut;
+- delayed overhead.
+
+The opening shoulder position and sash motion distinguish the branch. Do not create an imperceptible coin flip.
+
+### Procession Cleave
+
+Avel advances through three deliberate cuts across approximately 5.5 meters.
+
+- each step has fixed direction changes;
+- player may circle behind after the second if positioned well;
+- no 180-degree active tracking;
+- third cut has long recovery;
+- all three are guardable but the full sequence breaks an unprepared guard.
+
+### Silent Thrust
+
+A faster thrust with no bell tap, but a strong foot scrape and blade glint.
+
+- 22 damage;
+- selected only at midrange;
+- deflectable;
+- cannot follow Heel of Judgment without neutral reset.
+
+### Measure the Healer
+
+Avel may respond after the player visibly begins healing:
+
+- if close, Procession Cleave opener;
+- if far, Red Line Thrust;
+- if obstructed or outside valid range, she approaches rather than teleporting.
+
+The response has ordinary wind-up. Healing at correct spacing remains viable.
+
+### Severed Rule
+
+Undeflectable two-handed overhead.
+
+```text
+Damage                    39
+Guard pressure             70
+Wind-up                    0.88 s
+Recovery                    1.28 s
+```
+
+Uses the broken-ring cue and a two-handed lift. Dodge laterally. Major punish on miss.
+
+### Last Measure
+
+Below 16% health, one finite sequence:
+
+1. Broken Measure immediate branch.
+2. Processional Step.
+3. Silent Thrust.
+4. visible one-knee recovery.
+
+It occurs at most once per attempt.
+
+## 17.8 Break and guard interactions
+
+High Break opportunities:
+
+- perfect guard Third Measure;
+- shoving Bell Guard;
+- charged heavy into Bell Guard;
+- guard counter after First/Second Measure;
+- heavy punish after Severed Rule.
+
+Break animation:
+
+- sword catches against floor;
+- Avel drops to one knee;
+- 2.2-second punish;
+- no cinematic execution.
+
+## 17.9 Anti-input-reading proof
+
+Add a deterministic audit mode that logs:
+
+- attack branch selection timestamp;
+- player input timestamp;
+- tell start;
+- active start;
+- any branch change.
+
+Run randomized player-input playback. Assert that Avel’s selected branch does not change after tell start except for explicitly canceled states caused by damage, Break, death, or invalid path.
+
+## 17.10 Avel acceptance
+
+- every combo branch visually distinguishable at gameplay speed;
+- no unexplained delay randomization;
+- all three weapons have punish opportunities;
+- guard is not a light-spam tax without alternatives;
+- no future-input dependency;
+- perfect-guard route and dodge route both viable;
+- camera retains blade tip and player;
+- blind tester can articulate the Phase Two rule change.
+
+# 18. BOSS THREE — THE ROOT-CROWNED BEHEMOTH
+
+## 18.1 Design purpose
+
+The Behemoth is the large-body spatial boss.
+
+It tests:
+
+- reading shoulders, horns, and feet from an elevated camera;
+- attacking legs and crown weak points;
+- managing body collision;
+- using arena objects without gimmick dependence;
+- avoiding rear-camping counterattacks;
+- committing heavy attacks during long recoveries;
+- camera scaling against a creature several times the player’s mass.
+
+## 18.2 Visual concept
+
+A massive elk-ox creature whose antlers have grown into a crown of roots, bells, and broken shrine wood.
+
+Required features:
+
+- heavy shoulder hump;
+- broad split hooves;
+- asymmetrical root crown;
+- hanging small bells with delayed inertia;
+- bark plates over neck and forequarters;
+- living moss and sap, not neon nature magic;
+- one exposed pale scar along left flank;
+- visible breath and ground compression.
+
+## 18.3 Arena — The Sunken Orchard
+
+- oval basin approximately 34×27 meters;
+- four dead shrine trees around the outer third;
+- low root ridges provide visual scale but do not block movement;
+- muddy central ground with readable footprints;
+- no lethal pits;
+- Behemoth can break the four trees during charges;
+- broken trees become low visual debris without collision after settling;
+- Phase Two exposes old bell roots beneath the floor.
+
+Camera:
+
+- target group includes chest and head weighted by attack state;
+- zoom 18–22 meters;
+- floor remains visible around forelegs;
+- camera cannot enter antlers or torso;
+- target lock point transitions smoothly, never snaps to the crown tip.
+
+## 18.4 Starting stats
+
+```text
+Health                    1,620
+Break maximum             360
+Phase transition          58% health
+Leg armor                  95 per foreleg, resets only on phase
+Crown weak point           1.25× health / 1.40× Break during exposure
+```
+
+Leg armor is not separate mandatory health. Breaking one foreleg armor creates a brief stumble and exposes the crown after selected attacks.
+
+## 18.5 Phase One attacks
+
+### Root-Crown Sweep
+
+- horizontal antler sweep;
+- 30 damage;
+- huge visible head wind-up;
+- deflectable only by Vigil Weapon Art, not ordinary perfect guard;
+- ordinary guard takes extreme stamina pressure;
+- player can dodge inward near shoulder or retreat outside arc;
+- tracking ends before neck acceleration.
+
+### Forehoof Crush
+
+- one forehoof raises;
+- small floor circle follows the hoof, not player after commitment;
+- 24 damage;
+- guardable;
+- perfect guard possible only on the physical hoof, not floor debris;
+- leg remains exposed for 0.75 seconds.
+
+### Twin Stomp
+
+- left then right forehoof;
+- each creates a short physical mud ridge forward;
+- 0.58-second interval;
+- ridges stop after 5 meters;
+- gaps remain;
+- no full-arena ring.
+
+### Orchard Charge
+
+```text
+Damage                    42
+Guard pressure             78
+Wind-up                    1.05 s
+Steering                   moderate first 30%, minimal thereafter
+Recovery on tree/wall      1.65 s
+Recovery on clean pass     0.95 s
+```
+
+Tell:
+
+- head lowers;
+- forehoof scrapes twice;
+- bells pull backward;
+- floor line uses broken-ring cue.
+
+If it hits a shrine tree:
+
+- tree breaks;
+- Behemoth staggers;
+- crown weak point exposed;
+- debris cannot hit player after a successful dodge;
+- attack never chains immediately into another charge.
+
+### Side Crush
+
+Used against players clipping into flank.
+
+- shoulder lowers;
+- body steps sideways no more than 1.4 meters;
+- 21 damage;
+- visible lean;
+- no damage from opposite side;
+- modest recovery.
+
+### Rear Kick
+
+- only selected when player remains in rear cone;
+- hip rises and tail moves aside;
+- 27 damage;
+- one or two hind-leg volumes matching animation;
+- no 360-degree hit;
+- punishable from side.
+
+### Root Bellow
+
+- stationary roar;
+- two root lines travel outward in a V;
+- 16 damage;
+- lines are dodgeable and have clear gaps;
+- Behemoth’s head lowers in recovery;
+- stops permanent long-range waiting.
+
+## 18.6 Phase transition — The Orchard Wakes
+
+At 58%:
+
+- Behemoth tears its root crown against the ground;
+- surface roots rip open in four authored lanes;
+- surviving shrine trees lose leaves;
+- bells beneath the mud begin ringing;
+- bark armor on one shoulder breaks;
+- no damage during transition;
+- under seven seconds first view.
+
+New rule: selected attacks cause delayed roots from visible floor scars, while the exposed shoulder offers a high-risk weak point.
+
+## 18.7 Phase Two additions
+
+### Crown Plow
+
+Behemoth lowers antlers and pushes forward slowly for 1.4 seconds.
+
+- player can move around flank;
+- turn rate is low;
+- antlers deal 26 damage once;
+- trailing roots are visual, not repeated damage;
+- shoulder weak point exposed after miss;
+- Glaive may attack safely at ideal range if positioned well.
+
+### Bellroot Eruption
+
+Behemoth stamps one marked floor scar. After 0.85 seconds, three roots erupt sequentially along that fixed line.
+
+- line is selected before stamp;
+- no tracking after mark;
+- each root has one hit;
+- 20 damage;
+- can be used to divide space but not combine with Orchard Charge without a safety delay.
+
+### Crown Cast
+
+The Behemoth swings its antlers and throws six pieces of bark/root in a broad fan.
+
+- low projectile count;
+- visible physical chunks;
+- 12 damage;
+- weak chunks perfect-guardable;
+- immediate rush is prohibited until the fan exits the player’s near space;
+- creates an opening to approach, not bullet spam.
+
+### Dying Orchard
+
+Below 20%:
+
+1. Twin Stomp.
+2. Root Bellow.
+3. one slow Orchard Charge.
+4. extended exhausted recovery.
+
+Finite and nonrepeating for 20 seconds.
+
+## 18.8 Break behavior
+
+Break opportunities:
+
+- tree collision;
+- leg armor break;
+- charged heavy on exposed shoulder;
+- direct Funeral Drop;
+- repeated ideal-range Glaive thrusts during crown exposure;
+- perfect guard on Forehoof Crush.
+
+Break animation:
+
+- front knees collapse;
+- root crown touches ground at side angle;
+- 3.0-second punish;
+- camera eases closer but never hides player.
+
+## 18.9 Behemoth acceptance
+
+- camera never enters body or crown;
+- player can see forefeet and attack origin;
+- all three weapons can reach weak points;
+- body collision cannot pin player against boundary;
+- charge steering passes frame analysis;
+- broken trees cannot create invisible collision;
+- no attack hits across the creature’s opposite side without a visible body volume;
+- arena remains readable after all four trees break.
+
+# 19. BOSS FOUR — ORRA AND PELL, THE MOURNING PAIR
+
+## 19.1 Design purpose
+
+This is a deliberate duo duel, not two full bosses attacking at once.
+
+It tests:
+
+- target switching;
+- screen-space awareness;
+- attack-token coordination;
+- separating threats;
+- using one boss’s recovery to pressure the other;
+- choosing kill order;
+- adapting when the survivor inherits part of the lost partner’s role.
+
+## 19.2 Visual concepts
+
+### Orra, the Wakeblade
+
+- lean, fast mourner;
+- long curved blade;
+- blue-black veil;
+- copper bells woven into waist cloth;
+- lateral movement;
+- short-range flame only along the blade, not spellcasting.
+
+### Pell, the Censer Bearer
+
+- broad, slow mourner;
+- short maul and heavy hanging censer shield;
+- layered blue mourning cloth;
+- copper smoke vessel;
+- controls central space;
+- shield is directional and physically readable.
+
+Their designs share culture but not silhouette.
+
+## 19.3 Arena — The Two Wakes
+
+- 30×24-meter rectangular court;
+- two shallow funeral channels dividing the floor lengthwise;
+- low braziers outside bounds;
+- no central pillar;
+- distinct east/west staging positions;
+- camera group frames player and both bosses, with maximum zoom cap;
+- offscreen indicator and attack cue required if one boss exits safe frame;
+- hard lock can switch reliably left/right.
+
+## 19.4 Stats and token rules
+
+```text
+Orra health               820
+Orra Break                180
+Pell health               900
+Pell Break                230
+Shared phase transition   when either reaches 50% or combined health reaches 55%
+```
+
+Coordination rules:
+
+- only one boss holds the **Commit Token** for a full melee sequence;
+- the other may reposition, guard, threaten, or perform a low-pressure support action;
+- no two high-damage active melee windows overlap;
+- support projectiles/floor pressure cannot coincide with the primary boss’s most demanding delayed attack without an authored safe pattern;
+- token handoff has a visible cue;
+- token cannot bounce faster than 1.2 seconds;
+- when one boss is Broken, the other may defend but cannot launch an untelegraphed punish during the player’s first 0.55 seconds of response.
+
+## 19.5 Orra attacks
+
+### Wake Cut
+
+- fast diagonal slash;
+- 16 damage;
+- deflectable;
+- short recovery.
+
+### Veil Pair
+
+- slash, lateral step, delayed reverse slash;
+- second direction selected at start;
+- sash/veil direction communicates the delay;
+- 18 + 22 damage if both connect, with post-hit protection preventing unfair double contact.
+
+### Funeral Run
+
+- Orra runs along one funeral channel, then cuts inward;
+- fixed lane;
+- 25 damage;
+- no curve after commitment;
+- large punish if she misses at edge.
+
+### Ember Edge
+
+- blade drags through a brazier channel and gains a short copper flame trail for one swing;
+- 28 damage;
+- guardable with residual chip;
+- undeflectable;
+- clear setup;
+- flame expires after attack.
+
+### Veiled Retreat
+
+- movement only;
+- creates distance and passes token to Pell;
+- no hidden invulnerability;
+- player can punish if close.
+
+## 19.6 Pell attacks
+
+### Censer Hammer
+
+- slow horizontal maul strike;
+- 24 damage;
+- deflectable;
+- high guard pressure;
+- pronounced recovery.
+
+### Shield Procession
+
+- Pell advances behind censer shield for up to 2 seconds;
+- frontal light attacks damage shield posture;
+- shove, charged attack, or flank counters it;
+- he cannot rotate instantly;
+- ends with either halt or preselected Shield Bash.
+
+### Shield Bash
+
+- 12 damage;
+- 50 guard pressure;
+- short range;
+- visible shoulder load;
+- undeflectable but dodgeable.
+
+### Mourning Smoke
+
+- Pell plants censer and creates one slow, translucent smoke circle for 4 seconds;
+- circle does not deal damage;
+- it lowers visibility only mildly and marks the area where Orra’s Ember Edge becomes available;
+- player and boss silhouettes remain outlined;
+- one circle maximum.
+
+### Copper Drop
+
+- overhead maul strike;
+- 34 damage;
+- undeflectable;
+- 0.92-second tell;
+- long recovery;
+- narrow impact.
+
+## 19.7 Coordinated attacks
+
+### Passing Wake
+
+- Pell holds shield facing player;
+- Orra visibly takes a wide path behind him;
+- Orra performs Funeral Run from the side;
+- player may reposition around Pell, shove him, or dodge Orra;
+- Pell does not attack during Orra’s active frame.
+
+### Bell Between Them
+
+- both bosses separate to opposite funeral channels;
+- Pell rolls the censer between them;
+- Orra strikes it once;
+- one expanding copper ring crosses the floor;
+- ring deals 16 damage and can be dodged;
+- both recover briefly afterward;
+- used at most twice before phase transition.
+
+### Shared Guard
+
+- low combined health only;
+- bosses stand back-to-back for 1.2 seconds;
+- player may charge a heavy or wait;
+- attacking from any side affects only the boss actually contacted;
+- no surprise automatic counter.
+
+## 19.8 Shared transition — One Eulogy
+
+When transition condition is reached:
+
+- bosses move toward the center through real paths;
+- Pell raises the censer;
+- Orra touches her blade to it;
+- smoke ignites in two narrow floor channels;
+- token cadence increases modestly;
+- support actions become more assertive;
+- no simultaneous burst begins on control return.
+
+New rule: while one commits, the other may prepare a visible delayed support action that resolves after the primary attack, creating sequences without overlapping unreadable active windows.
+
+## 19.9 Phase Two support actions
+
+Orra support:
+
+- marks one narrow dash line that she will use after Pell’s recovery;
+- player can see and avoid it;
+- no immediate damage while Pell attacks.
+
+Pell support:
+
+- places one censer at a fixed location;
+- after 1.0 second it releases a slow ring;
+- no more than one active ring;
+- ring timing cannot overlap Bell Between Them.
+
+## 19.10 Death order and survivor phases
+
+When one boss reaches zero:
+
+- the other becomes invulnerable only during a 3–4-second grief transition;
+- dead boss remains as a physical visual outside active movement collision;
+- survivor inherits one transformed tool, not the entire moveset;
+- survivor heals no more than 12% maximum health;
+- phase is tuned to last 45–90 seconds.
+
+### If Orra survives
+
+She takes Pell’s censer chain and attaches it to her blade.
+
+New attacks:
+
+- **Long Wake:** longer sweep with clear chain arc;
+- **Censer Recall:** throws censer along a straight lane and recalls it after a visible pause;
+- existing fast attacks retain recoveries.
+
+She does not gain a shield.
+
+### If Pell survives
+
+He takes Orra’s burning blade and binds it to the maul.
+
+New attacks:
+
+- **Wake Hammer:** one wider, slightly faster maul strike;
+- **Ember Procession:** shield advance leaves a brief non-damaging flame marker, then one final burning bash;
+- he does not gain Orra’s speed.
+
+## 19.11 Duo acceptance
+
+- camera keeps both bosses readable at least 95% of active combat time;
+- offscreen high-pressure attack rate is zero;
+- no overlapping high-damage melee active windows;
+- hard-lock switching works on mouse and controller;
+- kill order creates distinct but equally viable survivor fights;
+- all three weapons can separate and punish;
+- smoke never hides silhouettes or floor cues;
+- token logs prove coordination rules;
+- blind tester understands why damage occurred.
+
+# 20. BOSS FIVE — CARDINAL VEYR, THE GLASS LITANY
+
+## 20.1 Design purpose
+
+Veyr is the controlled projectile-and-melee hybrid.
+
+He brings the Gungeon/Isaac influence to its strongest point while preserving melee as the path to victory.
+
+He tests:
+
+- moving through geometric projectile patterns;
+- perfect-guarding selected weak shards;
+- approaching during safe lanes;
+- resisting greedy melee during pattern transitions;
+- reading visible mirror travel rather than teleport guessing;
+- switching between free aim and hard lock;
+- using weapon reach and recovery intelligently.
+
+## 20.2 Visual concept
+
+A tall cardinal formed from translucent armor plates, white-gold bindings, and a glass rapier-staff. His body is visible as a dark silhouette inside the glass rather than a glowing humanoid.
+
+Required silhouette:
+
+- pointed mitre-like glass crown, original in shape;
+- long split vestment;
+- narrow blade/staff;
+- floating rosary shards orbiting one shoulder;
+- violet refraction only at edges;
+- cracks accumulate through phases.
+
+## 20.3 Arena — The Broken Litany
+
+- circular stained-glass floor approximately 28 meters across;
+- dark void beneath glass is visual only;
+- six large mirror frames at perimeter;
+- no lethal edge;
+- each frame has a distinct shape and cardinal orientation;
+- mirror routes are visible through traveling light;
+- Phase Two breaks selected floor panels visually but leaves a continuous safe combat mesh with clearly marked dark seams.
+
+Camera:
+
+- elevated slightly more than Avel;
+- zoom reacts to projectile pattern bounds;
+- Veyr never initiates a pattern while offscreen;
+- hard lock preserved through visible mirror transit only if destination is known and valid.
+
+## 20.4 Stats
+
+```text
+Health                    1,480
+Glass armor               240 Break-like shell
+Body Break maximum        210 after armor shatters
+Phase transition          glass armor destroyed or 58% health
+Projectile normal cap     90
+Projectile peak cap       160
+```
+
+Glass armor reduces health damage by 12% and visually cracks. Heavy melee and perfect-guarded shards damage it efficiently. It is not a second full health bar.
+
+## 20.5 Phase One melee attacks
+
+### Glass Point
+
+- rapier thrust;
+- 17 damage;
+- deflectable;
+- fast but clear wrist/shoulder alignment;
+- modest recovery.
+
+### Litany Cut
+
+- wide staff-blade sweep;
+- 23 damage;
+- guardable;
+- projectile rosary remains inactive during sweep;
+- no simultaneous hidden shard.
+
+### Refracted Pair
+
+- thrust;
+- Veyr steps through a visible short glass pane;
+- reverse sweep from a fixed offset;
+- branch and destination selected at tell start;
+- the pane visibly travels with him;
+- no true disappearance.
+
+### Censer of Glass
+
+- overhead staff impact;
+- 30 damage;
+- undeflectable;
+- narrow floor fracture;
+- long melee punish.
+
+## 20.6 Phase One patterns
+
+### Sixfold Fan
+
+Veyr points to one mirror. Six slow glass shards emerge in a fan.
+
+- one large gap aligned with mirror frame shape;
+- shards deal 11 damage;
+- weak shards perfect-guardable and redirect harmlessly toward Veyr for glass armor damage;
+- Veyr remains vulnerable to melee after casting but may use one Glass Point if player approaches carelessly;
+- no fan from offscreen.
+
+### Rosary Orbit
+
+Eight shards orbit Veyr for 2.2 seconds, then release outward sequentially.
+
+- orbit creates close-range timing challenge;
+- gaps are visible;
+- player may stay out, weave in, or perfect guard one shard;
+- Veyr cannot perform Censer of Glass during orbit;
+- after release he has 0.9-second recovery.
+
+### White Line
+
+One mirror projects a narrow straight beam lane after 0.85-second telegraph.
+
+- beam lasts 0.42 seconds;
+- 28 damage;
+- cannot be guarded;
+- lane uses strong shape and sound;
+- player moves laterally;
+- Veyr occupies one side of lane and is punishable after beam.
+
+### Psalm Rings
+
+Three rings expand from Veyr with rotating gaps.
+
+- gaps rotate at fixed authored speed;
+- rings do 14 damage;
+- collision thinner than visual;
+- player may dodge through one but must move for others;
+- no melee strike until final ring clears near space.
+
+## 20.7 Mirror transit
+
+Veyr may travel between perimeter mirrors.
+
+Rules:
+
+- departure mirror lights;
+- a visible refracted silhouette moves along the perimeter path;
+- destination mirror lights at least 0.35 seconds before arrival;
+- no damage on arrival unless an attack tell begins after arrival;
+- no destination directly behind the camera without camera reframing first;
+- same destination cannot repeat more than twice;
+- player can predict and approach.
+
+## 20.8 Phase transition — The Litany Shatters
+
+When glass armor breaks or health threshold is reached:
+
+- cracks propagate through Veyr and floor;
+- rosary shards slam into his armor;
+- outer glass shell breaks into pooled pieces that dissolve safely;
+- dark body silhouette and white-gold bindings remain;
+- one large mirror falls outside combat bounds;
+- music loses choir layer and gains sharp percussion;
+- transition under six seconds.
+
+New rule: Veyr becomes more aggressive in melee, while projectile patterns occur in shorter authored statements with greater positional consequence.
+
+## 20.9 Phase Two attacks and patterns
+
+### Black Point
+
+Faster thrust with a delayed glass echo along the same fixed line.
+
+- physical thrust: 20 damage, deflectable;
+- echo after 0.42 seconds: 12 damage, dodgeable/perfect-guardable;
+- echo does not track;
+- visually distinct from the blade.
+
+### Shattered Litany
+
+Sequence:
+
+1. two broad fans from opposite mirrors;
+2. fixed central safe corridor;
+3. Veyr advances through corridor with Litany Cut;
+4. long recovery.
+
+The player may retreat through corridor, perfect guard a shard, or approach to meet the melee. The safe route is always valid.
+
+### Mirror Choir
+
+Four mirrors show visible copies preparing different gestures. Only one contains Veyr’s dark internal silhouette.
+
+- false copies are visual and do not fire;
+- true mirror is identifiable by silhouette and audio direction;
+- after 1.0 second, true Veyr emerges with either Glass Point or Censer of Glass;
+- no pure guessing;
+- accessibility setting enhances true silhouette outline.
+
+### Glass Rain
+
+Twelve shards mark floor points around the player’s current position at cast time.
+
+- positions lock immediately;
+- 0.8-second fall delay;
+- shadows indicate impact;
+- Veyr remains at range and does not combine with White Line;
+- after rain he enters melee approach.
+
+### Final Verse
+
+Below 17% health:
+
+1. Psalm Rings with two rings only.
+2. visible mirror transit.
+3. Black Point.
+4. Sixfold Fan.
+5. glass-kneel recovery.
+
+Finite and used once.
+
+## 20.10 Break behavior
+
+Before armor break:
+
+- redirected shards;
+- charged heavies;
+- Grave Maul direct hits;
+- Weapon Arts.
+
+After armor break:
+
+- perfect guard Black Point;
+- melee punish after White Line/Shattered Litany;
+- direct hit during mirror-arrival recovery.
+
+Break animation:
+
+- staff plants in floor;
+- Veyr’s glass joints lock;
+- 2.35-second punish;
+- one weak-point seam on torso receives 1.2× damage.
+
+## 20.11 Veyr acceptance
+
+- every projectile pattern has a stable, visible solution;
+- no pattern depends on color alone;
+- projectile collisions are smaller than art and frame-tested;
+- melee remains primary damage opportunity;
+- no mirror teleport guess;
+- all three weapons can approach safely;
+- peak projectile count meets performance target;
+- reduced-flash mode preserves information;
+- a blind tester can identify the real mirror copy;
+- no camera zoom pumping between opposite mirrors.
+
+# 21. FINAL BOSS — ODRAN, THE UNRUNG KING
+
+## 21.1 Design purpose
+
+Odran is the synthesis and final proof of the combat system.
+
+He tests:
+
+- all core defensive options;
+- deliberate attack commitment;
+- distance control;
+- recognition of learned rhythm categories;
+- weapon mastery;
+- Break management;
+- confidence under a three-phase duel;
+- final camera, animation, audio, and systems integration.
+
+Odran must feel like an original opponent who belongs to BELLWROUGHT, not a collage of recognizable Souls bosses.
+
+## 21.2 Visual concept
+
+Odran is a former king bound to the missing heart of the Funeral Bell.
+
+Phase One:
+
+- tall black-iron armor;
+- long bell-metal sword with a heavy spine;
+- red burial mantle;
+- broken crown integrated into helm;
+- one chain wrapped around left arm;
+- calm, economical stance.
+
+Phase Two:
+
+- chain unwraps;
+- sword’s bell-metal spine separates into a weighted chain blade segment;
+- armor cracks at chest;
+- no giant monster transformation.
+
+Phase Three:
+
+- Odran discards crown and broken outer armor;
+- wields the shortened blade in two hands;
+- movement becomes human, exhausted, and direct;
+- the bell heart is visible but not a glowing weak-point cliché.
+
+## 21.3 Arena — The Throne Without Sound
+
+- circular black-stone court, 31 meters across;
+- incomplete bell hangs high in background;
+- six recovered fragments placed around perimeter;
+- broad red mantle path leading from entrance;
+- no pillars or lethal edge;
+- floor rings echo the hub’s Silent Bell;
+- phase transitions alter fragment positions and audio;
+- final phase strips effects away rather than adding visual noise.
+
+Camera:
+
+- duel distance in Phases One and Three;
+- modest zoom out for chain attacks in Phase Two;
+- target at chest;
+- sword and chain endpoints remain visible;
+- no cinematic camera during active control.
+
+## 21.4 Stats
+
+```text
+Total Health              2,160
+Phase One                 760
+Phase Two                 820
+Phase Three               580
+Break per phase           240 / 300 / 190
+Phial expectation         0–3
+Target clean clear        3.5–5.0 minutes
+```
+
+Use one boss health bar with visible phase notches. Break resets at phase transition.
+
+## 21.5 Phase One — The King’s Law
+
+Theme: measured humanoid duel, broad enough to test all weapons.
+
+### Lawful Cut
+
+- 19 damage;
+- deflectable;
+- one clean horizontal strike;
+- short recovery.
+
+### Crown Sequence
+
+Three-hit authored combo:
+
+1. diagonal cut;
+2. backward step and reverse cut;
+3. delayed thrust.
+
+- branch selected at tell;
+- delay communicated by mantle settling before thrust;
+- final thrust has substantial recovery;
+- full guard sequence is costly but possible.
+
+### King’s Weight
+
+Two-handed overhead.
+
+- 34 damage;
+- 65 guard pressure;
+- undeflectable;
+- 0.9-second tell;
+- direction locks early;
+- major punish.
+
+### Red Mantle Step
+
+- lateral step into Lawful Cut or thrust;
+- no invulnerability;
+- mantle motion shows destination;
+- player can intercept.
+
+### Chain Hand
+
+Odran uses wrapped chain as a short-range offhand strike.
+
+- 12 damage;
+- high guard pressure;
+- used against prolonged blocking;
+- visible left-arm load;
+- no pull.
+
+### Royal Guard
+
+Odran enters a fixed guard stance.
+
+- functions through explicit guard meter;
+- light spam is inefficient;
+- heavy, shove, ideal-range Glaive heavy, or waiting are valid;
+- no random instant parry;
+- one predictable counter after an actual block.
+
+### Fragment Call
+
+One recovered bell fragment emits a single expanding floor ring from a perimeter position.
+
+- ring is visible and slow;
+- Odran remains in neutral for the near-space crossing;
+- no melee overlap that eliminates all solutions;
+- teaches awareness without becoming a projectile fight.
+
+## 21.6 Phase One transition
+
+At 760 damage:
+
+- Odran’s sword catches one bell fragment;
+- chain unwraps and connects to the sword spine;
+- fragment tears free;
+- red mantle burns at one edge;
+- bell emits an incomplete tone;
+- under six seconds.
+
+## 21.7 Phase Two — The Bell in Chains
+
+Theme: larger space control and moving weapon endpoints.
+
+### Chain Arc
+
+Odran swings the detached bell-spine in a broad 240-degree arc.
+
+- 26 damage;
+- guardable at high cost;
+- ordinary perfect guard only at visible weighted endpoint;
+- chain shaft causes lower damage if contacted;
+- active direction committed;
+- player can move inside near Odran or outside range.
+
+### Returning Toll
+
+- weighted segment throws along a straight line;
+- pauses at maximum range;
+- returns along same visible line;
+- 22 damage outward, 18 return;
+- each direction can hit once, with post-hit protection;
+- Odran cannot perform a full melee combo while the weight is away;
+- clear close punish near his body.
+
+### Broken Procession
+
+Odran advances with:
+
+1. sword cut;
+2. chain arc;
+3. shoulder strike;
+4. long recovery.
+
+The player can dodge outward, perfect guard the sword, or move inside the chain. No active 180-degree tracking.
+
+### Bell Drag
+
+Odran drags the weight along floor in a curved line, then lifts it.
+
+- floor scrape telegraphs path;
+- one low sweep on lift;
+- dodge or move around opposite side;
+- no damage from decorative sparks;
+- strong Grave Maul punish after lift.
+
+### Six Fragments
+
+The six perimeter fragments ring sequentially, creating six narrow radial lanes with stable gaps.
+
+- sequence order is authored from one of three patterns;
+- Odran stands at center but performs only one clearly timed melee attack after lane three;
+- pattern does not exceed 36 projectiles/lanes;
+- high-contrast mode labels safe gap edges;
+- major approach opportunity after final tone.
+
+### Crownless Grab
+
+- chain wraps only at close range after a visible open-hand reach;
+- 42 damage;
+- undeflectable;
+- no suction;
+- miss recovery 1.35 seconds;
+- cannot select from beyond 2.0 meters;
+- camera remains stable.
+
+### King’s Refusal
+
+Below 25% of Phase Two health:
+
+- one Chain Arc;
+- one Returning Toll;
+- direct dash into King’s Weight variant;
+- exhausted recovery.
+
+Used once.
+
+## 21.8 Phase Two transition
+
+- player’s final phase damage cracks the bell heart;
+- chain weight breaks away;
+- Odran removes crown and outer cuirass;
+- music loses percussion and choir, leaving a pulse and two-string motif;
+- lighting becomes simpler and brighter around bodies;
+- no healing or damage reset;
+- Break resets;
+- transition under five seconds.
+
+## 21.9 Phase Three — The Man Beneath the Toll
+
+Theme: short, intimate, fair final duel. No projectile clutter.
+
+Odran has lower health, higher clarity, and dangerous but honest commitment.
+
+### Uncrowned Cut
+
+- 17 damage;
+- fast neutral slash;
+- deflectable;
+- short range;
+- clear shoulder tell.
+
+### Empty Throne
+
+- two-handed cut;
+- delayed reverse cut;
+- final optional thrust signaled by foot position;
+- branch selected before first cut;
+- substantial recovery.
+
+### Human Error
+
+Odran attempts King’s Weight but his wounded side buckles.
+
+- timing is slightly uneven but consistently animated;
+- 37 damage;
+- undeflectable;
+- huge miss recovery;
+- not randomized per frame;
+- one of the best charged-heavy opportunities.
+
+### Last Guard
+
+- Odran guards with shortened blade;
+- guard breaks quickly to heavy or shove;
+- if player waits, he lowers it after 0.9 seconds;
+- no automatic counter unless a hit was actually blocked.
+
+### Unrung Rush
+
+- straight three-step approach;
+- one thrust at end;
+- 29 damage;
+- direction locks before final step;
+- no chain follow-up.
+
+### The Last Toll
+
+At 12% health, Odran backs beneath the incomplete bell.
+
+- one long two-handed preparation;
+- six fragments rise around arena but do not fire;
+- Odran performs a single enormous committed cut;
+- 48 damage;
+- dodge, perfect Vigil Art, or position outside line;
+- if missed, he falls to one knee for the final punish;
+- used once;
+- no scripted forced victory.
+
+## 21.10 Break and weapon routes
+
+Vigil Blade:
+
+- excels in Phase One and Three deflect rhythm;
+- Answering Cut works on eligible sword attacks, not chain arcs/grab/King’s Weight.
+
+Grave Maul:
+
+- punishes King’s Weight, Returning Toll, Human Error;
+- Funeral Drop must not skip phase transition health gating.
+
+Thorn Glaive:
+
+- controls Phase Two inside/outside ranges;
+- Backhook does not displace Odran during chain commitment;
+- Reaping Passage viable after Six Fragments.
+
+## 21.11 Death and ending
+
+On defeat:
+
+- Odran does not explode;
+- he drops the shortened sword;
+- six fragments return to the incomplete bell;
+- the Unfinished approaches;
+- the player strikes the Silent Bell once with the equipped weapon;
+- hub and arena audio resolve into a full tone;
+- short title card: **THE LAST TOLL WAS YOURS**;
+- return to transformed Cloister;
+- Gauntlet and Vows unlock;
+- credits and records available.
+
+No branching ending is required for this tech demo.
+
+## 21.12 Odran acceptance
+
+- every phase has a distinct rule and visual state;
+- no branch reads future input;
+- Phase Two camera handles full chain length;
+- Phase Three is simpler, not noisier;
+- all three weapons clear within balance target;
+- transition resources persist correctly;
+- no phase can be skipped through damage overflow bugs;
+- final attack remains fair at every arena edge;
+- death and unlock happen once;
+- final fight receives overall critic score ≥9.0.
+
+# 22. OPTIONAL POST-CLEAR PILGRIMAGE, VOWS, AND SEVENTH-BOSS STRETCH GATE
+
+The six-boss showcase is the required product. The following systems are permitted only after the complete six-boss experience passes the core quality gate.
+
+Do not build these systems while a required boss, weapon, camera behavior, animation, or live-play gate remains weak.
+
+## 22.1 The Pilgrimage
+
+After defeating Odran, unlock **The Pilgrimage** at the Vow Table.
+
+The Pilgrimage is a compact boss-rush mode that supplies the roguelite replay layer without pretending the project contains a full procedural campaign.
+
+Modes:
+
+### Three Tolls
+
+- three bosses;
+- first two drawn from the five wardens without repetition;
+- Odran always final;
+- one temporary Resonance choice after each of the first two bosses;
+- target duration: 12–20 minutes.
+
+### Six Tolls
+
+- all six bosses;
+- first five in a seeded shuffled order;
+- Odran final;
+- one temporary Resonance choice after each warden;
+- target duration: 25–40 minutes.
+
+### Chosen Procession
+
+- player manually orders unlocked bosses;
+- no score submission to local record categories that depend on random seed;
+- intended for practice and content capture.
+
+Rules:
+
+- player chooses one weapon at start;
+- weapon cannot be changed during a scored Pilgrimage;
+- health persists between bosses;
+- restore one Mourning Phial after a boss, up to maximum three;
+- restore 35% missing health after a boss;
+- stamina and Toll reset before the next arena;
+- defeated boss transitions directly to a concise Resonance chamber;
+- no hub walk between fights;
+- death ends the Pilgrimage;
+- no permanent stat upgrades;
+- seed and Vows appear in results;
+- local records only.
+
+## 22.2 Temporary Resonances
+
+Provide exactly twelve compact run modifiers. They are authored, visible, and weapon-compatible. At each selection, offer three valid choices with no duplicate.
+
+### 1. Clear Tone
+
+The first perfect guard in each phase restores 12 stamina and grants 10 Toll.
+
+### 2. Long Echo
+
+A clean dodge followed by an attack within 0.8 seconds deals +18% Break. Cooldown 3 seconds.
+
+### 3. Wax Seal
+
+The first hit that would reduce the player below 25 health instead leaves them at 25. Once per Pilgrimage.
+
+### 4. Funeral Breath
+
+Stamina regeneration delay is reduced by 0.10 seconds, but maximum stamina falls by 8.
+
+### 5. Heavy Clapper
+
+Charged heavy Break +22%; charged-heavy stamina cost +10%.
+
+### 6. Pale Thread
+
+Mourning Phials heal 8 more but take 0.18 seconds longer.
+
+### 7. Quiet Foot
+
+Dodge distance +8%; dodge stamina cost +3.
+
+### 8. Answering Ash
+
+Guard counters generate 12 additional Toll. Cooldown 4 seconds.
+
+### 9. Final Refrain
+
+Light-chain finisher damage +18%, but Light 1 and Light 2 damage -5%.
+
+### 10. Unbroken Line
+
+Taking no health damage for 20 seconds grants +8% damage until hit.
+
+### 11. Shard Memory
+
+Causing Break restores 18 health, once per boss.
+
+### 12. Borrowed Toll
+
+Begin every boss with 35 Toll, but Toll decay begins after 6 seconds instead of 8.
+
+Requirements:
+
+- exact stacking rules;
+- one copy each;
+- save only current run and record history;
+- clear HUD icon and tooltip;
+- no recursive proc loops;
+- no modifier invalid for a selected weapon;
+- property and integration tests;
+- results screen lists every choice.
+
+## 22.3 Vows
+
+Vows are opt-in challenge modifiers. They increase a local score multiplier but never gate art, bosses, endings, or accessibility.
+
+Implement only after Pilgrimage is stable.
+
+Required Vows:
+
+1. **Vow of Empty Hands** — begin each boss at zero Toll.
+2. **Vow of Dry Wax** — maximum two Phials.
+3. **Vow of Weight** — dodge stamina cost +25%.
+4. **Vow of Silence** — no hard lock; soft lock remains optional.
+5. **Vow of Frailty** — maximum health -20.
+6. **Vow of Iron** — boss Break recovery +25%.
+7. **Vow of Red Hours** — boss damage +15%.
+8. **Vow of Unrest** — boss recovery after selected major attacks -10%, never below animation truth.
+9. **Vow of Glass** — player damage +15%, incoming damage +25%.
+10. **Vow of Memory** — boss order hidden until the next door opens.
+11. **Vow of One Answer** — choose one Resonance after Boss Three only; no others.
+12. **Vow of the Last Bell** — Odran Phase Three begins with The Last Toll available earlier, with its normal tell.
+
+Rules:
+
+- exact effects shown before confirmation;
+- incompatible Vows prevented;
+- accessibility modes and Vows remain distinct;
+- no online leaderboard;
+- local score records include mode, seed, weapon, Vows, time, damage, and version;
+- balance does not depend on Vows.
+
+## 22.4 Optional seventh boss — The Unfinished Pilgrim
+
+This boss is a stretch goal, not part of the required release.
+
+Do not begin it unless:
+
+- all six required bosses score at least 8.7 overall;
+- Odran scores at least 9.0;
+- all three weapons pass every required boss;
+- the live title-to-Odran path is verified;
+- performance and memory gates pass;
+- no P0/P1 defect remains;
+- the root agent explicitly records that the stretch gate passed.
+
+Concept:
+
+**The Unfinished Pilgrim** is a mirror opponent assembled from the player’s discarded weapon memories. It uses original authored versions of all three weapons, one at a time, with visible weapon-change transitions.
+
+It must not:
+
+- read player input;
+- copy the player’s exact current animation in real time;
+- use every move simultaneously;
+- become a three-health-bar content sink;
+- delay the six-boss release.
+
+Suggested structure:
+
+- Phase One uses the weapon the player did not select most often across clears;
+- Phase Two uses a second weapon;
+- Phase Three mirrors the current player weapon with a small authored boss-only moveset;
+- arena is the transformed Cloister;
+- the fight emphasizes recognition of player weapon rules;
+- reward is a cosmetic mantle and record category only.
+
+# 23. FRONT-END, HUD, UX, TUTORIAL, AND ACCESSIBILITY
+
+The interface should feel finished, quiet, and trustworthy. It should not look like a full RPG inventory bolted onto a boss demo.
+
+## 23.1 Title screen
+
+Required:
+
+- live view of The Unrung Cloister;
+- BELLWROUGHT title treatment;
+- Continue;
+- New Vessel;
+- Boss Practice, after at least one boss phase is unlocked;
+- Settings;
+- Controls;
+- Credits;
+- Quit;
+- current build version in small text;
+- controller navigation;
+- no capture-only backdrop;
+- no duplicate music after scene transition.
+
+New Vessel confirmation explains that boss records and settings may be preserved or reset separately. Do not erase records accidentally.
+
+## 23.2 Gameplay HUD
+
+Top-left:
+
+- health bar;
+- stamina bar beneath;
+- three Phial pips/icons;
+- no numeric clutter by default.
+
+Bottom-center:
+
+- selected weapon icon/name on boss entry only, then compact icon;
+- Toll ring or segmented bar;
+- Weapon Art glyph when full;
+- small guard-break state indicator only when relevant.
+
+Boss UI:
+
+- boss name;
+- health bar;
+- phase notch markers;
+- Break bar when revealed;
+- duo health displayed as two distinct bars with target highlight;
+- no enormous ornamental frame that hides the arena.
+
+Context:
+
+- current input glyph;
+- Interact;
+- Change Weapon;
+- Begin Attempt;
+- Practice Phase;
+- concise tutorial.
+
+## 23.3 Tutorial
+
+Teach in the Practice Effigy and first Morrowfang attempt through optional context cards:
+
+1. move and aim independently;
+2. light and heavy attacks;
+3. stamina;
+4. dodge;
+5. guard;
+6. perfect guard;
+7. Break;
+8. Toll and Weapon Art;
+9. heal;
+10. hard lock.
+
+Rules:
+
+- one concept at a time;
+- never pause a boss during an incoming attack to show a tutorial;
+- detect successful action before marking complete;
+- allow dismissal;
+- never repeat unless reset in settings;
+- current device glyphs;
+- no multi-page text box.
+
+## 23.4 Weapon move list
+
+For each weapon show:
+
+- input;
+- move name;
+- damage category;
+- Break category;
+- stamina cost;
+- timing notes;
+- Weapon Art behavior;
+- short animation preview in hub where practical.
+
+Do not expose raw frame-debug data in release UI.
+
+## 23.5 Pause menu
+
+- Resume;
+- Move List;
+- Controls;
+- Settings;
+- Restart Attempt;
+- Return to Cloister;
+- Quit to Title;
+- Quit to Desktop.
+
+Restart and Return require a short confirmation only when progress would be lost. Menus fully suppress gameplay input and audio-mix appropriately.
+
+## 23.6 Death screen
+
+Show:
+
+- **THE BELL DOES NOT ANSWER**;
+- phase reached;
+- cause of death;
+- damage dealt;
+- best new record if applicable;
+- Retry;
+- Practice Phase;
+- Change Weapon;
+- Return to Cloister;
+- Settings.
+
+Retry is the default focus.
+
+## 23.7 Victory screen
+
+Show:
+
+- boss relic;
+- time;
+- damage taken;
+- Phials used;
+- Breaks;
+- perfect guards;
+- weapon;
+- new best indicators;
+- Return to Cloister;
+- Replay;
+- Next Warden where available.
+
+Keep it under ten seconds to dismiss.
+
+## 23.8 Settings
+
+Required:
+
+### Display
+
+- monitor;
+- resolution;
+- fullscreen/windowed/borderless;
+- VSync;
+- frame cap;
+- quality preset;
+- render scale where supported;
+- anti-aliasing;
+- shadow quality;
+- ambient occlusion;
+- outline quality;
+- effects density.
+
+### Camera
+
+- mouse sensitivity;
+- controller horizontal and vertical sensitivity;
+- invert X/Y;
+- aim lead;
+- camera shake 0–100%;
+- boss framing intensity;
+- soft-lock strength;
+- auto-recenter;
+- lock-on marker scale.
+
+### Controls
+
+- full rebinding;
+- hold/toggle guard;
+- hold/toggle hard lock;
+- controller dead zones;
+- vibration;
+- glyph family override;
+- restore defaults.
+
+### Audio
+
+- master;
+- music;
+- ambience;
+- SFX;
+- telegraph cues;
+- UI;
+- dynamic range preset;
+- mono audio option where feasible.
+
+### Accessibility
+
+- Rehearsal mode;
+- reduced flash;
+- reduced motion;
+- high-contrast player outline;
+- high-contrast hostile floor cues;
+- projectile edge enhancement;
+- subtitle toggle and size;
+- UI scale;
+- screen-edge boss indicator;
+- perfect-guard timing trainer in Practice only;
+- camera shake zero;
+- hold/toggle options;
+- color presets tested for common color-vision deficiencies.
+
+No setting may change without clear Apply/Revert behavior where a display mode could make the game unusable.
+
+## 23.9 Accessibility principles
+
+- color is never the sole warning;
+- every major attack has visual and audio language;
+- reduced flash preserves attack timing information;
+- reduced motion removes excessive camera impulses and environmental sway, not boss motion;
+- Rehearsal does not withhold bosses or ending;
+- UI text remains readable at 720p;
+- focus order works entirely by controller and keyboard;
+- no rapid full-screen flicker;
+- no tiny timing-critical icon as sole cue;
+- captions identify offscreen boss sounds when enabled.
+
+# 24. AUDIO, MUSIC, VFX, AND IMPACT DIRECTION
+
+Audio and VFX are combat information. Treat them as part of attack design.
+
+## 24.1 Originality and rights
+
+All audio, music, effects, models, textures, and fonts must be original, generated locally, recorded locally, or clearly licensed and documented.
+
+Do not use:
+
+- ripped boss sounds;
+- imitation melodies;
+- marketplace packs without provenance;
+- unlicensed sample libraries;
+- synthetic voices imitating real performers;
+- recognizably copied UI sounds.
+
+Maintain `Docs/ASSET_MANIFEST.md` with source, authoring method, license, runtime path, and validation status.
+
+## 24.2 Audio mixer
+
+Required groups:
+
+```text
+Master
+Music
+Ambience
+Player
+Boss
+Weapons
+Impacts
+Telegraphs
+UI
+```
+
+Use snapshots:
+
+- Hub;
+- ArenaIntro;
+- Combat;
+- PhaseTransition;
+- PlayerDeath;
+- BossDeath;
+- Pause;
+- Practice.
+
+Telegraph cues must remain audible without becoming painfully loud. Use ducking sparingly.
+
+## 24.3 Weapon sound families
+
+### Vigil Blade
+
+- clean iron air cut;
+- bell-metal edge transient;
+- controlled guard ring;
+- precise perfect-guard snap;
+- medium body impact.
+
+### Grave Maul
+
+- low air displacement;
+- wood strain;
+- stone body;
+- bronze rattle;
+- long but restrained impact tail;
+- heavier controller impulse.
+
+### Thorn Glaive
+
+- shaft movement;
+- hooked blade whistle;
+- chain bell accent;
+- scraping ideal-range contact;
+- lateral stereo motion kept accessible in mono.
+
+Every weapon needs at least:
+
+- four light-swing variants;
+- three heavy-swing variants;
+- surface impacts by family;
+- miss/air sound;
+- guard impact;
+- perfect guard;
+- utility;
+- Weapon Art;
+- equip and hub handling.
+
+## 24.4 Surface families
+
+- flesh/hide;
+- armor/iron;
+- brass/bell metal;
+- glass;
+- root/wood;
+- stone;
+- floor/mud;
+- wax/cloth.
+
+Impact requests must carry surface family and attack severity. Limit simultaneous sounds. Randomize pitch/gain within authored bounds.
+
+## 24.5 Boss audio identity
+
+Morrowfang:
+
+- chain drag;
+- canine breath and vocalizations;
+- cracked brass collar;
+- heavy paw impacts;
+- two-stage bell cues.
+
+Dame Avel:
+
+- sword spine taps;
+- sash/armor movement;
+- measured footsteps;
+- guard bell;
+- deliberate silence before delays.
+
+Behemoth:
+
+- root creak;
+- low animal breath;
+- bells moving through antlers;
+- hoof compression;
+- tree fracture.
+
+Orra/Pell:
+
+- distinct foot/weapon signatures;
+- audible token handoff motif;
+- copper censer;
+- mourning cloth;
+- survivor transition.
+
+Veyr:
+
+- glass singing tones;
+- directional mirror travel;
+- shard speed cues;
+- clear distinction between true and false mirror;
+- fracture progression.
+
+Odran:
+
+- sword and chain weight;
+- incomplete bell motif;
+- one musical layer per recovered fragment;
+- final phase strips sound rather than maximizing it.
+
+## 24.6 Music
+
+Create original tracks or adaptive suites for:
+
+- Title/Cloister;
+- Morrowfang;
+- Avel;
+- Behemoth;
+- Orra/Pell;
+- Veyr;
+- Odran Phase One;
+- Odran Phase Two;
+- Odran Phase Three;
+- Death;
+- Victory;
+- Pilgrimage;
+- optional Pilgrim.
+
+Music principles:
+
+- each boss owns a rhythmic identity related to attack cadence;
+- music does not telegraph exact timing in a way that breaks when animations change;
+- phase layers transition on musical boundaries where practical;
+- loops are seamless;
+- no wall of constant percussion;
+- death and retry do not restart with an audio pop;
+- Odran Phase Three becomes intimate and sparse.
+
+Use bells as an identity carefully. A bell on every beat becomes noise.
+
+## 24.7 VFX hierarchy
+
+Priority order:
+
+1. hostile attack tell;
+2. player position;
+3. weapon contact;
+4. boss state;
+5. environment atmosphere.
+
+Required effect categories:
+
+- light weapon trail;
+- heavy weapon trail;
+- charged cue;
+- guard impact;
+- perfect-guard ring;
+- Break burst;
+- Toll thresholds;
+- Weapon Arts;
+- phial heal;
+- boss floor marks;
+- projectile trails;
+- phase transitions;
+- death;
+- victory.
+
+Rules:
+
+- effect begins on real event;
+- trail matches actual weapon sweep;
+- no opaque full-screen flash;
+- no persistent effect covers feet;
+- pooled effects reset completely;
+- reduced-flash and reduced-effects variants authored;
+- visual collision is slightly larger than damaging collision for projectiles, never smaller;
+- effect colors obey boss palette but use shape too.
+
+## 24.8 Camera impulse and hit-stop budget
+
+Centralize requests.
+
+No subsystem directly shakes the camera without the budget service.
+
+Suggested maxima:
+
+```text
+Light hit                 0.20 normalized trauma
+Heavy hit                 0.38
+Perfect guard             0.30 sharp impulse
+Break                     0.55
+Weapon Art                0.60
+Boss phase                0.45 noncombat impulse
+```
+
+Stack through max/weighted blend, not simple addition.
+
+Hit-stop must pause animation, movement, and combat clocks coherently without breaking input timestamps, particles, audio tails, or camera smoothing.
+
+# 25. BLENDER CHARACTER, BOSS, ARENA, AND ANIMATION PIPELINE
+
+Use Blender for original models, rigs, animations, hero props, and preview renders. The CLI makes the pipeline repeatable; it does not replace artistic review.
+
+## 25.1 Version discovery
+
+- discover installed Blender versions;
+- prefer a stable compatible release;
+- record exact executable path in ignored local environment config;
+- test `--background --factory-startup --python`;
+- do not upgrade Blender merely because a newer release exists;
+- pin the project version in documentation.
+
+## 25.2 Source and generated paths
+
+```text
+ArtSource/Blender/Characters/
+ArtSource/Blender/Bosses/
+ArtSource/Blender/Weapons/
+ArtSource/Blender/Hub/
+ArtSource/Blender/Arenas/
+ArtSource/Textures/
+ArtSource/Previews/
+Tools/Blender/
+Assets/Bellwrought/Art/Generated/
+```
+
+Editable `.blend` files remain source of truth for hero assets. Python scripts may generate base forms, validate naming, configure renders, export, and build variants. Do not overwrite curated source meshes from a generator without a deterministic backup.
+
+## 25.3 Export convention
+
+- metric units;
+- one Blender unit = one meter;
+- transforms applied;
+- documented forward/up axes;
+- no negative scale;
+- clean origins;
+- controlled triangulation;
+- one root armature;
+- stable bone names;
+- weapon sockets;
+- lock-on sockets;
+- VFX sockets;
+- collision proxy naming;
+- separate actions for clips;
+- no hidden render objects in export;
+- material slots stable;
+- textures local.
+
+## 25.4 Player rig
+
+Required bones or equivalent:
+
+```text
+Root
+Pelvis
+Spine_01
+Spine_02
+Chest
+Neck
+Head
+Clavicle_L/R
+UpperArm_L/R
+LowerArm_L/R
+Hand_L/R
+Thigh_L/R
+Shin_L/R
+Foot_L/R
+Toe_L/R
+Weapon_R
+Weapon_L_Helper
+Mantle_01..n
+```
+
+Validate:
+
+- two-hand Maul grip;
+- long Glaive leverage;
+- Vigil guard pose;
+- shoulders;
+- elbows;
+- wrists;
+- hip rotation;
+- foot plants;
+- mask/mantle clipping.
+
+Use Unity Humanoid only if mapping is reliable. A documented Generic rig is acceptable.
+
+## 25.5 Player clip inventory
+
+At minimum:
+
+- idle and idle variation;
+- locomotion eight directions;
+- sprint;
+- turn in place;
+- three dodges or directional blend set;
+- guard enter/loop/exit;
+- guard impact;
+- perfect guard;
+- guard break;
+- hurt directions;
+- heavy hurt;
+- heal;
+- death;
+- victory;
+- interactions;
+- all weapon moves listed in Section 13;
+- each Weapon Art;
+- hub weapon handling.
+
+Shared clips may be used only where grips and weapon mass remain convincing.
+
+## 25.6 Boss rigs and clips
+
+Each boss requires:
+
+- final model;
+- rig;
+- idle variations;
+- locomotion;
+- turns;
+- every listed attack;
+- recoveries;
+- hurt reactions;
+- Break;
+- phase transition;
+- death;
+- intro;
+- victory/defeat hold;
+- arena-specific interactions.
+
+Do not construct boss attacks by rotating a full model rigidly or moving an animationless primitive.
+
+## 25.7 Root motion and semantic events
+
+Each exported action must include or generate semantic metadata:
+
+```text
+clip name
+start/end frame
+root-motion policy
+movement curve
+foot plant windows
+weapon contact window
+hitbox event suggestions
+VFX event suggestions
+sound event suggestions
+interrupt windows
+```
+
+Unity attack data remains authoritative. Import tools compare clip metadata with authored timelines and warn on divergence.
+
+## 25.8 Preview renders
+
+For every player weapon and boss:
+
+- front;
+- side;
+- rear;
+- three-quarter;
+- gameplay-camera angle;
+- neutral lighting;
+- representative arena lighting;
+- idle;
+- attack anticipation;
+- contact pose;
+- recovery;
+- Break;
+- wireframe internal review;
+- deformation stress pose.
+
+Generate contact sheets and short animation turntables.
+
+Reject:
+
+- broken weight paint;
+- collapsed shoulders;
+- separated hands;
+- sliding feet;
+- unreadable weapon silhouette;
+- thin materials;
+- intersecting armor;
+- invalid scale;
+- generic procedural form without art direction.
+
+## 25.9 Blender validation scripts
+
+Create:
+
+```text
+Tools/Blender/validate_scene.py
+Tools/Blender/validate_rigs.py
+Tools/Blender/validate_actions.py
+Tools/Blender/validate_exports.py
+Tools/Blender/render_previews.py
+Tools/Blender/export_all.py
+Tools/build_art.ps1
+Tools/validate_art.ps1
+```
+
+Fail on:
+
+- missing expected object;
+- missing bone/socket;
+- missing action;
+- duplicate root;
+- zero-weight vertices;
+- nonfinite bounds;
+- extreme scale;
+- missing texture;
+- unexpected material count;
+- negative scale;
+- no preview;
+- export timestamp older than source when release verification runs.
+
+# 26. TESTING, CAPTURE, PLAYTESTING, AND EVIDENCE
+
+This project must be judged through the actual Windows build, not only the editor or generated screenshots.
+
+## 26.1 EditMode tests
+
+At minimum:
+
+- attack timeline validation;
+- hitbox sample interpolation;
+- one-hit-per-attack rule;
+- damage and Break formulas;
+- stamina spending/regeneration;
+- guard angle;
+- guard pressure;
+- perfect-guard timestamp boundaries;
+- dodge timestamp boundaries;
+- Toll gain caps;
+- Weapon Art costs;
+- boss branch selection freeze after tell;
+- anti-repeat groups;
+- boss phase thresholds;
+- duo token leases;
+- projectile collision radius versus art radius;
+- Resonance eligibility;
+- Vow compatibility;
+- records serialization;
+- settings serialization;
+- save backup/recovery;
+- input binding persistence.
+
+## 26.2 PlayMode tests
+
+At minimum:
+
+- title loads;
+- New Vessel reaches hub;
+- Continue restores hub state;
+- player moves and aims independently;
+- each weapon equips;
+- every player move enters and exits valid states;
+- hitbox damages once;
+- wall blocks melee sweep;
+- guard blocks front and fails rear;
+- perfect guard succeeds/fails at boundaries;
+- dodge invulnerability begins/ends correctly;
+- Phial applies at event;
+- death menu works;
+- retry resets boss and player;
+- phase practice does not grant clear;
+- every boss attack can be forced;
+- every boss transitions and dies once;
+- duo token overlap rule holds;
+- target switching works;
+- Veyr projectile caps hold;
+- Odran phases cannot be skipped;
+- all doors unlock correctly;
+- records persist;
+- settings apply;
+- pause suppresses combat;
+- device switching changes glyphs;
+- scenes unload;
+- pools reset.
+
+## 26.3 Combat Frame Lab
+
+Build a development scene/tool that can:
+
+- select player weapon and move;
+- select boss and attack;
+- scrub time;
+- play 1×, 0.5×, 0.25×, frame-step;
+- display hurtboxes/hitboxes;
+- display weapon sweep samples;
+- show root trajectory;
+- show tracking angle;
+- show stamina/Toll events;
+- show branch-selection timestamp;
+- show visible-contact marker;
+- export JSON and frame strip;
+- compare current capture to last accepted baseline.
+
+Do not ship debug overlays in release.
+
+## 26.4 Deterministic boss scenarios
+
+Create named scenarios:
+
+```text
+player-vigil-full-kit
+player-maul-full-kit
+player-glaive-full-kit
+morrowfang-phase1-all-attacks
+morrowfang-phase2-all-attacks
+avel-combo-branches
+avel-input-reading-audit
+behemoth-edge-charge
+behemoth-crown-break
+pair-token-stress
+pair-orra-survivor
+pair-pell-survivor
+veyr-projectile-peak
+veyr-true-mirror
+odran-phase1
+odran-chain-edge
+odran-phase3-final-toll
+retry-50-cycle
+memory-30-minute
+ui-720p
+ui-ultrawide
+controller-full-path
+```
+
+Scenarios use real runtime entities and authoritative systems.
+
+## 26.5 Manual live sessions
+
+Required:
+
+### Session A — New-player route
+
+- clean save;
+- title;
+- hub;
+- weapon selection;
+- practice;
+- Morrowfang;
+- defeat or at least three attempts;
+- inspect confusion and camera.
+
+### Session B — Full showcase keyboard/mouse
+
+- defeat all six bosses;
+- use all three weapons across the route;
+- test death and retry;
+- unlock Odran and ending;
+- inspect records and settings.
+
+### Session C — Full showcase controller
+
+When physical hardware is available:
+
+- navigate every menu;
+- defeat all six bosses;
+- use hard lock and free aim;
+- rebind one input;
+- disconnect/reconnect;
+- inspect vibration and target switching.
+
+If no physical controller is available, state that hardware certification remains open. Simulated device tests are not equivalent.
+
+### Session D — Pilgrimage
+
+After unlocked:
+
+- complete Three Tolls;
+- attempt Six Tolls;
+- use at least three Resonances;
+- use at least three Vows;
+- verify persistent health/phials and results.
+
+## 26.6 Blind playtests
+
+Use at least three fresh testers/agent sessions:
+
+1. action-game player familiar with Souls combat;
+2. top-down roguelite player with little Souls experience;
+3. accessibility/usability-focused tester.
+
+Give only the build and controls. Do not explain boss solutions.
+
+Record:
+
+- chosen weapon;
+- first input confusion;
+- first death cause;
+- camera complaint;
+- unreadable attack;
+- attack believed unfair;
+- successful learned response;
+- time to first clear;
+- desire to retry;
+- favorite boss;
+- weakest boss;
+- perceived weapon identity;
+- overall polish score.
+
+## 26.7 Evidence directories
+
+```text
+Captures/Baseline/
+Captures/CombatLab/
+Captures/GoldenBoss/
+Captures/Bosses/
+Captures/UI/
+Captures/Accessibility/
+Captures/Final/
+TestResults/EditMode/
+TestResults/PlayMode/
+TestResults/Performance/
+Reports/CriticCycles/
+Reports/Playtests/
+Logs/
+```
+
+Every capture record states:
+
+- build hash;
+- Unity version;
+- scene/scenario;
+- resolution;
+- quality;
+- input device;
+- frame rate;
+- debug state;
+- purpose;
+- critic score;
+- known issue.
+
+## 26.8 Screenshot/video minimum
+
+Capture live release footage of:
+
+- title;
+- hub;
+- all three weapon move sets;
+- guard/perfect guard;
+- each boss Phase One;
+- each boss final phase;
+- duo survivor variants;
+- Veyr peak pattern;
+- Odran ending;
+- death/retry;
+- settings;
+- Practice Phase;
+- Pilgrimage if implemented.
+
+At least one full uncut successful attempt per required boss must be preserved.
+
+# 27. PERFORMANCE, MEMORY, AND RELEASE ENGINEERING
+
+The small scope should result in exceptional performance and reliability.
+
+## 27.1 Targets
+
+At 1920×1080 High in standalone release on the available development machine:
+
+```text
+Frame median              < 12 ms
+Frame P95                 < 16.7 ms
+Main thread median        < 9 ms
+GPU median                < 11 ms
+Combat GC after warmup    0 B/frame median where practical
+Scene transition          no visible stall > 250 ms after fade begins
+Retry                     control restored < 5 s
+```
+
+At 2560×1440 High, target 60 FPS on suitable hardware and record actual result honestly.
+
+## 27.2 Object and effect budgets
+
+- pooled weapon effects;
+- pooled projectiles;
+- pooled decals;
+- pooled damage indicators if used;
+- Veyr normal projectile cap 90;
+- Veyr peak 160;
+- no per-frame material instantiation;
+- no runtime mesh creation during active fight unless cached;
+- no unbounded audio source creation;
+- no boss state allocation each transition;
+- no LINQ in hot paths;
+- no repeated `GetComponent` search in active loops;
+- use instancing for arena repetition;
+- limited dynamic shadow casters;
+- boss LODs if camera range makes them useful without visible pop.
+
+## 27.3 Memory test
+
+Run a 30-minute loop:
+
+- hub;
+- Morrowfang attempt/retry five times;
+- Avel;
+- Veyr projectile peak;
+- return hub;
+- Odran Phase Two;
+- pause/settings;
+- repeat scenes;
+- death and restart.
+
+After warmup and controlled collections:
+
+- retained memory plateaus;
+- event subscriptions do not multiply;
+- pools stabilize;
+- render textures release;
+- audio clips do not duplicate;
+- additive scenes unload;
+- Cinemachine virtual cameras do not accumulate;
+- boss projectiles return to pool;
+- retry does not retain old boss state.
+
+## 27.4 Build profiles
+
+Create:
+
+- Development;
+- QA Capture;
+- Release Windows x64.
+
+Release excludes:
+
+- F1/F2/F8 diagnostics;
+- hitbox gizmos;
+- forced attack menu;
+- debug logs;
+- cheats;
+- test save selectors;
+- capture-only objects;
+- profiler recorders;
+- editor references.
+
+## 27.5 Save and settings
+
+Persist locally:
+
+- bosses defeated;
+- doors unlocked;
+- phases reached;
+- records;
+- tutorial flags;
+- settings;
+- control bindings;
+- Pilgrimage unlock;
+- Resonance/Vow records;
+- optional stretch unlock.
+
+Use versioned atomic save with one backup. No cloud or account required.
+
+## 27.6 Release smoke
+
+After build:
+
+1. launch executable;
+2. reach title;
+3. begin New Vessel;
+4. enter hub;
+5. select weapon;
+6. enter Morrowfang;
+7. move, attack, guard, dodge, heal;
+8. return hub;
+9. quit cleanly;
+10. inspect Player.log;
+11. relaunch and Continue;
+12. verify state.
+
+# 28. CRITIC RUBRIC AND ITERATION GATES
+
+Use fresh critics. Implementation agents do not grade their own work.
+
+## 28.1 Categories
+
+Score 1–10:
+
+1. neutral input response;
+2. movement weight;
+3. independent aim;
+4. free camera framing;
+5. hard-lock framing;
+6. arena-edge camera;
+7. weapon silhouette;
+8. weapon identity;
+9. animation anticipation;
+10. hand/foot contact;
+11. visible hit accuracy;
+12. impact weight;
+13. stamina clarity;
+14. guard reliability;
+15. perfect-guard clarity;
+16. dodge reliability;
+17. Break satisfaction;
+18. Toll usefulness;
+19. boss attack readability;
+20. boss fairness;
+21. boss identity;
+22. boss phase transformation;
+23. projectile readability;
+24. duo coordination;
+25. arena composition;
+26. player visual quality;
+27. boss visual quality;
+28. materials/lighting;
+29. VFX restraint;
+30. audio information;
+31. music identity;
+32. UI hierarchy;
+33. accessibility;
+34. retry flow;
+35. performance;
+36. originality;
+37. desire to retry;
+38. finished-demo impression.
+
+## 28.2 Final pass
+
+Required:
+
+- overall average ≥ 8.8;
+- no category below 8.0;
+- input response, camera, visible hit accuracy, boss fairness, attack readability, weapon identity, animation, audio information, and finished-demo impression ≥ 8.8;
+- Odran overall ≥ 9.0;
+- each required boss overall ≥ 8.7;
+- each weapon identity ≥ 8.7;
+- no P0/P1 defect;
+- no placeholder/default material;
+- no staged capture as sole proof;
+- no recurring exception;
+- live full keyboard/mouse route passes;
+- controller route passes if physical hardware exists;
+- final rescore occurs after final meaningful change.
+
+## 28.3 Critic response format
+
+Each critic returns:
+
+```text
+Build/hash:
+Scenario:
+Scores:
+Five highest-impact defects:
+Evidence screenshot/timecode:
+Why the player notices:
+Likely system/files:
+Smallest effective fix:
+Pass/fail:
+```
+
+The root agent:
+
+1. reproduces representative issues;
+2. prioritizes by player harm;
+3. fixes the top issue;
+4. reruns affected automated tests;
+5. replays the exact scenario;
+6. recaptures from the same angle/settings;
+7. requests fresh rescore;
+8. repeats.
+
+Do not improve a score by changing the capture to hide the problem.
+
+# 29. IMPLEMENTATION MILESTONES AND GOAL FENCEPOSTS
+
+## Milestone 0 — Preserved foundation
+
+Deliver:
+
+- environment report;
+- Git baseline;
+- backups;
+- project skeleton;
+- docs;
+- Unity/Blender paths;
+- official-source research dossier;
+- reference principle board;
+- six Wave A reports;
+- architecture decision;
+- task ledger.
+
+Pass:
+
+- rollback tested;
+- empty project opens;
+- Blender headless works;
+- no unverified dependency;
+- Fencepost 0 evaluator passes.
+
+## Milestone 1 — Combat Lab
+
+Deliver:
+
+- player motor;
+- aim;
+- camera;
+- all three functional weapon kits with provisional or first-pass production art;
+- every required light chain, heavy, charged heavy, dodge attack, guard counter, utility, and Weapon Art;
+- light/heavy/dodge/guard/perfect guard;
+- stamina;
+- Break dummy;
+- Toll;
+- Phial;
+- Combat Frame Lab;
+- first tests.
+
+Pass:
+
+- ten-minute Combat Lab session without exception;
+- contact ±1 frame;
+- input targets pass;
+- camera stable;
+- all three weapons feel deliberately different and weighted;
+- Fencepost 1 passes.
+
+## Milestone 2 — Golden Boss
+
+Deliver:
+
+- final first-pass player art;
+- final first-pass art and animation for all three weapons;
+- Morrowfang model/rig/animation;
+- arena;
+- full two phases;
+- HUD;
+- audio/VFX/music;
+- retry and practice;
+- all required evidence.
+
+Pass:
+
+- Golden Boss scores in Section 16.10;
+- live clears with all three weapons;
+- no-hit feasibility;
+- blind playtest;
+- Fencepost 2 passes.
+
+## Milestone 3 — Weapon hardening and cross-boss calibration
+
+Deliver:
+
+- final production polish for Vigil Blade, Grave Maul, and Thorn Glaive;
+- final grips, trails, contact audio, Weapon Arts, and hub Reliquaries;
+- complete move list and training previews;
+- Morrowfang cleared repeatedly with all three;
+- cross-weapon time-to-clear, hit-rate, Break, stamina, and failure evidence;
+- balance changes derived from play rather than spreadsheet symmetry.
+
+Pass:
+
+- no weapon is invalidated or universally dominant;
+- identity score ≥8.7 for every weapon;
+- contact, animation, and art pass;
+- clear-time spread remains within the target without erasing distinct risk.
+
+## Milestone 4 — Warden set
+
+Deliver:
+
+- Dame Avel;
+- Root-Crowned Behemoth;
+- Orra and Pell;
+- Cardinal Veyr;
+- full arenas, assets, audio, UI, practice, tests.
+
+Pass:
+
+- each boss clears with all three weapons;
+- each boss score ≥8.7;
+- duo and projectile gates pass;
+- no P0/P1.
+
+## Milestone 5 — Odran and complete route
+
+Deliver:
+
+- Odran;
+- complete hub progression;
+- ending;
+- records;
+- title and settings;
+- six-boss live route.
+
+Pass:
+
+- Odran ≥9.0;
+- full keyboard/mouse route;
+- save/reload;
+- live capture;
+- Fencepost 3 passes.
+
+## Milestone 6 — Pilgrimage and final UX
+
+Deliver only after core pass:
+
+- Three/Six Tolls;
+- Resonances;
+- Vows;
+- final accessibility;
+- controller route;
+- performance/memory;
+- final title/hub evolution.
+
+Pass:
+
+- scored Pilgrimage works;
+- no canonical-state corruption;
+- Fencepost 4 passes.
+
+## Milestone 7 — Verified release
+
+Deliver:
+
+- all tests;
+- clean Windows build;
+- blind playtests;
+- critic cycles;
+- performance;
+- memory;
+- captures;
+- docs;
+- hashes;
+- rollback;
+- final rescore.
+
+Pass:
+
+- Section 28 final pass;
+- release checklist complete;
+- Fencepost 5 passes.
+
+# 30. RELEASE CHECKLIST
+
+Do not call the demo complete until every required item is verified.
+
+## Repository and tools
+
+- [ ] Git baseline and working branch exist.
+- [ ] Rollback tested.
+- [ ] Unity version verified.
+- [ ] Blender version verified.
+- [ ] Package versions pinned.
+- [ ] No unapproved dependency.
+- [ ] CLI wrappers pass.
+
+## Player
+
+- [ ] Final player model/materials.
+- [ ] Locomotion complete.
+- [ ] Independent aim complete.
+- [ ] Free and hard-lock camera complete.
+- [ ] Dodge complete.
+- [ ] Guard complete.
+- [ ] Perfect guard complete.
+- [ ] Break complete.
+- [ ] Toll complete.
+- [ ] Phial complete.
+- [ ] Death/retry complete.
+- [ ] Controller and rebinding complete.
+
+## Weapons
+
+- [ ] Vigil Blade complete.
+- [ ] Grave Maul complete.
+- [ ] Thorn Glaive complete.
+- [ ] All moves frame-validated.
+- [ ] All Weapon Arts complete.
+- [ ] All surface audio complete.
+- [ ] All weapons clear all required bosses.
+
+## Hub and flow
+
+- [ ] Live title complete.
+- [ ] Unrung Cloister complete.
+- [ ] Silent Bell progression complete.
+- [ ] Reliquaries complete.
+- [ ] Practice Effigy complete.
+- [ ] Doors/unlocks complete.
+- [ ] Records complete.
+- [ ] Ending complete.
+- [ ] Save/Continue complete.
+
+## Bosses
+
+- [ ] Morrowfang complete and Golden gate passed.
+- [ ] Dame Avel complete.
+- [ ] Root-Crowned Behemoth complete.
+- [ ] Orra and Pell complete.
+- [ ] Both survivor variants complete.
+- [ ] Cardinal Veyr complete.
+- [ ] Odran complete.
+- [ ] Every attack forceable in QA.
+- [ ] Every phase practiceable.
+- [ ] Every arena-edge matrix passes.
+- [ ] Every boss has live uncut clear footage.
+- [ ] Every boss passes no-hit feasibility.
+
+## Presentation
+
+- [ ] Original art only.
+- [ ] Original audio/music only.
+- [ ] Asset manifest complete.
+- [ ] Player hands/feet pass.
+- [ ] Boss deformation passes.
+- [ ] Materials and lighting pass.
+- [ ] VFX event timing passes.
+- [ ] Reduced flash/effects pass.
+- [ ] UI at all target resolutions passes.
+
+## Optional replay layer
+
+- [ ] Three Tolls works.
+- [ ] Six Tolls works.
+- [ ] Twelve Resonances work.
+- [ ] Twelve Vows work.
+- [ ] Results and records work.
+- [ ] Optional seventh boss omitted unless stretch gate passed.
+
+## Technical
+
+- [ ] EditMode tests pass.
+- [ ] PlayMode tests pass.
+- [ ] No ignored/inconclusive required tests.
+- [ ] Release Windows x64 builds.
+- [ ] Release launches and exits cleanly.
+- [ ] Player.log clean.
+- [ ] Retry target met.
+- [ ] 1080p performance target met.
+- [ ] 1440p result recorded.
+- [ ] 30-minute memory plateau passes.
+- [ ] Development tooling stripped.
+- [ ] Save backup/recovery passes.
+
+## Review
+
+- [ ] Three or more full fresh critic cycles.
+- [ ] Final rescore after final change.
+- [ ] Final average ≥8.8.
+- [ ] No category below 8.0.
+- [ ] Each boss ≥8.7.
+- [ ] Odran ≥9.0.
+- [ ] No P0/P1.
+- [ ] Full keyboard/mouse route passes.
+- [ ] Full controller route passes if hardware is present.
+- [ ] Honest hardware limitation recorded if absent.
+
+# 31. FAILURE RECOVERY
+
+## Compile failure
+
+1. Read the first real compiler error.
+2. Fix it before adding features.
+3. Rerun compile and affected tests.
+4. Preserve logs.
+
+## Blender failure
+
+1. Preserve traceback.
+2. Isolate source/action/export.
+3. Validate scale, bones, actions, materials, and paths.
+4. Rebuild only affected family.
+5. Run full validation before release.
+
+## Weak combat feel
+
+1. Capture normal speed and 0.25×.
+2. Separate input, animation, movement, contact, audio, VFX, and camera issues.
+3. Fix the earliest causal layer.
+4. Replay exact scenario.
+5. Do not add screen shake to disguise timing.
+
+## Unfair attack
+
+1. Force attack deterministically.
+2. Capture tell, tracking, active, recovery, and collision.
+3. Compare visible and authoritative frames.
+4. Fix that attack, not global boss damage first.
+5. Test every weapon, guard, dodge, and arena edge.
+
+## Camera failure
+
+1. Reproduce at exact arena coordinate.
+2. log targets, bounds, collision, zoom, and mode;
+3. fix profile or geometry;
+4. test neighboring states;
+5. never simply zoom out the whole game unless evidence supports it.
+
+## Save failure
+
+1. preserve broken fixture;
+2. use isolated save root;
+3. test backup;
+4. repair atomically;
+5. add regression;
+6. never solve by deleting player data.
+
+## Performance regression
+
+1. profile standalone build;
+2. identify dominant CPU/GPU/allocation source;
+3. fix dominant cause;
+4. recapture same scenario;
+5. reduce quality only after optimization.
+
+## Subagent failure
+
+1. inspect actual files and evidence;
+2. identify unmet contract;
+3. send bounded correction or reassign;
+4. do not accept “done” without proof;
+5. root agent remains responsible.
+
+# 32. REQUIRED DOCUMENTATION
+
+Create and maintain:
+
+```text
+README.md
+AGENTS.md
+Docs/GOALS.md
+Docs/DECISIONS.md
+Docs/SHARED_CONTRACTS.md
+Docs/RESEARCH_DOSSIER.md
+Docs/TASK_LEDGER.md
+Docs/BALANCE.md
+Docs/ATTACK_CATALOG.md
+Docs/BOSS_MATRIX.md
+Docs/WEAPON_MATRIX.md
+Docs/QA_MATRIX.md
+Docs/ASSET_MANIFEST.md
+Docs/CAPTURE_INDEX.md
+Docs/PLAYTEST_NOTES.md
+Docs/CRITIC_CYCLES.md
+Docs/PERFORMANCE.md
+Docs/RELEASE_EVIDENCE.md
+Docs/ROLLBACK.md
+```
+
+`README.md` must include:
+
+- premise;
+- scope;
+- exact versions;
+- open/build/test/art commands;
+- controls;
+- hub and bosses;
+- weapons;
+- save path;
+- practice and accessibility;
+- known noncritical issues;
+- asset/license statement.
+
+`Docs/ATTACK_CATALOG.md` must list every player and boss attack with IDs, phase, timing, damage, guard/deflect properties, tracking, recovery, and capture evidence.
+
+`Docs/BOSS_MATRIX.md` must show every boss × weapon × mode × input device result.
+
+# 33. FINAL RESPONSE CONTRACT
+
+Do not finish with a roadmap, pitch, or explanation of what remains for the user to build.
+
+Before responding:
+
+1. verify the environment;
+2. rebuild original Blender assets from source;
+3. validate art and animation exports;
+4. regenerate Unity content;
+5. run EditMode tests;
+6. run PlayMode tests;
+7. build Release Windows x64;
+8. launch the release;
+9. complete the full six-boss keyboard/mouse route;
+10. complete controller verification when hardware exists;
+11. clear every boss with all three weapons through normal play or separately verified attempts;
+12. verify death, retry, phase practice, records, save, and Continue;
+13. run arena-edge matrices;
+14. run Veyr projectile peak;
+15. run performance capture;
+16. run 30-minute memory capture;
+17. inspect logs;
+18. preserve live uncut boss footage;
+19. complete blind playtests;
+20. complete at least three fresh critic cycles;
+21. fix every P0/P1;
+22. perform a final rescore after the final meaningful change;
+23. run the release checklist;
+24. create the final Git commit and tag;
+25. record executable SHA-256.
+
+Then report:
+
+- repository path;
+- branch;
+- final commit;
+- final tag;
+- Unity version;
+- Blender version;
+- package versions;
+- executable path;
+- executable SHA-256;
+- package size;
+- exact commands;
+- final content counts;
+- controls;
+- test totals/results;
+- boss × weapon clear matrix;
+- keyboard/mouse playthrough result;
+- controller result;
+- performance and memory results;
+- final critic scores;
+- capture paths;
+- save behavior;
+- optional features implemented or deliberately omitted;
+- genuinely noncritical open issues;
+- exact rollback procedure.
+
+Do not claim a pass without evidence. Do not call a required missing boss, weapon, control, test, or live route a future enhancement.
+
+Begin now.
+
+First verify Claude Fable 5.1 and the selected Extra effort state. Inspect the workspace and installed Unity/Blender toolchain. Establish the durable project `/goal`, create the baseline and rollback point, complete the bounded research dossier, and spawn all six Wave A research and architecture subagents. Wait for all six reports, reconcile them into the approved architecture, and then build the Combat Lab before attempting boss content.

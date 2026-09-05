@@ -1,0 +1,58 @@
+# ---- Unity generated ----
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+*.unitypackage
+crashlytics-build.properties
+.vs/
+.idea/
+.vsconfig
+# ---- BELLWROUGHT project ----
+# machine-specific paths live here (see Tools/local.config.example.json)
+Tools/local.config.json
+# heavy media lives on Q:\PFS-Media (studio rule); repo keeps only text metadata
+Captures/**
+!Captures/**/*.md
+!Captures/**/*.json
+!Captures/.gitkeep
+Builds/**
+!Builds/.gitkeep
+!Builds/**/*.md
+!Builds/**/*.json
+TestResults/**
+!TestResults/.gitkeep
+!TestResults/**/*.md
+Logs/**
+!Logs/.gitkeep
+# research captures are reference-only and never shipped or committed as binaries
+Research/ReferenceBoard/**/*.png
+Research/ReferenceBoard/**/*.jpg
+Research/ReferenceBoard/**/*.jpeg
+Research/ReferenceBoard/**/*.gif
+Research/ReferenceBoard/**/*.mp4
+Research/ReferenceBoard/**/*.webm
+# blender backups
+*.blend1
+*.blend2
+# local rollback bundles
+.rollback/
