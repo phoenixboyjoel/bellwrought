@@ -87,7 +87,7 @@ namespace Bellwrought.Tests.EditMode.Core
             clock.RequestHitStop(0.1f, 2);
             clock.SetPaused(true);
             Assert.AreEqual(0.0, clock.ConsumeRealDelta(1.0));
-            Assert.AreEqual(0.1, clock.HitStopSecondsRemaining, 1e-9, "pause must not burn hit-stop");
+            Assert.AreEqual(0.1, clock.HitStopSecondsRemaining, 1e-6, "pause must not burn hit-stop"); // request takes a float; 0.1f != 0.1d at 1e-9
         }
 
         [Test]

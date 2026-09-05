@@ -17,7 +17,7 @@ if ($Batch) {
     $args = (Get-UnityCommonArgs -ProjectPath $RepoRoot -LogPath $log) + @('-quit')
     Write-Host ('Unity batch import: ' + $cfg.unityEditor + ' ' + ($args -join ' '))
     $r = Invoke-BellwroughtNative -FilePath $cfg.unityEditor -ArgumentList $args -TimeoutSeconds 1800
-    $hits = Test-UnityLogClean -LogPath $log
+    $hits = @(Test-UnityLogClean -LogPath $log)
     Write-Host ('exit ' + $r.ExitCode + ' after ' + $r.Seconds + ' s; log ' + $log)
     if ($hits.Count -gt 0) { Write-Host 'Log failure signatures:'; $hits | Select-Object -First 20 | ForEach-Object { Write-Host ('  ' + $_) } }
     if ($r.ExitCode -ne 0 -or $hits.Count -gt 0) { exit 1 }

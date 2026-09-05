@@ -33,7 +33,7 @@ online, or seventh boss before the six pass.
 
 ## Commands (Windows PowerShell 5.1; run as `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\<name>.ps1 …`; every wrapper logs to `Logs\` and prints `ARTIFACT <path>` lines; exit 0 pass, 1 fail, 2 usage/config, 3 tool/prerequisite missing, 4 timeout, 5 Unity nonzero, 198 Unity license invalid → sign in to Unity Hub)
 - `verify_environment.ps1` — toolchain, license freshness, media roots, controller
-- `compile_offline.ps1 -Assembly All` — Roslyn compile of Contracts/Core/Editor/TestsEditMode without the editor
+- `compile_offline.ps1 -Assembly All` — Roslyn compile of Contracts/Core/Editor/TestsFixtures/TestsEditMode without the editor
 - `open_editor.ps1 [-Batch]` — GUI open, or batch import/compile pass
 - `rebuild_art.ps1 [-Only <subject>]` · `validate_art.ps1 [-Strict]` — Blender export/validation (`Tools\blender\*.py`)
 - `regenerate_unity_content.ps1` — `ContentCommands.Regenerate`

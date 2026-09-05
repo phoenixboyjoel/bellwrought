@@ -1,6 +1,7 @@
 // Bellwrought.Tests.EditMode — ComponentPool rent/release/prewarm reset (studio card unity/perf-object-pool-generic).
 using System.Collections.Generic;
 using Bellwrought.Core;
+using Bellwrought.Tests.Fixtures;
 using NUnit.Framework;
 using UnityEngine;
 

@@ -1,8 +1,9 @@
-// Bellwrought.Tests.EditMode — pooled test component (own file: Unity maps MonoBehaviours by file name).
+// Bellwrought.Tests.Fixtures — runtime (Any Platform) test component. MonoBehaviours cannot live in an Editor-only
+// assembly: Unity refuses AddComponent for "editor scripts". Own file: Unity maps MonoBehaviours by file name.
 using Bellwrought.Core;
 using UnityEngine;
 
-namespace Bellwrought.Tests.EditMode.Core
+namespace Bellwrought.Tests.Fixtures
 {
     public sealed class PoolProbe : MonoBehaviour, IPoolable
     {

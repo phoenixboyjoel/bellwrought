@@ -5,7 +5,7 @@
 # pfs: patterns/release-windows-powershell @ 2026-07-26  (preamble adapted for 5.1)
 [CmdletBinding()]
 param(
-    [ValidateSet('Contracts', 'Core', 'Editor', 'TestsEditMode', 'All')] [string] $Assembly = 'All',
+    [ValidateSet('Contracts', 'Core', 'Editor', 'TestsFixtures', 'TestsEditMode', 'All')] [string] $Assembly = 'All',
     [string] $ConfigPath = '',
     [string] $OutDir = '',
     [switch] $WarnAsError
@@ -21,7 +21,7 @@ try {
     $cfg = Read-BellwroughtConfigAt -ToolsDir $ToolsDir -ConfigPath $ConfigPath
     $unityExe = Get-BellwroughtConfigValue -Config $cfg -Key 'unityEditor' -Required
 } catch {
-    Write-BellwroughtLine 'usage: compile_offline.ps1 -Assembly <Contracts|Core|Editor|TestsEditMode|All> [-ConfigPath <json>] [-OutDir <dir>] [-WarnAsError]'
+    Write-BellwroughtLine 'usage: compile_offline.ps1 -Assembly <Contracts|Core|Editor|TestsFixtures|TestsEditMode|All> [-ConfigPath <json>] [-OutDir <dir>] [-WarnAsError]'
     Exit-Bellwrought -Code 2 -Message $_.Exception.Message
 }
 
@@ -61,7 +61,8 @@ $editorCore    = Join-Path $modules 'UnityEditor.CoreModule.dll'
 $editorProfile = Join-Path $modules 'UnityEditor.BuildProfileModule.dll'
 $assetsRoot    = Join-Path $RepoRoot 'Assets\Bellwrought'
 
-# Reference chain (SHARED_CONTRACTS section 9): Core -> Contracts; Editor -> Core + Contracts + UnityEditor; tests -> nunit + Core + Contracts.
+# Reference chain (SHARED_CONTRACTS section 9): Core -> Contracts; Editor -> Core + Contracts + UnityEditor;
+# Tests.Fixtures (runtime MonoBehaviour probes, no editor refs) -> Core + Contracts; tests -> nunit + Core + Contracts + Fixtures.
 $targets = @(
     @{ Key = 'Contracts'; Name = 'Bellwrought.Contracts'; Source = (Join-Path $assetsRoot 'Scripts\Contracts');
        Refs = @($netstd, $coreModule); Defines = @('UNITY_6000_3', 'UNITY_STANDALONE_WIN'); Deps = @() },
@@ -70,15 +71,18 @@ $targets = @(
     @{ Key = 'Editor'; Name = 'Bellwrought.Editor'; Source = (Join-Path $assetsRoot 'Scripts\Editor');
        Refs = (@($netstd) + (Get-ShimReferences) + @($coreModule, $jsonModule, $editorCore, $editorProfile, (Get-OutDll 'Bellwrought.Contracts'), (Get-OutDll 'Bellwrought.Core')));
        Defines = @('UNITY_EDITOR', 'UNITY_EDITOR_WIN', 'UNITY_6000_3', 'UNITY_STANDALONE_WIN'); Deps = @('Contracts', 'Core') },
+    @{ Key = 'TestsFixtures'; Name = 'Bellwrought.Tests.Fixtures'; Source = (Join-Path $assetsRoot 'Tests\Fixtures');
+       Refs = @($netstd, $coreModule, (Get-OutDll 'Bellwrought.Contracts'), (Get-OutDll 'Bellwrought.Core'));
+       Defines = @('UNITY_INCLUDE_TESTS', 'UNITY_6000_3', 'UNITY_STANDALONE_WIN'); Deps = @('Contracts', 'Core') },
     @{ Key = 'TestsEditMode'; Name = 'Bellwrought.Tests.EditMode'; Source = (Join-Path $assetsRoot 'Tests\EditMode');
-       Refs = (@($netstd) + (Get-ShimReferences) + @($coreModule, $jsonModule, $nunit, (Get-OutDll 'Bellwrought.Contracts'), (Get-OutDll 'Bellwrought.Core')));
-       Defines = @('UNITY_INCLUDE_TESTS', 'UNITY_EDITOR', 'UNITY_6000_3', 'UNITY_STANDALONE_WIN'); Deps = @('Contracts', 'Core') }
+       Refs = (@($netstd) + (Get-ShimReferences) + @($coreModule, $jsonModule, $nunit, (Get-OutDll 'Bellwrought.Contracts'), (Get-OutDll 'Bellwrought.Core'), (Get-OutDll 'Bellwrought.Tests.Fixtures')));
+       Defines = @('UNITY_INCLUDE_TESTS', 'UNITY_EDITOR', 'UNITY_6000_3', 'UNITY_STANDALONE_WIN'); Deps = @('Contracts', 'Core', 'TestsFixtures') }
 )
 
 function Get-Target([string] $Key) { foreach ($t in $targets) { if ($t.Key -eq $Key) { return $t } }; return $null }
 
 function Invoke-Csc($Target) {
-    $sources = Get-SourceFiles $Target.Source
+    $sources = @(Get-SourceFiles $Target.Source)   # @(): a one-file folder unrolls to a scalar on return (StrictMode .Count)
     if ($sources.Count -eq 0) { Write-BellwroughtLine ('FAIL  no .cs sources under ' + $Target.Source); return $false }
     foreach ($ref in $Target.Refs) {
         if (-not (Test-Path -LiteralPath $ref)) { Write-BellwroughtLine ('FAIL  reference missing: ' + $ref); return $false }
