@@ -42,4 +42,4 @@ Unity `Library/` is regenerated on the next editor open; it is never part of rol
 | Tag | Commit | Date | What it preserves |
 |---|---|---|---|
 | `v0.0.0-baseline` | `b0e455b` | 2026-09-04 | Empty preserved baseline + binding spec |
-| `v0.1.0-fencepost0` | `fda4548` | 2026-09-05 | Fencepost 0 cleared: Wave A research + reconciled architecture, Contracts/Core/Editor/Tests assemblies, 15 Tools wrappers, Blender pipeline, first licensed Unity import, 42/42 EditMode. Bundle `Q:\PFS-Mediartifacts\BELLWollback\PFS_BELLW_GitBundle_v0.1_fencepost0_2026-09-05.bundle` (615,780 bytes, `git bundle verify` OK) SHA-256 `2d3cef212e831650cb215b12e3e2cd3dd12670b35a03999c8ded3f60c944e3ad` |
+| `v0.1.0-fencepost0` | `fda4548` | 2026-09-05 | Fencepost 0 cleared: Wave A research + reconciled architecture, Contracts/Core/Editor/Tests assemblies, 15 Tools wrappers, Blender pipeline, first licensed Unity import, 42/42 EditMode. Bundle `Q:\PFS-Media\artifacts\BELLW\rollback\PFS_BELLW_GitBundle_v0.1_fencepost0_2026-09-05.bundle` (615,780 bytes, `git bundle verify` OK) SHA-256 `2d3cef212e831650cb215b12e3e2cd3dd12670b35a03999c8ded3f60c944e3ad` |
