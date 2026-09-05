@@ -1,9 +1,13 @@
-# CAPTURE_INDEX.md — one row per capture (regenerated from `Captures/**/*.record.json` by the capture wrappers; do not hand-edit rows)
+# CAPTURE_INDEX.md ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â one row per capture (regenerated from `Captures/**/*.record.json` by the capture wrappers; do not hand-edit rows)
 
 Heavy files live on `Q:\PFS-Media\artifacts\BELLW\qa-captures\<category>\<yyyy-mm-dd>_<build7>_<profile>\`.
-The repo holds `record.json` (always) and `analysis.json` (contact evidence, ≤ 200 KB).
+The repo holds `record.json` (always) and `analysis.json` (contact evidence, ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¤ 200 KB).
 Quality is never inferred from a row's existence; the critic score column is filled only by a critic cycle.
 
 | captureId | date | build7 | exeSha12 | profile | category | scene / scenario | seed | camera(s) | res | quality | device | fps mode | debug state | purpose | criticScore | knownIssue | Q: path | repo record |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| (none yet — first rows arrive with the Combat Laboratory) | | | | | | | | | | | | | | | | | | |
+| 2026-09-05_96a0404_player-vigil-full-kit_t01 | 2026-09-05 | 96a0404 | c8b0d73dc40e | QACapture | CombatLab | CaptureStage / player-vigil-full-kit | 1 | gameplay,side,front34,hitbox,root | 1920x1080 | PC | script | fixedStep60 | overlays:hitbox,root | contact-evidence | - | - |  | Captures/CombatLab/2026-09-05_96a0404_player-vigil-full-kit_t01.record.json |
+| 2026-09-05_f1fe8cc_player-glaive-full-kit_t01 | 2026-09-05 | f1fe8cc | c8b0d73dc40e | QACapture | CombatLab | CaptureStage / player-glaive-full-kit | 1 | gameplay,side,front34,hitbox,root | 1920x1080 | PC | script | fixedStep60 | overlays:hitbox,root | contact-evidence | - | - | Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture | Captures/CombatLab/2026-09-05_f1fe8cc_player-glaive-full-kit_t01.record.json |
+| 2026-09-05_f1fe8cc_player-maul-full-kit_t01 | 2026-09-05 | f1fe8cc | c8b0d73dc40e | QACapture | CombatLab | CaptureStage / player-maul-full-kit | 1 | gameplay,side,front34,hitbox,root | 1920x1080 | PC | script | fixedStep60 | overlays:hitbox,root | contact-evidence | - | - | Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture | Captures/CombatLab/2026-09-05_f1fe8cc_player-maul-full-kit_t01.record.json |
+| 2026-09-05_f1fe8cc_player-vigil-full-kit_t01 | 2026-09-05 | f1fe8cc | c8b0d73dc40e | QACapture | CombatLab | CaptureStage / player-vigil-full-kit | 1 | gameplay,side,front34,hitbox,root | 1920x1080 | PC | script | fixedStep60 | overlays:hitbox,root | contact-evidence | - | - | Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture | Captures/CombatLab/2026-09-05_f1fe8cc_player-vigil-full-kit_t01.record.json |
+| 2026-09-05_f1fe8cc_player-vigil-full-kit_t02 | 2026-09-05 | f1fe8cc | c8b0d73dc40e | QACapture | CombatLab | CaptureStage / player-vigil-full-kit | 1 | gameplay,side,front34,hitbox,root | 1920x1080 | PC | script | fixedStep60 | overlays:hitbox,root | contact-evidence | - | - | Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture | Captures/CombatLab/2026-09-05_f1fe8cc_player-vigil-full-kit_t02.record.json |
