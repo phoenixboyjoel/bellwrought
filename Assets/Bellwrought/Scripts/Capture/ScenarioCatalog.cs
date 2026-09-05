@@ -156,7 +156,7 @@ namespace Bellwrought.Capture
             d.invariants = CommonInvariants;
             d.durationTicks = ticks;
             d.capture.cameras = new string[0];
-            d.capture.contactAnalysis = false;
+            d.capture.contactAnalysis = true; // every named scenario carries the analysis document (E26); the perf wrapper simply does not run the analyzer
             return d;
         }
 
@@ -191,7 +191,7 @@ namespace Bellwrought.Capture
             d.invariants = CommonInvariants;
             d.durationTicks = ticks;
             d.capture.cameras = new string[0];
-            d.capture.contactAnalysis = false;
+            d.capture.contactAnalysis = true; // every named scenario carries the analysis document (E26); the perf wrapper simply does not run the analyzer
             return d;
         }
 
@@ -199,7 +199,7 @@ namespace Bellwrought.Capture
         {
             ScenarioDefinition d = Loop(name, 1800);
             d.capture.cameras = new string[] { "gameplay" };
-            d.capture.contactAnalysis = false;
+            d.capture.contactAnalysis = true; // every named scenario carries the analysis document (E26); the perf wrapper simply does not run the analyzer
             return d;
         }
 

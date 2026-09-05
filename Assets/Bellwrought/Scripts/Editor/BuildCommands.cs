@@ -143,6 +143,7 @@ namespace Bellwrought.Editor
             // profile: a QACapture/Release build must not leave the DEV/QA-gated editor assemblies (scene generators, capture
             // tooling) unloaded for the next regenerate/test run (2026-09-05: a QACapture build silently dropped CombatLabScene).
             BuildProfile previousActive = BuildProfile.GetActiveBuildProfile();
+            Debug.Log(Tag + " previously active profile: " + (previousActive != null ? AssetDatabase.GetAssetPath(previousActive) : "(none / classic build settings)"));
             BuildProfile.SetActiveBuildProfile(profile);
 
             GitState git = GitState.Read(projectRoot, BuildInfo.AssetFolder.Substring(0, BuildInfo.AssetFolder.IndexOf("/Resources", StringComparison.Ordinal) + 1));
