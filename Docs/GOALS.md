@@ -47,12 +47,14 @@ Completion conditions (all required):
 
 Completion conditions (all required; each needs an evidence path, per SHARED_CONTRACTS section 15 and MASTER_PROMPT section 16.9):
 - [ ] Build Profile assets exist (Development, QACapture, ReleaseWin64) and `build_windows.ps1 -Profile Development` exits 0 with a runnable player
-- [ ] Player controller: movement, stamina, dodge (i-frames from baked ticks), guard, perfect guard, three weapon movesets from validated Attack ScriptableObjects; state machine matches the 35-state `PlayerState` enum
-- [ ] Input authority (Input System 1.20.0): tick-measured buffers, controller + keyboard/mouse, rebinding-ready; camera authority (Cinemachine 3.1.7) with fixed 2.5D framing and lock-on
-- [ ] Break Dummy: `IDamageable`/`IBreakable` target with guard pressure, Break window, and posture recovery, driven by the same resolver as future bosses
-- [ ] Blender content: player rig + three weapons exported through `rebuild_art.ps1`; `validate_art.ps1 -Strict` exit 0
-- [ ] Combat Lab scene with presentation layer (hit contact FX/SFX/UI subscribing to EventBus only); F1 diagnostics, F2 capture, F8 Frame Lab compiled out of Release
-- [ ] `run_editmode_tests.ps1` and `run_playmode_tests.ps1` green; replay-hash determinism test passes (same seed + same input log = same hash)
+- [x] Player controller: movement, stamina, dodge (i-frames from baked ticks), guard, perfect guard, three weapon movesets from validated Attack ScriptableObjects; state machine matches the 35-state `PlayerState` enum - 61 Combat EditMode + 26 PlayMode tests green; 34 definitions generated from attacks.json (hit shapes are synthesized placeholders until HitShapeBaker, see F1-08)
+- [x] Input authority (Input System 1.20.0): tick-measured buffers, controller + keyboard/mouse, rebinding-ready; camera authority (Cinemachine 3.1.7) with fixed 2.5D framing and lock-on - Input/Camera EditMode + PlayMode tests green (P26 device switch <= 15 frames); hardware controller truth still pending (Session C)
+- [x] Break Dummy: `IDamageable`/`IBreakable` target with guard pressure, Break window, and posture recovery, driven by the same resolver as future bosses - Practice Effigy prefab + definition generated; 30 Bosses tests green (EditMode + PlayMode)
+- [x] Blender content: player rig + three weapons exported through `rebuild_art.ps1`; `validate_art.ps1 -Strict` exit 0 (root re-run 16/16 OK 2026-09-05; FBX imported by Unity, 106 animator states bound)
+- [x] Combat Lab scene with presentation layer (hit contact FX/SFX/UI subscribing to EventBus only); F1 diagnostics, F2 capture, F8 Frame Lab compiled out of Release - `Scenes/CombatLab.unity` + `CaptureStage.unity` generated (pass 2, 0 errors); Diagnostics/Capture assemblies are define-gated (Release profile carries no defines)
+- [x] `run_editmode_tests.ps1` and `run_playmode_tests.ps1` green; replay-hash determinism test passes - EditMode 220/220
+      (`TestResults/EditMode/20260905-142954.xml`), PlayMode 70/70 + 1 ignored in batchmode (`TestResults/PlayMode/20260905-150822.xml`;
+      `PM_Determinism_ReplayHashMatches` and `EM_Determinism_ReplayHashMatches` pass at 60/30/120 fps and irregular deltas)
 - [ ] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons
 - [ ] Critic cycle 1 on the Combat Lab captures recorded in Docs/CRITIC_CYCLES.md with fixes at the cause (no particle/hit-stop masking)
 - [ ] `run_all_gates.ps1 -Fencepost 1` exits 0

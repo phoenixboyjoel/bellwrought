@@ -188,6 +188,17 @@ are starting values unless a capture/playtest changed them (then the evidence is
   Presentation never references Player.
 - Consequences: applied by root after B6 landed; every assembly recompiled offline; Unity import + tests follow.
 
+## D-020 Findings from the first Unity runs (2026-09-05)
+- Decision: pause/control-lock never disables Input System actions; `InputSystemSource` keeps every Gameplay action
+  enabled and gates callbacks and polled state by `_gameplayEnabled` (Pause always live). Pooled VFX cues force
+  `ParticleSystemCullingMode.AlwaysSimulate` and stop emitting at the end of their lifetime. `CombatAudioBinder`
+  moves to the Combat snapshot when an arena, the Combat Lab, or the Capture Stage reports `SceneReady`.
+  `InputBuffer` ages entries from the observed tick (the press timestamp serves the perfect-guard grace only).
+  Test wrappers accept `Skipped:Ignored` runs with zero failures.
+- Why: each of these was a real defect found only by executing in the editor (see R-023/R-024 and the commit
+  messages 882df8f, f439a0f); offline compiles cannot see them, which is the reason root runs every suite.
+- Consequences: 220 EditMode + 70 PlayMode tests green; the Input System behaviour is recorded for Wave C agents.
+
 ## D-005 Wave A execution mode (2026-09-04)
 - Decision: six `general-purpose` background agents carrying the A1–A6 contracts (definitions also
   written to `.claude/agents/wave-a*.md` for future sessions). Each owns only its report files;

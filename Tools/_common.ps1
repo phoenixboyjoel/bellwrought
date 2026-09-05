@@ -465,7 +465,9 @@ function Read-TestResults {
         $failed += ([string] $tc.GetAttribute('fullname') + ' :: ' + $msg)
     }
     $o.FailedTests = $failed
-    $o.Passed = ($o.Result -eq 'Passed' -and $o.Failed -eq 0 -and $o.Inconclusive -eq 0 -and $o.Total -gt 0)
+    # Ignored tests (Assert.Ignore, e.g. WaitForEndOfFrame-bound tests in batchmode) make NUnit report 'Skipped:Ignored' for the run;
+    # that is a pass as long as nothing failed, nothing was inconclusive, and at least one test actually ran.
+    $o.Passed = (($o.Result -eq 'Passed' -or $o.Result -like 'Skipped:*') -and $o.Failed -eq 0 -and $o.Inconclusive -eq 0 -and $o.PassedCount -gt 0)
     return $o
 }
 
