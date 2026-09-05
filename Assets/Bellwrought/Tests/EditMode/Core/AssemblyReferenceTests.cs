@@ -60,7 +60,8 @@ namespace Bellwrought.Tests.EditMode.Core
 
         private static bool IsTests(string name) => name.StartsWith(TestsPrefix, StringComparison.Ordinal);
         private static bool IsPerBoss(string name) => name.StartsWith(Bosses + ".", StringComparison.Ordinal);
-        private static bool IsNonRuntime(string name) => Array.IndexOf(NonRuntime, name) >= 0 || IsTests(name);
+        private static bool IsDomainEditor(string name) => name != EditorAsm && name.EndsWith(".Editor", StringComparison.Ordinal) && name.StartsWith("Bellwrought.", StringComparison.Ordinal);
+        private static bool IsNonRuntime(string name) => Array.IndexOf(NonRuntime, name) >= 0 || IsTests(name) || IsDomainEditor(name);
 
         private static List<Asmdef> LoadAll()
         {
@@ -137,8 +138,9 @@ namespace Bellwrought.Tests.EditMode.Core
                     continue; // tests may reference anything
                 }
 
-                if (a.Name == EditorAsm)
+                if (a.Name == EditorAsm || IsDomainEditor(a.Name))
                 {
+                    // D-017: Bellwrought.Editor and every Bellwrought.<Domain>.Editor are Editor-platform only and never reference tests.
                     if (!(a.IncludePlatforms.Length == 1 && a.IncludePlatforms[0] == "Editor"))
                         failures.Add(a.Name + ": includePlatforms must be exactly [\"Editor\"]");
                     foreach (string r in a.References)

@@ -145,6 +145,35 @@ are starting values unless a capture/playtest changed them (then the evidence is
   tonemapping (desaturates the painted palette); runtime cloth/PhysX chains (baked secondary
   motion instead).
 
+## D-017 Per-domain editor assemblies and code-authored content (2026-09-05)
+- Decision: editor-side code that belongs to a domain (scene/prefab/data generators, custom importers, validators
+  for that domain's data) lives in `Assets/Bellwrought/Scripts/<Domain>/Editor/` under an asmdef named
+  `Bellwrought.<Domain>.Editor` (`includePlatforms: ["Editor"]`, references: its runtime assembly, its runtime
+  dependencies, `Bellwrought.Editor`, and UnityEditor). `Bellwrought.Editor` keeps the cross-cutting commands
+  (`BuildCommands`, `ContentCommands`, `HitShapeBaker`, shared validators) and now exposes
+  `[ContentGenerator(order)]` + `ContentContext` (`Scripts/Editor/ContentGenerators.cs`).
+  `ContentCommands.Regenerate` discovers every generator in loaded `Bellwrought.*` assemblies and runs them in
+  ascending order (100 data, 200 prefabs, 300 scenes, 400 settings).
+- Why: only root can run the editor during Wave B (one instance per project), and hand-authored `.unity`/
+  `.prefab`/`.meta` files are forbidden, so every scene and prefab must be reproducible from code that any agent
+  can write and compile offline. Per-domain editor assemblies keep §15 ownership intact (B6 writes the Combat Lab
+  scene generator inside its own folders instead of `Scripts/Editor`).
+- Consequences: `Assemblies_NoForbiddenReferences` treats `*.Editor` names as editor assemblies (Editor platform
+  only; never referenced by runtime assemblies; may not reference tests). `regenerate_unity_content.ps1` output
+  (`content-report.json` schema 2) lists which generators ran. Generated scenes are still committed one per commit.
+- Rejected: all generators in `Scripts/Editor` (B1 bottleneck, cross-agent edits in one folder); agents opening the
+  editor themselves (lockfile conflicts, `Library` churn); hand-written YAML scenes (GUID rule).
+
+## D-018 Wave B execution mode (2026-09-05)
+- Decision: six `general-purpose` write agents (B1–B6 contracts in `.claude/agents/wave-b*.md`, rules in
+  `Docs/WAVE_B_RULES.md`) work concurrently in the single checkout, each inside its §15 folders, compiling with
+  `compile_offline.ps1 -Assembly <own> -OutDir Logs\offline\<agent>`. Agents run neither git nor Unity; root
+  imports, runs tests/content generation/builds, reviews, and commits per agent.
+- Why: worktrees would lack `Library/` and `Tools/local.config.json`, cost a full import each, and the session
+  cwd is not a git repository; disjoint ownership makes a shared checkout safe as long as no agent commits.
+- Consequences: agents' evidence is offline compile logs plus validator output; Unity-side proof (import, XML,
+  captures) is produced by root at integration and recorded in `Docs/GOALS.md` Fencepost 1 rows.
+
 ## D-005 Wave A execution mode (2026-09-04)
 - Decision: six `general-purpose` background agents carrying the A1–A6 contracts (definitions also
   written to `.claude/agents/wave-a*.md` for future sessions). Each owns only its report files;

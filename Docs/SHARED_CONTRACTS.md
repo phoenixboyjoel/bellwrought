@@ -159,6 +159,8 @@ Presentation keys contact FX on `HitContact` and outcome FX on `HitLanded/Guarde
 
 Direction rule: references point toward Contracts/Core only. Player never references Input or Camera; Bosses never reference Player, Input, or Camera; runtime never references Diagnostics/Capture/Editor/Tests. EditMode test `Assemblies_NoForbiddenReferences` parses the asmdefs.
 
+Per-domain editor assemblies (D-017): `Bellwrought.<Domain>.Editor` in `Scripts/<Domain>/Editor/` (`includePlatforms: ["Editor"]`; references: the domain runtime assembly and its runtime dependencies, `Bellwrought.Editor`, UnityEditor). They hold that domain's scene/prefab/data generators (`[ContentGenerator(order)] public static void M(ContentContext ctx)`, discovered by `ContentCommands.Regenerate`), importers, and validators. Runtime assemblies never reference any `*.Editor` assembly; `*.Editor` assemblies never reference tests. Scenes and prefabs are authored only by generators.
+
 Build profiles (`Assets/Bellwrought/Settings/BuildProfiles/`): **Development** (`BELLWROUGHT_DEV;BELLWROUGHT_QA`, Development Build, Mono, scenes incl. CombatLab/CaptureStage), **QACapture** (`BELLWROUGHT_QA;BELLWROUGHT_CAPTURE`, Development Build, Frame Timing Stats ON, Mono until the IL2CPP build is timed then matches Release, Release scenes + CaptureStage), **ReleaseWin64** (no defines, Development Build OFF, IL2CPP if the timed build passes else Mono with a recorded decision, Release scenes only). `BuildInfo` (commit, dirty, profile, defines, unityVersion, builtUtc, version) generated before every build; shown on the title; written into every `record.json`.
 
 ## 10. Player CLI contract (parsed only under `BELLWROUGHT_QA`)
