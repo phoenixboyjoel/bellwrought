@@ -57,3 +57,6 @@ Research/ReferenceBoard/**/*.webm
 *.blend2
 # local rollback bundles
 .rollback/
+# python bytecode (Blender runs the Tools/blender scripts in-process)
+__pycache__/
+*.pyc
