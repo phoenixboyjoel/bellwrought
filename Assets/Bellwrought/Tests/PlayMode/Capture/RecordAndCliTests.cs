@@ -137,7 +137,16 @@ namespace Bellwrought.Tests.PlayMode.Capture
                 Assert.GreaterOrEqual(def.durationTicks, 0);
                 for (int c = 0; c < def.capture.cameras.Length; c++) CollectionAssert.Contains(ScenarioCatalog.AllCameras, def.capture.cameras[c]);
                 for (int v = 0; v < def.invariants.Length; v++) Assert.IsNotNull(ScenarioInvariant.Create(def.invariants[v]), name + ": unknown invariant " + def.invariants[v]);
-                if (name.StartsWith("player-"))
+                if (name == "player-lab-soak-10min")
+                {
+                    // Milestone 1 ten-minute session: the loop script (light every 90 ticks) against the frozen effigy, perf kind.
+                    Assert.AreEqual("loop", def.input.file);
+                    Assert.AreEqual(36000, def.durationTicks, "ten minutes at 60 Hz");
+                    Assert.AreEqual("practice_effigy", def.boss.id);
+                    Assert.IsTrue(def.boss.aiFreeze);
+                    Assert.AreEqual(5, def.capture.cameras.Length);
+                }
+                else if (name.StartsWith("player-"))
                 {
                     Assert.IsTrue(def.capture.contactAnalysis, name + " runs contact analysis");
                     Assert.AreEqual(5, def.capture.cameras.Length);

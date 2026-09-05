@@ -155,7 +155,7 @@ namespace Bellwrought.Capture
             d.input.file = "loop";
             d.invariants = CommonInvariants;
             d.durationTicks = ticks;
-            d.capture.cameras = new string[0];
+            d.capture.cameras = AllCameras; // named scenarios carry the five review cameras (E26); the perf kind never dumps frames
             d.capture.contactAnalysis = true; // every named scenario carries the analysis document (E26); the perf wrapper simply does not run the analyzer
             return d;
         }
@@ -190,7 +190,7 @@ namespace Bellwrought.Capture
             d.input.file = "loop";
             d.invariants = CommonInvariants;
             d.durationTicks = ticks;
-            d.capture.cameras = new string[0];
+            d.capture.cameras = AllCameras; // named scenarios carry the five review cameras (E26); the perf kind never dumps frames
             d.capture.contactAnalysis = true; // every named scenario carries the analysis document (E26); the perf wrapper simply does not run the analyzer
             return d;
         }
