@@ -151,7 +151,7 @@ Presentation keys contact FX on `HitContact` and outcome FX on `HitLanded/Guarde
 | `Bellwrought.Input` | Scripts/Input | Contracts, Core, Unity.InputSystem | source, rebinding, glyphs, device switching |
 | `Bellwrought.Camera` | Scripts/Camera | Contracts, Core, Unity.Cinemachine | modes, `ICameraFrame(Query)`, impulse budget |
 | `Bellwrought.Bosses` | Scripts/Bosses | Contracts, Core, Combat | framework; per-boss code under `Assets/Bellwrought/Bosses/<BossId>/` in the same assembly or `Bellwrought.Bosses.<BossId>` referencing it |
-| `Bellwrought.Presentation` | Scripts/UI, Audio, VFX, Accessibility, Hub | Contracts, Core | animation drivers, HUD, audio routing, VFX pools, hub |
+| `Bellwrought.Presentation` | Scripts/UI, Audio, VFX, Accessibility, Hub | Contracts, Core, UnityEngine.UI, Unity.TextMeshPro | animation drivers, HUD (uGUI + TMP), audio routing, VFX pools, hub |
 | `Bellwrought.Diagnostics` | Scripts/Diagnostics | all runtime | `defineConstraints: ["BELLWROUGHT_DEV"]`: F1 overlay, F2 capture menu, F8 Frame Lab, forced attacks, `DevLog` |
 | `Bellwrought.Capture` | Scripts/Capture | all runtime | `defineConstraints: ["BELLWROUGHT_QA"]`: `ScenarioRunner`, invariants, analysis writer, `PerfRecorder`, memory snapshots, `RecordedInputSource`, `ICombatClockControl` |
 | `Bellwrought.Editor` | Scripts/Editor | all runtime + UnityEditor | `HitShapeBaker`, validators, `BuildCommands`, `ContentCommands`, import postprocessors |
