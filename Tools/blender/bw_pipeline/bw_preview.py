@@ -17,7 +17,7 @@ import struct
 import zlib
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from . import bw_actions, bw_log, bw_validate
 
@@ -252,6 +252,170 @@ def render_turntable(arm, export_objs, subject, out_dir, step_deg=30, size=512, 
     if arm is not None:
         bw_actions.reset_pose(arm)
     return paths
+
+
+# ---- per-clip strips + weapon attach (B4 addition, 2026-09-05) --------------------------------
+
+WEAPON_TOKEN_SUBJECT = {"vigil": "vigil_blade", "maul": "grave_maul", "glaive": "thorn_glaive"}
+ATTACH_PREFIX = "BW_ATTACH_"
+
+
+def attach_weapon(arm, weapon_blend, weapon_subject, socket="Weapon_R"):
+    """Append `<weapon_subject>_mesh` from another .blend and bone-parent it to `socket` so that the
+    weapon rig's `wpn_root` frame coincides with the socket's frame (the attach contract). Preview
+    only - never part of an export set (export_all does not call this). Returns the mesh object."""
+    mesh_name = weapon_subject + "_mesh"
+    with bpy.data.libraries.load(weapon_blend, link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n in (mesh_name, weapon_subject)]
+    mesh_ob = None
+    warm = None
+    for ob in dst.objects:
+        if ob is None:
+            continue
+        if ob.type == "MESH":
+            mesh_ob = ob
+        elif ob.type == "ARMATURE":
+            warm = ob
+    if mesh_ob is None:
+        raise bw_log.PipelineFailure("weapon mesh %r not found in %s" % (mesh_name, weapon_blend))
+    r_wpn = warm.data.bones["wpn_root"].matrix_local.to_3x3() if (warm is not None and "wpn_root" in warm.data.bones) else None
+    for m in list(mesh_ob.modifiers):
+        if m.type == "ARMATURE":
+            mesh_ob.modifiers.remove(m)
+    mesh_ob.name = ATTACH_PREFIX + weapon_subject
+    bpy.context.scene.collection.objects.link(mesh_ob)
+    if warm is not None:
+        bpy.data.objects.remove(warm)
+    bw_actions.reset_pose(arm)
+    bpy.context.scene.frame_set(bpy.context.scene.frame_current)
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones[socket]
+    bone = arm.data.bones[socket]
+    r_sock = bone.matrix_local.to_3x3()
+    rot = (r_sock @ r_wpn.inverted()) if r_wpn is not None else Matrix.Identity(3)
+    world_rest = Matrix.Translation(arm.matrix_world @ Vector(bone.head_local)) @ rot.to_4x4()
+    parent_eff = arm.matrix_world @ pb.matrix @ Matrix.Translation((0.0, pb.length, 0.0))
+    mesh_ob.parent = arm
+    mesh_ob.parent_type = "BONE"
+    mesh_ob.parent_bone = socket
+    mesh_ob.matrix_parent_inverse = parent_eff.inverted()
+    mesh_ob.matrix_basis = world_rest
+    mesh_ob["bw_attach_weapon"] = weapon_subject
+    return mesh_ob
+
+
+def attach_weapons(arm, weapons_dir, subjects=None, log=None):
+    """Attach every available weapon (hidden); show_weapon() picks one per render."""
+    out = {}
+    for token, subj in WEAPON_TOKEN_SUBJECT.items():
+        if subjects and subj not in subjects:
+            continue
+        blend = os.path.join(weapons_dir, "bellwrought_" + subj, "bellwrought_%s.blend" % subj)
+        if not os.path.isfile(blend):
+            if log:
+                log.warn("weapon source not found, not attached: %s" % blend)
+            continue
+        ob = attach_weapon(arm, blend, subj)
+        ob.hide_render = True
+        ob.hide_viewport = False
+        out[token] = ob
+        if log:
+            log.info("attached %s to Weapon_R (preview only)" % subj)
+    return out
+
+
+def show_weapon(attached, token):
+    for t, ob in attached.items():
+        ob.hide_render = (t != token)
+    return attached.get(token)
+
+
+def weapon_token_for(action, default="vigil"):
+    meta = bw_actions.read_clip_meta(action) or {}
+    w = meta.get("weapon")
+    if w:
+        return w
+    return default
+
+
+def clip_strip_frames(act, count=7):
+    """Frames that show the four readability beats (s11.8): start, anticipation, contact start, contact
+    mid, contact end, recovery, end. Without a contact window: `count` evenly spaced frames."""
+    s, e = int(act.frame_start), int(act.frame_end)
+    meta = bw_actions.read_clip_meta(act) or {}
+    cw = meta.get("contactWindow")
+    if cw and int(cw[1]) > int(cw[0]):
+        c0, c1 = int(cw[0]), int(cw[1])
+        frames = [s, max(s, c0 - max(2, (c0 - s) // 3)), c0, (c0 + c1) // 2, c1, min(e, c1 + max(1, (e - c1) // 2)), e]
+    else:
+        frames = [s + int(round((e - s) * i / float(max(1, count - 1)))) for i in range(count)]
+    out = []
+    for f in frames:
+        if f not in out:
+            out.append(f)
+    return out
+
+
+def frame_bounds_over(arm, objs, action, frames):
+    """Union of the mesh bounds over `frames` of `action` (clips that travel stay in frame)."""
+    lo = [math.inf] * 3
+    hi = [-math.inf] * 3
+    meshes = [o for o in objs if o.type == "MESH" and not o.hide_render]
+    for f in frames:
+        apply_pose(arm, action, f)
+        b = bw_validate.world_bounds(meshes)
+        if b is None:
+            continue
+        for i in range(3):
+            lo[i] = min(lo[i], b[0][i])
+            hi[i] = max(hi[i], b[1][i])
+    if not all(math.isfinite(v) for v in lo + hi):
+        return frame_bounds(meshes)
+    center = Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2))
+    radius = max(0.05, (Vector(hi) - Vector(lo)).length / 2.0)
+    return center, radius
+
+
+def render_clip_strips(arm, objs, subject, out_dir, actions, views=("gameplay", "side"), size=256, log=None,
+                       attached=None, default_weapon="vigil", index_cols=8):
+    """Per clip: rows = views, columns = beats -> cap_<subject>_clip_<clip>.png. Plus one index sheet
+    cap_<subject>_clips_index.png (gameplay contact/mid frame of every clip). Returns [paths]."""
+    setup_scene(size)
+    cam = ensure_camera()
+    produced = []
+    index_tiles = []
+    for act in actions:
+        token = weapon_token_for(act, default_weapon)
+        if attached:
+            show_weapon(attached, token)
+        frames = clip_strip_frames(act)
+        vis = [o for o in objs if not o.hide_render] + ([attached[token]] if attached and token in attached else [])
+        center, radius = frame_bounds_over(arm, vis, act, frames)
+        ensure_lights(center, radius)
+        paths = []
+        clip_token = bw_actions.clip_name_of(act, subject)
+        for vi, view in enumerate(views):
+            yaw, pitch, fov = VIEWS[view]
+            place_camera(cam, center, radius, yaw, pitch, fov, margin=1.05)
+            for f in frames:
+                apply_pose(arm, act, f)
+                p = os.path.join(out_dir, "_frames", "cap_%s_%s_%s_f%03d.png" % (subject, clip_token, view, f))
+                render_still(p)
+                paths.append(p)
+                if view == views[0] and f == frames[len(frames) // 2]:
+                    index_tiles.append(p)
+        sheet = contact_sheet(paths, os.path.join(out_dir, "cap_%s_clip_%s.png" % (subject, clip_token)), len(frames))
+        produced.append(sheet)
+        if log:
+            log.output(sheet)
+            log.info("clip strip %s frames=%s range=%d..%d" % (act.name, frames, act.frame_start, act.frame_end))
+    if index_tiles:
+        idx = contact_sheet(index_tiles, os.path.join(out_dir, "cap_%s_clips_index.png" % subject), index_cols)
+        produced.append(idx)
+        if log:
+            log.output(idx)
+    bw_actions.reset_pose(arm)
+    return produced
 
 
 # ---- PNG I/O (numpy + zlib; no PIL in Blender) ------------------------------------------------

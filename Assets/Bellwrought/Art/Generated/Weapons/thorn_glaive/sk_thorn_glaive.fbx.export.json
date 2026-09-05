@@ -1,0 +1,140 @@
+{
+ "rigType": "weapon",
+ "socketRest": {
+  "wpn_root": {
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -0.05,
+    0.0
+   ]
+  },
+  "wpn_base": {
+   "head": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -0.15,
+    0.0
+   ]
+  },
+  "wpn_mid": {
+   "head": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -1.05,
+    0.0
+   ]
+  },
+  "wpn_tip": {
+   "head": [
+    0.0,
+    -1.75,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -1.8,
+    0.0
+   ]
+  }
+ },
+ "weaponChain": {
+  "axis": "-Y from wpn_root; attach wpn_root to player Weapon_R (identity)",
+  "chain": [
+   [
+    "wpn_base",
+    "wpn_mid",
+    0.05,
+    "Shaft"
+   ],
+   [
+    "wpn_mid",
+    "wpn_tip",
+    0.05,
+    "Shaft"
+   ],
+   [
+    "wpn_tip",
+    "wpn_hook",
+    0.1,
+    "Blade"
+   ]
+  ],
+  "reach": 2.25,
+  "secondGrip": 0.7,
+  "sockets": {
+   "wpn_base": 0.1,
+   "wpn_hook": 2.25,
+   "wpn_mid": 1.0,
+   "wpn_tip": 1.75
+  }
+ },
+ "source": "Q:\\PFS-Media\\source\\weapons\\bellwrought_thorn_glaive\\bellwrought_thorn_glaive.blend",
+ "sourceSha256": "b39660060d1a54a78017d67a5c3571a6e5004f1420674217e5ee0e22374d91cf",
+ "dccVersion": "5.2.0 LTS",
+ "exporter": "io_scene_fbx 5.15.0",
+ "exportedUtc": "2026-09-05T20:50:45Z",
+ "settingsHash": "c9d9bd2438fd35933b42127bddacaac405ddc8e89224f31b0d7d04217ff0470b",
+ "format": "fbx",
+ "export": "C:\\PFS\\projects\\bellwrought\\Assets\\Bellwrought\\Art\\Generated\\Weapons\\thorn_glaive\\sk_thorn_glaive.fbx",
+ "subject": "thorn_glaive",
+ "category": "weapons",
+ "libraryId": "weapon.thorn_glaive",
+ "version": "0.1.0",
+ "armature": "thorn_glaive",
+ "bones": [
+  "Root",
+  "wpn_base",
+  "wpn_hook",
+  "wpn_mid",
+  "wpn_root",
+  "wpn_tip"
+ ],
+ "helperBones": [],
+ "sockets": [
+  "wpn_root",
+  "wpn_base",
+  "wpn_mid",
+  "wpn_tip"
+ ],
+ "actions": [],
+ "previews": [
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_front_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_side_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_rear_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_tq_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_gameplay_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_front_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_side_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_rear_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_tq_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_gameplay_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_front_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_side_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_rear_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_tq_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_gameplay_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_front_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_side_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_rear_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_tq_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_gameplay_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\thorn_glaive\\cap_thorn_glaive_sheet.png"
+ ],
+ "textures": [
+  "C:\\PFS\\projects\\bellwrought\\Assets\\Bellwrought\\Art\\Generated\\Weapons\\thorn_glaive\\t_thorn_glaive_bc.png"
+ ],
+ "rootMotionStripped": {}
+}

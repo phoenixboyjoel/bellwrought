@@ -1,0 +1,132 @@
+{
+ "rigType": "weapon",
+ "socketRest": {
+  "wpn_root": {
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -0.05,
+    0.0
+   ]
+  },
+  "wpn_base": {
+   "head": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -0.15,
+    0.0
+   ]
+  },
+  "wpn_mid": {
+   "head": [
+    0.0,
+    -0.725,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -0.775,
+    0.0
+   ]
+  },
+  "wpn_tip": {
+   "head": [
+    0.0,
+    -1.35,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -1.4,
+    0.0
+   ]
+  }
+ },
+ "weaponChain": {
+  "axis": "-Y from wpn_root; attach wpn_root to player Weapon_R (identity)",
+  "chain": [
+   [
+    "wpn_base",
+    "wpn_mid",
+    0.09,
+    "Blade"
+   ],
+   [
+    "wpn_mid",
+    "wpn_tip",
+    0.09,
+    "Blade"
+   ]
+  ],
+  "reach": 1.35,
+  "secondGrip": 0.14,
+  "sockets": {
+   "wpn_base": 0.1,
+   "wpn_mid": 0.725,
+   "wpn_tip": 1.35
+  }
+ },
+ "source": "Q:\\PFS-Media\\source\\weapons\\bellwrought_vigil_blade\\bellwrought_vigil_blade.blend",
+ "sourceSha256": "ac10bfad624d0289b2106ec4bac2b2909ab0736c8a362309d7ba3884cc7e5909",
+ "dccVersion": "5.2.0 LTS",
+ "exporter": "io_scene_fbx 5.15.0",
+ "exportedUtc": "2026-09-05T20:50:52Z",
+ "settingsHash": "c9d9bd2438fd35933b42127bddacaac405ddc8e89224f31b0d7d04217ff0470b",
+ "format": "fbx",
+ "export": "C:\\PFS\\projects\\bellwrought\\Assets\\Bellwrought\\Art\\Generated\\Weapons\\vigil_blade\\sk_vigil_blade.fbx",
+ "subject": "vigil_blade",
+ "category": "weapons",
+ "libraryId": "weapon.vigil_blade",
+ "version": "0.1.0",
+ "armature": "vigil_blade",
+ "bones": [
+  "Root",
+  "wpn_base",
+  "wpn_mid",
+  "wpn_root",
+  "wpn_tip"
+ ],
+ "helperBones": [],
+ "sockets": [
+  "wpn_root",
+  "wpn_base",
+  "wpn_mid",
+  "wpn_tip"
+ ],
+ "actions": [],
+ "previews": [
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_front_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_side_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_rear_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_tq_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_gameplay_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_front_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_side_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_rear_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_tq_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_gameplay_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_front_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_side_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_rear_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_tq_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_gameplay_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_front_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_side_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_rear_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_tq_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_gameplay_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\vigil_blade\\cap_vigil_blade_sheet.png"
+ ],
+ "textures": [
+  "C:\\PFS\\projects\\bellwrought\\Assets\\Bellwrought\\Art\\Generated\\Weapons\\vigil_blade\\t_vigil_blade_bc.png"
+ ],
+ "rootMotionStripped": {}
+}

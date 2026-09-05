@@ -225,3 +225,175 @@ def skinned_meshes(arm):
 
 def deform_bone_names(arm_data):
     return {b.name for b in arm_data.bones if b.use_deform}
+
+
+# ---- rig types (B4 addition, 2026-09-05; additive - the humanoid default is unchanged) -------------
+# Armature custom prop `bw_rig_type` selects the expected-bone set the validators enforce:
+#   humanoid (default / smoke rig): CORE + Mantle_* + player sockets + weapon chain on the same rig
+#   player  : CORE + Mantle_* + player sockets; the weapon chain lives on the separate weapon rigs
+#   weapon  : Root + wpn_root/base/mid/tip (+ wpn_hook when `bw_weapon_hook` is truthy); no mantle
+# Unknown types fall back to `humanoid` so B5's future boss types keep validating until they register
+# their own entry in RIG_TYPE_EXPECTED.
+
+RIG_TYPE_HUMANOID = "humanoid"
+RIG_TYPE_PLAYER = "player"
+RIG_TYPE_WEAPON = "weapon"
+WEAPON_HOOK_PROP = "bw_weapon_hook"
+
+
+def rig_type_of(arm):
+    t = arm.get("bw_rig_type") if arm is not None else None
+    return str(t) if t else RIG_TYPE_HUMANOID
+
+
+def weapon_expected_bones(with_hook=False):
+    names = [ROOT_BONE] + list(WEAPON_CHAIN_SOCKETS)
+    if with_hook:
+        names.append(WEAPON_HOOK_SOCKET)
+    return names
+
+
+def _expected_humanoid(arm):
+    return expected_bones(max(1, mantle_count_of(arm)), include_weapon_chain=True)
+
+
+def _expected_player(arm):
+    return expected_bones(max(1, mantle_count_of(arm)), include_weapon_chain=False)
+
+
+def _expected_weapon(arm):
+    return weapon_expected_bones(bool(arm.get(WEAPON_HOOK_PROP)))
+
+
+RIG_TYPE_EXPECTED = {
+    RIG_TYPE_HUMANOID: _expected_humanoid,
+    RIG_TYPE_PLAYER: _expected_player,
+    RIG_TYPE_WEAPON: _expected_weapon,
+}
+RIG_TYPES_WITH_MANTLE = (RIG_TYPE_HUMANOID, RIG_TYPE_PLAYER)
+
+
+def expected_bones_for(arm):
+    """Required bone names for `arm` according to its `bw_rig_type` (see RIG_TYPE_EXPECTED)."""
+    fn = RIG_TYPE_EXPECTED.get(rig_type_of(arm), _expected_humanoid)
+    return fn(arm)
+
+
+def requires_mantle(arm):
+    return rig_type_of(arm) in RIG_TYPES_WITH_MANTLE
+
+
+def weapon_spec(chain_y, hook_y=None, socket_len=0.05):
+    """Spec rows for a weapon rig authored with the grip at the origin and the blade along -Y.
+    chain_y = (base, mid, tip) distances in metres along -Y from the grip (wpn_root).
+    `Root` and `wpn_root` both sit at the origin pointing -Y so the weapon's bone frame equals the
+    player's `Weapon_R` frame (also -Y, roll 0): attach = align wpn_root to Weapon_R, identity."""
+    base, mid, tip = chain_y
+    rows = [
+        (ROOT_BONE, None, Vector((0, 0, 0)), Vector((0, -0.10, 0)), True, False),
+        ("wpn_root", ROOT_BONE, Vector((0, 0, 0)), Vector((0, -socket_len, 0)), True, False),
+        ("wpn_base", "wpn_root", Vector((0, -base, 0)), Vector((0, -base - socket_len, 0)), True, False),
+        ("wpn_mid", "wpn_root", Vector((0, -mid, 0)), Vector((0, -mid - socket_len, 0)), True, False),
+        ("wpn_tip", "wpn_root", Vector((0, -tip, 0)), Vector((0, -tip - socket_len, 0)), True, False),
+    ]
+    if hook_y is not None:
+        rows.append((WEAPON_HOOK_SOCKET, "wpn_root", Vector((0, -hook_y, 0)), Vector((0, -hook_y - socket_len, 0)), True, False))
+    return rows
+
+
+def build_weapon_rig(name, chain_y, hook_y=None, collection=None):
+    arm = build_from_spec(name, weapon_spec(chain_y, hook_y), collection)
+    arm["bw_rig_type"] = RIG_TYPE_WEAPON
+    arm[WEAPON_HOOK_PROP] = hook_y is not None
+    return arm
+
+
+# ---- authoring helpers (non-exported IK targets/poles, constraints, frames) ----------------------
+
+def add_helper_bone(arm, name, parent, head, tail):
+    """Non-deform helper (IK target / pole). Dropped by both exporters (use_armature_deform_only)."""
+    return add_socket(arm, name, parent, head, tail, deform=False)
+
+
+def add_ik(arm, bone, target, chain_count=2, pole=None, pole_angle=0.0, name="IK", influence=1.0):
+    pb = arm.pose.bones[bone]
+    con = pb.constraints.get(name) or pb.constraints.new("IK")
+    con.name = name
+    con.target = arm
+    con.subtarget = target
+    con.chain_count = int(chain_count)
+    con.use_tail = True
+    con.use_stretch = False
+    con.iterations = 500
+    con.influence = float(influence)
+    if pole:
+        con.pole_target = arm
+        con.pole_subtarget = pole
+        con.pole_angle = float(pole_angle)
+    return con
+
+
+def add_copy_rotation(arm, bone, target, name="CopyRot", influence=1.0):
+    pb = arm.pose.bones[bone]
+    con = pb.constraints.get(name) or pb.constraints.new("COPY_ROTATION")
+    con.name = name
+    con.target = arm
+    con.subtarget = target
+    con.target_space = "WORLD"
+    con.owner_space = "WORLD"
+    con.mix_mode = "REPLACE"
+    con.influence = float(influence)
+    return con
+
+
+def tune_pole_angle(arm, con, chain_bones, steps=48):
+    """Pick the IK pole_angle that keeps the chain closest to its rest pose (a straight-forward way
+    to avoid the classic twisted elbow/knee). Evaluates the depsgraph for each candidate."""
+    import math
+
+    best = (None, None)
+    scene = bpy.context.scene
+    for i in range(steps):
+        ang = -math.pi + 2.0 * math.pi * i / steps
+        con.pole_angle = ang
+        scene.frame_set(scene.frame_current)
+        bpy.context.view_layer.update()
+        err = 0.0
+        for b in chain_bones:
+            pb = arm.pose.bones[b]
+            rest = pb.bone.matrix_local
+            cur = pb.matrix
+            for r in range(3):
+                for c in range(3):
+                    err += abs(rest[r][c] - cur[r][c])
+            err += (rest.translation - cur.translation).length * 10.0
+        if best[0] is None or err < best[0]:
+            best = (err, ang)
+    con.pole_angle = best[1]
+    scene.frame_set(scene.frame_current)
+    bpy.context.view_layer.update()
+    return best[1], best[0]
+
+
+def rest_rotation(arm, bone):
+    """3x3 rest orientation of `bone` in armature space (bone Y = along the bone)."""
+    return arm.data.bones[bone].matrix_local.to_3x3()
+
+
+def rest_head(arm, bone):
+    return Vector(arm.data.bones[bone].head_local)
+
+
+def local_from_world_offset(arm, bone, world_offset):
+    """Pose-bone `location` value that moves an (unrotated-parent) bone by `world_offset`."""
+    return rest_rotation(arm, bone).inverted() @ Vector(world_offset)
+
+
+def local_from_world_rotation(arm, bone, world_rot):
+    """Pose-bone local rotation (Quaternion) giving the bone the world orientation `world_rot`
+    (3x3 or Quaternion), assuming its parent chain is at rest orientation."""
+    from mathutils import Quaternion  # noqa: F401
+
+    r_rest = rest_rotation(arm, bone)
+    wr = world_rot.to_matrix() if hasattr(world_rot, "to_matrix") and not hasattr(world_rot, "col") else world_rot
+    return (r_rest.inverted() @ wr).to_quaternion()

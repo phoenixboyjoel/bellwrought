@@ -1,0 +1,1216 @@
+"""unfinished_anim - every clip of The Unfinished as a Blender 5.2 slotted Action (B4, F1-04).
+
+Authoring model (see unfinished_rig): the arms and legs are driven by IK targets that live under
+Root, so every pose is expressed in metres in the character's frame (facing -Y, left +X, up +Z):
+    hand(side, pos, aim, roll)   wrist position, blade direction, roll about the blade
+    foot(side, pos, pitch, yaw)  ankle position (world; planted feet stay put while Root lunges)
+    spine(pelvis|spine1|spine2|chest|neck|head = (pitch_fwd, yaw_left, roll_left) degrees)
+    root(x, y, z)                Root offset (planar part stripped at export per rootMotionPolicy)
+    grip(None|"Vigil"|"Maul"|"Glaive")  second hand rides the weapon (IK on Grip_L_<W>)
+Timing is never invented: attack beats come from bw_clips (ATTACK_CATALOG ticks at 60 Hz):
+    0 -> stance, wind-up hold reached 3 ticks before the wind-up ends, a LINEAR snap into the
+    contact-start pose, a 2-tick held contact frame, LINEAR sweep to contact end, an overshoot,
+    then an eased recovery back to the stance at the last tick. Four beats (spec s11.8), no blur,
+    no shake, nothing hidden.
+The mantle is a baked secondary pass (chest velocity, 2-tick lag per link, damped).
+"""
+
+import math
+
+import bpy
+from mathutils import Euler, Matrix, Quaternion, Vector
+
+from bw_pipeline import bw_actions, bw_clips
+from unfinished_rig import P, SECOND_GRIP, V
+
+D = math.radians
+REST_AIM = Vector((0.0, -1.0, 0.0))
+SPINE_BONES = ("Pelvis", "Spine_01", "Spine_02", "Chest", "Neck", "Head")
+SPINE_KEYS = {"pelvis": "Pelvis", "spine1": "Spine_01", "spine2": "Spine_02", "chest": "Chest", "neck": "Neck", "head": "Head"}
+GRIP_NAMES = tuple(SECOND_GRIP.keys())
+MANTLE = ["Mantle_01", "Mantle_02", "Mantle_03", "Mantle_04"]
+WEAPON_TOKEN = {"vigil": "Vigil", "maul": "Maul", "glaive": "Glaive"}
+
+
+def nrm(v):
+    v = Vector(v)
+    return v.normalized() if v.length > 1e-9 else Vector((0, -1, 0))
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def vlerp(a, b, t):
+    return Vector(a).lerp(Vector(b), t)
+
+
+# ---- the poser -----------------------------------------------------------------------------------
+
+class Key:
+    """One keyframe: the channels set on it. Positions in metres, angles in degrees."""
+
+    def __init__(self, frame, interp="BEZIER", easing="AUTO"):
+        self.frame = int(frame)
+        self.interp = interp
+        self.easing = easing
+        self.channels = []
+        self.root_offset = None
+
+    def root(self, x=0.0, y=0.0, z=0.0):
+        self.root_offset = Vector((x, y, z))
+        self.channels.append(("root", (x, y, z)))
+        return self
+
+    def spine(self, **kw):
+        for k, v in kw.items():
+            self.channels.append(("spine", (SPINE_KEYS[k], tuple(v))))
+        return self
+
+    def hand(self, side, pos, aim, roll=0.0):
+        self.channels.append(("hand", (side, Vector(pos), nrm(aim), float(roll))))
+        return self
+
+    def foot(self, side, pos, pitch=0.0, yaw=0.0):
+        self.channels.append(("foot", (side, Vector(pos), float(pitch), float(yaw))))
+        return self
+
+    def grip(self, weapon):
+        self.channels.append(("grip", weapon))
+        return self
+
+    def bone(self, name, pitch=0.0, yaw=0.0, roll=0.0):
+        self.channels.append(("spine", (name, (pitch, yaw, roll))))
+        return self
+
+
+class Poser:
+    def __init__(self, arm, subject):
+        self.arm = arm
+        self.subject = subject
+        self.rest_rot = {b.name: b.matrix_local.to_3x3() for b in arm.data.bones}
+        self.rest_head = {b.name: Vector(b.head_local) for b in arm.data.bones}
+        self.act = None
+
+    # -- clip lifecycle ----------------------------------------------------------------------
+    def begin(self, name, ticks, loop):
+        bw_actions.reset_pose(self.arm)
+        # the name decides the exported loop flag (s13 `_loop` token); `loop` describes the authored motion
+        self.act, self.slot = bw_actions.create_action(self.arm, name, 0, int(ticks), bw_clips.is_loop_name(name))
+        self.ticks = int(ticks)
+        self.loop = bool(loop)
+        self.alias_of = getattr(self, "next_alias_of", None)
+        self.next_alias_of = None
+        self.prev_euler = {}
+        self.styles = {}
+        self.root_curve = {}
+        self.last_root = Vector((0, 0, 0))
+        return self.act
+
+    def key(self, key):
+        f = key.frame
+        scene = bpy.context.scene
+        scene.frame_set(f)
+        root_off = key.root_offset if key.root_offset is not None else self.last_root
+        for kind, data in key.channels:
+            if kind == "root":
+                self._key_root(f, Vector(data))
+                self.last_root = Vector(data)
+                self.root_curve[f] = Vector(data)
+            elif kind == "spine":
+                bone, (pitch, yaw, roll) = data
+                self._key_world_rot(bone, f, self._rot_pyr(pitch, yaw, roll))
+            elif kind == "hand":
+                side, pos, aim, roll = data
+                self._key_target("IK_Hand_%s" % side, f, pos, self._aim_rot(aim, roll), root_off=None)
+            elif kind == "foot":
+                side, pos, pitch, yaw = data
+                rot = Matrix.Rotation(D(yaw), 3, "Z") @ Matrix.Rotation(D(pitch), 3, "X")
+                self._key_target("IK_Foot_%s" % side, f, pos, rot, root_off=root_off)
+            elif kind == "grip":
+                self._key_grip(f, data)
+        self.styles[f] = (key.interp, key.easing)
+
+    def end(self, contact=None, policy="none", weapon=None, attack=None, extra=None, mantle=True, virtual_velocity=None,
+            foot_plants=None):
+        act = self.act
+        self._apply_styles()
+        if mantle:
+            self._bake_mantle(virtual_velocity)
+        # the movement curve is only consumed by the motor for clips whose Root travel is stripped
+        curve = bw_actions.sample_bone_world_positions(self.arm, act, "Root") if policy != "none" else []
+        plants = foot_plants if foot_plants is not None else self._foot_plants()
+        hit = []
+        if contact:
+            hit = [{"frame": int(contact[0]), "event": "hitbox_on", "bones": ["wpn_base", "wpn_mid", "wpn_tip"]},
+                   {"frame": int(contact[1]), "event": "hitbox_off"}]
+        ext = {"weapon": weapon, "attackId": attack["attackId"] if attack else None}
+        if self.alias_of:
+            ext["aliasOf"] = self.alias_of
+        if attack and attack.get("comboWindow"):
+            ext["comboWindow"] = attack["comboWindow"]
+        if extra:
+            ext.update(extra)
+        interrupts = []
+        if attack and attack.get("comboWindow"):
+            interrupts.append({"frames": list(attack["comboWindow"]), "kind": "combo"})
+        if contact and not self.loop:
+            interrupts.append({"frames": [int(contact[1]) + 1, self.ticks], "kind": "cancel_late"})
+        meta = bw_actions.make_clip_meta(act.name, 0, self.ticks, root_motion_policy=policy, movement_curve=curve,
+                                         foot_plants=plants, contact_window=contact, hitbox_events=hit,
+                                         vfx_events=[{"frame": int(contact[0]), "socket": "wpn_tip", "event": "trail_start"},
+                                                     {"frame": int(contact[1]), "socket": "wpn_tip", "event": "trail_end"}] if contact else [],
+                                         sound_events=[{"frame": max(0, int(contact[0]) - 3), "event": "whoosh"}] if contact else [],
+                                         interrupt_windows=interrupts, extra=ext)
+        bw_actions.store_clip_meta(act, meta)
+        bw_actions.reset_pose(self.arm)
+        return {"name": act.name, "ticks": self.ticks, "loop": self.loop, "fcurves": bw_actions.fcurve_count(act),
+                "keys": bw_actions.key_frame_range(act), "contact": contact, "plants": len(plants), "policy": policy}
+
+    # -- channel implementations --------------------------------------------------------------
+    def _rot_pyr(self, pitch, yaw, roll):
+        return Matrix.Rotation(D(yaw), 3, "Z") @ Matrix.Rotation(D(pitch), 3, "X") @ Matrix.Rotation(D(roll), 3, "Y")
+
+    def _aim_rot(self, aim, roll_deg):
+        q = REST_AIM.rotation_difference(nrm(aim))
+        r = Matrix.Rotation(D(roll_deg), 3, nrm(aim)) @ q.to_matrix()
+        return r
+
+    def _set_euler(self, bone, frame, q):
+        pb = self.arm.pose.bones[bone]
+        pb.rotation_mode = "XYZ"
+        prev = self.prev_euler.get(bone)
+        e = q.to_euler("XYZ", prev) if prev is not None else q.to_euler("XYZ")
+        self.prev_euler[bone] = e.copy()
+        pb.rotation_euler = e
+        pb.keyframe_insert("rotation_euler", frame=frame)
+
+    def _key_world_rot(self, bone, frame, r_world_delta):
+        r_rest = self.rest_rot[bone]
+        q = (r_rest.inverted() @ r_world_delta @ r_rest).to_quaternion()
+        self._set_euler(bone, frame, q)
+
+    def _key_root(self, frame, offset):
+        pb = self.arm.pose.bones["Root"]
+        pb.location = self.rest_rot["Root"].inverted() @ offset
+        pb.keyframe_insert("location", frame=frame)
+
+    def _key_target(self, bone, frame, pos, r_world_delta, root_off=None):
+        r_rest = self.rest_rot[bone]
+        world = Vector(pos)
+        if root_off is not None:
+            world = world - root_off
+        pb = self.arm.pose.bones[bone]
+        pb.location = r_rest.inverted() @ (world - self.rest_head[bone])
+        pb.keyframe_insert("location", frame=frame)
+        q = (r_rest.inverted() @ r_world_delta @ r_rest).to_quaternion()
+        self._set_euler(bone, frame, q)
+
+    def _key_grip(self, frame, weapon):
+        pb_arm = self.arm.pose.bones["LowerArm_L"]
+        pb_hand = self.arm.pose.bones["Hand_L"]
+        free = 0.0 if weapon else 1.0
+        for con, val in ((pb_arm.constraints["IK_Free"], free), (pb_hand.constraints["CopyRot_Free"], free)):
+            con.influence = val
+            con.keyframe_insert("influence", frame=frame)
+        for w in GRIP_NAMES:
+            val = 1.0 if weapon == w else 0.0
+            for con in (pb_arm.constraints["IK_Grip%s" % w], pb_hand.constraints["CopyRot_Grip%s" % w]):
+                con.influence = val
+                con.keyframe_insert("influence", frame=frame)
+
+    def _apply_styles(self):
+        for fc in bw_actions.iter_fcurves(self.act, self.slot):
+            is_influence = fc.data_path.endswith(".influence")
+            for kp in fc.keyframe_points:
+                f = int(round(kp.co[0]))
+                interp, easing = self.styles.get(f, ("BEZIER", "AUTO"))
+                if is_influence:
+                    kp.interpolation = "CONSTANT"
+                else:
+                    kp.interpolation = interp
+                    kp.easing = easing
+            fc.update()
+
+    # -- secondary motion + analysis -----------------------------------------------------------
+    def _chest_positions(self):
+        scene = bpy.context.scene
+        pb = self.arm.pose.bones["Chest"]
+        out = []
+        for f in range(0, self.ticks + 1):
+            scene.frame_set(f)
+            out.append((self.arm.matrix_world @ pb.matrix).translation.copy())
+        return out
+
+    def _bake_mantle(self, virtual_velocity=None, k=700.0, lag=2, damp=0.82, max_deg=72.0):
+        pos = self._chest_positions()
+        n = self.ticks + 1
+        vel = []
+        for f in range(n):
+            if self.loop:
+                v = pos[f] - pos[(f - 1) % (n - 1)] if n > 1 else Vector((0, 0, 0))
+            else:
+                v = pos[f] - pos[f - 1] if f > 0 else Vector((0, 0, 0))
+            if virtual_velocity is not None:
+                v = v + Vector(virtual_velocity)
+            vel.append(v)
+        # per-frame world deflection angles (about X: back/forward, about Y: sideways) with idle sway
+        ax = []
+        ay = []
+        for f in range(n):
+            sway = 3.0 * math.sin(2 * math.pi * f / max(1, (n - 1))) if self.loop else 0.0
+            ax.append(max(-max_deg, min(max_deg, -k * vel[f].y + sway)))
+            ay.append(max(-max_deg, min(max_deg, k * vel[f].x)))
+        frames = sorted(set(list(range(0, self.ticks + 1, 2)) + [self.ticks]))
+        prev_link = None
+        for i, bone in enumerate(MANTLE):
+            for f in frames:
+                src = f - lag * i
+                if self.loop:
+                    src = src % (n - 1)
+                else:
+                    src = max(0, src)
+                dx = ax[src] * (damp ** i)
+                dy = ay[src] * (damp ** i)
+                if i > 0:
+                    src_p = f - lag * (i - 1)
+                    src_p = src_p % (n - 1) if self.loop else max(0, src_p)
+                    dx -= ax[src_p] * (damp ** (i - 1))
+                    dy -= ay[src_p] * (damp ** (i - 1))
+                r = Matrix.Rotation(D(dx), 3, "X") @ Matrix.Rotation(D(dy), 3, "Y")
+                bpy.context.scene.frame_set(f)
+                self._key_world_rot(bone, f, r)
+            prev_link = bone
+        for fc in bw_actions.iter_fcurves(self.act, self.slot):
+            if 'pose.bones["Mantle_' in fc.data_path:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "BEZIER"
+                    kp.easing = "AUTO"
+                fc.update()
+
+    def _foot_plants(self, eps=0.02):
+        scene = bpy.context.scene
+        plants = []
+        for side in ("L", "R"):
+            pb = self.arm.pose.bones["IK_Foot_%s" % side]
+            down = []
+            for f in range(0, self.ticks + 1):
+                scene.frame_set(f)
+                z = (self.arm.matrix_world @ pb.matrix).translation.z
+                down.append(z < eps + P["ankle"])
+            start = None
+            for f in range(0, self.ticks + 1):
+                if down[f] and start is None:
+                    start = f
+                if (not down[f] or f == self.ticks) and start is not None:
+                    end = f if down[f] else f - 1
+                    if end >= start:
+                        plants.append({"foot": "Foot_%s" % side, "frames": [start, end]})
+                    start = None
+        return plants
+
+
+# ---- stances ------------------------------------------------------------------------------------
+# hand: (wrist position, blade aim, roll); feet: ((x, y, 0), pitch, yaw); spine: (pitch, yaw, roll)
+
+def foot_default(side):
+    x = (P["hip_half"] + 0.02) * (1.0 if side == "L" else -1.0)
+    return Vector((x, 0.0, P["ankle"]))
+
+
+STANCES = {
+    "unarmed": dict(
+        hand_r=((-0.36, -0.12, 0.86), (0.05, -0.92, -0.38), 0), hand_l=((0.34, -0.10, 0.90), (0.0, -0.92, -0.38), 0), grip=None,
+        chest=(2, 0, 0), pelvis=(0, 0, 0), spine1=(1, 0, 0), spine2=(1, 0, 0), head=(-2, 0, 0), root=(0, 0, -0.01),
+        foot_l=((0.15, -0.06, P["ankle"]), 0, 4), foot_r=((-0.15, 0.04, P["ankle"]), 0, -6)),
+    "vigil": dict(
+        hand_r=((-0.30, -0.24, 0.90), (0.35, -0.72, -0.60), 0), hand_l=((0.30, -0.18, 0.96), (0.25, -0.88, -0.40), 0), grip=None,
+        chest=(5, 10, 0), pelvis=(0, 8, 0), spine1=(1, 2, 0), spine2=(2, 2, 0), head=(-3, -8, 0), root=(0, 0, -0.03),
+        foot_l=((0.18, -0.16, P["ankle"]), 0, 10), foot_r=((-0.17, 0.12, P["ankle"]), 0, -22)),
+    "maul": dict(
+        hand_r=((-0.24, -0.02, 0.86), (0.45, -0.30, 0.84), 0), hand_l=None, grip="Maul",
+        chest=(6, -8, 0), pelvis=(0, -5, 0), spine1=(2, -2, 0), spine2=(2, -2, 0), head=(-4, 6, 0), root=(0, 0, -0.04),
+        foot_l=((0.19, -0.18, P["ankle"]), 0, 12), foot_r=((-0.18, 0.12, P["ankle"]), 0, -24)),
+    "glaive": dict(
+        hand_r=((-0.20, -0.10, 0.88), (0.10, -0.42, 0.90), 0), hand_l=None, grip="Glaive",
+        chest=(4, 6, 0), pelvis=(0, 4, 0), spine1=(1, 1, 0), spine2=(1, 1, 0), head=(-3, -4, 0), root=(0, 0, -0.03),
+        foot_l=((0.16, -0.22, P["ankle"]), 0, 8), foot_r=((-0.17, 0.10, P["ankle"]), 0, -18)),
+}
+
+
+def stance_for(weapon):
+    return STANCES[weapon or "unarmed"]
+
+
+def apply_pose(k, st, root=None, chest=None, pelvis=None, head=None, spine1=None, spine2=None, hand_r=None, hand_l=None,
+               foot_l=None, foot_r=None, grip="__stance__", lunge=None):
+    """Write a full pose: stance fields overridden by the explicit arguments."""
+    r = Vector(root if root is not None else st["root"])
+    k.root(*r)
+    k.spine(chest=chest or st["chest"], pelvis=pelvis or st["pelvis"], spine1=spine1 or st["spine1"], spine2=spine2 or st["spine2"],
+            head=head or st["head"])
+    hr = hand_r or st["hand_r"]
+    k.hand("R", hr[0], hr[1], hr[2] if len(hr) > 2 else 0.0)
+    g = st["grip"] if grip == "__stance__" else grip
+    k.grip(g)
+    hl = hand_l or st.get("hand_l")
+    if hl is not None and g is None:
+        k.hand("L", hl[0], hl[1], hl[2] if len(hl) > 2 else 0.0)
+    elif g is not None:
+        # keep the free target parked near the grip so influence blends never fling the hand
+        k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * 0.35, hr[1], 0.0)
+    fl = foot_l or st["foot_l"]
+    fr = foot_r or st["foot_r"]
+    k.foot("L", fl[0], fl[1], fl[2])
+    k.foot("R", fr[0], fr[1], fr[2])
+    return k
+
+
+# ---- attack archetypes ------------------------------------------------------------------------
+# Each returns the beats dict: ant (wind-up hold), c0 (contact start), mid (optional), c1 (contact
+# end), fol (overshoot). Every beat: hand_r=(pos, aim, roll), chest, pelvis, head, optional hand_l.
+
+def A(pos, aim, roll=0.0):
+    return (Vector(pos), Vector(aim), roll)
+
+
+def arch_diag_cut(reach=1.0):
+    return dict(
+        ant=dict(hand_r=A((-0.40, 0.06, 1.52), (-0.35, 0.30, 0.89)), chest=(-6, -28, 4), pelvis=(0, -12, 0), head=(-4, 18, 0)),
+        c0=dict(hand_r=A((-0.16, -0.42, 1.24), (0.32, -0.84, -0.44)), chest=(12, 14, -2), pelvis=(2, 8, 0), head=(4, -6, 0)),
+        c1=dict(hand_r=A((0.14, -0.40, 0.80), (0.68, -0.52, -0.52)), chest=(16, 30, -6), pelvis=(4, 14, 0), head=(6, -14, 0)),
+        fol=dict(hand_r=A((0.26, -0.20, 0.72), (0.76, -0.24, -0.60)), chest=(14, 34, -8), pelvis=(4, 16, 0), head=(4, -16, 0)))
+
+
+def arch_return_cut():
+    return dict(
+        ant=dict(hand_r=A((0.18, -0.16, 0.74), (0.72, -0.40, -0.56)), chest=(10, 30, -6), pelvis=(2, 14, 0), head=(2, -14, 0)),
+        c0=dict(hand_r=A((0.06, -0.42, 0.94), (0.42, -0.84, -0.34)), chest=(8, 10, 0), pelvis=(2, 6, 0), head=(2, -4, 0)),
+        c1=dict(hand_r=A((-0.30, -0.36, 1.36), (-0.55, -0.64, 0.54)), chest=(2, -22, 4), pelvis=(0, -10, 0), head=(0, 12, 0)),
+        fol=dict(hand_r=A((-0.42, -0.12, 1.56), (-0.62, -0.20, 0.76)), chest=(-2, -28, 6), pelvis=(0, -12, 0), head=(-2, 14, 0)))
+
+
+def arch_overhead(two_hand=True, deep=False):
+    zc1 = 0.72 if deep else 0.95
+    return dict(
+        ant=dict(hand_r=A((-0.16, 0.22, 1.66), (0.06, 0.62, 0.78)), chest=(-14, -6, 0), pelvis=(-2, -4, 0), head=(-10, 4, 0)),
+        c0=dict(hand_r=A((-0.10, -0.36, 1.42), (0.05, -0.74, 0.67)), chest=(10, 0, 0), pelvis=(4, 0, 0), head=(6, 0, 0)),
+        mid=dict(hand_r=A((-0.08, -0.52, 1.18), (0.05, -0.96, -0.28)), chest=(22, 2, 0), pelvis=(8, 0, 0), head=(10, 0, 0)),
+        c1=dict(hand_r=A((-0.06, -0.50, zc1), (0.05, -0.58, -0.81)), chest=(30, 4, 0), pelvis=(12, 0, 0), head=(12, 0, 0)),
+        fol=dict(hand_r=A((-0.06, -0.44, zc1 - 0.08), (0.05, -0.42, -0.90)), chest=(32, 4, 0), pelvis=(14, 0, 0), head=(10, 0, 0)),
+        two_hand=two_hand)
+
+
+def arch_horizontal():
+    return dict(
+        ant=dict(hand_r=A((-0.44, 0.12, 1.12), (-0.62, 0.52, 0.58)), chest=(2, -32, 0), pelvis=(0, -14, 0), head=(0, 20, 0)),
+        c0=dict(hand_r=A((-0.32, -0.36, 1.06), (-0.34, -0.94, 0.0)), chest=(6, -8, 0), pelvis=(2, -4, 0), head=(2, 4, 0)),
+        mid=dict(hand_r=A((-0.06, -0.46, 1.06), (0.30, -0.95, 0.0)), chest=(8, 14, 0), pelvis=(2, 6, 0), head=(2, -6, 0)),
+        c1=dict(hand_r=A((0.24, -0.36, 1.06), (0.84, -0.54, 0.0)), chest=(8, 34, 0), pelvis=(2, 16, 0), head=(2, -18, 0)),
+        fol=dict(hand_r=A((0.38, -0.12, 1.08), (0.92, 0.10, 0.0)), chest=(6, 40, 0), pelvis=(2, 18, 0), head=(2, -20, 0)))
+
+
+def arch_backhand():
+    return dict(
+        ant=dict(hand_r=A((0.24, -0.10, 1.12), (0.70, -0.62, 0.34)), chest=(4, 30, 0), pelvis=(0, 14, 0), head=(0, -16, 0)),
+        c0=dict(hand_r=A((0.12, -0.42, 1.06), (0.32, -0.95, 0.0)), chest=(6, 10, 0), pelvis=(2, 4, 0), head=(2, -4, 0)),
+        mid=dict(hand_r=A((-0.14, -0.46, 1.06), (-0.30, -0.95, 0.0)), chest=(8, -12, 0), pelvis=(2, -6, 0), head=(2, 6, 0)),
+        c1=dict(hand_r=A((-0.38, -0.34, 1.06), (-0.82, -0.56, 0.0)), chest=(8, -32, 0), pelvis=(2, -14, 0), head=(2, 16, 0)),
+        fol=dict(hand_r=A((-0.46, -0.06, 1.10), (-0.92, 0.12, 0.16)), chest=(6, -38, 0), pelvis=(2, -16, 0), head=(2, 18, 0)))
+
+
+def arch_thrust(high=False):
+    z = 1.28 if high else 1.10
+    return dict(
+        ant=dict(hand_r=A((-0.32, 0.18, z - 0.04), (0.08, -0.99, 0.04)), chest=(-4, -16, 0), pelvis=(0, -8, 0), head=(-2, 8, 0)),
+        c0=dict(hand_r=A((-0.16, -0.44, z), (0.05, -0.99, 0.0)), chest=(14, 4, 0), pelvis=(4, 2, 0), head=(4, 0, 0)),
+        c1=dict(hand_r=A((-0.02, -0.62, z), (0.05, -0.99, 0.0)), chest=(18, 10, 0), pelvis=(6, 4, 0), head=(6, -2, 0)),
+        fol=dict(hand_r=A((-0.06, -0.54, z - 0.04), (0.06, -0.98, -0.12)), chest=(16, 8, 0), pelvis=(6, 4, 0), head=(4, -2, 0)))
+
+
+def arch_uppercut():
+    return dict(
+        ant=dict(hand_r=A((-0.28, 0.14, 0.72), (0.20, -0.30, -0.93)), chest=(8, -16, -4), pelvis=(4, -8, 0), head=(4, 8, 0)),
+        c0=dict(hand_r=A((-0.22, -0.36, 0.80), (0.22, -0.94, -0.26)), chest=(4, -4, 0), pelvis=(2, -2, 0), head=(0, 2, 0)),
+        c1=dict(hand_r=A((-0.14, -0.42, 1.30), (0.20, -0.62, 0.76)), chest=(-8, 8, 4), pelvis=(-2, 4, 0), head=(-8, -4, 0)),
+        fol=dict(hand_r=A((-0.20, -0.20, 1.56), (0.10, -0.12, 0.99)), chest=(-12, 10, 6), pelvis=(-2, 4, 0), head=(-10, -4, 0)))
+
+
+def arch_low_toll():
+    return dict(
+        ant=dict(hand_r=A((-0.36, 0.16, 0.74), (-0.30, 0.20, -0.93)), chest=(12, -22, -4), pelvis=(6, -10, 0), head=(4, 12, 0)),
+        c0=dict(hand_r=A((-0.28, -0.32, 0.70), (0.12, -0.90, -0.42)), chest=(10, -6, 0), pelvis=(4, -2, 0), head=(2, 2, 0)),
+        mid=dict(hand_r=A((-0.10, -0.42, 0.80), (0.42, -0.86, -0.28)), chest=(8, 10, 0), pelvis=(2, 4, 0), head=(0, -4, 0)),
+        c1=dict(hand_r=A((0.06, -0.40, 0.92), (0.66, -0.70, 0.10)), chest=(6, 24, -2), pelvis=(2, 10, 0), head=(0, -10, 0)),
+        fol=dict(hand_r=A((0.14, -0.28, 1.02), (0.74, -0.52, 0.34)), chest=(4, 28, -4), pelvis=(2, 12, 0), head=(0, -12, 0)))
+
+
+def arch_sweep_wide():
+    return dict(
+        ant=dict(hand_r=A((-0.36, 0.22, 1.08), (-0.86, 0.48, 0.10)), chest=(2, -40, 0), pelvis=(0, -18, 0), head=(0, 24, 0)),
+        c0=dict(hand_r=A((-0.34, -0.26, 1.04), (-0.62, -0.78, -0.10)), chest=(6, -16, 0), pelvis=(2, -8, 0), head=(2, 8, 0)),
+        mid=dict(hand_r=A((-0.06, -0.44, 1.02), (0.28, -0.96, -0.08)), chest=(8, 14, 0), pelvis=(2, 6, 0), head=(2, -6, 0)),
+        c1=dict(hand_r=A((0.26, -0.28, 1.02), (0.92, -0.32, -0.08)), chest=(8, 42, 0), pelvis=(2, 20, 0), head=(2, -22, 0)),
+        fol=dict(hand_r=A((0.38, 0.02, 1.06), (0.80, 0.56, 0.0)), chest=(6, 50, 0), pelvis=(2, 22, 0), head=(2, -24, 0)))
+
+
+def arch_pommel():
+    return dict(
+        ant=dict(hand_r=A((-0.30, -0.06, 1.14), (-0.20, 0.55, 0.81)), chest=(0, -10, 0), pelvis=(0, -4, 0), head=(0, 4, 0)),
+        c0=dict(hand_r=A((-0.18, -0.40, 1.20), (-0.16, 0.50, 0.85)), chest=(10, 6, 0), pelvis=(4, 2, 0), head=(4, -2, 0)),
+        c1=dict(hand_r=A((-0.12, -0.54, 1.20), (-0.16, 0.50, 0.85)), chest=(14, 10, 0), pelvis=(6, 4, 0), head=(6, -4, 0)),
+        fol=dict(hand_r=A((-0.16, -0.46, 1.16), (-0.18, 0.40, 0.90)), chest=(12, 8, 0), pelvis=(4, 4, 0), head=(4, -4, 0)))
+
+
+def arch_haft_check():
+    return dict(
+        ant=dict(hand_r=A((-0.34, 0.04, 1.02), (0.90, -0.20, 0.38)), chest=(-4, -8, 0), pelvis=(0, -4, 0), head=(-2, 4, 0)),
+        c0=dict(hand_r=A((-0.24, -0.34, 1.08), (0.92, -0.30, 0.24)), chest=(14, 2, 0), pelvis=(6, 0, 0), head=(6, 0, 0)),
+        c1=dict(hand_r=A((-0.18, -0.46, 1.10), (0.92, -0.32, 0.22)), chest=(18, 4, 0), pelvis=(8, 0, 0), head=(6, 0, 0)),
+        fol=dict(hand_r=A((-0.22, -0.40, 1.08), (0.92, -0.28, 0.26)), chest=(14, 2, 0), pelvis=(6, 0, 0), head=(4, 0, 0)))
+
+
+def arch_backhook():
+    return dict(
+        ant=dict(hand_r=A((-0.10, -0.24, 1.14), (0.02, -0.97, -0.24)), chest=(8, 2, 0), pelvis=(2, 0, 0), head=(4, 0, 0)),
+        c0=dict(hand_r=A((-0.12, -0.16, 1.14), (0.02, -0.97, -0.24)), chest=(6, 0, 0), pelvis=(2, 0, 0), head=(2, 0, 0)),
+        c1=dict(hand_r=A((-0.30, 0.22, 1.12), (0.02, -0.96, -0.28)), chest=(-8, -8, 0), pelvis=(-2, -4, 0), head=(-6, 4, 0)),
+        fol=dict(hand_r=A((-0.34, 0.30, 1.10), (0.02, -0.95, -0.30)), chest=(-10, -10, 0), pelvis=(-2, -4, 0), head=(-6, 4, 0)))
+
+
+def arch_hook_retreat():
+    return dict(
+        ant=dict(hand_r=A((-0.06, -0.36, 1.16), (0.04, -0.98, -0.20)), chest=(10, 4, 0), pelvis=(4, 0, 0), head=(4, 0, 0)),
+        c0=dict(hand_r=A((-0.12, -0.22, 1.16), (0.06, -0.97, -0.24)), chest=(4, 0, 0), pelvis=(2, 0, 0), head=(0, 0, 0)),
+        c1=dict(hand_r=A((-0.32, 0.26, 1.10), (0.12, -0.94, -0.32)), chest=(-12, -10, 0), pelvis=(-4, -4, 0), head=(-8, 6, 0)),
+        fol=dict(hand_r=A((-0.36, 0.34, 1.06), (0.16, -0.92, -0.36)), chest=(-14, -12, 0), pelvis=(-4, -4, 0), head=(-8, 6, 0)))
+
+
+def arch_lateral_pass():
+    return dict(
+        ant=dict(hand_r=A((-0.30, -0.20, 1.10), (-0.20, -0.96, -0.18)), chest=(6, -14, 0), pelvis=(2, -6, 0), head=(2, 6, 0)),
+        c0=dict(hand_r=A((-0.16, -0.40, 1.08), (0.12, -0.98, -0.14)), chest=(8, 2, 0), pelvis=(2, 0, 0), head=(2, 0, 0)),
+        mid=dict(hand_r=A((0.02, -0.42, 1.06), (0.50, -0.86, -0.10)), chest=(8, 18, 0), pelvis=(2, 8, 0), head=(2, -8, 0)),
+        c1=dict(hand_r=A((0.22, -0.30, 1.04), (0.82, -0.56, -0.10)), chest=(8, 32, 0), pelvis=(2, 14, 0), head=(2, -14, 0)),
+        fol=dict(hand_r=A((0.30, -0.16, 1.04), (0.88, -0.44, -0.14)), chest=(6, 34, 0), pelvis=(2, 14, 0), head=(2, -14, 0)))
+
+
+def arch_crook_cast():
+    """Glaive guard counter: hook in, side step, strike out."""
+    return dict(
+        ant=dict(hand_r=A((-0.24, -0.16, 1.18), (0.30, -0.94, -0.16)), chest=(4, 12, 0), pelvis=(0, 6, 0), head=(2, -6, 0)),
+        c0=dict(hand_r=A((-0.14, -0.40, 1.12), (0.20, -0.96, -0.20)), chest=(10, 6, 0), pelvis=(4, 2, 0), head=(4, -2, 0)),
+        mid=dict(hand_r=A((-0.30, -0.10, 1.10), (-0.10, -0.98, -0.16)), chest=(0, -8, 0), pelvis=(0, -4, 0), head=(0, 4, 0)),
+        c1=dict(hand_r=A((-0.20, -0.44, 1.12), (-0.20, -0.96, -0.20)), chest=(14, -12, 0), pelvis=(6, -6, 0), head=(6, 6, 0)),
+        fol=dict(hand_r=A((-0.22, -0.36, 1.10), (-0.16, -0.96, -0.22)), chest=(12, -10, 0), pelvis=(4, -4, 0), head=(4, 4, 0)))
+
+
+# ---- attack table: attackId -> (archetype, options) --------------------------------------------
+# options: lunge (m forward), step (rear foot steps with the lunge), two_hand (Vigil only), dip (root z)
+ATTACK_CHOREO = {
+    "vigil.light1": (arch_diag_cut, dict(lunge=0.20, dip=-0.02)),
+    "vigil.light2": (arch_return_cut, dict(lunge=0.18, dip=-0.02)),
+    "vigil.light3": (arch_overhead, dict(two_hand=True, lunge=0.32, step=True, dip=-0.05, deep=False)),
+    "vigil.heavy": (arch_overhead, dict(two_hand=True, lunge=0.42, step=True, dip=-0.06, deep=True)),
+    "vigil.charged": (arch_overhead, dict(two_hand=True, lunge=0.55, step=True, dip=-0.08, deep=True)),
+    "vigil.dodgeattack": (arch_uppercut, dict(lunge=0.35, step=True, dip=-0.03)),
+    "vigil.counter": (arch_thrust, dict(high=True, lunge=0.40, step=True, dip=-0.03)),
+    "vigil.utility": (arch_pommel, dict(lunge=0.12, dip=-0.01)),
+    "vigil.art.deflectcut": (arch_diag_cut, dict(lunge=0.45, step=True, dip=-0.04, two_hand=True)),
+    "vigil.art.timeoutcut": (arch_return_cut, dict(lunge=0.30, step=True, dip=-0.03)),
+    "maul.light1": (arch_low_toll, dict(lunge=0.22, dip=-0.04)),
+    "maul.light2": (arch_backhand, dict(lunge=0.20, dip=-0.03)),
+    "maul.light3": (arch_overhead, dict(lunge=0.36, step=True, dip=-0.08, deep=True)),
+    "maul.heavy": (arch_overhead, dict(lunge=0.48, step=True, dip=-0.10, deep=True)),
+    "maul.charged": (arch_overhead, dict(lunge=0.60, step=True, dip=-0.12, deep=True)),
+    "maul.dodgeattack": (arch_uppercut, dict(lunge=0.36, step=True, dip=-0.05)),
+    "maul.counter": (arch_horizontal, dict(lunge=0.40, step=True, dip=-0.05)),
+    "maul.utility": (arch_haft_check, dict(lunge=0.30, step=True, dip=-0.02)),
+    "glaive.light1": (arch_thrust, dict(lunge=0.30, step=True, dip=-0.02)),
+    "glaive.light2": (arch_lateral_pass, dict(lunge=0.20, dip=-0.02)),
+    "glaive.light3": (arch_sweep_wide, dict(lunge=0.60, step=True, dip=-0.04)),
+    "glaive.heavy": (arch_sweep_wide, dict(lunge=0.45, step=True, dip=-0.05)),
+    "glaive.charged": (arch_thrust, dict(lunge=0.70, step=True, dip=-0.04)),
+    "glaive.dodgeattack": (arch_thrust, dict(lunge=0.40, step=True, dip=-0.03)),
+    "glaive.counter": (arch_crook_cast, dict(lunge=0.0, side_step=0.50, dip=-0.03)),
+    "glaive.utility": (arch_backhook, dict(lunge=0.0, dip=-0.02)),
+    "glaive.art.part1": (arch_thrust, dict(lunge=0.45, step=True, dip=-0.03)),
+    "glaive.art.part2": (arch_lateral_pass, dict(lunge=0.0, side_step=0.50, dip=-0.03)),
+    "glaive.art.part3": (arch_hook_retreat, dict(lunge=-0.60, step=True, dip=-0.03)),
+}
+
+
+def attack_clip(pz, row, log, name=None):
+    """Author one attack from its catalog row and choreography."""
+    w = row["weapon"]
+    st = stance_for(w)
+    arch_fn, opt = ATTACK_CHOREO[row["attackId"]]
+    kw = {k: opt[k] for k in ("two_hand", "deep", "high") if k in opt and k in arch_fn.__code__.co_varnames}
+    arch = arch_fn(**kw)
+    two_hand = opt.get("two_hand", arch.get("two_hand", False)) if w == "vigil" else True
+    grip = WEAPON_TOKEN[w] if two_hand else None
+    name = name or bw_clips.clip_name(row["clip"], w, row["clip"].endswith("_loop"))
+    T = row["ticks"]
+    c0, c1 = row["contactWindow"]
+    windup = row["windupTick"] if row["windupTick"] is not None else max(2, c0 - 4)
+    lunge = float(opt.get("lunge", 0.0))
+    side = float(opt.get("side_step", 0.0))
+    dip = float(opt.get("dip", 0.0))
+    step = bool(opt.get("step", False))
+    pz.begin(name, T, False)
+    base_root = Vector(st["root"])
+
+    def root_at(t):
+        # forward travel (-Y) grows from wind-up end to contact end, eased; lateral side-step likewise
+        if t <= windup:
+            u = 0.0
+        elif t >= c1:
+            u = 1.0
+        else:
+            u = (t - windup) / float(max(1, c1 - windup))
+            u = u * u * (3 - 2 * u)
+        dip_u = min(1.0, max(0.0, (t - windup * 0.5) / max(1.0, c1 - windup * 0.5)))
+        return Vector((side * u, -lunge * u, base_root.z + dip * math.sin(math.pi * dip_u)))
+
+    fl0 = Vector(st["foot_l"][0])
+    fr0 = Vector(st["foot_r"][0])
+    move = Vector((side, -lunge, 0.0))
+    stepping = step and (abs(lunge) + abs(side) >= 0.25)
+    # rear foot (R) steps with the lunge; retreating clips step the front foot back instead
+    step_foot = "R" if lunge >= 0 else "L"
+    fl_end = fl0 + move if (stepping and step_foot == "L") else fl0
+    fr_end = fr0 + move if (stepping and step_foot == "R") else fr0
+    if not stepping and (abs(lunge) + abs(side)) > 0.0:
+        # short lunge: feet slide a third of the way (weight shift over planted feet)
+        fl_end = fl0 + move * 0.35
+        fr_end = fr0 + move * 0.35
+
+    def feet(k, t):
+        u = 0.0 if t <= windup else (1.0 if t >= c1 else (t - windup) / float(max(1, c1 - windup)))
+        lift = math.sin(math.pi * u) * 0.10 if (stepping and 0.0 < u < 1.0) else 0.0
+        pl = vlerp(fl0, fl_end, u)
+        pr = vlerp(fr0, fr_end, u)
+        if stepping and step_foot == "L":
+            pl = pl + Vector((0, 0, lift))
+        elif stepping:
+            pr = pr + Vector((0, 0, lift))
+        k.foot("L", pl, st["foot_l"][1] + (10 if lift > 0 and step_foot == "L" else 0), st["foot_l"][2])
+        k.foot("R", pr, st["foot_r"][1] + (10 if lift > 0 and step_foot == "R" else 0), st["foot_r"][2])
+
+    def beat(t, b, interp, easing):
+        k = Key(t, interp, easing)
+        r = root_at(t)
+        k.root(*r)
+        k.spine(chest=b["chest"], pelvis=b["pelvis"], head=b["head"], spine1=(b["chest"][0] * 0.3, b["chest"][1] * 0.25, 0),
+                spine2=(b["chest"][0] * 0.3, b["chest"][1] * 0.25, 0))
+        hr = b["hand_r"]
+        k.hand("R", hr[0], hr[1], hr[2])
+        k.grip(grip)
+        if grip is None:
+            hl = b.get("hand_l") or (Vector((0.28, -0.14, 1.02)), Vector((0.3, -0.9, -0.3)), 0.0)
+            k.hand("L", hl[0], hl[1], hl[2])
+        else:
+            k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * 0.35, hr[1], 0.0)
+        feet(k, t)
+        pz.key(k)
+
+    # 0: stance
+    k = Key(0, "BEZIER", "EASE_IN")
+    apply_pose(k, st, root=root_at(0), grip=grip)
+    pz.key(k)
+    ant_reach = max(1, windup - 3)
+    beat(ant_reach, arch["ant"], "BEZIER", "AUTO")
+    if windup > ant_reach:
+        beat(windup, arch["ant"], "LINEAR", "AUTO")          # hold, then snap
+    beat(c0, arch["c0"], "LINEAR", "AUTO")
+    if c0 + 2 < c1:
+        beat(c0 + 2, arch["c0"], "LINEAR", "AUTO")          # held contact frame
+    if "mid" in arch and c1 - c0 >= 6:
+        beat((c0 + c1) // 2 + 1, arch["mid"], "LINEAR", "AUTO")
+    beat(c1, arch["c1"], "BEZIER", "EASE_OUT")
+    fol_t = min(T - 2, c1 + max(3, (T - c1) // 5))
+    beat(fol_t, arch["fol"], "BEZIER", "EASE_IN_OUT")
+    k = Key(T, "BEZIER", "EASE_IN_OUT")
+    end_root = root_at(T)
+    apply_pose(k, st, root=end_root, grip=grip, foot_l=(fl_end, st["foot_l"][1], st["foot_l"][2]), foot_r=(fr_end, st["foot_r"][1], st["foot_r"][2]))
+    pz.key(k)
+    policy = "xz" if (abs(lunge) > 1e-6 or abs(side) > 1e-6) else "none"
+    return pz.end(contact=(c0, c1), policy=policy, weapon=w, attack=row,
+                  extra={"windupTick": windup, "lunge": lunge, "sideStep": side})
+
+
+# ---- non-attack clips ------------------------------------------------------------------------
+
+def idle_loop(pz, weapon, name, T, meta_weapon="__same__"):
+    st = stance_for(weapon)
+    if meta_weapon == "__same__":
+        meta_weapon = weapon
+    pz.begin(name, T, True)
+    for t, amp in ((0, 0.0), (T // 4, 1.0), (T // 2, 0.0), (3 * T // 4, -1.0), (T, 0.0)):
+        k = Key(t, "SINE", "EASE_IN_OUT")
+        c = st["chest"]
+        hr = st["hand_r"]
+        apply_pose(k, st, root=(st["root"][0], st["root"][1], st["root"][2] - 0.008 * abs(amp)),
+                   chest=(c[0] + 1.5 * amp, c[1], c[2]), head=(st["head"][0] - 1.0 * amp, st["head"][1] + 1.5 * amp, st["head"][2]),
+                   hand_r=(Vector(hr[0]) + Vector((0, 0, 0.012 * amp)), hr[1], hr[2]))
+        pz.key(k)
+    return pz.end(policy="none", weapon=meta_weapon)
+
+
+def guard_poses(weapon):
+    """Per-weapon guard pose set: (stance, guard, impact, perfect, broken, root_g)."""
+    st = stance_for(weapon)
+    if weapon == "vigil":
+        guard = dict(hand_r=((-0.12, -0.40, 1.12), (0.55, -0.10, 0.83), 0), grip="Vigil", chest=(6, 0, 0), head=(2, 0, 0))
+        impact = dict(hand_r=((-0.06, -0.26, 1.10), (0.60, -0.02, 0.80), 0))
+        perfect = dict(hand_r=((-0.02, -0.56, 1.16), (0.42, -0.36, 0.83), 0))
+        broken = dict(hand_r=((-0.44, -0.10, 0.84), (-0.70, -0.40, -0.58), 0), grip=None)
+    elif weapon == "maul":
+        guard = dict(hand_r=((-0.30, -0.36, 1.06), (0.94, -0.10, 0.32), 0), grip="Maul", chest=(8, 0, 0), head=(2, 0, 0))
+        impact = dict(hand_r=((-0.28, -0.22, 1.04), (0.94, -0.06, 0.34), 0))
+        perfect = dict(hand_r=((-0.26, -0.50, 1.10), (0.92, -0.20, 0.32), 0))
+        broken = dict(hand_r=((-0.40, 0.06, 0.80), (0.70, 0.30, 0.65), 0), grip="Maul")
+    else:
+        guard = dict(hand_r=((-0.22, -0.34, 1.02), (0.62, -0.20, 0.76), 0), grip="Glaive", chest=(6, 4, 0), head=(2, 0, 0))
+        impact = dict(hand_r=((-0.22, -0.20, 1.00), (0.64, -0.14, 0.75), 0))
+        perfect = dict(hand_r=((-0.16, -0.48, 1.06), (0.56, -0.36, 0.75), 0))
+        broken = dict(hand_r=((-0.38, 0.10, 0.82), (0.36, 0.30, 0.88), 0), grip="Glaive")
+    root_g = (st["root"][0], st["root"][1], st["root"][2] - 0.03)
+    return st, guard, impact, perfect, broken, root_g
+
+
+def guard_clip(pz, weapon, clip, name, T):
+    """One of guard_enter / guard_loop / guard_impact / deflect / guard_exit / guard_break (durations
+    from bw_clips = B2 baseline seconds)."""
+    st, guard, impact, perfect, broken, root_g = guard_poses(weapon)
+
+    def gpose(k, hand=None, chest=None, head=None, root=None, grip="__g__", feet=None):
+        gr = guard["grip"] if grip == "__g__" else grip
+        apply_pose(k, st, root=root or root_g, chest=chest or guard["chest"], head=head or guard["head"],
+                   hand_r=hand or guard["hand_r"], grip=gr, foot_l=feet[0] if feet else None, foot_r=feet[1] if feet else None)
+
+    if clip == "guard_enter":
+        # 2 ticks: the guard pose is reached at the last frame (= B2 guardEnterTicks); protection is from acceptance
+        pz.begin(name, T, False)
+        k = Key(0, "LINEAR"); apply_pose(k, st); pz.key(k)
+        k = Key(T, "BEZIER", "EASE_OUT"); gpose(k); pz.key(k)
+        return pz.end(weapon=weapon, extra={"guardReadyTick": T})
+    if clip == "guard_loop":
+        pz.begin(name, T, True)
+        for t, amp in ((0, 0.0), (T // 2, 1.0), (T, 0.0)):
+            k = Key(t, "SINE", "EASE_IN_OUT")
+            gpose(k, root=(root_g[0], root_g[1], root_g[2] - 0.006 * amp))
+            pz.key(k)
+        return pz.end(weapon=weapon)
+    if clip == "guard_impact":
+        # 7 ticks: recoil reached at tick 2, held to tick 4, back to guard at the end
+        pz.begin(name, T, False)
+        k = Key(0, "LINEAR"); gpose(k); pz.key(k)
+        k = Key(2, "LINEAR"); gpose(k, hand=impact["hand_r"], chest=(-6, 0, 0), head=(-6, 0, 0), root=(0, 0.06, root_g[2] - 0.02)); pz.key(k)
+        k = Key(4, "BEZIER", "EASE_IN_OUT"); gpose(k, hand=impact["hand_r"], chest=(-4, 0, 0), head=(-4, 0, 0), root=(0, 0.05, root_g[2] - 0.02)); pz.key(k)
+        k = Key(T, "BEZIER"); gpose(k); pz.key(k)
+        return pz.end(weapon=weapon, extra={"impactTick": 2})
+    if clip == "deflect":
+        # 13 ticks: snap out at tick 2 (LINEAR), hold the deflection frame to tick 6, ease back
+        pz.begin(name, T, False)
+        k = Key(0, "LINEAR"); gpose(k); pz.key(k)
+        k = Key(2, "LINEAR"); gpose(k, hand=perfect["hand_r"], chest=(12, 4, 0), head=(6, 0, 0), root=(0, -0.05, root_g[2] - 0.02)); pz.key(k)
+        k = Key(6, "BEZIER", "EASE_OUT"); gpose(k, hand=perfect["hand_r"], chest=(12, 4, 0), head=(6, 0, 0), root=(0, -0.05, root_g[2] - 0.02)); pz.key(k)
+        k = Key(T, "BEZIER", "EASE_IN_OUT"); gpose(k); pz.key(k)
+        return pz.end(weapon=weapon, extra={"deflectTick": 2})
+    if clip == "guard_exit":
+        pz.begin(name, T, False)
+        k = Key(0, "BEZIER", "EASE_IN"); gpose(k); pz.key(k)
+        k = Key(T, "BEZIER"); apply_pose(k, st); pz.key(k)
+        return pz.end(weapon=weapon)
+    if clip == "guard_break":
+        pz.begin(name, T, False)
+        fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+        k = Key(0, "LINEAR"); gpose(k); pz.key(k)
+        k = Key(4, "BEZIER", "EASE_OUT")
+        gpose(k, hand=broken["hand_r"], chest=(-18, -10, 6), head=(-14, 6, 0), root=(0, 0.16, root_g[2] - 0.06), grip=broken["grip"],
+              feet=((fl0, 0, st["foot_l"][2]), (fr0 + Vector((0, 0.30, 0.08)), 12, st["foot_r"][2])))
+        pz.key(k)
+        k = Key(12, "BEZIER", "EASE_IN_OUT")
+        gpose(k, hand=broken["hand_r"], chest=(-22, -12, 8), head=(-16, 8, 0), root=(0, 0.28, root_g[2] - 0.08), grip=broken["grip"],
+              feet=((fl0, 0, st["foot_l"][2]), (fr0 + Vector((0, 0.42, 0.0)), 0, st["foot_r"][2])))
+        pz.key(k)
+        k = Key(40, "BEZIER", "EASE_IN_OUT")
+        gpose(k, hand=broken["hand_r"], chest=(-10, -8, 4), head=(-6, 4, 0), root=(0, 0.30, root_g[2] - 0.04), grip=broken["grip"],
+              feet=((fl0 + Vector((0, 0.22, 0)), 0, st["foot_l"][2]), (fr0 + Vector((0, 0.42, 0.0)), 0, st["foot_r"][2])))
+        pz.key(k)
+        k = Key(T, "BEZIER", "EASE_IN_OUT")
+        apply_pose(k, st, root=(0, 0.30, st["root"][2]), foot_l=(fl0 + Vector((0, 0.30, 0)), 0, st["foot_l"][2]), foot_r=(fr0 + Vector((0, 0.30, 0)), 0, st["foot_r"][2]))
+        pz.key(k)
+        return pz.end(policy="xz", weapon=weapon, extra={"staggerMetres": 0.30})
+    raise ValueError("unknown guard clip %r" % clip)
+
+
+def charged_hold(pz, weapon, name, T):
+    st = stance_for(weapon)
+    arch = arch_overhead(deep=True) if weapon != "glaive" else arch_thrust()
+    b = arch["ant"]
+    grip = WEAPON_TOKEN[weapon]
+    pz.begin(name, T, True)
+    for t, amp in ((0, 0.0), (T // 4, 1.0), (T // 2, 0.0), (3 * T // 4, -1.0), (T, 0.0)):
+        k = Key(t, "SINE", "EASE_IN_OUT")
+        hr = b["hand_r"]
+        apply_pose(k, st, root=(0, 0.04, st["root"][2] - 0.05 - 0.006 * abs(amp)), chest=(b["chest"][0] - 1.0 * amp, b["chest"][1], b["chest"][2]),
+                   pelvis=b["pelvis"], head=b["head"], hand_r=(Vector(hr[0]) + Vector((0.006 * amp, 0, 0.01 * amp)), hr[1], hr[2]), grip=grip)
+        pz.key(k)
+    return pz.end(weapon=weapon)
+
+
+def equip_clip(pz, weapon, name, T):
+    st = stance_for(weapon)
+    un = STANCES["unarmed"]
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, un); pz.key(k)
+    k = Key(T // 3, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, un, hand_r=((-0.40, -0.30, 1.30), (0.0, -0.40, 0.92), 0), chest=(8, -12, 0), head=(-6, 8, 0), grip=None)
+    pz.key(k)
+    k = Key(2 * T // 3, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, hand_r=((-0.26, -0.20, 1.12), (0.2, -0.60, 0.77), 0), chest=(4, 0, 0))
+    pz.key(k)
+    k = Key(T, "BEZIER"); apply_pose(k, st); pz.key(k)
+    return pz.end(weapon=weapon, extra={"weaponVisibleTick": T // 3})
+
+
+WALK_STRIDE = {"n": 1.50, "diag": 1.30, "side": 1.10}   # metres travelled per full cycle
+RUN_STRIDE = 2.30
+
+
+def locomotion(pz, name, T, direction, stride, bob=0.03, lean=6.0, weapon="vigil", run=False):
+    """In-place gait: feet cycle along `direction` (world XY unit), Root bobs, torso counter-rotates,
+    right hand keeps the one-hand Vigil carry, left arm swings opposite the left leg.
+    `stride` = metres the body advances per full cycle: each foot slides stride/2 during its stance
+    half (from +stride/4 ahead to -stride/4 behind), two stances per cycle. The clip is in place;
+    the motor moves the character, so B2 should scale playback by speed / speedMetresPerSecond."""
+    st = stance_for(weapon)
+    d = Vector((direction[0], direction[1], 0.0)).normalized()
+    fl0, fr0 = foot_default("L"), foot_default("R")
+    lift = 0.14 if run else 0.10
+    pz.begin(name, T, True)
+    steps = 8
+    for i in range(steps + 1):
+        t = int(round(T * i / steps))
+        ph = i / float(steps)
+
+        def foot_pos(base, phase):
+            p = phase % 1.0
+            if p < 0.5:      # stance: ahead -> behind, linear (no slide against the ground)
+                s = 0.5 - p / 0.5
+                return base + d * (s * stride * 0.5), 0.0
+            s = -0.5 + (p - 0.5) / 0.5
+            z = math.sin(math.pi * (p - 0.5) / 0.5) * lift
+            return base + d * (s * stride * 0.5), z
+        pl, zl = foot_pos(fl0, ph)
+        pr, zr = foot_pos(fr0, ph + 0.5)
+        pitch_l = 0.0 if zl <= 0 else (25.0 if (ph % 1.0) < 0.75 else -15.0)
+        pitch_r = 0.0 if zr <= 0 else (25.0 if ((ph + 0.5) % 1.0) < 0.75 else -15.0)
+        cyc = math.cos(4 * math.pi * ph)
+        sw = math.sin(2 * math.pi * ph)
+        hr = st["hand_r"]
+        k = Key(t, "BEZIER", "AUTO")
+        apply_pose(k, st,
+                   root=(0.0, 0.0, st["root"][2] - 0.02 + bob * 0.5 * cyc),
+                   chest=(lean + 2 * cyc, -8.0 * sw * (1.0 if abs(d.y) > 0.5 else 0.4), 3.0 * sw),
+                   pelvis=(2, 6.0 * sw, -4.0 * sw), spine1=(1, 1.0 * sw, 0), spine2=(1, 1.0 * sw, 0), head=(-lean * 0.5, 4.0 * sw, -1.5 * sw),
+                   hand_r=(Vector(hr[0]) + Vector((0, 0.06 * sw, 0.02 * cyc)), hr[1], hr[2]),
+                   hand_l=((0.30, -0.12 - 0.18 * sw, 0.96 + 0.05 * abs(sw)), (0.2, -0.9, -0.35 - 0.3 * sw), 0),
+                   foot_l=(Vector((pl.x, pl.y, P["ankle"] + zl)), pitch_l, 6), foot_r=(Vector((pr.x, pr.y, P["ankle"] + zr)), pitch_r, -6),
+                   grip=None)
+        pz.key(k)
+    speed = stride / (T / 60.0)
+    return pz.end(policy="none", weapon=None, virtual_velocity=d * (speed / 60.0),
+                  extra={"metersPerCycle": stride, "direction": [round(d.x, 3), round(d.y, 3)], "speedMetresPerSecond": round(speed, 3)})
+
+
+def turn_clip(pz, name, T, sign):
+    st = stance_for("vigil")
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    outer, inner = ("R", "L") if sign > 0 else ("L", "R")
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    k = Key(T // 2, "BEZIER", "EASE_IN_OUT")
+    lift = Vector((0, 0, 0.08))
+    apply_pose(k, st, chest=(st["chest"][0], st["chest"][1] + 18 * sign, 0), head=(st["head"][0], st["head"][1] + 22 * sign, 0),
+               foot_l=((fl0 + lift) if outer == "L" else fl0, 12 if outer == "L" else 0, st["foot_l"][2] + 20 * sign),
+               foot_r=((fr0 + lift) if outer == "R" else fr0, 12 if outer == "R" else 0, st["foot_r"][2] + 20 * sign))
+    pz.key(k)
+    k = Key(T, "BEZIER"); apply_pose(k, st); pz.key(k)
+    return pz.end(weapon=None, extra={"turnDegrees": 90 * sign})
+
+
+def dodge_clip(pz, name, T, direction):
+    st = stance_for("vigil")
+    d = Vector((direction[0], direction[1], 0.0)).normalized()
+    travel = 3.35
+    end_t = bw_clips.ticks(0.49)
+    i0, i1 = bw_clips.DODGE_IFRAMES
+
+    def dist(t):
+        u = min(1.0, t / float(end_t))
+        return travel * (1 - (1 - u) ** 3)
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    lean_p = 24.0 * (-d.y)      # forward dodge leans forward
+    lean_r = 20.0 * d.x         # left dodge rolls left
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    # crouch + push
+    k = Key(6, "BEZIER", "EASE_IN")
+    r = d * dist(6)
+    apply_pose(k, st, root=(r.x, r.y, st["root"][2] - 0.10), chest=(lean_p * 0.6 + 8, 0, lean_r * 0.6), pelvis=(6, 0, lean_r * 0.3), head=(-6, 0, 0),
+               hand_r=((-0.30, -0.10, 0.80), (0.2, -0.70, -0.68), 0), hand_l=((0.30, -0.06, 0.82), (0.2, -0.8, -0.55), 0),
+               foot_l=(fl0, 0, st["foot_l"][2]), foot_r=(fr0, 0, st["foot_r"][2]))
+    pz.key(k)
+    # airborne tuck through the i-frames
+    for t in (i0 + 2, (i0 + i1) // 2, i1 - 2):
+        k = Key(t, "BEZIER", "AUTO")
+        r = d * dist(t)
+        tuck = Vector((0, 0, 0.16))
+        apply_pose(k, st, root=(r.x, r.y, st["root"][2] - 0.16), chest=(lean_p + 14, 0, lean_r), pelvis=(10, 0, lean_r * 0.5), head=(-10, 0, 0),
+                   hand_r=((-0.30, -0.04, 0.78), (0.2, -0.60, -0.77), 0), hand_l=((0.30, 0.02, 0.80), (0.2, -0.7, -0.68), 0),
+                   foot_l=(r + fl0 + tuck + Vector((0, 0.10, 0)), 20, st["foot_l"][2]), foot_r=(r + fr0 + tuck + Vector((0, 0.10, 0)), 20, st["foot_r"][2]))
+        pz.key(k)
+    # landing step, settle
+    k = Key(i1 + 3, "BEZIER", "EASE_OUT")
+    r = d * dist(i1 + 3)
+    apply_pose(k, st, root=(r.x, r.y, st["root"][2] - 0.08), chest=(lean_p * 0.5 + 6, 0, lean_r * 0.4), pelvis=(4, 0, 0), head=(-4, 0, 0),
+               foot_l=(d * dist(end_t) + fl0, 0, st["foot_l"][2]), foot_r=(d * dist(end_t) + fr0, 0, st["foot_r"][2]))
+    pz.key(k)
+    k = Key(T, "BEZIER", "EASE_IN_OUT")
+    r = d * dist(T)
+    apply_pose(k, st, root=(r.x, r.y, st["root"][2]), foot_l=(r + fl0, 0, st["foot_l"][2]), foot_r=(r + fr0, 0, st["foot_r"][2]))
+    pz.key(k)
+    return pz.end(policy="xz", weapon=None, extra={"iFrames": [i0, i1], "travelMetres": travel, "direction": [round(d.x, 3), round(d.y, 3)],
+                                                  "lateCancelTick": end_t})
+
+
+def hurt_clip(pz, name, T, kind):
+    st = stance_for("vigil")
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    pz.begin(name, T, False)
+    k = Key(0, "LINEAR"); apply_pose(k, st); pz.key(k)
+    if kind == "front":
+        hit = dict(chest=(-22, 4, 0), pelvis=(-4, 0, 0), head=(-18, 0, 0), root=(0, 0.06, st["root"][2] - 0.03))
+    elif kind == "back":
+        hit = dict(chest=(24, -4, 0), pelvis=(6, 0, 0), head=(16, 0, 0), root=(0, -0.06, st["root"][2] - 0.03))
+    elif kind == "left":
+        hit = dict(chest=(4, 0, -20), pelvis=(0, 0, -6), head=(0, 0, -14), root=(-0.06, 0, st["root"][2] - 0.03))
+    elif kind == "right":
+        hit = dict(chest=(4, 0, 20), pelvis=(0, 0, 6), head=(0, 0, 14), root=(0.06, 0, st["root"][2] - 0.03))
+    elif kind == "heavy":
+        hit = dict(chest=(-30, 10, 6), pelvis=(-6, 4, 0), head=(-22, -4, 0), root=(0, 0.14, st["root"][2] - 0.10))
+    else:
+        hit = dict(chest=(-40, 0, 0), pelvis=(-20, 0, 0), head=(-20, 0, 0), root=(0, 0.20, st["root"][2] - 0.12))
+    peak = 3 if kind not in ("heavy", "knockdown") else 5
+    k = Key(peak, "BEZIER", "EASE_OUT")
+    apply_pose(k, st, root=hit["root"], chest=hit["chest"], pelvis=hit["pelvis"], head=hit["head"],
+               hand_r=((-0.34, -0.06, 0.92), (0.2, -0.60, -0.77), 0), hand_l=((0.30, -0.02, 1.02), (0.3, -0.7, -0.6), 0))
+    pz.key(k)
+    if kind == "knockdown":
+        k = Key(22, "BEZIER", "EASE_IN")
+        apply_pose(k, st, root=(0, 0.55, -0.55), chest=(-60, 0, 0), pelvis=(-50, 0, 0), head=(-20, 0, 0),
+                   hand_r=((-0.40, 0.30, 0.55), (0.2, -0.40, 0.90), 0), hand_l=((0.40, 0.30, 0.55), (0.2, -0.4, 0.9), 0),
+                   foot_l=(fl0 + Vector((0, -0.10, 0.10)), -20, 0), foot_r=(fr0 + Vector((0, -0.10, 0.10)), -20, 0))
+        pz.key(k)
+        k = Key(34, "BEZIER", "EASE_OUT")
+        apply_pose(k, st, root=(0, 0.80, -0.88), chest=(-80, 0, 0), pelvis=(-80, 0, 0), head=(-10, 0, 0),
+                   hand_r=((-0.45, 0.55, 0.10), (0.0, -0.3, 0.95), 0), hand_l=((0.45, 0.55, 0.10), (0.0, -0.3, 0.95), 0),
+                   foot_l=(fl0 + Vector((0, -0.05, 0.02)), -30, 0), foot_r=(fr0 + Vector((0, -0.05, 0.02)), -30, 0))
+        pz.key(k)
+        k = Key(54, "BEZIER", "EASE_IN_OUT")
+        apply_pose(k, st, root=(0, 0.80, -0.88), chest=(-80, 0, 0), pelvis=(-80, 0, 0), head=(-10, 0, 0),
+                   hand_r=((-0.45, 0.55, 0.10), (0.0, -0.3, 0.95), 0), hand_l=((0.45, 0.55, 0.10), (0.0, -0.3, 0.95), 0),
+                   foot_l=(fl0 + Vector((0, -0.05, 0.02)), -30, 0), foot_r=(fr0 + Vector((0, -0.05, 0.02)), -30, 0))
+        pz.key(k)
+        k = Key(74, "BEZIER", "EASE_IN_OUT")
+        apply_pose(k, st, root=(0, 0.45, -0.45), chest=(30, 0, 0), pelvis=(10, 0, 0), head=(-10, 0, 0),
+                   hand_r=((-0.34, 0.10, 0.60), (0.2, -0.60, -0.77), 0), hand_l=((0.30, 0.00, 0.70), (0.3, -0.7, -0.6), 0),
+                   foot_l=(fl0 + Vector((0, 0.10, 0)), 0, 0), foot_r=(fr0 + Vector((0, 0.60, 0)), 0, 0))
+        pz.key(k)
+        k = Key(T, "BEZIER", "EASE_IN_OUT")
+        apply_pose(k, st, root=(0, 0.40, st["root"][2]), foot_l=(fl0 + Vector((0, 0.40, 0)), 0, st["foot_l"][2]), foot_r=(fr0 + Vector((0, 0.40, 0)), 0, st["foot_r"][2]))
+        pz.key(k)
+        return pz.end(policy="xz", weapon=None, extra={"riseTick": 54})
+    hold = peak + (3 if kind != "heavy" else 12)
+    k = Key(hold, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, root=hit["root"], chest=hit["chest"], pelvis=hit["pelvis"], head=hit["head"],
+               hand_r=((-0.34, -0.06, 0.92), (0.2, -0.60, -0.77), 0), hand_l=((0.30, -0.02, 1.02), (0.3, -0.7, -0.6), 0))
+    pz.key(k)
+    k = Key(T, "BEZIER", "EASE_IN_OUT"); apply_pose(k, st); pz.key(k)
+    return pz.end(policy="none", weapon=None, extra={"hitDirection": kind})
+
+
+def heal_clip(pz, name, T):
+    st = stance_for("vigil")
+    ev = bw_clips.HEAL_EVENT_TICK
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    k = Key(ev - 14, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, hand_l=((0.06, -0.20, 1.52), (0.2, -0.5, 0.84), 0), chest=(2, 6, 0), head=(-6, -4, 0))
+    pz.key(k)
+    k = Key(ev, "BEZIER", "EASE_OUT")
+    apply_pose(k, st, hand_l=((0.04, -0.20, 1.60), (0.1, -0.4, 0.91), 0), chest=(-4, 6, 0), head=(-18, -4, 0))
+    pz.key(k)
+    k = Key(ev + 8, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, hand_l=((0.06, -0.24, 1.56), (0.1, -0.5, 0.86), 0), chest=(-2, 6, 0), head=(-14, -4, 0))
+    pz.key(k)
+    k = Key(T, "BEZIER"); apply_pose(k, st); pz.key(k)
+    return pz.end(weapon=None, extra={"applicationTick": ev, "moveSpeedFraction": 0.35})
+
+
+def death_clip(pz, name, T):
+    st = stance_for("vigil")
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    k = Key(10, "BEZIER", "EASE_OUT")
+    apply_pose(k, st, root=(0, 0.04, st["root"][2] - 0.04), chest=(-14, 4, 0), head=(-12, 0, 0),
+               hand_r=((-0.36, -0.04, 0.84), (0.1, -0.5, -0.86), 0), hand_l=((0.24, -0.16, 1.10), (0.3, -0.8, -0.5), 0))
+    pz.key(k)
+    k = Key(40, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, root=(0, 0.10, -0.44), chest=(38, 6, 4), pelvis=(10, 0, 0), head=(20, 0, 0),
+               hand_r=((-0.38, -0.18, 0.44), (0.1, -0.7, -0.70), 0), hand_l=((0.30, -0.30, 0.70), (0.2, -0.9, -0.4), 0),
+               foot_l=(fl0 + Vector((0, -0.16, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.36, 0.0)), 60, -20))
+    pz.key(k)
+    k = Key(90, "BEZIER", "EASE_IN")
+    apply_pose(k, st, root=(0, -0.20, -0.86), chest=(84, 8, 6), pelvis=(70, 0, 0), head=(10, 0, 0),
+               hand_r=((-0.44, -0.55, 0.10), (0.1, -0.9, -0.40), 0), hand_l=((0.42, -0.50, 0.12), (0.2, -0.9, -0.4), 0),
+               foot_l=(fl0 + Vector((0, 0.20, 0.0)), 70, 8), foot_r=(fr0 + Vector((0, 0.36, 0.0)), 70, -20))
+    pz.key(k)
+    k = Key(T, "BEZIER")
+    apply_pose(k, st, root=(0, -0.20, -0.88), chest=(86, 8, 6), pelvis=(72, 0, 0), head=(12, 0, 0),
+               hand_r=((-0.44, -0.55, 0.10), (0.1, -0.9, -0.40), 0), hand_l=((0.42, -0.50, 0.12), (0.2, -0.9, -0.4), 0),
+               foot_l=(fl0 + Vector((0, 0.20, 0.0)), 70, 8), foot_r=(fr0 + Vector((0, 0.36, 0.0)), 70, -20))
+    pz.key(k)
+    return pz.end(policy="xz", weapon=None, extra={"bossFreezeTick": bw_clips.ticks(0.40), "deathScreenTick": bw_clips.ticks(1.20)})
+
+
+def victory_clip(pz, name, T):
+    st = stance_for("vigil")
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    k = Key(50, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, hand_r=((-0.20, -0.20, 1.40), (0.05, -0.30, 0.95), 0), chest=(-4, 0, 0), head=(-12, 0, 0))
+    pz.key(k)
+    k = Key(95, "BEZIER", "EASE_OUT")
+    apply_pose(k, st, hand_r=((-0.16, -0.10, 1.66), (0.02, 0.05, 1.0), 0), chest=(-10, 0, 0), head=(-20, 0, 0), root=(0, 0, st["root"][2] + 0.02))
+    pz.key(k)
+    k = Key(T, "BEZIER")
+    apply_pose(k, st, hand_r=((-0.16, -0.10, 1.64), (0.02, 0.05, 1.0), 0), chest=(-9, 0, 0), head=(-18, 0, 0), root=(0, 0, st["root"][2] + 0.02))
+    pz.key(k)
+    return pz.end(weapon=None)
+
+
+def grabbed_clip(pz, name, T):
+    """Held off the ground by a boss grab: lifted, limbs slack, a slow struggle; holds at the end."""
+    st = stance_for("vigil")
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    for t, amp in ((8, 1.0), (T // 2, 0.6), (T, 1.0)):
+        k = Key(t, "BEZIER", "EASE_IN_OUT")
+        apply_pose(k, st, root=(0.0, 0.02, st["root"][2] + 0.22 * amp), chest=(-14 * amp, 6 * amp, 8 * amp), pelvis=(-8 * amp, 0, 0), head=(-10 * amp, -8 * amp, 0),
+                   hand_r=((-0.42, -0.02, 0.82 + 0.06 * amp), (0.2, -0.3, -0.93), 0), hand_l=((0.40, 0.02, 0.86 - 0.04 * amp), (0.2, -0.3, -0.93), 0),
+                   foot_l=(Vector((fl0.x, fl0.y + 0.06, P["ankle"] + 0.22 * amp)), -30, st["foot_l"][2]),
+                   foot_r=(Vector((fr0.x, fr0.y + 0.02, P["ankle"] + 0.20 * amp)), -35, st["foot_r"][2]))
+        pz.key(k)
+    return pz.end(weapon=None, extra={"holdsLastFrame": True})
+
+
+def interact_clip(pz, name, T):
+    """Short reach with the free (left) hand: lean in, touch at T/2, settle."""
+    st = stance_for("vigil")
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    k = Key(T // 2, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, root=(0, -0.04, st["root"][2] - 0.02), hand_l=((0.22, -0.52, 1.02), (0.1, -0.95, -0.30), 0), chest=(12, 6, 0), head=(6, -4, 0))
+    pz.key(k)
+    k = Key(T // 2 + 6, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, root=(0, -0.04, st["root"][2] - 0.02), hand_l=((0.22, -0.50, 1.00), (0.1, -0.95, -0.30), 0), chest=(11, 6, 0), head=(5, -4, 0))
+    pz.key(k)
+    k = Key(T, "BEZIER"); apply_pose(k, st); pz.key(k)
+    return pz.end(weapon=None, extra={"touchTick": T // 2})
+
+
+def glaive_art_recover_clip(pz, name, T):
+    """After Reaping Passage part 3: from the retreating-hook follow-through back to the Glaive stance."""
+    st = stance_for("glaive")
+    fol = arch_hook_retreat()["fol"]
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    pz.begin(name, T, False)
+    k = Key(0, "LINEAR")
+    apply_pose(k, st, chest=fol["chest"], pelvis=fol["pelvis"], head=fol["head"], hand_r=fol["hand_r"], grip="Glaive",
+               foot_l=(fl0 + Vector((0, 0.35, 0)), 0, st["foot_l"][2]), foot_r=(fr0 + Vector((0, 0.35, 0)), 0, st["foot_r"][2]))
+    pz.key(k)
+    k = Key(T // 2, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, chest=(-4, -4, 0), pelvis=(-2, -2, 0), head=(-2, 2, 0), hand_r=((-0.26, -0.02, 1.02), (0.12, -0.70, 0.70), 0), grip="Glaive",
+               foot_l=(fl0 + Vector((0, 0.35, 0)), 0, st["foot_l"][2]), foot_r=(fr0 + Vector((0, 0.10, 0.06)), 12, st["foot_r"][2]))
+    pz.key(k)
+    k = Key(T, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, foot_l=(fl0 + Vector((0, 0.35, 0)), 0, st["foot_l"][2]), foot_r=(fr0 + Vector((0, 0.35, 0)), 0, st["foot_r"][2]))
+    pz.key(k)
+    return pz.end(weapon="glaive")
+
+
+def art_leap_clip(pz, row, name=None):
+    st = stance_for("maul")
+    T = row["ticks"]
+    name = name or bw_clips.clip_name(row["clip"], "maul")
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    ant = arch_overhead(deep=True)["ant"]
+    pz.begin(name, T, False)
+    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    k = Key(8, "BEZIER", "EASE_IN")
+    apply_pose(k, st, root=(0, 0.0, st["root"][2] - 0.16), chest=(18, 0, 0), pelvis=(8, 0, 0), head=(4, 0, 0), hand_r=((-0.24, 0.06, 0.96), (0.4, 0.3, 0.86), 0))
+    pz.key(k)
+    for t, u in ((16, 0.30), (22, 0.55), (30, 0.80)):
+        y = -4.0 * u
+        z = 0.70 * math.sin(math.pi * u)
+        k = Key(t, "BEZIER", "AUTO")
+        apply_pose(k, st, root=(0, y, st["root"][2] + z), chest=(ant["chest"][0] - 6, 0, 0), pelvis=(-4, 0, 0), head=(ant["head"][0], 0, 0),
+                   hand_r=ant["hand_r"], foot_l=(Vector((fl0.x, y - 0.05, P["ankle"] + z + 0.10)), 25, 8), foot_r=(Vector((fr0.x, y + 0.20, P["ankle"] + z + 0.18)), 30, -10))
+        pz.key(k)
+    k = Key(T, "LINEAR")
+    apply_pose(k, st, root=(0, -4.0, st["root"][2] + 0.10), chest=(ant["chest"][0], 0, 0), pelvis=(0, 0, 0), head=(ant["head"][0], 0, 0),
+               hand_r=ant["hand_r"], foot_l=(Vector((fl0.x, -4.0 - 0.10, P["ankle"] + 0.12)), 10, 8), foot_r=(Vector((fr0.x, -4.0 + 0.16, P["ankle"] + 0.14)), 10, -10))
+    pz.key(k)
+    return pz.end(policy="xz", weapon="maul", attack=row, extra={"arcMetres": 4.0, "riseMetres": 0.70})
+
+
+def art_land_clip(pz, row, name=None):
+    st = stance_for("maul")
+    T = row["ticks"]
+    name = name or bw_clips.clip_name(row["clip"], "maul")
+    c0, c1 = row["contactWindow"]
+    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
+    ov = arch_overhead(deep=True)
+    pz.begin(name, T, False)
+    k = Key(0, "LINEAR")
+    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.02), chest=(28, 2, 0), pelvis=(10, 0, 0), head=(12, 0, 0),
+               hand_r=ov["c1"]["hand_r"], foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
+    pz.key(k)
+    k = Key(c1 + 1, "BEZIER", "EASE_OUT")
+    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.18), chest=(36, 2, 0), pelvis=(16, 0, 0), head=(14, 0, 0),
+               hand_r=((-0.06, -0.40, 0.62), (0.05, -0.40, -0.92), 0), foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
+    pz.key(k)
+    k = Key(40, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.14), chest=(30, 2, 0), pelvis=(12, 0, 0), head=(8, 0, 0),
+               hand_r=((-0.06, -0.40, 0.62), (0.05, -0.40, -0.92), 0), foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
+    pz.key(k)
+    k = Key(T, "BEZIER", "EASE_IN_OUT")
+    apply_pose(k, st, foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
+    pz.key(k)
+    return pz.end(contact=(c0, c1), policy="none", weapon="maul", attack=row, extra={"outerRadius": 2.2})
+
+
+def art_stance_loop(pz, row, name=None):
+    st = stance_for("vigil")
+    T = row["ticks"]
+    name = name or bw_clips.clip_name(row["clip"], "vigil", True)
+    pz.begin(name, T, True)
+    for t, amp in ((0, 0.0), (T // 2, 1.0), (T, 0.0)):
+        k = Key(t, "SINE", "EASE_IN_OUT")
+        apply_pose(k, st, root=(0, 0.02, st["root"][2] - 0.04 - 0.005 * amp), chest=(-4, 14, 0), pelvis=(0, 8, 0), head=(-2, -10, 0),
+                   hand_r=((-0.16, -0.30, 1.24 + 0.01 * amp), (0.20, -0.30, 0.93), 0), grip="Vigil")
+        pz.key(k)
+    return pz.end(weapon="vigil", attack=row, extra={"deflectReady": True})
+
+
+# ---- driver ------------------------------------------------------------------------------------
+
+DIRS = {"n": (0, -1), "ne": (-0.7071, -0.7071), "e": (-1, 0), "se": (-0.7071, 0.7071), "s": (0, 1), "sw": (0.7071, 0.7071),
+        "w": (1, 0), "nw": (0.7071, -0.7071)}
+
+
+GUARD_CLIPS = ("guard_enter", "guard_loop", "guard_impact", "deflect", "guard_exit", "guard_break")
+
+
+def _shared_builder(pz, clip, T, loop):
+    """callable(name) authoring the shared clip `clip` under `name`."""
+    if clip == "idle_loop":
+        return lambda name: idle_loop(pz, "vigil", name, T, meta_weapon=None)
+    if clip.startswith("walk_"):
+        token = clip.split("_")[1]
+        d = DIRS[token]
+        stride = WALK_STRIDE["n"] if abs(d[1]) > 0.9 else (WALK_STRIDE["diag"] if abs(d[1]) > 0.5 else WALK_STRIDE["side"])
+        return lambda name: locomotion(pz, name, T, d, stride, weapon="vigil")
+    if clip == "run_loop":
+        return lambda name: locomotion(pz, name, T, (0, -1), RUN_STRIDE, bob=0.045, lean=14.0, weapon="vigil", run=True)
+    if clip in ("turn_l", "turn_r"):
+        return lambda name: turn_clip(pz, name, T, 1 if clip == "turn_l" else -1)
+    if clip.startswith("dodge_"):
+        d = {"fwd": (0, -1), "back": (0, 1), "left": (1, 0), "right": (-1, 0)}[clip.split("_")[1]]
+        return lambda name: dodge_clip(pz, name, T, d)
+    if clip.startswith("hurt_"):
+        return lambda name: hurt_clip(pz, name, T, clip.split("_")[1])
+    if clip == "heal":
+        return lambda name: heal_clip(pz, name, T)
+    if clip == "death":
+        return lambda name: death_clip(pz, name, T)
+    if clip == "victory":
+        return lambda name: victory_clip(pz, name, T)
+    if clip == "grabbed":
+        return lambda name: grabbed_clip(pz, name, T)
+    if clip == "interact":
+        return lambda name: interact_clip(pz, name, T)
+    raise ValueError("no builder for shared clip %r" % clip)
+
+
+def _weapon_builder(pz, w, clip, T, loop):
+    if clip == "idle_loop":
+        return lambda name: idle_loop(pz, w, name, T)
+    if clip == "equip":
+        return lambda name: equip_clip(pz, w, name, T)
+    if clip == "charged_hold_loop":
+        return lambda name: charged_hold(pz, w, name, T)
+    if clip in GUARD_CLIPS:
+        return lambda name: guard_clip(pz, w, clip, name, T)
+    if clip == "art_recover":
+        return lambda name: glaive_art_recover_clip(pz, name, T)
+    raise ValueError("no builder for weapon clip %r" % clip)
+
+
+def _attack_builder(pz, row, log):
+    aid = row["attackId"]
+    if aid == "maul.art.leap":
+        return lambda name: art_leap_clip(pz, row, name)
+    if aid == "maul.art.land":
+        return lambda name: art_land_clip(pz, row, name)
+    if aid == "vigil.art.stance":
+        return lambda name: art_stance_loop(pz, row, name)
+    return lambda name: attack_clip(pz, row, log, name)
+
+
+def author_all(arm, log, wanted=None):
+    """Author every clip of bw_clips.inventory() (canonical clips, then B2 alias clips) in inventory
+    order. Returns the per-clip result dicts."""
+    pz = Poser(arm, bw_clips.SUBJECT)
+    pz.next_alias_of = None
+    results = []
+
+    def want(name):
+        return wanted is None or name in wanted or name[len(bw_clips.SUBJECT) + 1:] in wanted
+
+    builders = {}
+    for clip, T, loop, _n in bw_clips.SHARED_CLIPS:
+        builders[bw_clips.clip_name(clip, None, loop)] = _shared_builder(pz, clip, T, loop)
+    for w in bw_clips.WEAPONS:
+        for clip, T, loop, _n in bw_clips.weapon_clip_rows(w):
+            builders[bw_clips.clip_name(clip, w, loop)] = _weapon_builder(pz, w, clip, T, loop)
+        for row in bw_clips.attack_rows(w):
+            builders[bw_clips.clip_name(row["clip"], w, row["clip"].endswith("_loop"))] = _attack_builder(pz, row, log)
+
+    for name, _T, _loop, _w, _row in bw_clips.inventory():
+        if not want(name):
+            continue
+        canon = bw_clips.ALIASES.get(name)
+        pz.next_alias_of = canon
+        r = builders[canon or name](name)
+        results.append(r)
+        log.info("clip %-40s ticks=%3d loop=%s fcurves=%3d keys=%s contact=%s plants=%d policy=%s%s" % (
+            r["name"], r["ticks"], r["loop"], r["fcurves"], r["keys"], r["contact"], r["plants"], r["policy"],
+            (" alias->" + canon) if canon else ""))
+    return results

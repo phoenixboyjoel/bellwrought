@@ -261,14 +261,18 @@ def rig(rep, arm):
         rb = arm.data.bones[bw_rig.ROOT_BONE]
         if rb.head_local.length > 1e-4:
             rep.warn("Root bone head is not at the origin: %s" % tuple(round(v, 4) for v in rb.head_local), arm.name)
-    mantles = bw_rig.mantle_count_of(arm)
-    if mantles < 1:
-        rep.fail("missing bone/socket", "%s01 (spec: Mantle_01..n, n >= 1)" % bw_rig.MANTLE_PREFIX, arm.name)
+    rig_type = bw_rig.rig_type_of(arm)
+    rep.check("rig type", True, rig_type)
+    if bw_rig.requires_mantle(arm):
+        mantles = bw_rig.mantle_count_of(arm)
+        if mantles < 1:
+            rep.fail("missing bone/socket", "%s01 (spec: Mantle_01..n, n >= 1)" % bw_rig.MANTLE_PREFIX, arm.name)
     present = set(bw_rig.bone_names(arm.data))
-    missing = [b for b in bw_rig.expected_bones(max(1, mantles)) if b not in present]
+    expected = bw_rig.expected_bones_for(arm)
+    missing = [b for b in expected if b not in present]
     for b in missing:
         rep.fail("missing bone/socket", b, arm.name)
-    rep.check("expected bones", not missing, {"expected": len(bw_rig.expected_bones(max(1, mantles))), "missing": missing})
+    rep.check("expected bones", not missing, {"rigType": rig_type, "expected": len(expected), "missing": missing})
     for name in present:
         if not BONE_NAME_RE.match(name):
             rep.warn("bone %r does not follow PascalCase / _L/_R / wpn_ naming" % name, arm.name)
@@ -326,7 +330,10 @@ def actions(rep, arm, subject):
     acts = bw_actions.actions_for(arm)
     rep.check("actions present", bool(acts), [a.name for a in acts])
     if not acts:
-        rep.fail("missing action", "armature %r has no action named '%s_*'" % (arm.name, arm.name), arm.name)
+        if bw_rig.rig_type_of(arm) == bw_rig.RIG_TYPE_WEAPON:
+            rep.check("actions optional", True, "weapon rig: static, no clips required")
+        else:
+            rep.fail("missing action", "armature %r has no action named '%s_*'" % (arm.name, arm.name), arm.name)
     required = [t.strip() for t in str(arm.get("bw_required_clips", "")).split(",") if t.strip()]
     names = {a.name for a in acts}
     for clip in required:

@@ -26,6 +26,14 @@ def main(log):
     p.add_argument("--turntable", action="store_true")
     p.add_argument("--size", type=int, default=512)
     p.add_argument("--subject", default=None)
+    # B4 additions: per-clip beat strips (+ index sheet) and preview-only weapon attachment
+    p.add_argument("--clips", default="none", help="none | all | comma list of clip tokens or action names")
+    p.add_argument("--strip-views", dest="strip_views", default="gameplay,side")
+    p.add_argument("--strip-size", dest="strip_size", type=int, default=256)
+    p.add_argument("--attach-weapons", dest="attach_weapons", default=None,
+                   help="Q:\\PFS-Media\\source\\weapons: append bellwrought_<weapon>.blend meshes onto Weapon_R for the renders")
+    p.add_argument("--default-weapon", dest="default_weapon", default="vigil", choices=list(bw_preview.WEAPON_TOKEN_SUBJECT))
+    p.add_argument("--no-views", dest="no_views", action="store_true", help="skip the standard view x pose sheet")
     a = bw_args.parse(p)
     source = bpy.data.filepath
     if not source:
@@ -42,14 +50,33 @@ def main(log):
         raise bw_log.PipelineFailure("nothing to render: no export objects")
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
-    views = bw_args.csv_list(a.views)
-    poses = bw_args.csv_list(a.poses)
-    paths, cols = bw_preview.render_views(arm, objs, subject, out, views, poses, a.size, log)
-    sheet = bw_preview.contact_sheet(paths, os.path.join(out, "cap_%s_sheet.png" % subject), cols)
-    log.output(sheet)
-    produced = paths + [sheet]
+    attached = {}
+    if a.attach_weapons and arm is not None:
+        attached = bw_preview.attach_weapons(arm, os.path.abspath(a.attach_weapons), log=log)
+        bw_preview.show_weapon(attached, a.default_weapon)
+        objs = bw_export.export_objects(arm)   # now includes the visible attached weapon
+    produced = []
+    if not a.no_views:
+        views = bw_args.csv_list(a.views)
+        poses = bw_args.csv_list(a.poses)
+        paths, cols = bw_preview.render_views(arm, objs, subject, out, views, poses, a.size, log)
+        sheet = bw_preview.contact_sheet(paths, os.path.join(out, "cap_%s_sheet.png" % subject), cols)
+        log.output(sheet)
+        produced += paths + [sheet]
     if a.turntable:
         produced += bw_preview.render_turntable(arm, objs, subject, out, 30, a.size, log=log)
+    if a.clips != "none" and arm is not None:
+        from bw_pipeline import bw_actions
+
+        acts = bw_actions.actions_for(arm)
+        if a.clips != "all":
+            wanted = set(bw_args.csv_list(a.clips))
+            acts = [x for x in acts if x.name in wanted or bw_actions.clip_name_of(x, subject) in wanted]
+            if not acts:
+                raise bw_args.UsageError("--clips matched no action (have %s)" % [x.name for x in bw_actions.actions_for(arm)])
+        base_objs = [o for o in bw_export.export_objects(arm) if not o.name.startswith(bw_preview.ATTACH_PREFIX)]
+        produced += bw_preview.render_clip_strips(arm, base_objs, subject, out, acts, bw_args.csv_list(a.strip_views),
+                                                  a.strip_size, log, attached or None, a.default_weapon)
     bad = [q for q in produced if bw_preview.image_is_trivial(q)]
     if bad:
         raise bw_log.PipelineFailure("blank or too-small preview(s): %s" % bad)

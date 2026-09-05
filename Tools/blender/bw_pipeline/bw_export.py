@@ -162,8 +162,164 @@ def export_basename(subject, arm):
     return ("sk_%s" if arm is not None else "sm_%s") % subject
 
 
+# Source-folder category (what rebuild_art.ps1 discovers under Q:\...\source\<category>\) -> export
+# subfolder under Assets\Bellwrought\Art\Generated (SHARED_CONTRACTS s15: Player | Weapons | Bosses ...).
+# B4 addition 2026-09-05: the wrapper passes the lowercase source folder name and the exporter owns the
+# casing (B1 report). Unknown categories are capitalised.
+CATEGORY_MAP = {
+    "characters": "Player",
+    "player": "Player",
+    "weapons": "Weapons",
+    "bosses": "Bosses",
+    "hub": "Hub",
+    "arenas": "Arenas",
+}
+
+
+def export_category(category):
+    c = str(category)
+    return CATEGORY_MAP.get(c.lower(), c[:1].upper() + c[1:])
+
+
 def export_dir(out_root, category, subject):
-    return os.path.join(out_root, category, subject)
+    return os.path.join(out_root, export_category(category), subject)
+
+
+# ---- textures next to the export (B4 addition) ---------------------------------------------------
+
+def export_images(objs):
+    """Images referenced by TEX_IMAGE nodes of the materials on the export meshes (ordered, unique)."""
+    seen = []
+    for ob in objs:
+        if ob.type != "MESH":
+            continue
+        for slot in ob.material_slots:
+            m = slot.material
+            if m is None or not m.use_nodes or m.node_tree is None:
+                continue
+            for node in m.node_tree.nodes:
+                if node.type == "TEX_IMAGE" and node.image is not None and node.image not in seen:
+                    seen.append(node.image)
+    return seen
+
+
+def write_textures(objs, out_dir):
+    """Save every export image as <out_dir>/<image.name>.png (8-bit RGBA PNG, raw pixels - no view
+    transform) and point the image datablock at that file so the FBX/glTF reference it relatively.
+    The .blend is never saved by the exporter, so packed sources stay packed on Q:. Returns paths."""
+    written = []
+    for img in export_images(objs):
+        name = img.name
+        if name.lower().endswith(".png"):
+            name = name[:-4]
+        path = os.path.join(out_dir, name + ".png")
+        os.makedirs(out_dir, exist_ok=True)
+        prev_fmt = img.file_format
+        img.file_format = "PNG"
+        if os.path.isfile(path):
+            os.remove(path)
+        img.save(filepath=path)
+        img.filepath_raw = path   # raw: no reload attempt on a packed image; the FBX writer reads this path
+        img.file_format = prev_fmt if prev_fmt else "PNG"
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            raise bw_log.PipelineFailure("texture not written: %s" % path)
+        written.append(path)
+    return written
+
+
+# ---- root-motion stripping (SHARED_CONTRACTS s13: the exporter zeroes Root XZ before export) -----
+
+def strip_root_motion(arm, actions, root_bone=bw_rig.ROOT_BONE):
+    """Per action, according to bw_meta.rootMotionPolicy:
+       none  -> untouched; xz -> Root planar location (Blender X, Y) flattened to the rest value;
+       xz_y  -> Root X, Y, Z; full -> Root location and rotation.
+    Displacement is applied by the Unity motor from the authored MovementCurve (A3 s3.5); the sampled
+    curve was already stored in bw_meta.movementCurve by the generator. Mutates the in-session actions
+    only (the exporter never saves the .blend). Returns {action: policy} for the sidecar."""
+    out = {}
+    prefix = 'pose.bones["%s"].' % root_bone
+    # Pose-bone `location` is in the bone's LOCAL frame. The Root bone points +Z (spec s25.4), so its
+    # local Y is world-up; which local index is "vertical" is read from the rest matrix (column i =
+    # world direction of local axis i), never assumed.
+    rest = arm.data.bones[root_bone].matrix_local.to_3x3()
+    vertical_index = {i for i in range(3) if abs(rest.col[i].z) > 0.7}
+    planar_index = {0, 1, 2} - vertical_index
+    for act in actions:
+        meta = bw_actions.read_clip_meta(act) or {}
+        policy = meta.get("rootMotionPolicy", "none")
+        out[act.name] = policy
+        if policy == "none":
+            continue
+        for fc in bw_actions.iter_fcurves(act):
+            if not fc.data_path.startswith(prefix):
+                continue
+            path = fc.data_path[len(prefix):]
+            strip = False
+            if path == "location":
+                strip = (policy in ("xz", "xz_y", "full") and fc.array_index in planar_index) or \
+                        (policy in ("xz_y", "full") and fc.array_index in vertical_index)
+            elif path in ("rotation_euler", "rotation_quaternion") and policy == "full":
+                strip = True
+            if not strip:
+                continue
+            rest = 1.0 if (path == "rotation_quaternion" and fc.array_index == 0) else 0.0
+            for kp in fc.keyframe_points:
+                kp.co[1] = rest
+                kp.handle_left[1] = rest
+                kp.handle_right[1] = rest
+            fc.update()
+    return out
+
+
+# ---- clips.json (B2 cross-check file; B4 addition) ---------------------------------------------
+
+CLIPS_JSON_PROP = "bw_clips_json"   # armature custom prop: file name written next to the category folder
+
+
+def clip_entry(act, subject, meta):
+    """One clips.json row from an Action's bw_meta. `ticks` = frame_end - frame_start (duration in
+    60 Hz ticks; frame f == tick f, the pose at frame `ticks` is the clip's last pose, so the Unity
+    clip length x 60 == ticks). contactTick = first active tick or null."""
+    fr = meta.get("frameRange") or [int(act.frame_start), int(act.frame_end)]
+    cw = meta.get("contactWindow")
+    entry = {
+        "name": act.name,
+        "ticks": int(fr[1]) - int(fr[0]),
+        "weapon": meta.get("weapon"),
+        "loop": bool(bw_actions.is_loop_action(act)),
+        "contactTick": int(cw[0]) if cw else None,
+        "contactEndTick": int(cw[1]) if cw else None,
+        "attackId": meta.get("attackId"),
+        "rootMotionPolicy": meta.get("rootMotionPolicy", "none"),
+    }
+    combo = meta.get("comboWindow")
+    if combo:
+        entry["comboWindow"] = [int(combo[0]), int(combo[1])]
+    iframes = meta.get("iFrames")
+    if iframes:
+        entry["iFrames"] = [int(iframes[0]), int(iframes[1])]
+    if meta.get("aliasOf"):
+        entry["aliasOf"] = str(meta["aliasOf"])
+    return entry
+
+
+def write_clips_json(path, subject, arm, entries, extra=None):
+    """Deterministic (sorted keys, no timestamps) so re-running the build is byte-identical."""
+    payload = {
+        "schema": "bellwrought.clips/1",
+        "subject": subject,
+        "fps": 60,
+        "tickRule": "ticks = frameEnd - frameStart; frame f is tick f; contactTick/contactEndTick are inclusive active-window bounds",
+        "clips": sorted(entries, key=lambda e: e["name"]),
+    }
+    if extra:
+        payload.update(extra)
+    d = os.path.dirname(os.path.abspath(path))
+    os.makedirs(d, exist_ok=True)
+    text = json.dumps(payload, indent=1, sort_keys=True) + "\n"
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return path
 
 
 # ---- export --------------------------------------------------------------------------------------
@@ -219,9 +375,26 @@ def sidecar_path(export_path):
 
 def build_sidecar(export_path, source, source_sha, fmt, settings, subject, category, version, arm, clips_meta,
                   previews=None, library_id=None):
-    bones = bw_rig.bone_names(arm.data) if arm is not None else []
+    # `bones` = what the export carries (deform bones only: use_armature_deform_only / export_def_bones drop the
+    # rest), so validate_exports --reimport compares like with like; helpers are listed separately for the record.
+    bones = sorted(bw_rig.deform_bone_names(arm.data)) if arm is not None else []
+    helper_bones = sorted(set(bw_rig.bone_names(arm.data)) - set(bones)) if arm is not None else []
     sockets = bw_rig.socket_names_present(arm.data) if arm is not None else []
+    socket_rest = {}
+    if arm is not None:
+        for s in sockets:
+            b = arm.data.bones[s]
+            socket_rest[s] = {"head": [round(v, 5) for v in b.head_local], "tail": [round(v, 5) for v in b.tail_local]}
+    chain = None
+    if arm is not None and arm.get("bw_chain"):
+        try:
+            chain = json.loads(str(arm.get("bw_chain")))
+        except ValueError:
+            chain = str(arm.get("bw_chain"))
     return {
+        "rigType": bw_rig.rig_type_of(arm) if arm is not None else None,
+        "socketRest": socket_rest,
+        "weaponChain": chain,
         "source": os.path.abspath(source),
         "sourceSha256": source_sha,
         "dccVersion": bpy.app.version_string,
@@ -236,6 +409,7 @@ def build_sidecar(export_path, source, source_sha, fmt, settings, subject, categ
         "version": version,
         "armature": arm.name if arm is not None else None,
         "bones": bones,
+        "helperBones": helper_bones,
         "sockets": sockets,
         "actions": [c["clip"] for c in clips_meta],
         "previews": list(previews or []),

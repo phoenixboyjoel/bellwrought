@@ -65,7 +65,12 @@ def main(log):
         raise bw_log.ValidationFailure("source failed validation; nothing exported", rep.failure_texts())
     log.info("source validation passed (%d checks)" % len(rep.checks))
 
-    # 2) export
+    # 2) clip metadata (read before anything mutates the actions)
+    clips_meta = []
+    acts = bw_actions.actions_for(arm) if arm is not None else []
+    for act in acts:
+        meta = bw_actions.read_clip_meta(act) or bw_actions.make_clip_meta(act.name, act.frame_start, act.frame_end)
+        clips_meta.append(meta)
     if arm is not None:
         arm["pfs_version"] = version
         arm["pfs_source_sha256"] = source_sha
@@ -73,25 +78,14 @@ def main(log):
     objs = bw_export.export_objects(arm)
     active = arm if arm is not None else objs[0]
     out_dir = bw_export.export_dir(os.path.abspath(a.out), a.category, a.subject)
-    ext = ".fbx" if a.format == "fbx" else ".glb"
-    export_path = os.path.join(out_dir, bw_export.export_basename(a.subject, arm) + ext)
-    if os.path.isfile(export_path):
-        os.remove(export_path)  # regenerate, never append
-    export_path, settings = bw_export.export_asset(a.format, objs, active, export_path)
-    log.output(export_path)
-    log.info("exported %s bytes=%d objects=%s" % (export_path, os.path.getsize(export_path), [o.name for o in objs]))
 
-    # 3) clip metadata
-    clips_meta = []
-    if arm is not None:
-        for act in bw_actions.actions_for(arm):
-            meta = bw_actions.read_clip_meta(act) or bw_actions.make_clip_meta(act.name, act.frame_start, act.frame_end)
-            clips_meta.append(meta)
-
-    # 4) previews
+    # 3) previews - rendered BEFORE root motion is stripped so travel is visible on the sheet
     previews = []
     if not a.no_preview:
-        pdir = os.path.join(os.path.abspath(a.preview_dir), a.subject)
+        # rebuild_art.ps1 already passes <previews>\<subject>; only nest when the wrapper did not (B4 fix, 2026-09-05)
+        pdir = os.path.abspath(a.preview_dir)
+        if os.path.basename(pdir).lower() != a.subject.lower():
+            pdir = os.path.join(pdir, a.subject)
         os.makedirs(pdir, exist_ok=True)
         views = bw_args.csv_list(a.views)
         poses = bw_args.csv_list(a.poses)
@@ -103,10 +97,49 @@ def main(log):
             if bw_preview.image_is_trivial(p):
                 raise bw_log.PipelineFailure("preview is blank or too small: %s" % p)
         log.info("previews %d files, sheet %s" % (len(previews), sheet))
+        if arm is not None:
+            bw_export.prepare_rest_pose(arm)
+
+    # 4) export: textures next to the file, Root XZ stripped per rootMotionPolicy (s13), then FBX/glb
+    textures = bw_export.write_textures(objs, out_dir)
+    for t in textures:
+        log.output(t)
+    stripped = {}
+    if arm is not None:
+        stripped = bw_export.strip_root_motion(arm, acts)
+        n = sum(1 for p in stripped.values() if p != "none")
+        log.info("root motion stripped on %d/%d action(s) per rootMotionPolicy" % (n, len(stripped)))
+        bw_export.prepare_rest_pose(arm)
+    ext = ".fbx" if a.format == "fbx" else ".glb"
+    export_path = os.path.join(out_dir, bw_export.export_basename(a.subject, arm) + ext)
+    if os.path.isfile(export_path):
+        os.remove(export_path)  # regenerate, never append
+    export_path, settings = bw_export.export_asset(a.format, objs, active, export_path)
+    log.output(export_path)
+    log.info("exported %s bytes=%d objects=%s" % (export_path, os.path.getsize(export_path), [o.name for o in objs]))
+
+    # 4b) clips.json (when the armature asks for it): <out>/<Category>/<bw_clips_json>
+    clips_json_path = None
+    if arm is not None and arm.get(bw_export.CLIPS_JSON_PROP):
+        entries = [bw_export.clip_entry(act, a.subject, meta) for act, meta in zip(acts, clips_meta)]
+        extra = None
+        raw = arm.get("bw_clips_extra")
+        if raw:
+            import json as _json
+
+            extra = _json.loads(str(raw))
+        clips_json_path = os.path.join(os.path.dirname(out_dir), str(arm.get(bw_export.CLIPS_JSON_PROP)))
+        bw_export.write_clips_json(clips_json_path, a.subject, arm, entries, extra)
+        log.output(clips_json_path)
+        log.info("clips.json %d clip(s) -> %s" % (len(entries), clips_json_path))
 
     # 5) sidecar + manifest
     side = bw_export.build_sidecar(export_path, source, source_sha, a.format, settings, a.subject, a.category, version, arm,
                                    clips_meta, previews, library_id=bw_export.default_asset_id(arm, a.category, a.subject))
+    side["textures"] = [os.path.abspath(t) for t in textures]
+    side["rootMotionStripped"] = stripped
+    if clips_json_path:
+        side["clipsJson"] = os.path.abspath(clips_json_path)
     side_path = bw_export.write_sidecar(export_path, side)
     log.output(side_path)
     repo_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))

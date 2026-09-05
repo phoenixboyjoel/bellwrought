@@ -1,0 +1,132 @@
+{
+ "rigType": "weapon",
+ "socketRest": {
+  "wpn_root": {
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -0.05,
+    0.0
+   ]
+  },
+  "wpn_base": {
+   "head": [
+    0.0,
+    -0.1,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -0.15,
+    0.0
+   ]
+  },
+  "wpn_mid": {
+   "head": [
+    0.0,
+    -1.2,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -1.25,
+    0.0
+   ]
+  },
+  "wpn_tip": {
+   "head": [
+    0.0,
+    -1.55,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    -1.6,
+    0.0
+   ]
+  }
+ },
+ "weaponChain": {
+  "axis": "-Y from wpn_root; attach wpn_root to player Weapon_R (identity)",
+  "chain": [
+   [
+    "wpn_base",
+    "wpn_mid",
+    0.06,
+    "Haft"
+   ],
+   [
+    "wpn_mid",
+    "wpn_tip",
+    0.22,
+    "Head"
+   ]
+  ],
+  "reach": 1.55,
+  "secondGrip": 0.45,
+  "sockets": {
+   "wpn_base": 0.1,
+   "wpn_mid": 1.2,
+   "wpn_tip": 1.55
+  }
+ },
+ "source": "Q:\\PFS-Media\\source\\weapons\\bellwrought_grave_maul\\bellwrought_grave_maul.blend",
+ "sourceSha256": "c70b92647721dda320970665ba30f94d3f9fa70158ad0dc063a7a80af27c97ee",
+ "dccVersion": "5.2.0 LTS",
+ "exporter": "io_scene_fbx 5.15.0",
+ "exportedUtc": "2026-09-05T20:50:38Z",
+ "settingsHash": "c9d9bd2438fd35933b42127bddacaac405ddc8e89224f31b0d7d04217ff0470b",
+ "format": "fbx",
+ "export": "C:\\PFS\\projects\\bellwrought\\Assets\\Bellwrought\\Art\\Generated\\Weapons\\grave_maul\\sk_grave_maul.fbx",
+ "subject": "grave_maul",
+ "category": "weapons",
+ "libraryId": "weapon.grave_maul",
+ "version": "0.1.0",
+ "armature": "grave_maul",
+ "bones": [
+  "Root",
+  "wpn_base",
+  "wpn_mid",
+  "wpn_root",
+  "wpn_tip"
+ ],
+ "helperBones": [],
+ "sockets": [
+  "wpn_root",
+  "wpn_base",
+  "wpn_mid",
+  "wpn_tip"
+ ],
+ "actions": [],
+ "previews": [
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_front_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_side_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_rear_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_tq_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_gameplay_idle.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_front_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_side_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_rear_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_tq_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_gameplay_anticipation.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_front_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_side_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_rear_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_tq_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_gameplay_contact.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_front_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_side_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_rear_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_tq_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_gameplay_recovery.png",
+  "Q:\\PFS-Media\\artifacts\\BELLW\\previews\\grave_maul\\cap_grave_maul_sheet.png"
+ ],
+ "textures": [
+  "C:\\PFS\\projects\\bellwrought\\Assets\\Bellwrought\\Art\\Generated\\Weapons\\grave_maul\\t_grave_maul_bc.png"
+ ],
+ "rootMotionStripped": {}
+}

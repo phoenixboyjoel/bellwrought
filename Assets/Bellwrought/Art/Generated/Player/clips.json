@@ -1,0 +1,1070 @@
+{
+ "aliases": {
+  "unfinished_dodge": "unfinished_dodge_fwd",
+  "unfinished_glaive_heavy_charged_hold": "unfinished_glaive_charged_hold_loop",
+  "unfinished_guard_break": "unfinished_vigil_guard_break",
+  "unfinished_hurt_light": "unfinished_hurt_front",
+  "unfinished_maul_heavy_charged_hold": "unfinished_maul_charged_hold_loop",
+  "unfinished_vigil_art_stance": "unfinished_vigil_art_stance_loop",
+  "unfinished_vigil_heavy_charged_hold": "unfinished_vigil_charged_hold_loop"
+ },
+ "attach": {
+  "rule": "align the weapon rig's wpn_root bone frame to Weapon_R (identity local transform); both point along the blade (Blender -Y at rest, roll 0)",
+  "secondGrip": {
+   "glaive": 0.7,
+   "maul": 0.45,
+   "vigil": 0.14
+  },
+  "socket": "Weapon_R"
+ },
+ "attackIds": {
+  "glaive.art.part1": "unfinished_glaive_art_part_01",
+  "glaive.art.part2": "unfinished_glaive_art_part_02",
+  "glaive.art.part3": "unfinished_glaive_art_part_03",
+  "glaive.charged": "unfinished_glaive_heavy_charged",
+  "glaive.counter": "unfinished_glaive_guard_counter",
+  "glaive.dodgeattack": "unfinished_glaive_dodge_attack",
+  "glaive.heavy": "unfinished_glaive_heavy",
+  "glaive.light1": "unfinished_glaive_light_01",
+  "glaive.light2": "unfinished_glaive_light_02",
+  "glaive.light3": "unfinished_glaive_light_03",
+  "glaive.utility": "unfinished_glaive_utility",
+  "maul.art.land": "unfinished_maul_art_land",
+  "maul.art.leap": "unfinished_maul_art_leap",
+  "maul.charged": "unfinished_maul_heavy_charged",
+  "maul.counter": "unfinished_maul_guard_counter",
+  "maul.dodgeattack": "unfinished_maul_dodge_attack",
+  "maul.heavy": "unfinished_maul_heavy",
+  "maul.light1": "unfinished_maul_light_01",
+  "maul.light2": "unfinished_maul_light_02",
+  "maul.light3": "unfinished_maul_light_03",
+  "maul.utility": "unfinished_maul_utility",
+  "vigil.art.deflectcut": "unfinished_vigil_art_deflect_cut",
+  "vigil.art.stance": "unfinished_vigil_art_stance_loop",
+  "vigil.art.timeoutcut": "unfinished_vigil_art_timeout_cut",
+  "vigil.charged": "unfinished_vigil_heavy_charged",
+  "vigil.counter": "unfinished_vigil_guard_counter",
+  "vigil.dodgeattack": "unfinished_vigil_dodge_attack",
+  "vigil.heavy": "unfinished_vigil_heavy",
+  "vigil.light1": "unfinished_vigil_light_01",
+  "vigil.light2": "unfinished_vigil_light_02",
+  "vigil.light3": "unfinished_vigil_light_03",
+  "vigil.utility": "unfinished_vigil_utility"
+ },
+ "clips": [
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_death",
+   "rootMotionPolicy": "xz",
+   "ticks": 120,
+   "weapon": null
+  },
+  {
+   "aliasOf": "unfinished_dodge_fwd",
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "iFrames": [
+    10,
+    23
+   ],
+   "loop": false,
+   "name": "unfinished_dodge",
+   "rootMotionPolicy": "xz",
+   "ticks": 37,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "iFrames": [
+    10,
+    23
+   ],
+   "loop": false,
+   "name": "unfinished_dodge_back",
+   "rootMotionPolicy": "xz",
+   "ticks": 37,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "iFrames": [
+    10,
+    23
+   ],
+   "loop": false,
+   "name": "unfinished_dodge_fwd",
+   "rootMotionPolicy": "xz",
+   "ticks": 37,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "iFrames": [
+    10,
+    23
+   ],
+   "loop": false,
+   "name": "unfinished_dodge_left",
+   "rootMotionPolicy": "xz",
+   "ticks": 37,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "iFrames": [
+    10,
+    23
+   ],
+   "loop": false,
+   "name": "unfinished_dodge_right",
+   "rootMotionPolicy": "xz",
+   "ticks": 37,
+   "weapon": null
+  },
+  {
+   "attackId": "glaive.art.part1",
+   "contactEndTick": 18,
+   "contactTick": 12,
+   "loop": false,
+   "name": "unfinished_glaive_art_part_01",
+   "rootMotionPolicy": "xz",
+   "ticks": 26,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.art.part2",
+   "contactEndTick": 20,
+   "contactTick": 11,
+   "loop": false,
+   "name": "unfinished_glaive_art_part_02",
+   "rootMotionPolicy": "xz",
+   "ticks": 29,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.art.part3",
+   "contactEndTick": 22,
+   "contactTick": 13,
+   "loop": false,
+   "name": "unfinished_glaive_art_part_03",
+   "rootMotionPolicy": "xz",
+   "ticks": 54,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_art_recover",
+   "rootMotionPolicy": "none",
+   "ticks": 42,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_glaive_charged_hold_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_deflect",
+   "rootMotionPolicy": "none",
+   "ticks": 13,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.dodgeattack",
+   "contactEndTick": 18,
+   "contactTick": 10,
+   "loop": false,
+   "name": "unfinished_glaive_dodge_attack",
+   "rootMotionPolicy": "xz",
+   "ticks": 35,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_equip",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_guard_break",
+   "rootMotionPolicy": "xz",
+   "ticks": 69,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.counter",
+   "contactEndTick": 24,
+   "contactTick": 16,
+   "loop": false,
+   "name": "unfinished_glaive_guard_counter",
+   "rootMotionPolicy": "xz",
+   "ticks": 48,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_guard_enter",
+   "rootMotionPolicy": "none",
+   "ticks": 2,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_guard_exit",
+   "rootMotionPolicy": "none",
+   "ticks": 6,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_guard_impact",
+   "rootMotionPolicy": "none",
+   "ticks": 7,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_glaive_guard_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.heavy",
+   "contactEndTick": 43,
+   "contactTick": 31,
+   "loop": false,
+   "name": "unfinished_glaive_heavy",
+   "rootMotionPolicy": "xz",
+   "ticks": 62,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.charged",
+   "contactEndTick": 18,
+   "contactTick": 8,
+   "loop": false,
+   "name": "unfinished_glaive_heavy_charged",
+   "rootMotionPolicy": "xz",
+   "ticks": 84,
+   "weapon": "glaive"
+  },
+  {
+   "aliasOf": "unfinished_glaive_charged_hold_loop",
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_glaive_heavy_charged_hold",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_glaive_idle_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 120,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.light1",
+   "comboWindow": [
+    19,
+    28
+   ],
+   "contactEndTick": 18,
+   "contactTick": 12,
+   "loop": false,
+   "name": "unfinished_glaive_light_01",
+   "rootMotionPolicy": "xz",
+   "ticks": 31,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.light2",
+   "comboWindow": [
+    22,
+    32
+   ],
+   "contactEndTick": 22,
+   "contactTick": 14,
+   "loop": false,
+   "name": "unfinished_glaive_light_02",
+   "rootMotionPolicy": "xz",
+   "ticks": 36,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.light3",
+   "contactEndTick": 28,
+   "contactTick": 17,
+   "loop": false,
+   "name": "unfinished_glaive_light_03",
+   "rootMotionPolicy": "xz",
+   "ticks": 49,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": "glaive.utility",
+   "contactEndTick": 14,
+   "contactTick": 9,
+   "loop": false,
+   "name": "unfinished_glaive_utility",
+   "rootMotionPolicy": "none",
+   "ticks": 37,
+   "weapon": "glaive"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_grabbed",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": null
+  },
+  {
+   "aliasOf": "unfinished_vigil_guard_break",
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_guard_break",
+   "rootMotionPolicy": "xz",
+   "ticks": 69,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_heal",
+   "rootMotionPolicy": "none",
+   "ticks": 69,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_hurt_back",
+   "rootMotionPolicy": "none",
+   "ticks": 17,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_hurt_front",
+   "rootMotionPolicy": "none",
+   "ticks": 17,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_hurt_heavy",
+   "rootMotionPolicy": "none",
+   "ticks": 37,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_hurt_knockdown",
+   "rootMotionPolicy": "xz",
+   "ticks": 96,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_hurt_left",
+   "rootMotionPolicy": "none",
+   "ticks": 17,
+   "weapon": null
+  },
+  {
+   "aliasOf": "unfinished_hurt_front",
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_hurt_light",
+   "rootMotionPolicy": "none",
+   "ticks": 17,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_hurt_right",
+   "rootMotionPolicy": "none",
+   "ticks": 17,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_idle_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 120,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_interact",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": "maul.art.land",
+   "contactEndTick": 3,
+   "contactTick": 0,
+   "loop": false,
+   "name": "unfinished_maul_art_land",
+   "rootMotionPolicy": "none",
+   "ticks": 96,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.art.leap",
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_art_leap",
+   "rootMotionPolicy": "xz",
+   "ticks": 39,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_maul_charged_hold_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_deflect",
+   "rootMotionPolicy": "none",
+   "ticks": 13,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.dodgeattack",
+   "contactEndTick": 20,
+   "contactTick": 12,
+   "loop": false,
+   "name": "unfinished_maul_dodge_attack",
+   "rootMotionPolicy": "xz",
+   "ticks": 40,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_equip",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_guard_break",
+   "rootMotionPolicy": "xz",
+   "ticks": 69,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.counter",
+   "contactEndTick": 28,
+   "contactTick": 19,
+   "loop": false,
+   "name": "unfinished_maul_guard_counter",
+   "rootMotionPolicy": "xz",
+   "ticks": 55,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_guard_enter",
+   "rootMotionPolicy": "none",
+   "ticks": 2,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_guard_exit",
+   "rootMotionPolicy": "none",
+   "ticks": 6,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_guard_impact",
+   "rootMotionPolicy": "none",
+   "ticks": 7,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_maul_guard_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.heavy",
+   "contactEndTick": 55,
+   "contactTick": 44,
+   "loop": false,
+   "name": "unfinished_maul_heavy",
+   "rootMotionPolicy": "xz",
+   "ticks": 89,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.charged",
+   "contactEndTick": 19,
+   "contactTick": 11,
+   "loop": false,
+   "name": "unfinished_maul_heavy_charged",
+   "rootMotionPolicy": "xz",
+   "ticks": 114,
+   "weapon": "maul"
+  },
+  {
+   "aliasOf": "unfinished_maul_charged_hold_loop",
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_maul_heavy_charged_hold",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_maul_idle_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 120,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.light1",
+   "comboWindow": [
+    28,
+    40
+   ],
+   "contactEndTick": 27,
+   "contactTick": 19,
+   "loop": false,
+   "name": "unfinished_maul_light_01",
+   "rootMotionPolicy": "xz",
+   "ticks": 47,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.light2",
+   "comboWindow": [
+    34,
+    44
+   ],
+   "contactEndTick": 32,
+   "contactTick": 22,
+   "loop": false,
+   "name": "unfinished_maul_light_02",
+   "rootMotionPolicy": "xz",
+   "ticks": 53,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.light3",
+   "contactEndTick": 36,
+   "contactTick": 27,
+   "loop": false,
+   "name": "unfinished_maul_light_03",
+   "rootMotionPolicy": "xz",
+   "ticks": 68,
+   "weapon": "maul"
+  },
+  {
+   "attackId": "maul.utility",
+   "contactEndTick": 11,
+   "contactTick": 7,
+   "loop": false,
+   "name": "unfinished_maul_utility",
+   "rootMotionPolicy": "xz",
+   "ticks": 29,
+   "weapon": "maul"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_run_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 36,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_turn_l",
+   "rootMotionPolicy": "none",
+   "ticks": 18,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_turn_r",
+   "rootMotionPolicy": "none",
+   "ticks": 18,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_victory",
+   "rootMotionPolicy": "none",
+   "ticks": 150,
+   "weapon": null
+  },
+  {
+   "attackId": "vigil.art.deflectcut",
+   "contactEndTick": 18,
+   "contactTick": 8,
+   "loop": false,
+   "name": "unfinished_vigil_art_deflect_cut",
+   "rootMotionPolicy": "xz",
+   "ticks": 51,
+   "weapon": "vigil"
+  },
+  {
+   "aliasOf": "unfinished_vigil_art_stance_loop",
+   "attackId": "vigil.art.stance",
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_art_stance",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.art.stance",
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_vigil_art_stance_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.art.timeoutcut",
+   "contactEndTick": 19,
+   "contactTick": 11,
+   "loop": false,
+   "name": "unfinished_vigil_art_timeout_cut",
+   "rootMotionPolicy": "xz",
+   "ticks": 48,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_vigil_charged_hold_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_deflect",
+   "rootMotionPolicy": "none",
+   "ticks": 13,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.dodgeattack",
+   "contactEndTick": 16,
+   "contactTick": 10,
+   "loop": false,
+   "name": "unfinished_vigil_dodge_attack",
+   "rootMotionPolicy": "xz",
+   "ticks": 34,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_equip",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_guard_break",
+   "rootMotionPolicy": "xz",
+   "ticks": 69,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.counter",
+   "contactEndTick": 23,
+   "contactTick": 15,
+   "loop": false,
+   "name": "unfinished_vigil_guard_counter",
+   "rootMotionPolicy": "xz",
+   "ticks": 44,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_guard_enter",
+   "rootMotionPolicy": "none",
+   "ticks": 2,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_guard_exit",
+   "rootMotionPolicy": "none",
+   "ticks": 6,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_guard_impact",
+   "rootMotionPolicy": "none",
+   "ticks": 7,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_vigil_guard_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.heavy",
+   "contactEndTick": 40,
+   "contactTick": 32,
+   "loop": false,
+   "name": "unfinished_vigil_heavy",
+   "rootMotionPolicy": "xz",
+   "ticks": 70,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.charged",
+   "contactEndTick": 18,
+   "contactTick": 10,
+   "loop": false,
+   "name": "unfinished_vigil_heavy_charged",
+   "rootMotionPolicy": "xz",
+   "ticks": 87,
+   "weapon": "vigil"
+  },
+  {
+   "aliasOf": "unfinished_vigil_charged_hold_loop",
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": false,
+   "name": "unfinished_vigil_heavy_charged_hold",
+   "rootMotionPolicy": "none",
+   "ticks": 60,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_vigil_idle_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 120,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.light1",
+   "comboWindow": [
+    20,
+    31
+   ],
+   "contactEndTick": 19,
+   "contactTick": 13,
+   "loop": false,
+   "name": "unfinished_vigil_light_01",
+   "rootMotionPolicy": "xz",
+   "ticks": 35,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.light2",
+   "comboWindow": [
+    23,
+    34
+   ],
+   "contactEndTick": 22,
+   "contactTick": 14,
+   "loop": false,
+   "name": "unfinished_vigil_light_02",
+   "rootMotionPolicy": "xz",
+   "ticks": 38,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.light3",
+   "contactEndTick": 27,
+   "contactTick": 19,
+   "loop": false,
+   "name": "unfinished_vigil_light_03",
+   "rootMotionPolicy": "xz",
+   "ticks": 53,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": "vigil.utility",
+   "contactEndTick": 12,
+   "contactTick": 8,
+   "loop": false,
+   "name": "unfinished_vigil_utility",
+   "rootMotionPolicy": "xz",
+   "ticks": 30,
+   "weapon": "vigil"
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_e_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_n_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_ne_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_nw_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_s_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_se_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_sw_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "unfinished_walk_w_loop",
+   "rootMotionPolicy": "none",
+   "ticks": 48,
+   "weapon": null
+  }
+ ],
+ "dodge": {
+  "iFrames": [
+   10,
+   23
+  ],
+  "lateCancelTick": 29,
+  "travelMetres": 3.35
+ },
+ "fps": 60,
+ "heal": {
+  "applicationTick": 47
+ },
+ "locomotion": {
+  "rule": "clips are in place; scale playback rate by (motor speed / speedMetresPerSecond of the clip) to avoid foot slide",
+  "runMetersPerCycle": 2.3,
+  "runSpeedMetresPerSecond": 3.833,
+  "walkMetersPerCycle": 1.5,
+  "walkSpeedMetresPerSecond": 1.875
+ },
+ "schema": "bellwrought.clips/1",
+ "sharedClipPolicy": "shared body clips are authored with the one-hand Vigil carry; the Animator masks the upper body from the per-weapon idle for Maul/Glaive (A3 s9)",
+ "subject": "unfinished",
+ "tickRule": "ticks = frameEnd - frameStart; frame f is tick f; contactTick/contactEndTick are inclusive active-window bounds"
+}
