@@ -20,7 +20,7 @@ using UnityEngine;
 
 namespace Bellwrought.Editor
 {
-    public static class BuildCommands
+    public static partial class BuildCommands
     {
         public const string ProfileFolder = "Assets/Bellwrought/Settings/BuildProfiles";
         public const string ExeName = "BELLWROUGHT.exe";

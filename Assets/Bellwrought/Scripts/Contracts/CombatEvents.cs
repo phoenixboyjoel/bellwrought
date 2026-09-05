@@ -437,4 +437,35 @@ namespace Bellwrought
         public readonly string SceneName;
         public SceneFlow(long tick, SceneFlowKind kind, string sceneName) { Tick = tick; Kind = kind; SceneName = sceneName; }
     }
+
+    // ---------------------------------------------------------------- settings and animation cues (D-019)
+
+    /// <summary>Published by SettingsService after a settings apply; subscribers read the new values from SettingsService.Current.</summary>
+    public readonly struct SettingsChanged : ICombatEvent
+    {
+        public long Tick { get; }
+        /// <summary>Sections whose values differ from the previously applied settings.</summary>
+        public readonly SettingsSection Sections;
+        /// <summary>Monotonic apply counter (1 on the boot load), so late subscribers can detect a missed change.</summary>
+        public readonly int Revision;
+        public SettingsChanged(long tick, SettingsSection sections, int revision) { Tick = tick; Sections = sections; Revision = revision; }
+    }
+
+    /// <summary>
+    /// Published by the player at every state entry with the clip the state plays, so Presentation drives the Animator from the bus
+    /// without referencing Player (weapon-specific clips included). DurationTicks is 0 for looping/untimed states.
+    /// </summary>
+    public readonly struct PlayerAnimationCue : ICombatEvent
+    {
+        public long Tick { get; }
+        public readonly CombatantId Owner;
+        public readonly PlayerState State;
+        public readonly string ClipName;
+        public readonly int DurationTicks;
+        public readonly bool Loop;
+        public PlayerAnimationCue(long tick, CombatantId owner, PlayerState state, string clipName, int durationTicks, bool loop)
+        {
+            Tick = tick; Owner = owner; State = state; ClipName = clipName; DurationTicks = durationTicks; Loop = loop;
+        }
+    }
 }

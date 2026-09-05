@@ -174,7 +174,9 @@ namespace Bellwrought.Core
             string scenario;
             if (autoRouteScenarios && RuntimeCli.TryGet(PlayerCli.Scenario, out scenario))
             {
-                _scenarioRoute = ScenePaths.ForScenario(scenario);
+                bool preferCapture = RuntimeCli.Has(PlayerCli.Capture)
+                    || UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(ScenePaths.CombatLab) < 0;
+                _scenarioRoute = ScenePaths.ForScenario(scenario, preferCapture);
                 Debug.Log(BootTag + " scenario " + scenario + " -> " + (_scenarioRoute != null ? ScenePaths.NameOf(_scenarioRoute) : "(stays on title)"));
             }
 #endif

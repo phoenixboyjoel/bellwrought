@@ -391,17 +391,7 @@ namespace Bellwrought.Combat
         }
 
         /// <summary>FNV-1a 32-bit over the UTF-16 code units of the id; the project-wide attack id hash.</summary>
-        public static int HashId(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return 0;
-            uint h = 2166136261u;
-            for (int i = 0; i < s.Length; i++)
-            {
-                h ^= s[i];
-                h *= 16777619u;
-            }
-            return (int)h;
-        }
+        public static int HashId(string s) => Bellwrought.AttackIdHash.Of(s);   // forwarder (D-019): the project-wide hash lives in Contracts
 
         // ---------------------------------------------------------------- authoring
 

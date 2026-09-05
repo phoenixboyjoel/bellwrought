@@ -10,17 +10,7 @@ namespace Bellwrought.Bosses
         private const uint Prime = 16777619u;
 
         /// <summary>FNV-1a of the string's UTF-16 code units; 0 for null/empty (0 never collides with a real id because the empty id is invalid).</summary>
-        public static int Of(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return 0;
-            uint h = OffsetBasis;
-            for (int i = 0; i < text.Length; i++)
-            {
-                h ^= text[i];
-                h *= Prime;
-            }
-            unchecked { return (int)h; }
-        }
+        public static int Of(string text) => Bellwrought.AttackIdHash.Of(text);   // forwarder (D-019): the project-wide hash lives in Contracts
 
         /// <summary>Incremental mixing used by <see cref="SelectionSnapshot.ComputeHash"/>: feeds 32 bits into a running FNV-1a state.</summary>
         public static uint Mix(uint state, uint value)

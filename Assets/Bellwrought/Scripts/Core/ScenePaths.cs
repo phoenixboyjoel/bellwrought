@@ -59,10 +59,16 @@ namespace Bellwrought.Core
         /// QA route hint for `-bw-scenario &lt;name&gt;` (spec §26.4 names): `player-*` → CombatLab, `morrowfang-*` → the Morrowfang
         /// arena, UI/route scenarios stay on the title (null). B6's ScenarioRunner may override through IGameFlow.RequestScene.
         /// </summary>
-        public static string ForScenario(string scenarioName)
+        public static string ForScenario(string scenarioName) => ForScenario(scenarioName, false);
+
+        /// <summary>
+        /// D-019 / B6 request 1: `player-*` scenarios go to CaptureStage when the caller prefers it (a `-bw-capture` run, or a
+        /// QACapture build that does not carry CombatLab); CombatLab otherwise.
+        /// </summary>
+        public static string ForScenario(string scenarioName, bool preferCaptureStage)
         {
             if (string.IsNullOrEmpty(scenarioName)) return null;
-            if (scenarioName.StartsWith("player-", StringComparison.OrdinalIgnoreCase)) return CombatLab;
+            if (scenarioName.StartsWith("player-", StringComparison.OrdinalIgnoreCase)) return preferCaptureStage ? CaptureStage : CombatLab;
             if (scenarioName.StartsWith("morrowfang-", StringComparison.OrdinalIgnoreCase)) return Morrowfang;
             return null;
         }

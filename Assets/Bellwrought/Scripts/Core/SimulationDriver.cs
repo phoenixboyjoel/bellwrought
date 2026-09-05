@@ -145,6 +145,13 @@ namespace Bellwrought.Core
             Advance(realDt, Time.realtimeSinceStartupAsDouble);
         }
 
+        /// <summary>QA seam (B6): capture runs in an unfocused window must not freeze the clock.</summary>
+        public void SetPauseOnFocusLoss(bool enabled)
+        {
+            pauseOnFocusLoss = enabled;
+            if (!enabled && _focusPaused) { _focusPaused = false; ApplyPause(); }
+        }
+
         private void OnApplicationFocus(bool hasFocus)
         {
             if (!pauseOnFocusLoss) return;

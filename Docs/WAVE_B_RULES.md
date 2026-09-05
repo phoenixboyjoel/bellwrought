@@ -45,6 +45,9 @@ source report before writing anything. Spec sections are in `Docs/MASTER_PROMPT.
   one silently joins the parent test assembly and inherits the wrong references. Name them exactly as
   `Docs/QA_MATRIX.md` lists for your ids. Test fixtures that are MonoBehaviours go in a runtime test assembly
   (`Bellwrought.Tests.Fixtures` pattern), never in an Editor-only one.
+- Editor assemblies of define-gated runtime assemblies carry the same `defineConstraints` (a generator that references
+  `Bellwrought.Capture` lives in `Bellwrought.Capture.Editor` under `BELLWROUGHT_QA`); such generators only exist while the
+  Development or QACapture profile is active (`Tools\activate_profile.ps1`), so root runs activation before regenerate.
 - No stubs presented as done. If something cannot be finished, leave it visibly incomplete (a `// TODO(F1-xx)` with
   the reason) and list it under "Remaining risks".
 - C# 9, no nullable annotations, explicit types on public APIs, `readonly struct` for events/snapshots, no LINQ or

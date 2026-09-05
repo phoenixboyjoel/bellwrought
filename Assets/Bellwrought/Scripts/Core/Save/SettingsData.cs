@@ -5,19 +5,6 @@ using System;
 
 namespace Bellwrought.Core
 {
-    /// <summary>Which settings sections changed; carried by <see cref="SettingsChanged"/> so subscribers re-apply only what moved.</summary>
-    [Flags]
-    public enum SettingsSection : byte
-    {
-        None = 0,
-        Display = 1,
-        Camera = 2,
-        Controls = 4,
-        Audio = 8,
-        Accessibility = 16,
-        All = Display | Camera | Controls | Audio | Accessibility,
-    }
-
     [Serializable]
     public sealed class SettingsData
     {

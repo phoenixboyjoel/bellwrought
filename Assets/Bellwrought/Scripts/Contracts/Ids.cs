@@ -148,4 +148,38 @@ namespace Bellwrought
     public enum InputPhase : byte { Pressed, Released, Held }
 
     public enum KnockbackDirection : byte { FromContactNormal, AwayFromAttacker, Authored }
+
+    /// <summary>
+    /// Project-wide attack/branch/group id hash: FNV-1a 32-bit over the UTF-16 code units (D-019; requested by B2 and B5).
+    /// Stable across runs, Mono/IL2CPP and Unity versions, unlike string.GetHashCode. 0 for null/empty (the empty id is invalid).
+    /// HitRequest.AttackIdHash / HitContext.AttackIdHash are produced only by this function.
+    /// (Inside a type that declares an int field named AttackIdHash, call it as Bellwrought.AttackIdHash.Of.)
+    /// </summary>
+    public static class AttackIdHash
+    {
+        public static int Of(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return 0;
+            uint h = 2166136261u;
+            for (int i = 0; i < id.Length; i++)
+            {
+                h ^= id[i];
+                h *= 16777619u;
+            }
+            unchecked { return (int)h; }
+        }
+    }
+
+    /// <summary>Which settings sections changed; carried by <see cref="SettingsChanged"/> so subscribers re-apply only what moved (from B1's Core copy, D-019).</summary>
+    [System.Flags]
+    public enum SettingsSection : byte
+    {
+        None = 0,
+        Display = 1,
+        Camera = 2,
+        Controls = 4,
+        Audio = 8,
+        Accessibility = 16,
+        All = Display | Camera | Controls | Audio | Accessibility,
+    }
 }

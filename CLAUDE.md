@@ -35,6 +35,7 @@ online, or seventh boss before the six pass.
 - `verify_environment.ps1` — toolchain, license freshness, media roots, controller
 - `compile_offline.ps1 [-Assembly <asmdef name|All>] [-ListOnly]` — Roslyn compile of every `Assets/**/*.asmdef` (dependency order; package refs from `Library/ScriptAssemblies`) without the editor
 - `open_editor.ps1 [-Batch]` — GUI open, or batch import/compile pass
+- `activate_profile.ps1 -Profile Development|QACapture|ReleaseWin64` — make a build profile active (its defines gate the DEV/QA editor assemblies; run before regenerate)
 - `rebuild_art.ps1 [-Only <subject>]` · `validate_art.ps1 [-Strict]` — Blender export/validation (`Tools\blender\*.py`)
 - `regenerate_unity_content.ps1` — `ContentCommands.Regenerate`
 - `run_editmode_tests.ps1` · `run_playmode_tests.ps1 [-NoGraphics]` (`-Filter`, `-Category`, `-ClearStaleLock`) — verdict from the NUnit XML

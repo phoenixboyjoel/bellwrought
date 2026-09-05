@@ -101,3 +101,6 @@ Name mapping notes (B2, 2026-09-05): `PM_Moves_EveryMoveEntersAndExitsValidState
 `PM_Determinism_ReplayHashMatches` lives in `PlayerStateTests`; `BossGuardTests` (D-009) and
 `EM_PerfectGuard_LatePressByTimestamp` are additional tests without a row; E32 (`EventsTests.AllReadonlyStructs`)
 is over Contracts and is root's to write.
+
+Locations (B6, 2026-09-05): E26 lives in `Bellwrought.Tests.PlayMode.Capture` (QA-gated); P25 = `PauseTests.SuppressesCombat`,
+P28 = `PoolTests.PoolsReset`, P29 = `AllocationTests.CombatSteadyState_ZeroAllocMedian` in `Bellwrought.Tests.PlayMode.Presentation`.

@@ -180,11 +180,12 @@ namespace Bellwrought.Player
 
         private void OnStateEntered(PlayerState state, AttackDefinition attack, long tick)
         {
-            if (_animation.Length == 0) return;
             bool moving = _core.Motor.Velocity.sqrMagnitude > 0.01f;
             string clip = PlayerClipTable.ClipFor(state, attack, _core.Weapon, moving);
             int ticks = attack != null ? attack.Ticks.RecoveryEnd : 0;
             bool loop = PlayerClipTable.IsLoop(clip);
+            // D-019: Presentation drives the Animator from the bus (PlayerAnimationCue); local drivers stay for the placeholder prefab.
+            world.Driver.Publisher.Publish(new PlayerAnimationCue(tick, _core.Id, state, clip, ticks, loop));
             for (int i = 0; i < _animation.Length; i++) _animation[i].OnStateEntered(state, clip, ticks, loop, tick);
             _lastMoving = moving;
         }

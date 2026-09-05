@@ -209,6 +209,10 @@ Build profiles (`Assets/Bellwrought/Settings/BuildProfiles/`): **Development** (
 
 `-bw-scenario <name>` `-bw-seed <uint>` `-bw-capture <contact|perf|memory|none>` `-bw-cameras <csv>` `-bw-out <dir>` `-bw-qa-save <dir>` `-bw-exit-after-seconds <n>` `-bw-perf-json <path>` `-bw-memory-snapshot-dir <dir>`. When `-bw-qa-save` is present the normal save path is never opened. Standard Unity player args (`-logFile`, `-screen-width/height`, `-screen-fullscreen`, `-window-mode`) are always honoured.
 
+QA switches added in Wave B (B6, 2026-09-05): `-bw-flip-frames 0|1` (frame dumper vertical flip); `-bw-exit-after-seconds`
+is owned by `ScenarioRunner`; `-bw-profile-raw` is pending. `player-*` scenarios route to CaptureStage when `-bw-capture`
+is present or CombatLab is not in the build (D-019).
+
 ## 11. Tools wrapper contract (Windows PowerShell 5.1)
 
 Dot-source `Tools\_common.ps1`; preamble per studio card; all native calls through `Invoke-BellwroughtNative` (redirected stdout/stderr, quoted args, timeout → 124); Unity exit **198 = license invalid → stop the gate chain with the Hub instruction**; never `-quit` with `-runTests`; test pass/fail from the NUnit XML (`result=="Passed" && failed==0 && inconclusive==0 && total>0`), never from the exit code; refuse to start Unity when `Temp\UnityLockfile` exists; exit codes 0 pass, 1 failure, 2 usage/config, 3 tool missing, 4 timeout, 5 Unity nonzero without parsed cause, 198 license; every wrapper logs to `Logs\<name>_<stamp>.log` and prints `ARTIFACT <path>` lines. Invoke wrappers with `powershell -NoProfile -ExecutionPolicy Bypass -File` and scalar parameters only (5.1 mis-binds array literals).
@@ -216,6 +220,14 @@ Unity wrappers accept `-ClearStaleLock`: it deletes `Temp\UnityLockfile` only wh
 Offline compile (no editor needed): `Tools\compile_offline.ps1 -Assembly Contracts|Core|Editor|TestsEditMode|All` uses the editor's bundled Roslyn; `-noconfig` must be on the command line, and `Managed\UnityEditor.dll` must not be referenced alongside the `UnityEditor.*Module.dll` files (CS0433).
 
 Wrapper flags added in Wave B (B1, 2026-09-05): `compile_offline.ps1 [-Assembly <asmdef|All>] [-ListOnly] [-AsEditor] [-Define <a;b>] [-WarnAsError] [-OutDir <dir>]` (plan-wide `UNITY_INCLUDE_TESTS` whenever a test assembly is in the plan, mirroring Unity); `regenerate_unity_content.ps1 [-Only <Generator>] [-Verbose] [-ReportPath <json>]` (schema `bellwrought.content-report/2`: generators, ran[], items[], problems[]); `build_windows.ps1 -Profile <name> [-Mono]` (build-report.json schema 2 adds developmentBuild/scriptingBackend/strippingLevel/frameTimingStats/playerSettingsRestored); `run_editmode_tests.ps1` / `run_playmode_tests.ps1 [-Assembly <a;b>]` (maps to `-assemblyNames`).
+
+Runner <-> wrapper contract (B6, 2026-09-05): Appendix A of `Docs/WaveB/B6_presentation_capture_report.md` is the
+authoritative schema set for `<scenario>.analysis.json` (`contactPass`, per-frame `CONTACT_LATE`), `<scenario>.record.json`
+(the wrapper replaces the `runner` block and lifts `ticks`/`frames` to the top level), `perf.json` keys
+(`frameMedianMs, frameP95Ms, mainThreadMedianMs, gpuMedianMs|null, gcBytesPerFrameMedian`) and `memory.json`
+(`checkpoints[] {id, gcUsedMB, totalUsedMB, totalReservedMB}`, CP0..CP10 + `.snap`). Exits 0/10/20/30. Frames
+`frames\<camera>\f_%05d.png`, 0-based. `Tools\activate_profile.ps1 -Profile <name>` makes a profile active (its defines
+gate the DEV/QA editor assemblies that hold the scene generators); run it before `regenerate_unity_content.ps1`.
 
 ## 12. Logging contract
 

@@ -53,7 +53,7 @@ namespace Bellwrought.Tests.EditMode.Core
             { Input, new[] { Contracts, CoreAsm, "Unity.InputSystem" } },
             { Camera, new[] { Contracts, CoreAsm, "Unity.Cinemachine" } },
             { Bosses, new[] { Contracts, CoreAsm, Combat } },
-            { Presentation, new[] { Contracts, CoreAsm } },
+            { Presentation, new[] { Contracts, CoreAsm, "UnityEngine.UI", "Unity.TextMeshPro" } },
         };
 
         private static readonly string[] NonRuntime = { Diagnostics, Capture, EditorAsm };
