@@ -378,7 +378,8 @@ namespace Bellwrought.Player
                     MoveSwept(tangent * push);
                 }
                 if (_overlapSince < 0) _overlapSince = tick;
-                else if (tick - _overlapSince >= _baseline.BodyOverlapReportTicks && tick - _overlapLastReport >= OverlapReportRepeatTicks)
+                // _overlapLastReport starts at long.MinValue; `tick - long.MinValue` overflows negative, so guard the first report explicitly.
+                else if (tick - _overlapSince >= _baseline.BodyOverlapReportTicks && (_overlapLastReport == long.MinValue || tick - _overlapLastReport >= OverlapReportRepeatTicks))
                 {
                     _overlapLastReport = tick;
                     float seconds = (float)((tick - _overlapSince) * Sim.FixedDeltaD);

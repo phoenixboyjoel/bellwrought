@@ -1,0 +1,888 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="71" result="Failed(Child)" total="71" passed="65" failed="5" inconclusive="0" skipped="1" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="1.0668092">
+  <test-suite type="TestSuite" id="1131" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="71" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="1.066809" total="71" passed="65" failed="5" inconclusive="0" skipped="1" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1007" name="Bellwrought.Tests.PlayMode.Bosses.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Bosses.dll" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.067918" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="54580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1008" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.067439" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1009" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.067160" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1010" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.066947" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1011" name="Bosses" fullname="Bellwrought.Tests.PlayMode.Bosses" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.066721" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1001" name="PracticeEffigyTests" fullname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests" classname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.065748" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1003" name="Break_ThresholdOpensWindow_ThenPostureRecoversPerBalance" fullname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests.Break_ThresholdOpensWindow_ThenPostureRecoversPerBalance" methodname="Break_ThresholdOpensWindow_ThenPostureRecoversPerBalance" classname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests" runstate="Runnable" seed="1457673084" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.031171" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1004" name="Damage_ClampsAtOneHp_AndGuardingTargetDrainsTheGuardMeter" fullname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests.Damage_ClampsAtOneHp_AndGuardingTargetDrainsTheGuardMeter" methodname="Damage_ClampsAtOneHp_AndGuardingTargetDrainsTheGuardMeter" classname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests" runstate="Runnable" seed="1904683726" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.004611" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1002" name="Effigy_ImplementsTheTargetContracts_AndIsBound" fullname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests.Effigy_ImplementsTheTargetContracts_AndIsBound" methodname="Effigy_ImplementsTheTargetContracts_AndIsBound" classname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests" runstate="Runnable" seed="1965199755" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.004519" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1006" name="PerfectGuardTrainer_ExposesNextActiveTick_AndIsDeflectable" fullname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests.PerfectGuardTrainer_ExposesNextActiveTick_AndIsDeflectable" methodname="PerfectGuardTrainer_ExposesNextActiveTick_AndIsDeflectable" classname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests" runstate="Runnable" seed="1815515426" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.008240" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1005" name="TelegraphedSwing_TellLengthIsMeasurable_AndHitboxActivatesOnce" fullname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests.TelegraphedSwing_TellLengthIsMeasurable_AndHitboxActivatesOnce" methodname="TelegraphedSwing_TellLengthIsMeasurable_AndHitboxActivatesOnce" classname="Bellwrought.Tests.PlayMode.Bosses.PracticeEffigyTests" runstate="Runnable" seed="1859343051" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.004272" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1018" name="Bellwrought.Tests.PlayMode.Camera.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Camera.dll" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.088505" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="54580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1019" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.087763" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1020" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.087469" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1021" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.087266" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1022" name="Camera" fullname="Bellwrought.Tests.PlayMode.Camera" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.087047" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1012" name="CameraRigTests" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.086735" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1017" name="BossTransition_IsStickyUntilItEnds" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.BossTransition_IsStickyUntilItEnds" methodname="BossTransition_IsStickyUntilItEnds" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="517166593" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.049062" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1014" name="FrameSnapshot_IsStableWithinAFrame_AndAdvancesPerFrame" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.FrameSnapshot_IsStableWithinAFrame_AndAdvancesPerFrame" methodname="FrameSnapshot_IsStableWithinAFrame_AndAdvancesPerFrame" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="420342041" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.007344" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1013" name="Framing_KeepsPlayerInSafeFrame_AtSpecDistanceAndYaw" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.Framing_KeepsPlayerInSafeFrame_AtSpecDistanceAndYaw" methodname="Framing_KeepsPlayerInSafeFrame_AtSpecDistanceAndYaw" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="1985675527" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.006800" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1015" name="Impulses_AreBudgeted_AndDisplacementStaysUnderTheCap" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.Impulses_AreBudgeted_AndDisplacementStaysUnderTheCap" methodname="Impulses_AreBudgeted_AndDisplacementStaysUnderTheCap" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="111831847" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.016463" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1016" name="ModeAuthority_FollowsLockAndDeathEvents" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.ModeAuthority_FollowsLockAndDeathEvents" methodname="ModeAuthority_FollowsLockAndDeathEvents" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="1555094038" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.004980" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1055" name="Bellwrought.Tests.PlayMode.Capture.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Capture.dll" runstate="Runnable" testcasecount="23" result="Skipped" label="Ignored" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.119214" total="23" passed="22" failed="0" inconclusive="0" skipped="1" asserts="0">
+      <properties>
+        <property name="_PID" value="54580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <reason>
+        <message><![CDATA[One or more child tests were ignored]]></message>
+      </reason>
+      <test-suite type="TestSuite" id="1056" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="23" result="Skipped" label="Ignored" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.118564" total="23" passed="22" failed="0" inconclusive="0" skipped="1" asserts="0">
+        <properties />
+        <reason>
+          <message><![CDATA[One or more child tests were ignored]]></message>
+        </reason>
+        <test-suite type="TestSuite" id="1057" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="23" result="Skipped" label="Ignored" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.118207" total="23" passed="22" failed="0" inconclusive="0" skipped="1" asserts="0">
+          <properties />
+          <reason>
+            <message><![CDATA[One or more child tests were ignored]]></message>
+          </reason>
+          <test-suite type="TestSuite" id="1058" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="23" result="Skipped" label="Ignored" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.117884" total="23" passed="22" failed="0" inconclusive="0" skipped="1" asserts="0">
+            <properties />
+            <reason>
+              <message><![CDATA[One or more child tests were ignored]]></message>
+            </reason>
+            <test-suite type="TestSuite" id="1059" name="Capture" fullname="Bellwrought.Tests.PlayMode.Capture" runstate="Runnable" testcasecount="23" result="Skipped" label="Ignored" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.117501" total="23" passed="22" failed="0" inconclusive="0" skipped="1" asserts="0">
+              <properties />
+              <reason>
+                <message><![CDATA[One or more child tests were ignored]]></message>
+              </reason>
+              <test-suite type="TestFixture" id="1023" name="AnalysisWriterTests" fullname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests" classname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.039945" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1025" name="CleanRun_PassesWithOneTickContactToOutcome" fullname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests.CleanRun_PassesWithOneTickContactToOutcome" methodname="CleanRun_PassesWithOneTickContactToOutcome" classname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests" runstate="Runnable" seed="1789405162" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.032391" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1026" name="ContactToOutcomeBeyondOneTick_IsContactLate_AndProbesFlagDrift" fullname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests.ContactToOutcomeBeyondOneTick_IsContactLate_AndProbesFlagDrift" methodname="ContactToOutcomeBeyondOneTick_IsContactLate_AndProbesFlagDrift" classname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests" runstate="Runnable" seed="1888317010" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001166" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1024" name="SchemaMatchesAnalyzerContract_AndDoubleHitIsFlagged" fullname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests.SchemaMatchesAnalyzerContract_AndDoubleHitIsFlagged" methodname="SchemaMatchesAnalyzerContract_AndDoubleHitIsFlagged" classname="Bellwrought.Tests.PlayMode.Capture.AnalysisWriterTests" runstate="Runnable" seed="390354069" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.005016" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[AnalysisWriterTests] sample written to C:\PFS\projects\bellwrought\Logs\tests\analysis-writer-sample.json (run Tools/analyze/contact_analyzer.py on it: expected exit 10, CONTACT_LATE=1, DOUBLE_HIT=1, no source mismatches)
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1053" name="FrameDumperTests" fullname="Bellwrought.Tests.PlayMode.Capture.FrameDumperTests" classname="Bellwrought.Tests.PlayMode.Capture.FrameDumperTests" runstate="Runnable" testcasecount="1" result="Skipped" label="Ignored" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.007412" total="1" passed="0" failed="0" inconclusive="0" skipped="1" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <reason>
+                  <message><![CDATA[One or more child tests were ignored]]></message>
+                </reason>
+                <test-case id="1054" name="WritesFramesUnderOutDir_PerCamera_ZeroBased" fullname="Bellwrought.Tests.PlayMode.Capture.FrameDumperTests.WritesFramesUnderOutDir_PerCamera_ZeroBased" methodname="WritesFramesUnderOutDir_PerCamera_ZeroBased" classname="Bellwrought.Tests.PlayMode.Capture.FrameDumperTests" runstate="Runnable" seed="508767151" result="Skipped" label="Ignored" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.006201" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="30000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <reason>
+                    <message><![CDATA[WaitForEndOfFrame is not evoked in batchmode; the dumper is exercised by capture_combat_lab.ps1 in a built player]]></message>
+                  </reason>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1048" name="PerfStatisticsTests" fullname="Bellwrought.Tests.PlayMode.Capture.PerfStatisticsTests" classname="Bellwrought.Tests.PlayMode.Capture.PerfStatisticsTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003981" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1049" name="NearestRankPercentiles_AndCapacity" fullname="Bellwrought.Tests.PlayMode.Capture.PerfStatisticsTests.NearestRankPercentiles_AndCapacity" methodname="NearestRankPercentiles_AndCapacity" classname="Bellwrought.Tests.PlayMode.Capture.PerfStatisticsTests" runstate="Runnable" seed="1363379882" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002956" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1042" name="QaCommandLineTests" fullname="Bellwrought.Tests.PlayMode.Capture.QaCommandLineTests" classname="Bellwrought.Tests.PlayMode.Capture.QaCommandLineTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003647" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1044" name="Defaults_InvalidSeed_AndKinds" fullname="Bellwrought.Tests.PlayMode.Capture.QaCommandLineTests.Defaults_InvalidSeed_AndKinds" methodname="Defaults_InvalidSeed_AndKinds" classname="Bellwrought.Tests.PlayMode.Capture.QaCommandLineTests" runstate="Runnable" seed="753717182" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001665" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1043" name="ParsesEverySwitch_DedupesCameras_ReportsUnknown" fullname="Bellwrought.Tests.PlayMode.Capture.QaCommandLineTests.ParsesEverySwitch_DedupesCameras_ReportsUnknown" methodname="ParsesEverySwitch_DedupesCameras_ReportsUnknown" classname="Bellwrought.Tests.PlayMode.Capture.QaCommandLineTests" runstate="Runnable" seed="1750786259" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001095" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1050" name="RecorderJsonTests" fullname="Bellwrought.Tests.PlayMode.Capture.RecorderJsonTests" classname="Bellwrought.Tests.PlayMode.Capture.RecorderJsonTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.017502" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1052" name="MemoryJson_HasCheckpointArray_WithWrapperIds" fullname="Bellwrought.Tests.PlayMode.Capture.RecorderJsonTests.MemoryJson_HasCheckpointArray_WithWrapperIds" methodname="MemoryJson_HasCheckpointArray_WithWrapperIds" classname="Bellwrought.Tests.PlayMode.Capture.RecorderJsonTests" runstate="Runnable" seed="1801644733" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.004293" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1051" name="PerfJson_HasTheWrapperKeys" fullname="Bellwrought.Tests.PlayMode.Capture.RecorderJsonTests.PerfJson_HasTheWrapperKeys" methodname="PerfJson_HasTheWrapperKeys" classname="Bellwrought.Tests.PlayMode.Capture.RecorderJsonTests" runstate="Runnable" seed="159876509" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.012233" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1039" name="RecordWriterTests" fullname="Bellwrought.Tests.PlayMode.Capture.RecordWriterTests" classname="Bellwrought.Tests.PlayMode.Capture.RecordWriterTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.009908" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1041" name="QaExit_CodesMatchTheWrapperContract" fullname="Bellwrought.Tests.PlayMode.Capture.RecordWriterTests.QaExit_CodesMatchTheWrapperContract" methodname="QaExit_CodesMatchTheWrapperContract" classname="Bellwrought.Tests.PlayMode.Capture.RecordWriterTests" runstate="Runnable" seed="1270175904" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.000311" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1040" name="RecordCarriesBuildInfo_RunnerBlock_AndWrapperKeys" fullname="Bellwrought.Tests.PlayMode.Capture.RecordWriterTests.RecordCarriesBuildInfo_RunnerBlock_AndWrapperKeys" methodname="RecordCarriesBuildInfo_RunnerBlock_AndWrapperKeys" classname="Bellwrought.Tests.PlayMode.Capture.RecordWriterTests" runstate="Runnable" seed="1531450048" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.008893" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1045" name="ScenarioDefinitionTests" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioDefinitionTests" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioDefinitionTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.013787" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1046" name="AllNamedScenariosExistAndValidate" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioDefinitionTests.AllNamedScenariosExistAndValidate" methodname="AllNamedScenariosExistAndValidate" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioDefinitionTests" runstate="Runnable" seed="1185297834" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003584" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1047" name="JsonRoundTrip_LoadsByPath" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioDefinitionTests.JsonRoundTrip_LoadsByPath" methodname="JsonRoundTrip_LoadsByPath" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioDefinitionTests" runstate="Runnable" seed="1794638644" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.009143" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1027" name="ScenarioInvariantTests" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.007142" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1029" name="HitStopDrift_FlagsRequestsNotOnOutcomeTickOrNext" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests.HitStopDrift_FlagsRequestsNotOnOutcomeTickOrNext" methodname="HitStopDrift_FlagsRequestsNotOnOutcomeTickOrNext" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests" runstate="Runnable" seed="1260212472" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.000912" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1030" name="NoBranchSwitch_FlagsADifferentAttackAfterTheTell" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests.NoBranchSwitch_FlagsADifferentAttackAfterTheTell" methodname="NoBranchSwitch_FlagsADifferentAttackAfterTheTell" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests" runstate="Runnable" seed="418499567" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001303" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1028" name="OneHitPerInstance_FlagsSecondOutcomeForSamePair" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests.OneHitPerInstance_FlagsSecondOutcomeForSamePair" methodname="OneHitPerInstance_FlagsSecondOutcomeForSamePair" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests" runstate="Runnable" seed="757146904" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001054" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1031" name="TickMonotonic_RangeChecks_AndTeleport" fullname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests.TickMonotonic_RangeChecks_AndTeleport" methodname="TickMonotonic_RangeChecks_AndTeleport" classname="Bellwrought.Tests.PlayMode.Capture.ScenarioInvariantTests" runstate="Runnable" seed="2078824804" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002025" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1032" name="TimelineInputSourceTests" fullname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" classname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.013070" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1038" name="AttachedToTheClock_DrainsAtTheAuthoritativeTick" fullname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests.AttachedToTheClock_DrainsAtTheAuthoritativeTick" methodname="AttachedToTheClock_DrainsAtTheAuthoritativeTick" classname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" runstate="Runnable" seed="1302080731" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.000657" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1036" name="HeldRows_UpdatePollWithoutEmitting_AndResetRewinds" fullname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests.HeldRows_UpdatePollWithoutEmitting_AndResetRewinds" methodname="HeldRows_UpdatePollWithoutEmitting_AndResetRewinds" classname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" runstate="Runnable" seed="447774014" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.000900" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1037" name="LoopAndIdle_AreDeterministicAndScenarioSelected" fullname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests.LoopAndIdle_AreDeterministicAndScenarioSelected" methodname="LoopAndIdle_AreDeterministicAndScenarioSelected" classname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" runstate="Runnable" seed="595333708" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001120" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1035" name="RecordRoundTrip_IsStableAndReplaysIdentically" fullname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests.RecordRoundTrip_IsStableAndReplaysIdentically" methodname="RecordRoundTrip_IsStableAndReplaysIdentically" classname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" runstate="Runnable" seed="866429036" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.006426" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1033" name="SameScript_ProducesIdenticalIntentStreams_AndHashes" fullname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests.SameScript_ProducesIdenticalIntentStreams_AndHashes" methodname="SameScript_ProducesIdenticalIntentStreams_AndHashes" classname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" runstate="Runnable" seed="1041036290" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001559" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1034" name="SpanCapacity_PreservesOrderAcrossDrains" fullname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests.SpanCapacity_PreservesOrderAcrossDrains" methodname="SpanCapacity_PreservesOrderAcrossDrains" classname="Bellwrought.Tests.PlayMode.Capture.TimelineInputSourceTests" runstate="Runnable" seed="1563025268" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001037" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1097" name="Bellwrought.Tests.PlayMode.Combat.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Combat.dll" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.158327" total="27" passed="27" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="54580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1098" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.157672" total="27" passed="27" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1099" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.157295" total="27" passed="27" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1100" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.156939" total="27" passed="27" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1101" name="Combat" fullname="Bellwrought.Tests.PlayMode.Combat" runstate="Runnable" testcasecount="27" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.156542" total="27" passed="27" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1060" name="ContactTests" fullname="Bellwrought.Tests.PlayMode.Combat.ContactTests" classname="Bellwrought.Tests.PlayMode.Combat.ContactTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.048739" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1061" name="DiscrepancyWithinOneTick" fullname="Bellwrought.Tests.PlayMode.Combat.ContactTests.DiscrepancyWithinOneTick" methodname="DiscrepancyWithinOneTick" classname="Bellwrought.Tests.PlayMode.Combat.ContactTests" runstate="Runnable" seed="1934168455" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.046061" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1062" name="PM_Contact_DiscrepancyWithinOneTick" fullname="Bellwrought.Tests.PlayMode.Combat.ContactTests.PM_Contact_DiscrepancyWithinOneTick" methodname="PM_Contact_DiscrepancyWithinOneTick" classname="Bellwrought.Tests.PlayMode.Combat.ContactTests" runstate="Runnable" seed="2066538059" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001982" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1063" name="DodgeTests" fullname="Bellwrought.Tests.PlayMode.Combat.DodgeTests" classname="Bellwrought.Tests.PlayMode.Combat.DodgeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.014923" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1064" name="InvulnerabilityBeginsAndEnds" fullname="Bellwrought.Tests.PlayMode.Combat.DodgeTests.InvulnerabilityBeginsAndEnds" methodname="InvulnerabilityBeginsAndEnds" classname="Bellwrought.Tests.PlayMode.Combat.DodgeTests" runstate="Runnable" seed="125838894" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.011187" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1065" name="PM_Dodge_IFramesBeginAndEnd" fullname="Bellwrought.Tests.PlayMode.Combat.DodgeTests.PM_Dodge_IFramesBeginAndEnd" methodname="PM_Dodge_IFramesBeginAndEnd" classname="Bellwrought.Tests.PlayMode.Combat.DodgeTests" runstate="Runnable" seed="1417996663" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002973" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1066" name="GuardTests" fullname="Bellwrought.Tests.PlayMode.Combat.GuardTests" classname="Bellwrought.Tests.PlayMode.Combat.GuardTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.008011" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1067" name="BlocksFront_FailsRear" fullname="Bellwrought.Tests.PlayMode.Combat.GuardTests.BlocksFront_FailsRear" methodname="BlocksFront_FailsRear" classname="Bellwrought.Tests.PlayMode.Combat.GuardTests" runstate="Runnable" seed="781275769" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.005360" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1068" name="PM_Guard_FrontBlocksRearFails" fullname="Bellwrought.Tests.PlayMode.Combat.GuardTests.PM_Guard_FrontBlocksRearFails" methodname="PM_Guard_FrontBlocksRearFails" classname="Bellwrought.Tests.PlayMode.Combat.GuardTests" runstate="Runnable" seed="981167719" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001868" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1069" name="HitboxTests" fullname="Bellwrought.Tests.PlayMode.Combat.HitboxTests" classname="Bellwrought.Tests.PlayMode.Combat.HitboxTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.016876" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1070" name="HitboxDamagesOnce" fullname="Bellwrought.Tests.PlayMode.Combat.HitboxTests.HitboxDamagesOnce" methodname="HitboxDamagesOnce" classname="Bellwrought.Tests.PlayMode.Combat.HitboxTests" runstate="Runnable" seed="846997500" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.005579" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1074" name="PM_Attack_NoDriftThroughWall" fullname="Bellwrought.Tests.PlayMode.Combat.HitboxTests.PM_Attack_NoDriftThroughWall" methodname="PM_Attack_NoDriftThroughWall" classname="Bellwrought.Tests.PlayMode.Combat.HitboxTests" runstate="Runnable" seed="1734988919" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003407" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1071" name="PM_Hitbox_DamagesOnce" fullname="Bellwrought.Tests.PlayMode.Combat.HitboxTests.PM_Hitbox_DamagesOnce" methodname="PM_Hitbox_DamagesOnce" classname="Bellwrought.Tests.PlayMode.Combat.HitboxTests" runstate="Runnable" seed="377317970" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001193" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1073" name="PM_Wall_BlocksMeleeSweep" fullname="Bellwrought.Tests.PlayMode.Combat.HitboxTests.PM_Wall_BlocksMeleeSweep" methodname="PM_Wall_BlocksMeleeSweep" classname="Bellwrought.Tests.PlayMode.Combat.HitboxTests" runstate="Runnable" seed="334797482" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003670" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1072" name="WallBlocksMeleeSweep" fullname="Bellwrought.Tests.PlayMode.Combat.HitboxTests.WallBlocksMeleeSweep" methodname="WallBlocksMeleeSweep" classname="Bellwrought.Tests.PlayMode.Combat.HitboxTests" runstate="Runnable" seed="993925503" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001879" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1075" name="MotorTests" fullname="Bellwrought.Tests.PlayMode.Combat.MotorTests" classname="Bellwrought.Tests.PlayMode.Combat.MotorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.008235" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1076" name="BossBodyNeverTraps" fullname="Bellwrought.Tests.PlayMode.Combat.MotorTests.BossBodyNeverTraps" methodname="BossBodyNeverTraps" classname="Bellwrought.Tests.PlayMode.Combat.MotorTests" runstate="Runnable" seed="763027982" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.004523" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1077" name="PM_Motor_BossBodyNeverTraps" fullname="Bellwrought.Tests.PlayMode.Combat.MotorTests.PM_Motor_BossBodyNeverTraps" methodname="PM_Motor_BossBodyNeverTraps" classname="Bellwrought.Tests.PlayMode.Combat.MotorTests" runstate="Runnable" seed="1696866893" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002935" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1078" name="PerfectGuardTests" fullname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests" classname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.009059" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1080" name="PM_PerfectGuard_Boundaries" fullname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests.PM_PerfectGuard_Boundaries" methodname="PM_PerfectGuard_Boundaries" classname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests" runstate="Runnable" seed="950964188" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.004838" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1081" name="PM_PerfectGuard_LatePressWithinGraceCounts" fullname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests.PM_PerfectGuard_LatePressWithinGraceCounts" methodname="PM_PerfectGuard_LatePressWithinGraceCounts" classname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests" runstate="Runnable" seed="982183002" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001688" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1079" name="SucceedsAndFailsAtBoundaries" fullname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests.SucceedsAndFailsAtBoundaries" methodname="SucceedsAndFailsAtBoundaries" classname="Bellwrought.Tests.PlayMode.Combat.PerfectGuardTests" runstate="Runnable" seed="1646746116" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001526" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1082" name="PhialTests" fullname="Bellwrought.Tests.PlayMode.Combat.PhialTests" classname="Bellwrought.Tests.PlayMode.Combat.PhialTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.008959" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1083" name="HealAppliesAtAnimationEvent" fullname="Bellwrought.Tests.PlayMode.Combat.PhialTests.HealAppliesAtAnimationEvent" methodname="HealAppliesAtAnimationEvent" classname="Bellwrought.Tests.PlayMode.Combat.PhialTests" runstate="Runnable" seed="997114131" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.006211" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1084" name="PM_Phial_AppliesAtEvent" fullname="Bellwrought.Tests.PlayMode.Combat.PhialTests.PM_Phial_AppliesAtEvent" methodname="PM_Phial_AppliesAtEvent" classname="Bellwrought.Tests.PlayMode.Combat.PhialTests" runstate="Runnable" seed="449240047" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002079" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1085" name="PlayerMotorTests" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerMotorTests" classname="Bellwrought.Tests.PlayMode.Combat.PlayerMotorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.005032" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1086" name="MoveAndAim_Independent" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerMotorTests.MoveAndAim_Independent" methodname="MoveAndAim_Independent" classname="Bellwrought.Tests.PlayMode.Combat.PlayerMotorTests" runstate="Runnable" seed="404296089" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002795" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1087" name="PM_Player_MovesAndAimsIndependently" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerMotorTests.PM_Player_MovesAndAimsIndependently" methodname="PM_Player_MovesAndAimsIndependently" classname="Bellwrought.Tests.PlayMode.Combat.PlayerMotorTests" runstate="Runnable" seed="2141606476" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001351" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1088" name="PlayerStateTests" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests" classname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.030523" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1089" name="EveryMoveEntersAndExitsValidStates" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests.EveryMoveEntersAndExitsValidStates" methodname="EveryMoveEntersAndExitsValidStates" classname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests" runstate="Runnable" seed="160246242" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.011758" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1093" name="PM_Determinism_ReplayHashMatches" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests.PM_Determinism_ReplayHashMatches" methodname="PM_Determinism_ReplayHashMatches" classname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests" runstate="Runnable" seed="268830556" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.008047" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Sim] catch-up dropped after 4 steps (real delta 0.1 s)
+]]></output>
+                </test-case>
+                <test-case id="1092" name="PM_Moves_EveryMoveEntersAndExitsValidStates_Glaive" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests.PM_Moves_EveryMoveEntersAndExitsValidStates_Glaive" methodname="PM_Moves_EveryMoveEntersAndExitsValidStates_Glaive" classname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests" runstate="Runnable" seed="1532474866" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003259" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1091" name="PM_Moves_EveryMoveEntersAndExitsValidStates_Maul" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests.PM_Moves_EveryMoveEntersAndExitsValidStates_Maul" methodname="PM_Moves_EveryMoveEntersAndExitsValidStates_Maul" classname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests" runstate="Runnable" seed="586512849" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003952" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1090" name="PM_Moves_EveryMoveEntersAndExitsValidStates_Vigil" fullname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests.PM_Moves_EveryMoveEntersAndExitsValidStates_Vigil" methodname="PM_Moves_EveryMoveEntersAndExitsValidStates_Vigil" classname="Bellwrought.Tests.PlayMode.Combat.PlayerStateTests" runstate="Runnable" seed="1928007200" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002249" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1094" name="WeaponTests" fullname="Bellwrought.Tests.PlayMode.Combat.WeaponTests" classname="Bellwrought.Tests.PlayMode.Combat.WeaponTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.005146" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1095" name="EachWeaponEquips" fullname="Bellwrought.Tests.PlayMode.Combat.WeaponTests.EachWeaponEquips" methodname="EachWeaponEquips" classname="Bellwrought.Tests.PlayMode.Combat.WeaponTests" runstate="Runnable" seed="1698916297" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.003140" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1096" name="PM_Weapon_EachEquips" fullname="Bellwrought.Tests.PlayMode.Combat.WeaponTests.PM_Weapon_EachEquips" methodname="PM_Weapon_EachEquips" classname="Bellwrought.Tests.PlayMode.Combat.WeaponTests" runstate="Runnable" seed="1447910471" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001357" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1108" name="Bellwrought.Tests.PlayMode.Input.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Input.dll" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.176318" total="5" passed="2" failed="3" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="54580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1109" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.176057" total="5" passed="2" failed="3" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1110" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.175853" total="5" passed="2" failed="3" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1111" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.175669" total="5" passed="2" failed="3" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1112" name="Input" fullname="Bellwrought.Tests.PlayMode.Input" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.175442" total="5" passed="2" failed="3" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1102" name="InputDeviceTests" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.175142" total="5" passed="2" failed="3" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Input" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1103" name="DeviceSwitchChangesGlyphs_Within250ms" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.DeviceSwitchChangesGlyphs_Within250ms" methodname="DeviceSwitchChangesGlyphs_Within250ms" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1291167570" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.134236" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+]]></output>
+                </test-case>
+                <test-case id="1104" name="DeviceSwitchKeepsQueuedIntents" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.DeviceSwitchKeepsQueuedIntents" methodname="DeviceSwitchKeepsQueuedIntents" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1310835388" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.009601" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1106" name="GuardToggle_LatchesHeldState" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.GuardToggle_LatchesHeldState" methodname="GuardToggle_LatchesHeldState" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1215992226" result="Failed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.008127" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  hold mode follows the key
+  Expected: True
+  But was:  False
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Input.InputDeviceTests+<GuardToggle_LatchesHeldState>d__15.MoveNext () [0x0031a] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Input\InputDeviceTests.cs:198
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[DIAG guard-hold] key=False gameplay=True toggle=False guardHeld=False heavyHeld=False
+]]></output>
+                </test-case>
+                <test-case id="1107" name="MoveAndAim_AreCameraRelative_AndIndependent" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.MoveAndAim_AreCameraRelative_AndIndependent" methodname="MoveAndAim_AreCameraRelative_AndIndependent" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="253267766" result="Failed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.011646" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Expected: 1.0d +/- 0.0010000000474974513d
+  But was:  0.0d
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Input.InputDeviceTests+<MoveAndAim_AreCameraRelative_AndIndependent>d__16.MoveNext () [0x00416] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Input\InputDeviceTests.cs:239
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[DIAG mouse-aim] scheme=KeyboardMouse aim=(1.000, 0.000, 0.000) move=(0.000, 0.000, 0.000) mousePos=(300.00, 0.00) aimThreshold=0.25 deadband=0.35
+]]></output>
+                </test-case>
+                <test-case id="1105" name="Pause_DisablesEverythingExceptPause_AndClearsTheQueue" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.Pause_DisablesEverythingExceptPause_AndClearsTheQueue" methodname="Pause_DisablesEverythingExceptPause_AndClearsTheQueue" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1186490351" result="Failed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.010044" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Expected: 1
+  But was:  0
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Input.InputDeviceTests+<Pause_DisablesEverythingExceptPause_AndClearsTheQueue>d__14.MoveNext () [0x003a1] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Input\InputDeviceTests.cs:163
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[DIAG unpause-dodge] n=0 gameplay=True space=True paused=False
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1123" name="Bellwrought.Tests.PlayMode.Presentation.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Presentation.dll" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="0.449480" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="54580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1124" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="0.449134" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1125" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="0.448896" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1126" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="0.448684" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1127" name="Presentation" fullname="Bellwrought.Tests.PlayMode.Presentation" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="0.448454" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1113" name="AllocationTests" fullname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests" classname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.033073" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Perf" />
+                </properties>
+                <test-case id="1114" name="CombatSteadyState_ZeroAllocMedian" fullname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests.CombatSteadyState_ZeroAllocMedian" methodname="CombatSteadyState_ZeroAllocMedian" classname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests" runstate="Runnable" seed="1843729554" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.032379" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="120000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Combat] CombatWorld has no SimulationDriver; call Bind(...) or place it beside the driver
+[Combat] CombatWorld has no SimulationDriver; call Bind(...) or place it beside the driver
+[Effigy] PracticeEffigy without a PracticeEffigyDefinition
+[P29] Profiler Recorder GC.Alloc (sample count): median 0, p95 0, max 1, non-zero ticks 6/600; contacts 9, landed 9, telegraphs 5, vfx live 0, audio plays 0 tick+43=1 tick+136=1 tick+229=1 tick+322=1 tick+415=1 tick+508=1
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1115" name="AudioRouterTests" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.005879" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1117" name="Duck_DeeperWins_AndExpires" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests.Duck_DeeperWins_AndExpires" methodname="Duck_DeeperWins_AndExpires" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" seed="127750762" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001532" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1116" name="Snapshots_BlendOverRealSeconds_AndPauseLowPasses" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests.Snapshots_BlendOverRealSeconds_AndPauseLowPasses" methodname="Snapshots_BlendOverRealSeconds_AndPauseLowPasses" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" seed="753064174" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.002013" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1118" name="UnknownCues_AreCounted_NotThrown_AndUserVolumeAccepted" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests.UnknownCues_AreCounted_NotThrown_AndUserVolumeAccepted" methodname="UnknownCues_AreCounted_NotThrown_AndUserVolumeAccepted" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" seed="1144565347" result="Passed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.001283" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1119" name="PauseTests" fullname="Bellwrought.Tests.PlayMode.Presentation.PauseTests" classname="Bellwrought.Tests.PlayMode.Presentation.PauseTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.282422" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1120" name="SuppressesCombat" fullname="Bellwrought.Tests.PlayMode.Presentation.PauseTests.SuppressesCombat" methodname="SuppressesCombat" classname="Bellwrought.Tests.PlayMode.Presentation.PauseTests" runstate="Runnable" seed="356909573" result="Failed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:10Z" duration="0.281726" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="60000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  the effigy telegraphed at least one swing while unpaused
+  Expected: greater than 0
+  But was:  0
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Presentation.PauseTests+<SuppressesCombat>d__7.MoveNext () [0x00487] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Presentation\PauseTests.cs:122
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[Boot] v0.1.0 Editor *  | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-p25-5bdbb94fee1642cfb57db1e510cd950f
+[Effigy] PracticeEffigy without a PracticeEffigyDefinition
+[Scene] Assets/Bellwrought/Scenes/Title.unity is not in this build (or on disk); entering Title without a content scene
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Flow] pause refused in state Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Lab] wired (Bootstrap driver, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.0885125026106834 s)
+[Scene] ready CombatLab (CombatLab)
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1121" name="PoolTests" fullname="Bellwrought.Tests.PlayMode.Presentation.PoolTests" classname="Bellwrought.Tests.PlayMode.Presentation.PoolTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="0.126618" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1122" name="PoolsReset" fullname="Bellwrought.Tests.PlayMode.Presentation.PoolTests.PoolsReset" methodname="PoolsReset" classname="Bellwrought.Tests.PlayMode.Presentation.PoolTests" runstate="Runnable" seed="110055105" result="Failed" start-time="2026-09-05 21:52:10Z" end-time="2026-09-05 21:52:11Z" duration="0.125621" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="30000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  cues past their lifetime are released by Step
+  Expected: 0
+  But was:  2
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Presentation.PoolTests+<PoolsReset>d__3.MoveNext () [0x0083e] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Presentation\PoolTests.cs:149
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

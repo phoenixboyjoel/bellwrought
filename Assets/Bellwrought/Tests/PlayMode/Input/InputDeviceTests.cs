@@ -52,6 +52,8 @@ namespace Bellwrought.Tests.PlayMode.Input
             _rigGo = new GameObject("InputRig");
             _rig = InputRigBuilder.BuildRuntime(_rigGo, _asset, new MemoryBindingStore());
             _rig.Bind(_driver);
+            _driver.SetPauseOnFocusLoss(false); // batchmode PlayMode has no window focus; the rig disables gameplay input while the clock is paused
+            _driver.SetPaused(false);
         }
 
         public override void TearDown()
@@ -74,6 +76,7 @@ namespace Bellwrought.Tests.PlayMode.Input
                 Press(_keyboard.spaceKey);
                 yield return null;
                 Release(_keyboard.spaceKey);
+                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
                 Assert.AreEqual(ControlSchemeKind.KeyboardMouse, _rig.CurrentScheme);
                 Assert.AreEqual("kbm/space", _rig.Glyphs.KeyFor(PlayerAction.Dodge));
                 int versionBefore = _rig.Glyphs.Version;
@@ -99,6 +102,7 @@ namespace Bellwrought.Tests.PlayMode.Input
                 Assert.LessOrEqual(frames, BudgetFrames);
                 Assert.AreEqual("kbm/space", _rig.Glyphs.KeyFor(PlayerAction.Dodge));
                 Release(_keyboard.spaceKey);
+                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
             }
             finally
             {
@@ -112,6 +116,7 @@ namespace Bellwrought.Tests.PlayMode.Input
             yield return null;
             Press(_keyboard.spaceKey);          // Dodge on the keyboard
             Press(_gamepad.rightShoulder);      // Light on the pad → scheme switch while the dodge is still queued
+            yield return null; // the scheme follows device activity on the rig's frame update
             Assert.AreEqual(ControlSchemeKind.Gamepad, _rig.CurrentScheme);
             InputIntent[] into = new InputIntent[16];
             int n = _rig.Drain(into);
@@ -123,6 +128,7 @@ namespace Bellwrought.Tests.PlayMode.Input
             Assert.AreEqual(0, _rig.Drain(into), "drained once");
             Release(_keyboard.spaceKey);
             Release(_gamepad.rightShoulder);
+            yield return null; // intents drain once the clock has passed their timestamp
             n = _rig.Drain(into);
             Assert.AreEqual(2, n, "releases arrive as Released intents");
             Assert.AreEqual(InputPhase.Released, into[0].Phase);
@@ -133,28 +139,37 @@ namespace Bellwrought.Tests.PlayMode.Input
         {
             yield return null;
             Press(_keyboard.spaceKey);
+            yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
             _driver.SetPaused(true);
             yield return null; // the rig applies pause coherence on its Update
             Assert.IsFalse(_rig.IsGameplayEnabled);
             InputIntent[] into = new InputIntent[8];
             Assert.AreEqual(0, _rig.Drain(into), "the queued dodge was cleared on pause");
             Release(_keyboard.spaceKey);
+            yield return null; // one keyboard event per frame: a second delta event for the same device in one frame drops the first
             Press(_keyboard.rKey);
+            yield return null;
             Assert.AreEqual(0, _rig.Drain(into), "Phial is disabled while paused");
             Press(_keyboard.escapeKey);
+            yield return null;
             int n = _rig.Drain(into);
             Assert.AreEqual(1, n, "Pause stays live so the menu can close");
             Assert.AreEqual(PlayerAction.Pause, into[0].Action);
             Release(_keyboard.escapeKey);
+            yield return null;
             Release(_keyboard.rKey);
+            yield return null;
             _driver.SetPaused(false);
             yield return null;
             Assert.IsTrue(_rig.IsGameplayEnabled);
+            _rig.Drain(into); // discard the Released edges of Esc/R that became drainable with the clock
             Press(_keyboard.spaceKey);
+            yield return null;
             n = _rig.Drain(into);
             Assert.AreEqual(1, n);
             Assert.AreEqual(PlayerAction.Dodge, into[0].Action);
             Release(_keyboard.spaceKey);
+            yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
         }
 
         [UnityTest]
@@ -166,6 +181,7 @@ namespace Bellwrought.Tests.PlayMode.Input
             InputIntent[] into = new InputIntent[8];
             Press(_keyboard.leftShiftKey);
             Release(_keyboard.leftShiftKey);
+            yield return null; // the toggle latch is applied on the rig's frame update
             _rig.PollHeld(out move, out aim, out guard, out heavy);
             Assert.IsTrue(guard, "toggle: released key keeps guard held");
             int n = _rig.Drain(into);
@@ -174,6 +190,7 @@ namespace Bellwrought.Tests.PlayMode.Input
             Assert.AreEqual(InputPhase.Pressed, into[0].Phase);
             Press(_keyboard.leftShiftKey);
             Release(_keyboard.leftShiftKey);
+            yield return null;
             _rig.PollHeld(out move, out aim, out guard, out heavy);
             Assert.IsFalse(guard);
             n = _rig.Drain(into);
@@ -181,10 +198,13 @@ namespace Bellwrought.Tests.PlayMode.Input
             Assert.AreEqual(InputPhase.Released, into[0].Phase);
 
             _rig.Controls.guardToggle = false;
+            yield return null; // settings reach the source on its frame update
             Press(_keyboard.leftShiftKey);
+            yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
             _rig.PollHeld(out move, out aim, out guard, out heavy);
             Assert.IsTrue(guard, "hold mode follows the key");
             Release(_keyboard.leftShiftKey);
+            yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
             _rig.PollHeld(out move, out aim, out guard, out heavy);
             Assert.IsFalse(guard);
         }
@@ -201,29 +221,35 @@ namespace Bellwrought.Tests.PlayMode.Input
                 _rig.SetAimOrigin(origin.transform);
                 Vector3 move, aim; bool guard, heavy;
                 Press(_keyboard.wKey);
+                yield return null;
                 _rig.PollHeld(out move, out aim, out guard, out heavy);
                 Assert.AreEqual(1f, move.z, 1e-4f); Assert.AreEqual(0f, move.x, 1e-4f);
                 frame.Yaw = 90f;
                 _rig.PollHeld(out move, out aim, out guard, out heavy);
                 Assert.AreEqual(1f, move.x, 1e-4f, "W follows the camera yaw"); Assert.AreEqual(0f, move.z, 1e-4f);
                 Release(_keyboard.wKey);
+                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
                 frame.Yaw = 0f;
 
                 // Mouse aim: the cursor projects to (x/100, 0, y/100); from the origin that is a pure +X direction.
                 Set(_mouse.position, new Vector2(300f, 0f));
+                yield return null;
                 _rig.PollHeld(out move, out aim, out guard, out heavy);
                 Assert.AreEqual(1f, aim.x, 1e-4f); Assert.AreEqual(0f, aim.z, 1e-4f);
                 Assert.AreEqual(0f, move.magnitude, 1e-6f, "aim did not move the player");
                 Set(_mouse.position, new Vector2(10f, 10f)); // inside the 0.35 m deadband: previous aim kept
+                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
                 _rig.PollHeld(out move, out aim, out guard, out heavy);
                 Assert.AreEqual(1f, aim.x, 1e-4f);
 
                 // Right stick overrides the cursor and switches the scheme.
                 Set(_gamepad.rightStick, new Vector2(0f, 1f));
+                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
                 _rig.PollHeld(out move, out aim, out guard, out heavy);
                 Assert.AreEqual(1f, aim.z, 1e-3f);
                 Assert.AreEqual(ControlSchemeKind.Gamepad, _rig.CurrentScheme);
                 Set(_gamepad.rightStick, Vector2.zero);
+                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
             }
             finally
             {

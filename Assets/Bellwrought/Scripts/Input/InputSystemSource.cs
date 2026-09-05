@@ -181,13 +181,14 @@ namespace Bellwrought.Input
         public void SetGameplayEnabled(bool enabled)
         {
             if (!_bound) return;
+            // Actions stay enabled at all times: disabling an action while its control is held and re-enabling it after the
+            // release leaves the Input System's press cache stale, and the first press after unpause is swallowed (verified
+            // in PlayMode, 2026-09-05). Gating happens in the callbacks and in RefreshHeld instead; Pause is never gated.
             var actions = _gameplay.actions;
             for (int i = 0; i < actions.Count; i++)
             {
                 InputAction a = actions[i];
-                if (ReferenceEquals(a, _pause)) { if (!a.enabled) a.Enable(); continue; }
-                if (enabled) { if (!a.enabled) a.Enable(); }
-                else if (a.enabled) a.Disable();
+                if (!a.enabled) a.Enable();
             }
             if (!enabled)
             {
@@ -248,6 +249,7 @@ namespace Bellwrought.Input
         private void OnPerformed(PlayerAction action, InputAction.CallbackContext ctx)
         {
             ReportDevice(ctx.control != null ? ctx.control.device : null);
+            if (!_gameplayEnabled && action != PlayerAction.Pause) return; // paused / control-locked: nothing is captured except Pause
             switch (action)
             {
                 case PlayerAction.Guard:
@@ -278,6 +280,7 @@ namespace Bellwrought.Input
 
         private void OnCanceled(PlayerAction action, InputAction.CallbackContext ctx)
         {
+            if (!_gameplayEnabled && action != PlayerAction.Pause) return;
             switch (action)
             {
                 case PlayerAction.Guard:
@@ -305,6 +308,7 @@ namespace Bellwrought.Input
         private void OnWeaponSwitch(InputAction.CallbackContext ctx)
         {
             ReportDevice(ctx.control != null ? ctx.control.device : null);
+            if (!_gameplayEnabled) return;
             Action h = WeaponSwitchPressed;
             if (h != null) h();
         }
@@ -312,6 +316,7 @@ namespace Bellwrought.Input
         private void OnRecords(InputAction.CallbackContext ctx)
         {
             ReportDevice(ctx.control != null ? ctx.control.device : null);
+            if (!_gameplayEnabled) return;
             Action h = RecordsPressed;
             if (h != null) h();
         }

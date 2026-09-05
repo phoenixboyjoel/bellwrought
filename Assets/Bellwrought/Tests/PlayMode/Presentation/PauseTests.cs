@@ -102,23 +102,26 @@ namespace Bellwrought.Tests.PlayMode.Presentation
             {
                 // Boot → Title (no Title scene in the test: GameFlow enters the state without content and logs "[Boot] Title ready")
                 int guard = 0;
-                while (gameFlow.State != GameFlowState.Title && guard++ < 120) yield return null;
+                while (gameFlow.State != GameFlowState.Title && guard++ < 3000) yield return null;
                 Assert.AreEqual(GameFlowState.Title, gameFlow.State, "GameFlow reached Title");
                 Assert.IsFalse(gameFlow.CanPause, "pause is refused on the title");
                 Assert.IsFalse(gameFlow.SetPaused(true));
 
                 Assert.IsTrue(gameFlow.RequestScene(GameFlowState.CombatLab, ScenePaths.CombatLab), "CombatLab requested (scene not in the test build: state entered without content)");
                 guard = 0;
-                while (gameFlow.State != GameFlowState.CombatLab && guard++ < 120) yield return null;
+                while (gameFlow.State != GameFlowState.CombatLab && guard++ < 3000) yield return null; // the real CombatLab scene loads additively (prefabs, FBX)
                 Assert.AreEqual(GameFlowState.CombatLab, gameFlow.State);
                 Assert.IsTrue(gameFlow.CanPause);
-                Assert.AreEqual(AudioSnapshotId.Combat, router.Snapshot);
+                yield return null; // SceneReady is delivered on the next bus flush
+                Assert.AreEqual(AudioSnapshotId.Combat, router.Snapshot, "the lab is a combat space (CombatAudioBinder.OnSceneFlow)");
 
                 // ---- combat runs: ticks, effigy swings, presentation moves
                 long tick0 = driver.Clock.Tick;
                 guard = 0;
-                while (telegraphs == 0 && guard++ < 240) yield return null;
+                while (telegraphs == 0 && driver.Clock.Tick - tick0 < 240 && guard++ < 20000) yield return null; // wait on sim ticks (4 s), not frames: batchmode frames are ~1 ms
                 Assert.Greater(telegraphs, 0, "the effigy telegraphed at least one swing while unpaused");
+                guard = 0;
+                while (driver.Clock.Tick - tick0 < 6 && guard++ < 20000) yield return null; // a few ticks of real time
                 Assert.Greater(driver.Clock.Tick, tick0, "ticks advance while unpaused");
                 Assert.Greater(probe.Ticks, 0);
                 Assert.AreEqual(1f, driver.Clock.Rate);
@@ -140,7 +143,8 @@ namespace Bellwrought.Tests.PlayMode.Presentation
                 int pausedSwings = effigy.SwingCount;
                 int pausedHudVersion = hud.Version;
                 float pausedRealtime = Time.realtimeSinceStartup;
-                for (int i = 0; i < 40; i++) yield return null;
+                guard = 0;
+                while (Time.realtimeSinceStartup - pausedRealtime < 0.12f && guard++ < 20000) yield return null; // batchmode frames are ~1 ms; wait on real time, not frames
                 Assert.Greater(Time.realtimeSinceStartup - pausedRealtime, 0.1f, "real time passed while paused");
                 Assert.AreEqual(pausedTick, driver.Clock.Tick, "no combat tick while paused");
                 Assert.AreEqual(pausedProbe, probe.Ticks, "no ISimulationStep ran while paused");
@@ -160,7 +164,7 @@ namespace Bellwrought.Tests.PlayMode.Presentation
                 Assert.AreEqual(AudioSnapshotId.Combat, router.Snapshot, "presentation returns to the Combat snapshot");
                 long resumedTick = driver.Clock.Tick;
                 guard = 0;
-                while (driver.Clock.Tick <= resumedTick + 5 && guard++ < 120) yield return null;
+                while (driver.Clock.Tick <= resumedTick + 5 && guard++ < 20000) yield return null; // wait on ticks, not frames
                 Assert.Greater(driver.Clock.Tick, resumedTick + 5, "ticks resume after unpause");
                 Assert.Greater(probe.Ticks, pausedProbe);
 

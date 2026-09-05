@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Failed(Child)" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.9033375">
+  <test-suite type="TestSuite" id="1131" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="71" result="Failed" site="Child" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.903338" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1123" name="Bellwrought.Tests.PlayMode.Presentation.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Presentation.dll" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.896349" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="71952" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1124" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.894843" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1125" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.893543" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1126" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.892492" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1127" name="Presentation" fullname="Bellwrought.Tests.PlayMode.Presentation" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.891750" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1113" name="AllocationTests" fullname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests" classname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:23Z" duration="0.175289" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Perf" />
+                </properties>
+                <test-case id="1114" name="CombatSteadyState_ZeroAllocMedian" fullname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests.CombatSteadyState_ZeroAllocMedian" methodname="CombatSteadyState_ZeroAllocMedian" classname="Bellwrought.Tests.PlayMode.Presentation.AllocationTests" runstate="Runnable" seed="920145242" result="Passed" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:23Z" duration="0.162970" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="120000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Combat] CombatWorld has no SimulationDriver; call Bind(...) or place it beside the driver
+[Combat] CombatWorld has no SimulationDriver; call Bind(...) or place it beside the driver
+[Effigy] PracticeEffigy without a PracticeEffigyDefinition
+[P29] Profiler Recorder GC.Alloc (sample count): median 0, p95 0, max 1, non-zero ticks 7/600; contacts 9, landed 9, telegraphs 5, vfx live 0, audio plays 0 tick+41=1 tick+134=1 tick+227=1 tick+320=1 tick+413=1 tick+506=1 tick+599=1
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1115" name="AudioRouterTests" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:23Z" duration="0.016127" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1117" name="Duck_DeeperWins_AndExpires" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests.Duck_DeeperWins_AndExpires" methodname="Duck_DeeperWins_AndExpires" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" seed="1566965482" result="Passed" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:23Z" duration="0.007036" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1116" name="Snapshots_BlendOverRealSeconds_AndPauseLowPasses" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests.Snapshots_BlendOverRealSeconds_AndPauseLowPasses" methodname="Snapshots_BlendOverRealSeconds_AndPauseLowPasses" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" seed="1882090880" result="Passed" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:23Z" duration="0.005157" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1118" name="UnknownCues_AreCounted_NotThrown_AndUserVolumeAccepted" fullname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests.UnknownCues_AreCounted_NotThrown_AndUserVolumeAccepted" methodname="UnknownCues_AreCounted_NotThrown_AndUserVolumeAccepted" classname="Bellwrought.Tests.PlayMode.Presentation.AudioRouterTests" runstate="Runnable" seed="133752392" result="Passed" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:23Z" duration="0.001920" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1119" name="PauseTests" fullname="Bellwrought.Tests.PlayMode.Presentation.PauseTests" classname="Bellwrought.Tests.PlayMode.Presentation.PauseTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.531578" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1120" name="SuppressesCombat" fullname="Bellwrought.Tests.PlayMode.Presentation.PauseTests.SuppressesCombat" methodname="SuppressesCombat" classname="Bellwrought.Tests.PlayMode.Presentation.PauseTests" runstate="Runnable" seed="1426881889" result="Failed" start-time="2026-09-05 22:00:23Z" end-time="2026-09-05 22:00:24Z" duration="0.530428" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="60000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  real time passed while paused
+  Expected: greater than 0.100000001f
+  But was:  0.00966191292f
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Presentation.PauseTests+<SuppressesCombat>d__7.MoveNext () [0x007f1] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Presentation\PauseTests.cs:148
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[Boot] v0.1.0 Editor *  | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-p25-1dde9b7463e94484bfd383d642de67c3
+[Effigy] PracticeEffigy without a PracticeEffigyDefinition
+[Scene] Assets/Bellwrought/Scenes/Title.unity is not in this build (or on disk); entering Title without a content scene
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Flow] pause refused in state Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Lab] wired (Bootstrap driver, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+[Scene] ready CombatLab (CombatLab)
+[DIAG pause-test clock] tick0=17 tick=23 paused=False rate=1 timeScale=1 frames=290
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1121" name="PoolTests" fullname="Bellwrought.Tests.PlayMode.Presentation.PoolTests" classname="Bellwrought.Tests.PlayMode.Presentation.PoolTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-09-05 22:00:24Z" end-time="2026-09-05 22:00:24Z" duration="0.166819" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1122" name="PoolsReset" fullname="Bellwrought.Tests.PlayMode.Presentation.PoolTests.PoolsReset" methodname="PoolsReset" classname="Bellwrought.Tests.PlayMode.Presentation.PoolTests" runstate="Runnable" seed="1898494056" result="Failed" start-time="2026-09-05 22:00:24Z" end-time="2026-09-05 22:00:24Z" duration="0.164945" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="30000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  cues past their lifetime are released by Step
+  Expected: 0
+  But was:  2
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Presentation.PoolTests+<PoolsReset>d__3.MoveNext () [0x00b28] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Presentation\PoolTests.cs:157
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[DIAG pool-totals] totalLive=2 liveContact=1 liveRing=1 freeContact=7 freeRing=2 createdContact=8 createdRing=3 timeScale=1
+[DIAG pool-live] kind=ContactLight age=40.14833 lifetime=0.3 playing=True timeScale=1 [playing=True emitting=False count=5 alive=True dur=0.2 active=True]
+[DIAG pool-live] kind=PerfectGuardRing age=40.14833 lifetime=0.25 playing=True timeScale=1 [playing=True emitting=False count=6 alive=True dur=0.2 active=True]
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

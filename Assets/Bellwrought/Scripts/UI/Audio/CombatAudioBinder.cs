@@ -1,6 +1,7 @@
 // Bellwrought.Presentation — maps presentation events to audio cues (A3 §12.4 / SHARED_CONTRACTS §6: contact cues key on
 // HitContact, outcome cues on HitLanded/Guarded/PerfectGuarded). Cue ids are static strings so no event allocates.
 using System;
+using Bellwrought.Core;
 using UnityEngine;
 
 namespace Bellwrought.Presentation
@@ -265,7 +266,24 @@ namespace Bellwrought.Presentation
 
         private void OnSceneFlow(SceneFlow e)
         {
+            // Fade out toward the calm snapshot; when the new scene is ready pick the snapshot the scene's state calls for
+            // (arenas, the Combat Lab and the Capture Stage are combat spaces; title/hub are calm). Nothing else moved the
+            // snapshot back to Combat after a scene change, so the lab stayed on Hub (first PlayMode run, 2026-09-05).
             if (e.Kind == SceneFlowKind.FadeBegin) router.TransitionTo(AudioSnapshotId.Hub, 0.6f);
+            else if (e.Kind == SceneFlowKind.SceneReady) router.TransitionTo(IsCombatScene(e.SceneName) ? AudioSnapshotId.Combat : AudioSnapshotId.Hub);
+        }
+
+        private static bool IsCombatScene(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName)) return false;
+            string[] all = ScenePaths.All;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (!string.Equals(ScenePaths.NameOf(all[i]), sceneName, System.StringComparison.Ordinal)) continue;
+                GameFlowState state = ScenePaths.StateOf(all[i]);
+                return state == GameFlowState.Arena || state == GameFlowState.CombatLab || state == GameFlowState.CaptureStage;
+            }
+            return false;
         }
 
         public void Bind(PresentationContext ctx, AudioRouter audioRouter)

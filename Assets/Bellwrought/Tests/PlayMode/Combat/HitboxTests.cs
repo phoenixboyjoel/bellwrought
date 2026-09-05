@@ -45,9 +45,13 @@ namespace Bellwrought.Tests.PlayMode.Combat
                 Assert.IsTrue(rig.Events.EnteredState(PlayerState.HeavyActive), "Reaper's Arc ran");
                 Assert.AreEqual(1, rig.Events.Landed.Count, "three hurtboxes, one instance: one HitLanded");
                 Assert.AreEqual(1, dummy.HealthDamageCalls);
-                Assert.AreEqual(46f, dummy.LastHealthDamage, 1e-3f, "health carries no weapon multiplier");
-                Assert.AreEqual(1000f - 46f, dummy.Health, 1e-3f);
-                Assert.AreEqual(48f * 0.90f, dummy.LastBreakDamage, 1e-3f, "Break carries the Glaive 0.90 multiplier");
+                AttackDefinition heavy;
+                Assert.IsTrue(rig.Resolver.TryGetAttack(AttackIdHash.Of("glaive.heavy"), out heavy), "glaive.heavy registered");
+                float bandDmg, bandBrk;
+                heavy.ContactBands.Scale(dummy.LastContext.Band, out bandDmg, out bandBrk);
+                Assert.AreEqual(46f * bandDmg, dummy.LastHealthDamage, 1e-3f, "health = catalog damage x contact band (" + dummy.LastContext.Band + "); no weapon multiplier");
+                Assert.AreEqual(1000f - 46f * bandDmg, dummy.Health, 1e-3f);
+                Assert.AreEqual(48f * 0.90f * bandBrk, dummy.LastBreakDamage, 1e-3f, "Break carries the Glaive 0.90 multiplier x contact band");
                 Assert.AreEqual(1, rig.Detection.RequestsEmitted, "one request per target per instance");
                 Assert.AreEqual(1, rig.Events.HitboxOn.Count);
                 Assert.AreEqual(1, rig.Events.HitboxOff.Count);
@@ -126,7 +130,9 @@ namespace Bellwrought.Tests.PlayMode.Combat
                 Assert.AreEqual(PlayerState.Locomotion, rig.State.State);
                 float wanted = w.Light1.Motion.forwardMetres + w.Light2.Motion.forwardMetres + w.Light3.Motion.forwardMetres;
                 Assert.Greater(wanted, 1.2f - radius, "the authored displacement would have crossed the wall (" + wanted + " m)");
-                Assert.That(maxZ + radius, Is.EqualTo(1.2f - skin).Within(0.005f), "stopped within the 0.02 m skin of the wall");
+                // The sweep stops at contact minus skin; sub-skin authored steps may then creep inside the skin band (never into the wall).
+                Assert.GreaterOrEqual(maxZ + radius, 1.2f - skin - 0.005f, "reached the wall (within the skin band)");
+                Assert.LessOrEqual(maxZ + radius, 1.2f + 1e-4f, "never inside the wall");
                 Assert.AreEqual(0f, rig.Motor.Position.x, 1e-3f, "no lateral drift");
             }
         }

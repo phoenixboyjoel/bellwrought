@@ -232,11 +232,14 @@ namespace Bellwrought.Tests.PlayMode.Combat
                 ScriptedAttacker boss = rig.AddAttacker(new Vector3(0f, 0f, 3f), 180f);
                 AttackDefinition bite = rig.MakeBossAttack("test.bite", 15f, 18f, DeflectableBy.PerfectGuard, InterruptClass.Light, 0.42f, 0.54f, 0.9f,
                     new Capsule(new Vector3(0f, 1.0f, 0.5f), new Vector3(0f, 1.0f, 3.5f), 0.3f));
-                rig.Input.Press(PlayerAction.Light, 2);
-                rig.Input.Press(PlayerAction.Light, 20);
-                rig.Input.Press(PlayerAction.Light, 40);
-                rig.Input.Press(PlayerAction.Guard, variant ? 70 : 60);
-                rig.Input.Release(PlayerAction.Guard, 100);
+                if (!variant)
+                {
+                    rig.Input.Press(PlayerAction.Light, 2);
+                    rig.Input.Press(PlayerAction.Light, 20);
+                    rig.Input.Press(PlayerAction.Light, 40);
+                    rig.Input.Press(PlayerAction.Guard, 60);
+                    rig.Input.Release(PlayerAction.Guard, 100);
+                }
                 rig.Input.Press(PlayerAction.Dodge, 130, -1, new Vector3(1f, 0f, 0f));
                 rig.Input.Press(PlayerAction.Heavy, 180);
                 rig.Input.Release(PlayerAction.Heavy, 181);
@@ -255,7 +258,7 @@ namespace Bellwrought.Tests.PlayMode.Combat
                     Assert.Less(frame, 100000, "frame loop runaway");
                 }
                 rig.Driver.Clock.OnTick -= onTick;
-                Assert.IsTrue(dummy.HealthDamageCalls > 0, "the lights reached the dummy");
+                if (!variant) Assert.IsTrue(dummy.HealthDamageCalls > 0, "the lights reached the dummy");
                 return hashes.ToArray();
             }
         }

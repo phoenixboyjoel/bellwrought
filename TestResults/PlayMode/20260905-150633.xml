@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="5" result="Failed(Child)" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.3251531">
+  <test-suite type="TestSuite" id="1131" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="71" result="Failed" site="Child" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.325153" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1108" name="Bellwrought.Tests.PlayMode.Input.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Input.dll" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.315808" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="45264" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1109" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.315121" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1110" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.314756" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1111" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.314483" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1112" name="Input" fullname="Bellwrought.Tests.PlayMode.Input" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.314198" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1102" name="InputDeviceTests" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.313068" total="5" passed="4" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Input" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1103" name="DeviceSwitchChangesGlyphs_Within250ms" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.DeviceSwitchChangesGlyphs_Within250ms" methodname="DeviceSwitchChangesGlyphs_Within250ms" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="796998331" result="Passed" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.219684" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+[DIAG src-performed] action=Dodge gameplay=True phase=Performed time=0.05
+[DIAG src-canceled] action=Dodge gameplay=True time=0.0666666666666667
+[DIAG src-performed] action=Dodge gameplay=True phase=Performed time=0.0833333333333333
+[DIAG src-canceled] action=Dodge gameplay=True time=0.116666666666667
+[DIAG src-performed] action=Dodge gameplay=True phase=Performed time=0.133333333333333
+[DIAG src-canceled] action=Dodge gameplay=True time=0.15
+]]></output>
+                </test-case>
+                <test-case id="1104" name="DeviceSwitchKeepsQueuedIntents" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.DeviceSwitchKeepsQueuedIntents" methodname="DeviceSwitchKeepsQueuedIntents" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="710032116" result="Passed" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.020913" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[DIAG src-performed] action=Dodge gameplay=True phase=Performed time=0.05
+[DIAG src-performed] action=Light gameplay=True phase=Performed time=0.05
+[DIAG src-canceled] action=Dodge gameplay=True time=0.0666666666666667
+[DIAG src-canceled] action=Light gameplay=True time=0.0666666666666667
+]]></output>
+                </test-case>
+                <test-case id="1106" name="GuardToggle_LatchesHeldState" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.GuardToggle_LatchesHeldState" methodname="GuardToggle_LatchesHeldState" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="2064443717" result="Passed" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.010353" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[DIAG src-performed] action=Guard gameplay=True phase=Performed time=0.05
+[DIAG src-canceled] action=Guard gameplay=True time=0.05
+[DIAG src-performed] action=Guard gameplay=True phase=Performed time=0.0666666666666667
+[DIAG src-canceled] action=Guard gameplay=True time=0.0666666666666667
+[DIAG src-performed] action=Guard gameplay=True phase=Performed time=0.1
+[DIAG src-canceled] action=Guard gameplay=True time=0.116666666666667
+]]></output>
+                </test-case>
+                <test-case id="1107" name="MoveAndAim_AreCameraRelative_AndIndependent" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.MoveAndAim_AreCameraRelative_AndIndependent" methodname="MoveAndAim_AreCameraRelative_AndIndependent" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1103742074" result="Passed" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.022306" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1105" name="Pause_DisablesEverythingExceptPause_AndClearsTheQueue" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.Pause_DisablesEverythingExceptPause_AndClearsTheQueue" methodname="Pause_DisablesEverythingExceptPause_AndClearsTheQueue" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="94233015" result="Failed" start-time="2026-09-05 22:06:55Z" end-time="2026-09-05 22:06:55Z" duration="0.023584" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Expected: 1
+  But was:  0
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Input.InputDeviceTests+<Pause_DisablesEverythingExceptPause_AndClearsTheQueue>d__15.MoveNext () [0x00357] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Input\InputDeviceTests.cs:182
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[DIAG pause-step 1] space=False r=False esc=False gameplay=True paused=False dodgePhase=Waiting dodgeEnabled=True time=0.05
+[DIAG src-performed] action=Dodge gameplay=True phase=Performed time=0.05
+[DIAG pause-step 2] space=True r=False esc=False gameplay=True paused=False dodgePhase=Performed dodgeEnabled=True time=0.0666666666666667
+[DIAG pause-step 3] space=True r=False esc=False gameplay=False paused=True dodgePhase=Performed dodgeEnabled=True time=0.0833333333333333
+[DIAG src-canceled] action=Dodge gameplay=False time=0.0833333333333333
+[DIAG pause-step 4] space=True r=True esc=False gameplay=False paused=True dodgePhase=Performed dodgeEnabled=True time=0.1
+[DIAG src-performed] action=Pause gameplay=False phase=Performed time=0.1
+[DIAG pause-step 5] space=True r=True esc=True gameplay=False paused=True dodgePhase=Performed dodgeEnabled=True time=0.116666666666667
+[DIAG src-canceled] action=Pause gameplay=False time=0.116666666666667
+[DIAG src-canceled] action=Phial gameplay=False time=0.116666666666667
+[DIAG pause-step 6] space=True r=False esc=False gameplay=False paused=True dodgePhase=Performed dodgeEnabled=True time=0.133333333333333
+[DIAG pause-step 7] space=True r=False esc=False gameplay=True paused=False dodgePhase=Performed dodgeEnabled=True time=0.15
+[DIAG pause-step 8] space=True r=False esc=False gameplay=True paused=False dodgePhase=Performed dodgeEnabled=True time=0.166666666666667
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -128,6 +128,7 @@ namespace Bellwrought.Tests.PlayMode.Capture
         [Timeout(30000)]
         public IEnumerator WritesFramesUnderOutDir_PerCamera_ZeroBased()
         {
+            if (Application.isBatchMode) { Assert.Ignore("WaitForEndOfFrame is not evoked in batchmode; the dumper is exercised by capture_combat_lab.ps1 in a built player"); yield break; }
             _dir = Path.Combine(Path.GetTempPath(), "bellwrought-frames-" + System.Guid.NewGuid().ToString("N"));
             GameObject camGo = new GameObject("Cam_side (test)");
             _objects.Add(camGo);

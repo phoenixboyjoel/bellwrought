@@ -99,6 +99,8 @@ namespace Bellwrought.Presentation
                     c.a *= _flashScale;
                     main.startColor = new ParticleSystem.MinMaxGradient(c);
                 }
+                ParticleSystem.MainModule mainMod = ps.main;
+                if (mainMod.cullingMode != ParticleSystemCullingMode.AlwaysSimulate) mainMod.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; // off-screen cues must finish and return to the pool
                 ps.Play(false);
             }
             if (ring != null) BuildRing(ringStartRadius);
@@ -122,7 +124,9 @@ namespace Bellwrought.Presentation
             if (_age < lifetimeSeconds) return false;
             for (int i = 0; i < systems.Length; i++)
             {
-                if (systems[i] != null && systems[i].IsAlive(false)) return false;
+                if (systems[i] == null) continue;
+                if (systems[i].isEmitting) systems[i].Stop(false, ParticleSystemStopBehavior.StopEmitting); // lifetime ends emission; live particles still finish
+                if (systems[i].IsAlive(false)) return false;
             }
             _playing = false;
             return true;

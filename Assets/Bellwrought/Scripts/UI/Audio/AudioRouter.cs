@@ -82,6 +82,7 @@ namespace Bellwrought.Presentation
                 for (int v = _busVoiceStart[b]; v < _busVoiceStart[b + 1]; v++)
                 {
                     GameObject go = new GameObject("voice_" + ((AudioBus)b) + "_" + (v - _busVoiceStart[b]));
+                    go.SetActive(false); // AddComponent on an active object would Awake with playOnAwake=true and leave the voice 'playing'
                     go.transform.SetParent(transform, false);
                     AudioSource src = go.AddComponent<AudioSource>();
                     src.playOnAwake = false;
@@ -95,6 +96,7 @@ namespace Bellwrought.Presentation
                         voice.LowPass.cutoffFrequency = AudioSnapshotTable.NoLowPassHz;
                         voice.LowPass.enabled = false;
                     }
+                    go.SetActive(true);
                     _voices[v] = voice;
                 }
             }

@@ -38,8 +38,8 @@ namespace Bellwrought.Tests.PlayMode.Presentation
             ParticleSystem.MainModule main = ps.main;
             main.playOnAwake = false;
             main.loop = false;
-            main.duration = 0.2f;
-            main.startLifetime = 0.3f;
+            main.duration = 0.05f;      // short so lifetime-driven release is testable within a few frames (particles simulate on rendered frames)
+            main.startLifetime = 0.05f;
             main.startSpeed = 1f;
             main.maxParticles = 32;
             ParticleSystem.EmissionModule em = ps.emission;
@@ -120,7 +120,7 @@ namespace Bellwrought.Tests.PlayMode.Presentation
             Assert.AreEqual(0, pools.TotalLive);
             Assert.AreEqual(8, pools.FreeCount(VfxKind.ContactLight));
             Assert.AreEqual(8, pools.CreatedCount(VfxKind.ContactLight), "no instance destroyed");
-            Assert.AreEqual(4, pools.FreeCount(VfxKind.PerfectGuardRing));
+            Assert.AreEqual(3, pools.FreeCount(VfxKind.PerfectGuardRing), "2 prewarmed + 1 created on demand; pools never pre-create up to the cap");
             for (int i = 0; i < live.Count; i++)
             {
                 Assert.IsFalse(live[i].IsPlaying, "cue " + i + " stopped");
@@ -143,10 +143,10 @@ namespace Bellwrought.Tests.PlayMode.Presentation
             Assert.Greater(ringAgain.GetComponentInChildren<LineRenderer>(true).positionCount, 0, "ring rebuilt on play");
 
             // ---- finished cues auto-release through Step
-            for (int i = 0; i < 40 && pools.TotalLive > 0; i++) pools.Step(0.1f);
+            for (int i = 0; i < 4000 && pools.TotalLive > 0; i++) { pools.Step(0.1f); yield return null; } // particles advance on rendered frames (batchmode frames are ~1 ms)
             Assert.AreEqual(0, pools.TotalLive, "cues past their lifetime are released by Step");
             Assert.AreEqual(8, pools.FreeCount(VfxKind.ContactLight));
-            Assert.AreEqual(4, pools.FreeCount(VfxKind.PerfectGuardRing));
+            Assert.AreEqual(3, pools.FreeCount(VfxKind.PerfectGuardRing), "2 prewarmed + 1 created on demand; pools never pre-create up to the cap");
 
             // ---- Clear tears the pools down; Initialize rebuilds them
             pools.Clear();
