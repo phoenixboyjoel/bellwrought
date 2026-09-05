@@ -7,6 +7,7 @@
 param(
     [string] $Filter = '',
     [string] $Category = '',
+    [string] $Assembly = '',      # one or more test assembly names, ';'-separated (-> -assemblyNames), e.g. Bellwrought.Tests.PlayMode.Combat
     [int] $TimeoutSeconds = 5400,
     [switch] $NoGraphics,
     [switch] $ClearStaleLock,
@@ -25,7 +26,7 @@ try {
     $cfg = Read-BellwroughtConfigAt -ToolsDir $ToolsDir -ConfigPath $ConfigPath
     $null = Get-BellwroughtConfigValue -Config $cfg -Key 'unityEditor' -Required
 } catch {
-    Write-BellwroughtLine 'usage: run_playmode_tests.ps1 [-Filter <regex>] [-Category <list>] [-TimeoutSeconds <n>] [-NoGraphics] [-ClearStaleLock] [-ConfigPath <json>]'
+    Write-BellwroughtLine 'usage: run_playmode_tests.ps1 [-Filter <regex>] [-Category <list>] [-Assembly <name[;name]>] [-TimeoutSeconds <n>] [-NoGraphics] [-ClearStaleLock] [-ConfigPath <json>]'
     Exit-Bellwrought -Code 2 -Message $_.Exception.Message
 }
 
@@ -39,6 +40,7 @@ try {
     $args = @('-runTests', '-testPlatform', 'PlayMode', '-testResults', $xml)
     if ($Filter.Length -gt 0) { $args += @('-testFilter', $Filter) }
     if ($Category.Length -gt 0) { $args += @('-testCategory', $Category) }
+    if ($Assembly.Length -gt 0) { $args += @('-assemblyNames', $Assembly); Write-BellwroughtLine ('INFO  test assemblies: ' + $Assembly + ' (per-domain PlayMode assemblies, D-017)') }
     if ($NoGraphics) { Write-BellwroughtLine 'WARN  PlayMode with -nographics: rendering-dependent tests may not run (A6 1.3)' } else { Write-BellwroughtLine 'INFO  PlayMode runs with a graphics device (default)' }
     $u = Invoke-Unity -Config $cfg -RepoRoot $RepoRoot -UnityArgs $args -UnityLogPath $unityLog -TimeoutSeconds $TimeoutSeconds -ClearStaleLock:$ClearStaleLock -NoGraphics:$NoGraphics
     if (Test-Path -LiteralPath $unityLog) { Write-BellwroughtArtifact $unityLog }

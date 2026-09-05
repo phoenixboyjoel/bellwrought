@@ -5,6 +5,8 @@
 #     from a worktree point local.config.json "scriptAssembliesDir" at the main checkout's Library\ScriptAssemblies),
 #   - the Editor's UnityEngine.*Module.dll set (all runtime assemblies) and UnityEditor.*Module.dll set (Editor-only asmdefs).
 # defineConstraints are treated as satisfied (BELLWROUGHT_DEV / BELLWROUGHT_QA / UNITY_INCLUDE_TESTS become defines).
+# -AsEditor compiles runtime asmdefs with the Editor's define set and UnityEditor module references (Unity does this for every
+# runtime assembly inside the Editor), so `#if UNITY_EDITOR` blocks in Core & co. are compile-checked too. Use a private -OutDir.
 # Proves syntax and API usage. It is NOT a Unity import: autoReferenced, analyzers, Roslyn source generators, and the exact
 # Unity define set are approximated; .meta files and Test Framework execution still need the licensed Editor.
 # Windows PowerShell 5.1 compatible. Exit 0 = compiled; 1 = compiler errors; 2 = usage/config; 3 = toolchain/reference missing.
@@ -15,6 +17,8 @@ param(
     [string] $ConfigPath = '',
     [string] $OutDir = '',
     [switch] $WarnAsError,
+    [switch] $AsEditor,           # compile runtime asmdefs the way the Editor does (UNITY_EDITOR defines + UnityEditor modules) to prove #if UNITY_EDITOR blocks
+    [string] $Define = '',        # extra scripting defines, ';'-separated (e.g. BELLWROUGHT_QA;BELLWROUGHT_DEV) to prove profile-gated #if blocks
     [switch] $ListOnly            # print the resolved plan (targets, sources, references) and exit 0 without compiling
 )
 
@@ -162,10 +166,18 @@ if ($Assembly -eq 'All') {
     Add-WithDeps $n
 }
 
+# Unity defines UNITY_INCLUDE_TESTS for EVERY assembly whenever test assemblies are part of the compilation (always in the
+# Editor, never in a normal player). Mirror that: if any planned target carries the constraint, the whole plan gets the define
+# (Core's InternalsVisibleTo for the test assemblies lives behind it).
+$planIncludesTests = $false
+foreach ($n in $order) { foreach ($c in $targets[$n].Constraints) { if (([string] $c).Trim() -eq 'UNITY_INCLUDE_TESTS') { $planIncludesTests = $true } } }
+
 function Get-TargetDefines($T) {
     $d = New-Object System.Collections.Generic.List[string]
     foreach ($x in @('UNITY_6000_3', 'UNITY_6000_3_OR_NEWER', 'UNITY_6000_0_OR_NEWER', 'UNITY_64', 'UNITY_STANDALONE', 'UNITY_STANDALONE_WIN', 'ENABLE_INPUT_SYSTEM')) { $d.Add($x) }
-    if ($T.IsEditor) { foreach ($x in @('UNITY_EDITOR', 'UNITY_EDITOR_64', 'UNITY_EDITOR_WIN')) { $d.Add($x) } }
+    if ($T.IsEditor -or $AsEditor) { foreach ($x in @('UNITY_EDITOR', 'UNITY_EDITOR_64', 'UNITY_EDITOR_WIN')) { $d.Add($x) } }
+    if ($planIncludesTests) { $d.Add('UNITY_INCLUDE_TESTS') }
+    foreach ($x in ($Define -split ';')) { $xs = $x.Trim(); if ($xs.Length -gt 0 -and -not $d.Contains($xs)) { $d.Add($xs) } }
     foreach ($c in $T.Constraints) {
         $cs = ([string] $c).Trim()
         if ($cs.Length -eq 0 -or $cs.StartsWith('!')) { continue }   # negative constraints: leave the symbol undefined
@@ -180,7 +192,7 @@ function Get-TargetRefs($T) {
     $paths.Add($netstd)
     foreach ($s in $shims) { $paths.Add($s) }
     if (-not $T.NoEngine) { foreach ($m in $engineModules) { $paths.Add($m) } }
-    if ($T.IsEditor) { foreach ($m in $editorModules) { $paths.Add($m) } }
+    if ($T.IsEditor -or $AsEditor) { foreach ($m in $editorModules) { $paths.Add($m) } }
     $needsNunit = $false
     foreach ($r in $T.Refs) {
         $rs = [string] $r

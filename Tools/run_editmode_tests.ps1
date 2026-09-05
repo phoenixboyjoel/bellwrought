@@ -7,6 +7,7 @@
 param(
     [string] $Filter = '',
     [string] $Category = '',
+    [string] $Assembly = '',      # one or more test assembly names, ';'-separated (-> -assemblyNames)
     [int] $TimeoutSeconds = 3600,
     [switch] $NoGraphics,
     [switch] $ClearStaleLock,
@@ -25,7 +26,7 @@ try {
     $cfg = Read-BellwroughtConfigAt -ToolsDir $ToolsDir -ConfigPath $ConfigPath
     $null = Get-BellwroughtConfigValue -Config $cfg -Key 'unityEditor' -Required
 } catch {
-    Write-BellwroughtLine 'usage: run_editmode_tests.ps1 [-Filter <regex>] [-Category <list>] [-TimeoutSeconds <n>] [-NoGraphics] [-ClearStaleLock] [-ConfigPath <json>]'
+    Write-BellwroughtLine 'usage: run_editmode_tests.ps1 [-Filter <regex>] [-Category <list>] [-Assembly <name[;name]>] [-TimeoutSeconds <n>] [-NoGraphics] [-ClearStaleLock] [-ConfigPath <json>]'
     Exit-Bellwrought -Code 2 -Message $_.Exception.Message
 }
 
@@ -39,6 +40,7 @@ try {
     $args = @('-runTests', '-testPlatform', 'EditMode', '-testResults', $xml)
     if ($Filter.Length -gt 0) { $args += @('-testFilter', $Filter) }
     if ($Category.Length -gt 0) { $args += @('-testCategory', $Category) }
+    if ($Assembly.Length -gt 0) { $args += @('-assemblyNames', $Assembly); Write-BellwroughtLine ('INFO  test assemblies: ' + $Assembly) }
     $u = Invoke-Unity -Config $cfg -RepoRoot $RepoRoot -UnityArgs $args -UnityLogPath $unityLog -TimeoutSeconds $TimeoutSeconds -ClearStaleLock:$ClearStaleLock -NoGraphics:$NoGraphics
     if (Test-Path -LiteralPath $unityLog) { Write-BellwroughtArtifact $unityLog }
     if ($u.WrapperCode -eq 198 -or $u.WrapperCode -eq 2 -or $u.WrapperCode -eq 3 -or $u.WrapperCode -eq 4) { Exit-Bellwrought -Code $u.WrapperCode -Message $u.Reason }

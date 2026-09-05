@@ -12,6 +12,7 @@ param(
     [switch] $NoGraphics,
     [switch] $ClearStaleLock,
     [switch] $NoArchive,
+    [switch] $Mono,               # ReleaseWin64 only: build with the Mono backend instead of IL2CPP (-> -bwMono; recorded in build-report.json)
     [string] $ConfigPath = ''
 )
 
@@ -29,7 +30,7 @@ try {
     $localBuildRoot = Get-BellwroughtConfigValue -Config $cfg -Key 'localBuildRoot' -Required
     $buildArchiveRoot = Get-BellwroughtConfigValue -Config $cfg -Key 'buildArchiveRoot' -Required
 } catch {
-    Write-BellwroughtLine 'usage: build_windows.ps1 -Profile <Development|QACapture|ReleaseWin64> [-Version <M.m.p>] [-TimeoutSeconds <n>] [-NoGraphics] [-ClearStaleLock] [-NoArchive] [-ConfigPath <json>]'
+    Write-BellwroughtLine 'usage: build_windows.ps1 -Profile <Development|QACapture|ReleaseWin64> [-Version <M.m.p>] [-Mono] [-TimeoutSeconds <n>] [-NoGraphics] [-ClearStaleLock] [-NoArchive] [-ConfigPath <json>]'
     Exit-Bellwrought -Code 2 -Message $_.Exception.Message
 }
 
@@ -48,6 +49,11 @@ try {
 
     # BuildCommands.Build ends in EditorApplication.Exit, so -quit is not passed.
     $args = @('-executeMethod', 'Bellwrought.Editor.BuildCommands.Build', '-bwProfile', $Profile, '-bwOut', $outDir, '-bwVersion', $Version)
+    if ($Mono) {
+        if ($Profile -ne 'ReleaseWin64') { Write-BellwroughtLine ('INFO  -Mono has no effect on ' + $Profile + ' (Development and QACapture already build with Mono; SHARED_CONTRACTS 9)') }
+        else { Write-BellwroughtLine 'INFO  ReleaseWin64 with the Mono backend (-bwMono); the IL2CPP decision must be recorded in DECISIONS.md' }
+        $args += '-bwMono'
+    }
     $u = Invoke-Unity -Config $cfg -RepoRoot $RepoRoot -UnityArgs $args -UnityLogPath $unityLog -TimeoutSeconds $TimeoutSeconds -ClearStaleLock:$ClearStaleLock -NoGraphics:$NoGraphics
     if (Test-Path -LiteralPath $unityLog) { Write-BellwroughtArtifact $unityLog }
     if ($u.WrapperCode -ne 0) { Exit-Bellwrought -Code $u.WrapperCode -Message $u.Reason }
@@ -74,8 +80,17 @@ try {
         packageBytes = $size; defines = (Get-BellwroughtConfigValue -Config $report -Key 'defines' -Default '')
         scriptingBackend = (Get-BellwroughtConfigValue -Config $report -Key 'scriptingBackend' -Default '')
         developmentBuild = [bool] (Get-BellwroughtConfigValue -Config $report -Key 'developmentBuild' -Default 'False')
+        buildOptions = (Get-BellwroughtConfigValue -Config $report -Key 'buildOptions' -Default '')
+        requestedBackend = (Get-BellwroughtConfigValue -Config $report -Key 'requestedBackend' -Default '')
+        monoForced = [bool] (Get-BellwroughtConfigValue -Config $report -Key 'monoForced' -Default 'False')
+        frameTimingStats = [bool] (Get-BellwroughtConfigValue -Config $report -Key 'frameTimingStats' -Default 'False')
+        strippingLevel = (Get-BellwroughtConfigValue -Config $report -Key 'strippingLevel' -Default '')
+        profileDevelopmentFlag = (Get-BellwroughtConfigValue -Config $report -Key 'profileDevelopmentFlag' -Default '')
+        playerSettingsRestored = [bool] (Get-BellwroughtConfigValue -Config $report -Key 'playerSettingsRestored' -Default 'False')
         scenes = @($report.scenes); zip = ''; zipSha256 = ''; zipBytes = 0
     }
+    Write-BellwroughtLine ('PROFILE ' + $Profile + ': backend ' + $record.scriptingBackend + ' (requested ' + $record.requestedBackend + $(if ($record.monoForced) { ', -Mono' } else { '' }) + '), options [' + $record.buildOptions + '], frameTimingStats ' + $record.frameTimingStats + ', stripping ' + $record.strippingLevel + ', defines [' + $record.defines + '], ' + @($record.scenes).Count + ' scene(s), playerSettingsRestored ' + $record.playerSettingsRestored)
+    if (-not $record.playerSettingsRestored) { Write-BellwroughtLine 'WARN  BuildCommands could not restore PlayerSettings after the build; ProjectSettings/ProjectSettings.asset may be dirty (check git status)' }
 
     if ($Profile -eq 'ReleaseWin64' -and -not $NoArchive) {
         if (-not (Test-Path -LiteralPath $buildArchiveRoot)) { Exit-Bellwrought -Code 2 -Message ('buildArchiveRoot not reachable: ' + $buildArchiveRoot) }
