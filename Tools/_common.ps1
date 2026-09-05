@@ -97,6 +97,19 @@ function Invoke-BellwroughtNative {
     return @{ ExitCode = $code; StdOut = $so; StdErr = $se; Seconds = [math]::Round($sw.Elapsed.TotalSeconds, 1); TimedOut = $timedOut }
 }
 
+function Read-BellwroughtTextShared {
+    # Reads a text file that another process (Unity, a player) still holds open for writing. Returns '' when unreadable.
+    param([Parameter(Mandatory)] [string] $Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return '' }
+    $fs = $null; $sr = $null
+    try {
+        $fs = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        $sr = New-Object System.IO.StreamReader($fs)
+        return $sr.ReadToEnd()
+    } catch { return '' }
+    finally { if ($null -ne $sr) { $sr.Dispose() } elseif ($null -ne $fs) { $fs.Dispose() } }
+}
+
 function Test-UnityLogClean {
     <#
         Scans a Unity editor/player log for the failure signatures the release gate cares about.

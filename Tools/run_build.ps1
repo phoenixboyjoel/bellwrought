@@ -126,14 +126,19 @@ try {
     $timedOut = $false
     while (-not $proc.WaitForExit(1000)) {
         if ($titleReadySeconds -lt 0 -and (Test-Path -LiteralPath $playerLog)) {
-            $txt = ''
-            try { $txt = [System.IO.File]::ReadAllText($playerLog) } catch { }
+            # The player keeps its log open for writing; an exclusive ReadAllText throws (swallowed) and the title line is never seen.
+            $txt = Read-BellwroughtTextShared -Path $playerLog
             if ($txt -match '\[Boot\] Title ready') { $titleReadySeconds = [math]::Round($sw.Elapsed.TotalSeconds, 1); Write-BellwroughtLine ('TITLE ready after ' + $titleReadySeconds + ' s') }
         }
         if ($sw.Elapsed.TotalSeconds -gt $TimeoutSeconds) { $timedOut = $true; try { $proc.Kill() } catch { }; $proc.WaitForExit(); break }
     }
     $sw.Stop()
     $exitCode = $proc.ExitCode
+    if ($titleReadySeconds -lt 0 -and (Test-Path -LiteralPath $playerLog)) {
+        # Final check after exit (a run shorter than one poll interval): the line exists, its time is at most the run length.
+        $final = Read-BellwroughtTextShared -Path $playerLog
+        if ($final -match '\[Boot\] Title ready') { $titleReadySeconds = [math]::Round($sw.Elapsed.TotalSeconds, 1); Write-BellwroughtLine ('TITLE ready (seen after exit; upper bound ' + $titleReadySeconds + ' s)') }
+    }
     Write-BellwroughtLine ('EXIT  player ' + $exitCode + ' after ' + [math]::Round($sw.Elapsed.TotalSeconds, 1) + ' s')
     if ($captureProc -ne $null) { Stop-BellwroughtScreenCapture -Process $captureProc; if ($mp4.Length -gt 0 -and (Test-Path -LiteralPath $mp4)) { Write-BellwroughtArtifact $mp4 } }
 
