@@ -106,7 +106,7 @@ function Test-UnityLogClean {
     if (-not (Test-Path -LiteralPath $LogPath)) { return @('log file missing: ' + $LogPath) }
     $patterns = @(
         'error CS[0-9]{4}',
-        'Exception:',
+        '^[A-Za-z_.]*Exception: ',   # anchored: Unity's unhandled-exception dumps start the line; handled recovery lines ([Save] ... ArgumentException: ...) are not failures
         'No valid Unity Editor license found',
         'Scripts have compiler errors',
         'Build Failed',

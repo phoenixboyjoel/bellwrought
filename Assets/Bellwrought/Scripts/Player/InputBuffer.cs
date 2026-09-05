@@ -163,7 +163,9 @@ namespace Bellwrought.Player
             for (int i = 0; i < Capacity; i++)
             {
                 if (!_entries[i].Active) continue;
-                if (tick - _entries[i].PressTick >= _baseline.BufferTicks(_entries[i].Action)) _entries[i].Active = false;
+                // Age counts from the observed tick (when the game saw the press); PressTick is the input timestamp used by
+                // the perfect-guard late grace (A3 section 2.7) and must not shorten the buffer window of a late-delivered press.
+                if (tick - _entries[i].ObservedTick >= _baseline.BufferTicks(_entries[i].Action)) _entries[i].Active = false;
             }
         }
 

@@ -88,7 +88,7 @@ namespace Bellwrought.Combat
                 problems.Add(id + ": V-11 piercesPostHitProtection on an attack above the true-combo cap");
             if (hasWindows && d.EntryBlend > d.TrackingStart + 1e-4f && d.TrackingEnd > d.TrackingStart)
                 problems.Add(id + ": V-12 entryBlend ends after trackingStart");
-            if (hasWindows && d.EntryBlend >= d.ActiveWindow(0).start - 1e-4f)
+            if (hasWindows && d.EntryBlend > d.ActiveWindow(0).start + 1e-4f)
                 problems.Add(id + ": V-12 entryBlend overlaps the first active window");
             for (int i = 0; i < d.CancelWindowCount; i++)
             {

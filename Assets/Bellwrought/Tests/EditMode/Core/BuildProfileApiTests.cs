@@ -62,15 +62,24 @@ namespace Bellwrought.Tests.EditMode.Core
                 Assert.AreEqual(BuildTarget.StandaloneWindows64, target);
                 StandaloneBuildSubtarget sub;
                 Assert.IsTrue(BuildProfileReflection.TryGetSubtarget(profile, out sub, out problem), problem);
-                Assert.AreEqual(StandaloneBuildSubtarget.Player, sub);
+                Assert.AreNotEqual(StandaloneBuildSubtarget.Server, sub, "CreateInstance(..., Player) must not yield a server profile (Default resolves to Player on 6000.3)");
 
                 profile.scriptingDefines = new[] { "BELLWROUGHT_QA", "BELLWROUGHT_CAPTURE" };
                 profile.overrideGlobalScenes = true;
-                profile.scenes = new[] { new EditorBuildSettingsScene(ScenePaths.Bootstrap, true), new EditorBuildSettingsScene(ScenePaths.CaptureStage, true) };
+                // 6000.3 fact (first Unity run, 2026-09-05): the public scenes setter keeps only scenes that exist in the AssetDatabase,
+                // so the assertion must use real scene assets (BuildProfileGenerator filters to on-disk scenes for the same reason).
+                string[] sceneGuids = AssetDatabase.FindAssets("t:Scene", new[] { "Assets/Bellwrought/Scenes" });
+                Assert.IsTrue(sceneGuids.Length > 0, "at least one scene asset under Assets/Bellwrought/Scenes is needed to exercise the scenes setter");
+                int take = Math.Min(2, sceneGuids.Length);
+                EditorBuildSettingsScene[] wanted = new EditorBuildSettingsScene[take];
+                for (int i = 0; i < take; i++) wanted[i] = new EditorBuildSettingsScene(AssetDatabase.GUIDToAssetPath(sceneGuids[i]), true);
+                profile.scenes = wanted;
                 CollectionAssert.AreEqual(new[] { "BELLWROUGHT_QA", "BELLWROUGHT_CAPTURE" }, profile.scriptingDefines);
                 Assert.IsTrue(profile.overrideGlobalScenes);
-                Assert.AreEqual(2, profile.scenes.Length);
-                Assert.AreEqual(ScenePaths.Bootstrap, profile.scenes[0].path);
+                Assert.AreEqual(take, profile.scenes.Length, "existing scenes round-trip through the public setter");
+                Assert.AreEqual(wanted[0].path, profile.scenes[0].path);
+                profile.scenes = new[] { new EditorBuildSettingsScene("Assets/Bellwrought/Scenes/DoesNotExist.unity", true) };
+                Assert.AreEqual(0, profile.scenes.Length, "a scene path that is not an asset is dropped by the setter (documented 6000.3 behaviour)");
 
                 bool dev;
                 if (BuildProfileReflection.TrySetPlatformBool(profile, BuildProfileReflection.DevelopmentProperty, true, out problem))

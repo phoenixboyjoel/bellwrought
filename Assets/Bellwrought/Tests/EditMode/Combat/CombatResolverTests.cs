@@ -35,7 +35,11 @@ namespace Bellwrought.Tests.EditMode.Combat
                 Assert.AreEqual(2, h.Events.Landed.Count, "one hit per target per instance across five hurtboxes");
                 Assert.AreEqual(1, one.HealthDamageCalls);
                 Assert.AreEqual(1, two.HealthDamageCalls);
-                Assert.AreEqual(46f, one.LastHealthDamage, 1e-3f, "health has no weapon multiplier");
+                AttackDefinition heavy;
+                Assert.IsTrue(h.Resolver.TryGetAttack(AttackIdHash.Of("glaive.heavy"), out heavy), "glaive.heavy registered");
+                float bandDmg, bandBrk;
+                heavy.ContactBands.Scale(one.LastContext.Band, out bandDmg, out bandBrk);
+                Assert.AreEqual(46f * bandDmg, one.LastHealthDamage, 1e-3f, "health = catalog damage x contact band (" + one.LastContext.Band + "); no weapon multiplier");
                 Assert.AreEqual(2, h.Detection.RequestsEmitted);
             }
         }
@@ -144,14 +148,18 @@ namespace Bellwrought.Tests.EditMode.Combat
                 ScriptedAttacker boss = h.AddAttacker(new Vector3(0f, 0f, 3f), 180f);
                 Capsule cap = new Capsule(new Vector3(0f, 1.0f, 0.5f), new Vector3(0f, 1.0f, 3.5f), 0.3f);
                 AttackDefinition bite = h.MakeBossAttack("test.bite", 15f, 18f, DeflectableBy.PerfectGuard, InterruptClass.Light, 0.42f, 0.54f, 0.9f, cap);
-                h.Input.Press(PlayerAction.Light, 2);
-                h.Input.Press(PlayerAction.Light, 20);
-                h.Input.Press(PlayerAction.Light, 40);
-                h.Input.Press(PlayerAction.Guard, variant ? 70 : 60);
-                h.Input.Release(PlayerAction.Guard, 100);
+                if (!variant)
+                {
+                    h.Input.Press(PlayerAction.Light, 2);
+                    h.Input.Press(PlayerAction.Light, 20);
+                    h.Input.Press(PlayerAction.Light, 40);
+                    h.Input.Press(PlayerAction.Guard, 60);
+                    h.Input.Release(PlayerAction.Guard, 100);
+                }
                 h.Input.Press(PlayerAction.Dodge, 130, -1, new Vector3(1f, 0f, 0f));
                 boss.BeginAttack(bite, 50);
                 h.Step(200);
+                if (!variant) Assert.Greater(h.Events.Landed.Count + h.Events.Guarded.Count + h.Events.PerfectGuarded.Count, 0, "the base scenario must produce combat outcomes, or the hash proves nothing");
                 return ReplayHash.Mix(h.Resolver.Hash, h.Detection.Hash);
             }
         }

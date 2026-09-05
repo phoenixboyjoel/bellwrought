@@ -147,7 +147,7 @@ namespace Bellwrought.Editor
             StandaloneBuildSubtarget sub;
             if (BuildProfileReflection.TryGetSubtarget(reloaded, out sub, out targetProblem))
             {
-                if (sub != StandaloneBuildSubtarget.Player) mismatches.Add("subtarget " + sub + " != Player");
+                if (sub == StandaloneBuildSubtarget.Server) mismatches.Add("subtarget " + sub + " is Server (Default/Player expected)");
             }
             bool dev;
             if (BuildProfileReflection.TryGetPlatformBool(reloaded, BuildProfileReflection.DevelopmentProperty, out dev, out targetProblem))
@@ -189,8 +189,8 @@ namespace Bellwrought.Editor
             if (text.IndexOf("m_OverrideGlobalSceneList: 1", StringComparison.Ordinal) < 0) mismatches.Add("m_OverrideGlobalSceneList is not 1 in the serialized asset");
             if (text.IndexOf("m_BuildTarget: " + (int)BuildTarget.StandaloneWindows64, StringComparison.Ordinal) < 0)
                 ctx.Warn(spec.Name + ": serialized m_BuildTarget is not " + (int)BuildTarget.StandaloneWindows64 + " (StandaloneWindows64); field name or encoding changed?");
-            if (text.IndexOf("m_Subtarget: " + (int)StandaloneBuildSubtarget.Player, StringComparison.Ordinal) < 0)
-                ctx.Warn(spec.Name + ": serialized m_Subtarget is not " + (int)StandaloneBuildSubtarget.Player + " (Player)");
+            if (text.IndexOf("m_Subtarget: " + (int)StandaloneBuildSubtarget.Server, StringComparison.Ordinal) >= 0)
+                mismatches.Add("serialized m_Subtarget is " + (int)StandaloneBuildSubtarget.Server + " (Server); Default/Player expected");
         }
 
         private static string[] ScenePathsOf(EditorBuildSettingsScene[] scenes)

@@ -224,7 +224,7 @@ namespace Bellwrought.Tests.EditMode.Input
             r.Request(new RumbleProfile(0.2f, 0.5f, 0.05f));
             Assert.AreEqual(0.3f, m.Low, 1e-6f);
             Assert.AreEqual(0.5f, m.High, 1e-6f);
-            Assert.AreEqual(0.10, r.SecondsRemaining, 1e-9);
+            Assert.AreEqual(0.10, r.SecondsRemaining, 1e-6);   // float-sourced; 0.1f != 0.1d at 1e-9
             r.Advance(0.06);
             Assert.IsTrue(r.IsActive);
             r.Advance(0.05);
