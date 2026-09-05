@@ -120,7 +120,7 @@ namespace Bellwrought.Tests.PlayMode.Capture
         [Test]
         public void AllNamedScenariosExistAndValidate()
         {
-            Assert.AreEqual(22, ScenarioCatalog.Names.Length);
+            Assert.AreEqual(23, ScenarioCatalog.Names.Length); // spec 26.4 lists 22; player-lab-soak-10min is the Milestone 1 ten-minute session (root, 2026-09-05)
             System.Text.RegularExpressions.Regex kebab = new System.Text.RegularExpressions.Regex("^[a-z0-9]+(-[a-z0-9]+)*$");
             HashSet<string> seen = new HashSet<string>();
             for (int i = 0; i < ScenarioCatalog.Names.Length; i++)

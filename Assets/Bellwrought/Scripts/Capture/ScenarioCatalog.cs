@@ -15,6 +15,7 @@ namespace Bellwrought.Capture
         public static readonly string[] Names =
         {
             "player-vigil-full-kit", "player-maul-full-kit", "player-glaive-full-kit",
+            "player-lab-soak-10min",
             "morrowfang-phase1-all-attacks", "morrowfang-phase2-all-attacks",
             "avel-combo-branches", "avel-input-reading-audit",
             "behemoth-edge-charge", "behemoth-crown-break",
@@ -87,6 +88,7 @@ namespace Bellwrought.Capture
                 case "player-vigil-full-kit": return PlayerFullKit(name, "vigil_blade", 1u);
                 case "player-maul-full-kit": return PlayerFullKit(name, "grave_maul", 2u);
                 case "player-glaive-full-kit": return PlayerFullKit(name, "thorn_glaive", 3u);
+                case "player-lab-soak-10min": return PlayerLabSoak(name, "vigil_blade", 36000, 4u);
                 case "morrowfang-phase1-all-attacks": return Boss(name, "Bosses/Morrowfang", "morrowfang", 1, 1234u, 3600, true);
                 case "morrowfang-phase2-all-attacks": return Boss(name, "Bosses/Morrowfang", "morrowfang", 2, 1234u, 3600, true);
                 case "avel-combo-branches": return Boss(name, "Bosses/DameAvel", "avel", 1, 7u, 3600, false);
@@ -129,6 +131,32 @@ namespace Bellwrought.Capture
             d.durationTicks = ScriptedInputSource.FullKitDurationTicks();
             d.capture.cameras = AllCameras;
             d.capture.contactAnalysis = true;
+            return d;
+        }
+
+        /// <summary>
+        /// Milestone 1 soak (spec 29, Milestone 1 pass: a ten-minute Combat Lab session without exception): the loop script
+        /// (a light attack every 90 ticks) against the frozen Practice Effigy in the Capture Stage for <paramref name="ticks"/>
+        /// ticks; run through run_performance_capture.ps1 (perf kind, no frame dumps) so PERFORMANCE.md gets the same session.
+        /// </summary>
+        private static ScenarioDefinition PlayerLabSoak(string name, string weapon, int ticks, uint seed)
+        {
+            ScenarioDefinition d = new ScenarioDefinition();
+            d.name = name;
+            d.seed = seed;
+            d.scene = CaptureStageScene;
+            d.player.weapon = weapon;
+            d.boss.id = "practice_effigy";
+            d.boss.aiFreeze = true;
+            d.placement.player.arenaPos = "center";
+            d.placement.player.facingDeg = 0f;
+            d.placement.boss.arenaPos = "center";
+            d.input.kind = "script";
+            d.input.file = "loop";
+            d.invariants = CommonInvariants;
+            d.durationTicks = ticks;
+            d.capture.cameras = new string[0];
+            d.capture.contactAnalysis = false;
             return d;
         }
 
