@@ -25,7 +25,11 @@ Completion conditions (all required):
 - [x] tool paths and versions known — see Docs/CLAUDE_RUNTIME.md
 - [ ] research outputs exist (Docs/RESEARCH_DOSSIER.md, REFERENCE_PRINCIPLES.md, BOSS_PATTERN_MATRIX.md, ANTI_PATTERN_REGISTER.md, TECHNICAL_SOURCE_LOG.md)
 - [ ] architecture reconciled (Docs/DECISIONS.md, SHARED_CONTRACTS.md, TASK_LEDGER.md, QA_MATRIX.md, ASSET_MANIFEST.md, BALANCE.md, CAPTURE_INDEX.md, RISK_REGISTER.md)
-- [ ] project scaffold compiles (Unity batchmode log with 0 errors)
+- [ ] project scaffold compiles (Unity batchmode log with 0 errors) — **BLOCKED (R-001)**: the
+      cached Unity Personal entitlement has expired for offline use and Unity Hub is signed out;
+      batchmode exits 198 before importing. Joel must sign in to Unity Hub; then run
+      `Tools\verify_environment.ps1` and re-run the scaffold import. Scaffold sources are committed
+      (`2de6ba6`).
 - [ ] baseline tests run (EditMode smoke test result XML)
 - [ ] all six Wave A reports complete (Docs/WaveA/A1..A6)
 - [ ] no unresolved P0 security, data-loss, licensing, or toolchain issue

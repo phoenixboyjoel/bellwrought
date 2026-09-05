@@ -3,16 +3,26 @@
 # pfs: patterns/release-windows-powershell @ 2026-07-26  (preamble adapted for 5.1)
 [CmdletBinding()]
 param(
-    [string] $ConfigPath = (Join-Path $PSScriptRoot 'local.config.json'),
-    [string] $LogDir     = (Join-Path (Split-Path -Parent $PSScriptRoot) 'Logs')
+    [string] $ConfigPath = '',
+    [string] $LogDir     = ''
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProgressPreference    = 'SilentlyContinue'
 
-$script:Lines    = New-Object System.Collections.Generic.List[string]
-$script:Failures = New-Object System.Collections.Generic.List[string]
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults when run with -File;
+# resolve the script directory in the body instead.
+$ScriptDir = $PSScriptRoot
+if ([string]::IsNullOrEmpty($ScriptDir)) { $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
+$RepoRoot = Split-Path -Parent $ScriptDir
+if ([string]::IsNullOrEmpty($ConfigPath)) { $ConfigPath = Join-Path $ScriptDir 'local.config.json' }
+if ([string]::IsNullOrEmpty($LogDir))     { $LogDir     = Join-Path $RepoRoot 'Logs' }
+
+$script:Lines            = New-Object System.Collections.Generic.List[string]
+$script:Failures         = New-Object System.Collections.Generic.List[string]
+$script:LastNativeExit   = 0
+$script:LastNativeOutput = ''
 
 function Note([string] $Message) { $script:Lines.Add($Message); Write-Host $Message }
 function Pass([string] $Message) { Note ('PASS  ' + $Message) }
@@ -25,12 +35,35 @@ function Write-Utf8NoBom([string] $Path, [string] $Content) {
 }
 
 function Invoke-NativeCapture([string] $FilePath, [string[]] $ArgumentList) {
-    # Returns first line of stdout; throws if the exe is missing; records exit code in $script:LastNativeExit.
-    $output = & $FilePath @ArgumentList 2>&1 | Out-String
-    $script:LastNativeExit = $LASTEXITCODE
-    $first = ($output -split "`r?`n" | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -First 1)
+    # Runs a native exe with stdout/stderr redirected to temp files (5.1-safe: no 2>&1 ErrorRecord
+    # wrapping, no NativeCommandError under $ErrorActionPreference = 'Stop').
+    # Sets $script:LastNativeExit and $script:LastNativeOutput; returns the first non-empty output line.
+    $outFile = [System.IO.Path]::GetTempFileName()
+    $errFile = [System.IO.Path]::GetTempFileName()
+    $quoted = @()
+    foreach ($a in $ArgumentList) { if ($a -match '\s') { $quoted += ('"' + $a + '"') } else { $quoted += $a } }
+    $argString = ($quoted -join ' ')
+    $proc = $null
+    if ($argString.Length -gt 0) {
+        $proc = Start-Process -FilePath $FilePath -ArgumentList $argString -NoNewWindow -Wait -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    } else {
+        $proc = Start-Process -FilePath $FilePath -NoNewWindow -Wait -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    }
+    $script:LastNativeExit = $proc.ExitCode
+    $so = ''; $se = ''
+    if (Test-Path -LiteralPath $outFile) { $so = [System.IO.File]::ReadAllText($outFile) }
+    if (Test-Path -LiteralPath $errFile) { $se = [System.IO.File]::ReadAllText($errFile) }
+    Remove-Item -LiteralPath $outFile, $errFile -ErrorAction SilentlyContinue
+    $script:LastNativeOutput = $so + $se
+    $first = ($script:LastNativeOutput -split "`r?`n" | Where-Object { $_.Trim().Length -gt 0 } | Select-Object -First 1)
     if ($null -eq $first) { return '' }
     return $first.Trim()
+}
+
+function Find-OutputLine([string] $Pattern) {
+    $line = ($script:LastNativeOutput -split "`r?`n" | Where-Object { $_ -like $Pattern } | Select-Object -First 1)
+    if ($null -eq $line) { return '' }
+    return $line.Trim()
 }
 
 if (-not (Test-Path -LiteralPath $LogDir)) { New-Item -ItemType Directory -Path $LogDir | Out-Null }
@@ -70,7 +103,21 @@ if ($null -ne $cfg) {
         Fail ('Unity editor not found: ' + $cfg.unityEditor)
     }
     $lic = Join-Path $env:LOCALAPPDATA 'Unity\licenses\UnityEntitlementLicense.xml'
-    if (Test-Path -LiteralPath $lic) { Pass ('Unity entitlement license file present: ' + $lic) } else { Warn 'Unity entitlement license file not found; batchmode may fail to license' }
+    if (Test-Path -LiteralPath $lic) { Pass ('Unity entitlement license file present: ' + $lic) } else { Fail 'Unity entitlement license file not found; sign in to Unity Hub to obtain one' }
+    # License freshness heuristic: the licensing client logs "Ignoring license ... offline validity period"
+    # when the cached Personal entitlement can no longer be used offline. Batchmode then exits 198.
+    $licLog = Join-Path $env:LOCALAPPDATA 'Unity\Unity.Licensing.Client.log'
+    if (Test-Path -LiteralPath $licLog) {
+        $recent = Get-Content -LiteralPath $licLog -Tail 400 | Where-Object { $_ -match 'Ignoring license|Unable to find valid licenses|Rebuilding resolvers' }
+        $last = $recent | Select-Object -Last 1
+        if ($null -ne $last -and ($last -match 'Ignoring license' -or $last -match 'Unable to find valid licenses')) {
+            Fail 'Unity license is not currently valid for offline use (licensing client is ignoring the cached entitlement). Open Unity Hub, sign in, then re-run this script.'
+        } else {
+            Pass 'Unity licensing client log shows no current license rejection'
+        }
+    } else {
+        Warn 'Unity licensing client log not found; license freshness unknown'
+    }
 
     # ---- Blender ----
     if (Test-Path -LiteralPath $cfg.blender) {
@@ -80,9 +127,14 @@ if ($null -ne $cfg) {
         } else {
             Fail ('Blender check failed (exit ' + $script:LastNativeExit + '): "' + $bl + '" expected ' + $cfg.blenderVersion)
         }
-        $py = Invoke-NativeCapture $cfg.blender @('--background', '--factory-startup', '--python-expr', 'import bpy; print("BLENDER_PY_OK", bpy.app.version_string)')
-        $pyLine = (& $cfg.blender --background --factory-startup --python-expr 'import bpy; print("BLENDER_PY_OK", bpy.app.version_string)' 2>&1 | Out-String) -split "`r?`n" | Where-Object { $_ -like 'BLENDER_PY_OK*' } | Select-Object -First 1
-        if ($LASTEXITCODE -eq 0 -and $null -ne $pyLine) { Pass ('Blender headless Python: ' + $pyLine.Trim()) } else { Fail 'Blender headless Python smoke failed' }
+        $probe = Join-Path $ScriptDir 'blender\probe_version.py'
+        if (Test-Path -LiteralPath $probe) {
+            [void](Invoke-NativeCapture $cfg.blender @('--background', '--factory-startup', '--python', $probe))
+            $pyLine = Find-OutputLine 'BLENDER_PY_OK*'
+            if ($script:LastNativeExit -eq 0 -and $pyLine.Length -gt 0) { Pass ('Blender headless Python: ' + $pyLine) } else { Fail ('Blender headless Python smoke failed (exit ' + $script:LastNativeExit + ')') }
+        } else {
+            Warn ('Blender probe script missing: ' + $probe)
+        }
     } else {
         Fail ('Blender not found: ' + $cfg.blender)
     }
@@ -92,8 +144,10 @@ if ($null -ne $cfg) {
     try { $g = Invoke-NativeCapture 'git' @('--version'); if ($script:LastNativeExit -eq 0) { Pass $g } else { Fail 'git failed' } } catch { Fail 'git not on PATH' }
     try { $l = Invoke-NativeCapture 'git' @('lfs', 'version'); if ($script:LastNativeExit -eq 0) { Pass $l } else { Warn 'git lfs not available' } } catch { Warn 'git lfs not available' }
     try {
-        $pyParts = ($cfg.python -split ' ')
-        $pyExe = $pyParts[0]; $pyArgs = @(); if ($pyParts.Length -gt 1) { $pyArgs = $pyParts[1..($pyParts.Length - 1)] }
+        $pyParts = ([string] $cfg.python) -split ' '
+        $pyExe = $pyParts[0]
+        $pyArgs = @()
+        if ($pyParts.Length -gt 1) { $pyArgs = @($pyParts[1..($pyParts.Length - 1)]) }
         $p = Invoke-NativeCapture $pyExe ($pyArgs + @('--version'))
         if ($script:LastNativeExit -eq 0) { Pass ('Python: ' + $p) } else { Fail ('Python launcher failed: ' + $cfg.python) }
     } catch { Fail ('Python not available: ' + $cfg.python) }
