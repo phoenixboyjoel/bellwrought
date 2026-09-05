@@ -217,6 +217,21 @@ GameFlow log lines (exact, Info level; the capture wrappers wait for the first):
 - Stale detection: source SHA-256 ≠ sidecar → fail; mtime newer → warn (fail under `-Strict`). FBX bytes are non-deterministic; never hash-gate exports.
 - Materials `m_<subject>[_<part>]`, textures `t_<subject>_<map>.png` (`_bc _n _orm _e`), metal-rough PBR, URP Lit.
 
+
+Player clip list (B4, 2026-09-05; one list, pinned): attack clips are named by `AttackDefinition.ClipName` in
+`Data/Weapons/attacks.json` (`unfinished_<weapon>_{light_01,light_02,light_03,heavy,heavy_charged,dodge_attack,guard_counter,utility}`,
+`unfinished_vigil_art_{stance_loop,deflect_cut,timeout_cut}`, `unfinished_maul_art_{leap,land}`, `unfinished_glaive_art_part_{01,02,03}`);
+shared clips `unfinished_{idle_loop,walk_<n|ne|e|se|s|sw|w|nw>_loop,run_loop,turn_l,turn_r,dodge_<fwd|back|left|right>,
+hurt_<front|back|left|right|heavy|knockdown>,heal,death,victory,grabbed,interact}`; per weapon
+`unfinished_<w>_{idle_loop,equip,charged_hold_loop,guard_enter,guard_loop,guard_impact,deflect,guard_exit,guard_break}` (+ `unfinished_glaive_art_recover`).
+`Art/Generated/Player/clips.json` is the delivered inventory; rows with `aliasOf` are duplicates kept only until `PlayerClipTable`
+adopts the canonical names (`unfinished_dodge` -> `dodge_fwd`, `hurt_light` -> `hurt_front`, `guard_break` -> `vigil_guard_break`,
+`vigil_art_stance` -> `vigil_art_stance_loop`, `<w>_heavy_charged_hold` -> `<w>_charged_hold_loop`). Locomotion clips are authored at
+walk 1.875 m/s and run 3.833 m/s; the player scales playback by the ratio to BALANCE speed (rule in `clips.json.locomotion`).
+Preview path: `rebuild_art.ps1` passes `--preview-dir <previews>\<subject>`; `export_all.py` does not nest a second `<subject>` when
+the directory already ends with it. `validate_art.ps1` invokes `validate_exports.py` with the source `.blend` loaded and
+`--exports <dir> [--strict]`; `--source` defaults to the loaded file and `--report` is optional.
+
 ## 14. Evidence and naming
 
 - Captures: Q: `Q:\PFS-Media\artifacts\BELLW\qa-captures\<category>\<yyyy-mm-dd>_<build7>_<profile>\` with `cap_<scenario>_<camera>_t<nn>.mp4`, `_strip.png`, `<scenario>_t<nn>.analysis.json`, `.record.json`, `player.log`; repo `Captures\<Category>\*.record.json` (+ analysis ≤ 200 KB) and `Docs/CAPTURE_INDEX.md` rows regenerated from records. `captureId = <date>_<build7>_<scenario>_t<nn>`.
