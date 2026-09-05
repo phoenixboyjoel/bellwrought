@@ -1,0 +1,135 @@
+// Bellwrought.Camera — deterministic construction of the CameraRig hierarchy (Cinemachine 3.1.7), shared by the editor prefab
+// generator (D-017) and PlayMode tests so both build the identical object. Hierarchy and component contract:
+//   CameraRig                 CameraRigRoot, CameraModeService, CameraFrameService, CameraImpulseService, CinemachineImpulseSource
+//     MainCamera              Camera (tag MainCamera), CinemachineBrain, AudioListener
+//     FramingGroup            CinemachineTargetGroup (player + lock target [+ cue anchor])
+//     CM_Lab                  CinemachineCamera, CinemachinePositionComposer, CinemachineGroupFraming, CinemachineImpulseListener
+//     CM_Arena                as CM_Lab + CinemachineDeoccluder (CameraCollision layer)
+//     CM_Hub                  CinemachineCamera, CinemachinePositionComposer, CinemachineImpulseListener
+//     CueProbe                empty transform (reframe anchor for cues known only by world position)
+using Unity.Cinemachine;
+using UnityEngine;
+
+namespace Bellwrought.Camera
+{
+    public static class CameraRigBuilder
+    {
+        public const float NearClip = 0.3f;
+        public const float FarClip = 200f;
+
+        /// <summary>Builds every child and component under <paramref name="root"/> and returns the facade. Nothing runs.</summary>
+        public static CameraRigRoot Build(GameObject root)
+        {
+            root.name = CameraRigRoot.RootName;
+
+            GameObject camGo = Child(root, CameraRigRoot.MainCameraName);
+            UnityEngine.Camera cam = camGo.AddComponent<UnityEngine.Camera>();
+            cam.nearClipPlane = NearClip;
+            cam.farClipPlane = FarClip;
+            cam.fieldOfView = 28f;
+            camGo.tag = "MainCamera";
+            camGo.AddComponent<AudioListener>();
+            CinemachineBrain brain = camGo.AddComponent<CinemachineBrain>();
+            brain.UpdateMethod = CinemachineBrain.UpdateMethods.SmartUpdate;
+            brain.BlendUpdateMethod = CinemachineBrain.BrainUpdateMethods.LateUpdate;
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.6f);
+            brain.ShowDebugText = false;
+            brain.ShowCameraFrustum = true;
+            brain.IgnoreTimeScale = false; // pause (timeScale 0, secondary) freezes blends; hit-stop never touches timeScale
+
+            GameObject groupGo = Child(root, CameraRigRoot.FramingGroupName);
+            CinemachineTargetGroup group = groupGo.AddComponent<CinemachineTargetGroup>();
+            group.PositionMode = CinemachineTargetGroup.PositionModes.GroupCenter;
+            group.RotationMode = CinemachineTargetGroup.RotationModes.Manual;
+            group.UpdateMethod = CinemachineTargetGroup.UpdateMethods.LateUpdate;
+
+            CinemachineCamera lab = BuildVcam(root, CameraRigRoot.LabCameraName, true, false);
+            CinemachineCamera arena = BuildVcam(root, CameraRigRoot.ArenaCameraName, true, true);
+            CinemachineCamera hub = BuildVcam(root, CameraRigRoot.HubCameraName, false, false);
+
+            GameObject probe = Child(root, CameraRigRoot.CueProbeName);
+
+            CinemachineImpulseSource source = root.AddComponent<CinemachineImpulseSource>();
+            CameraImpulseService.ConfigureDefinition(source);
+
+            CameraModeService modes = root.AddComponent<CameraModeService>();
+            CameraFrameService frames = root.AddComponent<CameraFrameService>();
+            CameraImpulseService impulses = root.AddComponent<CameraImpulseService>();
+            CameraRigRoot facade = root.AddComponent<CameraRigRoot>();
+
+            modes.AuthorSerializedReferences(brain, lab, arena, hub, group, impulses, probe.transform);
+            frames.AuthorSerializedReferences(cam, modes);
+            impulses.AuthorSerializedReferences(source, frames);
+            facade.AuthorSerializedReferences(cam, brain, frames, modes, impulses);
+
+            // Lab is live at rest; Apply() rewrites this from the mode profile at runtime.
+            lab.Priority = 10; arena.Priority = 0; hub.Priority = 0;
+            arena.enabled = false; hub.enabled = false;
+            return facade;
+        }
+
+        private static GameObject Child(GameObject parent, string name)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent.transform, false);
+            return go;
+        }
+
+        private static CinemachineCamera BuildVcam(GameObject parent, string name, bool groupFraming, bool deoccluder)
+        {
+            GameObject go = Child(parent, name);
+            go.transform.rotation = Quaternion.Euler(52f, 45f, 0f); // spec §11.1 starting pitch/yaw; CameraModeService.SetArenaOrientation overrides
+            CinemachineCamera cam = go.AddComponent<CinemachineCamera>();
+            cam.Lens = LensSettings.Default;
+            cam.Lens.FieldOfView = 28f;
+            cam.Lens.NearClipPlane = NearClip;
+            cam.Lens.FarClipPlane = FarClip;
+            cam.StandbyUpdate = CinemachineVirtualCameraBase.StandbyUpdateMode.Never;
+
+            CinemachinePositionComposer composer = go.AddComponent<CinemachinePositionComposer>();
+            composer.CameraDistance = 17f;
+            composer.Damping = new Vector3(0.35f, 0.35f, 0.5f);
+            composer.Composition = ScreenComposerSettings.Default;
+            composer.Composition.ScreenPosition = new Vector2(0f, 0.05f);
+            composer.Composition.DeadZone.Enabled = true;
+            composer.Composition.DeadZone.Size = new Vector2(0.04f, 0.03f);
+            composer.Composition.HardLimits.Enabled = false;
+            composer.Lookahead.Enabled = false;
+            composer.CenterOnActivate = true;
+
+            if (groupFraming)
+            {
+                CinemachineGroupFraming framing = go.AddComponent<CinemachineGroupFraming>();
+                framing.enabled = false;
+                framing.FramingMode = CinemachineGroupFraming.FramingModes.HorizontalAndVertical;
+                framing.SizeAdjustment = CinemachineGroupFraming.SizeAdjustmentModes.DollyOnly;
+                framing.LateralAdjustment = CinemachineGroupFraming.LateralAdjustmentModes.ChangePosition;
+                framing.FramingSize = 0.7f;
+                framing.Damping = 0.5f;
+                framing.DollyRange = new Vector2(-1.5f, 1.5f);
+            }
+
+            if (deoccluder)
+            {
+                CinemachineDeoccluder deocc = go.AddComponent<CinemachineDeoccluder>();
+                int layer = LayerMask.NameToLayer(LayerNames.CameraCollision);
+                deocc.CollideAgainst = layer >= 0 ? (LayerMask)(1 << layer) : (LayerMask)0;
+                deocc.MinimumDistanceFromTarget = 0.3f;
+                CinemachineDeoccluder.ObstacleAvoidance avoid = deocc.AvoidObstacles;
+                avoid.Enabled = true;
+                avoid.Strategy = CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
+                avoid.CameraRadius = 0.4f;
+                avoid.DistanceLimit = 0f;
+                avoid.MinimumOcclusionTime = 0f;
+                avoid.SmoothingTime = 0.2f;
+                avoid.Damping = 0.4f;
+                avoid.DampingWhenOccluded = 0.1f;
+                deocc.AvoidObstacles = avoid;
+            }
+
+            CinemachineImpulseListener listener = go.AddComponent<CinemachineImpulseListener>();
+            CameraImpulseService.ConfigureListener(listener);
+            return cam;
+        }
+    }
+}
