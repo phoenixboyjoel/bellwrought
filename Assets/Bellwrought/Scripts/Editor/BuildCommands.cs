@@ -139,7 +139,10 @@ namespace Bellwrought.Editor
                 return 2;
             }
 
-            // Activate so PlayerSettings.* queries below reflect the profile's overrides (TSL #7).
+            // Activate so PlayerSettings.* queries below reflect the profile's overrides (TSL #7). Remember the Editor's active
+            // profile: a QACapture/Release build must not leave the DEV/QA-gated editor assemblies (scene generators, capture
+            // tooling) unloaded for the next regenerate/test run (2026-09-05: a QACapture build silently dropped CombatLabScene).
+            BuildProfile previousActive = BuildProfile.GetActiveBuildProfile();
             BuildProfile.SetActiveBuildProfile(profile);
 
             GitState git = GitState.Read(projectRoot, BuildInfo.AssetFolder.Substring(0, BuildInfo.AssetFolder.IndexOf("/Resources", StringComparison.Ordinal) + 1));
@@ -209,6 +212,11 @@ namespace Bellwrought.Editor
                 File.WriteAllText(reportPath, JsonUtility.ToJson(json, true), new UTF8Encoding(false));
                 bool ok = report != null && report.summary.result == BuildResult.Succeeded && File.Exists(exePath);
                 Debug.Log(Tag + (ok ? " succeeded: " : " FAILED: ") + json.result + " size " + json.totalSize + " B in " + json.totalSeconds.ToString("F1") + " s; report " + reportPath);
+            }
+            if (previousActive != null && previousActive != profile)
+            {
+                BuildProfile.SetActiveBuildProfile(previousActive);
+                Debug.Log(Tag + " restored the active build profile: " + AssetDatabase.GetAssetPath(previousActive));
             }
             return report != null && report.summary.result == BuildResult.Succeeded && File.Exists(exePath) ? 0 : 1;
         }

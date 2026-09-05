@@ -327,10 +327,13 @@ namespace Bellwrought.Capture
 
         private IEnumerator EndOfFrameLoop()
         {
+            // Started before _status becomes Running (first capture run, 2026-09-05: the loop exited on its first check and
+            // dumped 0 frames); check the status after each end of frame instead of before the first one.
             WaitForEndOfFrame wait = new WaitForEndOfFrame();
-            while (_status == RunnerStatus.Running)
+            while (true)
             {
                 yield return wait;
+                if (_status != RunnerStatus.Running) yield break;
                 if (frameDumper != null && frameDumper.IsActive) frameDumper.CaptureFrame();
             }
         }

@@ -41,6 +41,7 @@ namespace Bellwrought.Core
         private bool _pendingLoadable;
         private AsyncOperation _op;
         private string _scenarioRoute;
+        private float _smokeExitAt = -1f; // QA: -bw-exit-after-seconds outside a scenario (title smoke), real seconds since startup
         private bool _created;
 
         /// <summary>The live flow (set in Awake, cleared in OnDestroy). Null in EditMode tests that never called Awake.</summary>
@@ -179,12 +180,26 @@ namespace Bellwrought.Core
                 _scenarioRoute = ScenePaths.ForScenario(scenario, preferCapture);
                 Debug.Log(BootTag + " scenario " + scenario + " -> " + (_scenarioRoute != null ? ScenePaths.NameOf(_scenarioRoute) : "(stays on title)"));
             }
+            int exitAfter;
+            if (_scenarioRoute == null && RuntimeCli.TryGetInt(PlayerCli.ExitAfterSeconds, out exitAfter) && exitAfter > 0)
+            {
+                // No scenario claims the switch (ScenarioRunner owns termination inside a run): a title smoke exits by itself.
+                _smokeExitAt = Time.realtimeSinceStartup + exitAfter;
+                Debug.Log(BootTag + " exit-after-seconds " + exitAfter + " armed on the title (smoke)");
+            }
 #endif
             if (bootToTitle) GoToTitle();
         }
 
         private void Update()
         {
+            if (_smokeExitAt > 0f && Time.realtimeSinceStartup >= _smokeExitAt && _state != GameFlowState.Quitting)
+            {
+                _smokeExitAt = -1f;
+                Debug.Log(BootTag + " exit-after-seconds elapsed on the title; quitting (smoke)");
+                QuitToDesktop();
+                return;
+            }
             switch (_phase)
             {
                 case Phase.Idle:
