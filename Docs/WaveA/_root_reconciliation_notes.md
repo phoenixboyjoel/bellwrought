@@ -55,6 +55,28 @@ resolver pseudocode, interfaces/events/asmdefs, 40 EditMode + 20 PlayMode tests,
 | Body overlap | `BodyOverlapPersisting` after 0.5 s | `PinGuard` in `LargeBodyMotor` | **Both**: boss motor prevents pins; on the event the boss exits within its next Reposition/Recover. |
 | Time ownership | `SimulationDriver` sole owner; no FixedUpdate/timeScale/root motion in gameplay | combat-clock keyed cooldowns/leases | Consistent. Binding on all waves. |
 
+## A5 — Art, Animation, Audio, UI Director (received 2026-09-05 03:5x, 581 lines, rerun) — ACCEPTED
+
+Verified by root: all ten content areas present; every bpy claim in the generation plan was run in a
+headless probe (part-based body, skin limbs, lattice, displace, vertex colours, 25-bone rig with
+deform sockets, slotted actions with easing/markers/props, Cycles bake, EEVEE 1080p + contact
+sheet); pixel-scale measurements (169/127/99 px per m at 1080p near/mid/far camera) drive the
+minimum feature rules; OFL license files fetched for four fonts.
+
+Root rulings on A5's seven requests:
+1. Player sockets → `Weapon_R, Weapon_L_Helper, LockOn, VFX_Chest, VFX_Hand_L, VFX_Hand_R, VFX_Foot_L, VFX_Foot_R, VFX_Head` (A2's `VFX_Feet` replaced by the L/R split). **The Blender pipeline agent was briefed with `VFX_Feet`; root fixes `bw_rig.py` on receipt.**
+2. Weapon sockets `wpn_root, wpn_base, wpn_mid, wpn_tip` (+ `wpn_hook` Glaive only); capsule chain = consecutive socket pairs (Glaive: base→mid, mid→tip, tip→hook). Accepted; A3 §5.1 extended.
+3. Clip naming `<subject>[_<weapon>]_<clip>` with subjects `unfinished, morrowfang, avel, behemoth, orra, pell, veyr, odran`; boss attack clips use the last token of the attack id; `_loop` token. Accepted.
+4. Markers `bw_contact_start/end`, `bw_foot_plant_{l|r}_{start|end}`, `bw_vfx_<cue>`, `bw_sfx_<cue>`, `bw_interrupt_{start|end}_<class>`, `bw_hitbox_hint_<name>`; action props `bw_root_motion_policy`, `bw_clip_kind`, `bw_loop`; export writes `a_<clip>.meta.json` beside the FBX (rootCurve60 sampled, Root XZ zeroed before export) and `Docs/ASSET_MANIFEST.json` indexes them. Accepted (both per-clip sidecar and manifest index).
+5. Material slots `m_<subject>_<family>`; family token → existing `SurfaceFamily` enum (no enum rename): hide→Flesh, iron→Iron, brass→Brass, glass→Glass, wood→Root, stone→Stone, mud→Mud, cloth→Cloth, wax→Wax, bone→Bone. Hurtbox capsules inherit the dominant material family.
+6. Rendering Layers `Characters`, `Player`, `FloorCues` reserved (B3/B6). Accepted.
+7. Events: all requested exist in `CombatEvents.cs` (`TollChanged.ThresholdCrossed`, `BreakOccurred`, `PhaseTransitionStarted/Ended`, `WeaponArtStarted/Resolved`, `PhialEvent`, `BossAudioCue`); root adds `BreakEnded(boss)` for presentation clarity.
+
+Also adopted: outline = full-screen Render Graph edge pass + player-only inverted hull for the
+accessibility outline (D-016); fonts Alegreya SC (display) + Inter (body), OFL-1.1 (D-015);
+`read_factory_settings(use_empty=True)` as the first line of every Blender generator; audio via
+numpy synthesis with `uv`-managed Python 3.13 (`py -3.13` does not resolve on this PC).
+
 A3 items not verified by A3 (carried to RISK_REGISTER as P2): PhysX static-query determinism,
 CharacterController behaviour (rejected anyway), Cinemachine following an interpolated root,
 `Time.realtimeSinceStartupAsDouble` overload (exists since 2020.2 per root's knowledge; B1 confirms

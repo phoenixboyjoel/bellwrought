@@ -43,7 +43,7 @@ of every new session and append a dated block; never overwrite history.
 | Git | 2.53.0.windows.1 | PATH | |
 | Git LFS | 3.7.1 | PATH | Installed locally in this repo |
 | PowerShell | Windows PowerShell **5.1 only** (no `pwsh` 7) | `powershell.exe` | Wrapper scripts must be 5.1-compatible: no `&&`, no ternary, explicit `$LASTEXITCODE`, UTF-8 via `[IO.File]::WriteAllText` |
-| Python | 3.14.4 (default), 3.13.13, 3.12.11; uv 0.11.7 | PATH / `py -0` | Tools scripts target 3.13 via uv |
+| Python | 3.14.4 (default `python`/`py`), 3.13.13 and 3.12.11 as uv-managed (Astral) runtimes; uv 0.11.7 | PATH / `py -0` | `py -3.13` does NOT resolve (Astral runtimes are not registered with the py launcher). Tools use `uv run --python 3.13 python …`; audio/analysis scripts get a `uv` venv (numpy, scipy). Blender's embedded Python 3.13.13 has numpy 2.3.4. |
 | Node | 24.13.0 | PATH | |
 | ffmpeg | 8.1.2 (gyan.dev full) | PATH | Used for capture encoding and frame strips |
 | Visual Studio | 2022 Community 17.14 and 2026 Community 18.5 | | C++ toolchain for IL2CPP available |

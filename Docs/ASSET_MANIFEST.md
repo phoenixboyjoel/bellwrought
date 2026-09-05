@@ -25,7 +25,9 @@ Validation status values: `pending` (row created, asset not yet generated), `gen
 
 | Asset ID | Kind | Source of truth | Authoring method | License | Runtime path | Validation |
 |---|---|---|---|---|---|---|
-| (none yet — rows are added by Wave B/C agents when each asset is generated; the root refuses release with any `pending`, `generated`, or `rejected` row) | | | | | | |
+| `font.ui.display` | font | Alegreya SC — https://github.com/huertatipografica/Alegreya (license https://raw.githubusercontent.com/google/fonts/main/ofl/alegreyasc/OFL.txt) | vendor-font, unmodified | `OFL-1.1` (no RFN); embedding permitted by OFL §1; copyright "Copyright 2011 The Alegreya Project Authors"; notice shipped in Credits + Third Party Notices | `Assets/Bellwrought/UI/Fonts/alegreya_sc/` (+ TMP SDF atlas) | pending |
+| `font.ui.body` | font | Inter — https://github.com/rsms/inter (license https://raw.githubusercontent.com/rsms/inter/master/LICENSE.txt) | vendor-font, unmodified | `OFL-1.1` (no RFN); embedding permitted; copyright "Copyright (c) 2016 The Inter Project Authors"; notice shipped | `Assets/Bellwrought/UI/Fonts/inter/` (+ TMP SDF atlas) | pending |
+| (all other rows are added by Wave B/C agents when each asset is generated; the root refuses release with any `pending`, `generated`, or `rejected` row) | | | | | | |
 
 ## Excluded by decision (searched, not used)
 

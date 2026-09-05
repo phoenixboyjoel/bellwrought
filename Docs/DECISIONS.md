@@ -124,6 +124,27 @@ are starting values unless a capture/playtest changed them (then the evidence is
   capture tree (A6 R16). Player CLI switches use the `-bw-` prefix (A2). Scripting defines per D-011
   (A2's `BW_DEV` in templates is renamed). Test XML committed when ≤ 1 MB (A6 R17).
 
+## D-015 Fonts (2026-09-05, from A5)
+- Decision: Alegreya SC for display/ceremonial text (title, THE BELL DOES NOT ANSWER, boss names,
+  inscriptions) and Inter for UI body, both SIL OFL-1.1 with no Reserved Font Name, shipped
+  unmodified with the OFL text and copyright line in Credits and `Third Party Notices.md`.
+  Alternates recorded: Cormorant, Source Sans 3 (RFN "Source" — only unmodified).
+- Rejected: Cinzel/Optimus-Princeps-style inscriptional capitals (Souls-coded), any font without
+  documented embedding rights.
+
+## D-016 Outline and art-direction production rules (2026-09-05, from A5)
+- Decision: game outline = URP 17 full-screen Render Graph edge pass (depth + normal
+  discontinuity, `Full Screen Pass Renderer Feature`, injection before transparents, width
+  `clamp(2.0 × 17 / linearDepth, 1.5, 3.0) × screenHeight/1080`); accessibility high-contrast
+  outline = player-only inverted hull (UV2-encoded smooth normals; fallback stencil-masked second
+  pass). Value bands: floors dark (Y ≤ 0.16) or pale (Y ≥ 0.38), never mid; player pale masses
+  Y 0.55–0.62, dark masses Y 0.01–0.09; hostile cue core ≥ 0.75 / edge ≤ 0.02; ≤ 3 emitters per
+  arena; bloom threshold ≥ 1.2; no full-screen flash; Neutral tonemapping. Minimum silhouette
+  feature 0.12 m; no texture detail below 0.04 m (measured 169/127/99 px per m at 1080p).
+- Rejected: inverted hull as the only outline (splits on hard edges, no creases); ACES
+  tonemapping (desaturates the painted palette); runtime cloth/PhysX chains (baked secondary
+  motion instead).
+
 ## D-005 Wave A execution mode (2026-09-04)
 - Decision: six `general-purpose` background agents carrying the A1–A6 contracts (definitions also
   written to `.claude/agents/wave-a*.md` for future sessions). Each owns only its report files;

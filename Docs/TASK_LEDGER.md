@@ -13,9 +13,9 @@ States: `open`, `active`, `blocked(<reason>)`, `done(<evidence>)`. One active fe
 | F0-05 | Wave A2 toolchain audit | A2 | done (Partial: Unity CLI blocked by license R-001; Blender pass) | `Docs/WaveA/A2_*`, `Docs/TECHNICAL_SOURCE_LOG.md` |
 | F0-06 | Wave A3 combat architecture | A3 | done | `Docs/WaveA/A3_*` |
 | F0-07 | Wave A4 boss architecture | A4 | done | `Docs/WaveA/A4_*` |
-| F0-08 | Wave A5 art/audio/UI direction | A5 (rerun) | active | `Docs/WaveA/A5_*` |
+| F0-08 | Wave A5 art/audio/UI direction | A5 (rerun) | done (581 lines; probes behind every bpy claim) | `Docs/WaveA/A5_*` |
 | F0-09 | Wave A6 QA/release architecture | A6 | done | `Docs/WaveA/A6_*` |
-| F0-10 | Reconcile → SHARED_CONTRACTS, DECISIONS, RISK_REGISTER, QA_MATRIX, ASSET_MANIFEST, BALANCE, CAPTURE_INDEX, TASK_LEDGER | root | active (A5 section pending) | this file + siblings |
+| F0-10 | Reconcile → SHARED_CONTRACTS, DECISIONS, RISK_REGISTER, QA_MATRIX, ASSET_MANIFEST, BALANCE, CAPTURE_INDEX, TASK_LEDGER | root | done (A5 art section merged; D-015/D-016) | this file + siblings |
 | F0-11 | Scaffold: manifest pinned to A2's resolved set; EditorBuildSettings scene path; first batchmode import with 0 errors | root | blocked(R-001 Unity license: Hub sign-in required) | `Logs/unity_scaffold_import_*.log` clean |
 | F0-12 | Baseline EditMode smoke test via CLI (XML) | root | blocked(R-001) | `TestResults/EditMode/*.xml` |
 | F0-13 | Write `Bellwrought.Contracts` assembly from SHARED_CONTRACTS §2–§6 (interfaces, enums, events, XorShift128, InputIntent, HitRequest, ScenarioDefinition) | root | done (offline Roslyn compile exit 0; editor import pending R-001) | `Assets/Bellwrought/Scripts/Contracts/*.cs` (8 files, asmdef); `Logs/contracts_offline_compile_01.log` |

@@ -31,7 +31,7 @@ Completion conditions (all required):
       `Tools\verify_environment.ps1` and re-run the scaffold import. Scaffold sources are committed
       (`2de6ba6`).
 - [ ] baseline tests run (EditMode smoke test result XML)
-- [ ] all six Wave A reports complete (Docs/WaveA/A1..A6) — A1, A2, A3, A4, A6 accepted (A1 Partial: no footage; A2 Partial: Unity CLI blocked by R-001); A5 rerun in progress after the 429 termination
+- [x] all six Wave A reports complete (Docs/WaveA/A1..A6) — all accepted 2026-09-05 (A1 Partial: text-only research, footage deferred to F0-15; A2 Partial: Unity CLI runs staged but blocked by R-001; A5 rerun after the 429 termination)
 - [ ] no unresolved P0 security, data-loss, licensing, or toolchain issue
 
 ## Mechanism note

@@ -123,6 +123,15 @@ namespace Bellwrought
         public BreakOccurred(long tick, CombatantId boss, float punishSeconds, AttackInstanceId byInstance) { Tick = tick; Boss = boss; PunishSeconds = punishSeconds; ByInstance = byInstance; }
     }
 
+    /// <summary>The RiposteWindow closed (boss begins its get-up); presentation ends Break-state visuals here.</summary>
+    public readonly struct BreakEnded : ICombatEvent
+    {
+        public long Tick { get; }
+        public readonly CombatantId Boss;
+        public readonly float PunishSecondsUsed;
+        public BreakEnded(long tick, CombatantId boss, float punishSecondsUsed) { Tick = tick; Boss = boss; PunishSecondsUsed = punishSecondsUsed; }
+    }
+
     public readonly struct BreakMeterChanged : ICombatEvent
     {
         public long Tick { get; }
