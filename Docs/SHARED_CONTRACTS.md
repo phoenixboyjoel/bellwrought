@@ -40,12 +40,13 @@ public interface ICombatClock {
     int TicksFromSeconds(float seconds);                 // round(t*60)
     long InputTimestampToTick(double realTime, out float subTick);
     void RequestHitStop(float seconds, byte severity);
-    int HitStopTicksRemainingEquivalent { get; }         // for capture overlays
+    int HitStopTicksRemaining { get; }                   // for capture overlays
     ICombatRng Rng { get; }
     event Action<long> OnTick;                           // after all authoritative systems advanced
 }
 public enum ClockMode : byte { Realtime, FixedStepCapture }
-public interface ICombatClockControl { void SetMode(ClockMode m); void Step(int ticks); void SetRate(float r); }   // Capture/Diagnostics only
+public interface ICombatClockControl { void SetMode(ClockMode m); void SetRate(float r); void Step(int ticks); }   // Capture/Diagnostics only
+// Authoritative code: Assets/Bellwrought/Scripts/Contracts/*.cs (root-owned). The snippets in this file are summaries; the .cs files win.
 public interface ICombatRng { uint NextU32(); float NextFloat01(); int NextInt(int minInclusive, int maxExclusive); void Reseed(uint seed); uint State { get; } }
 ```
 `ICombatRng` is implemented by a pure-C# `XorShift128` struct in Contracts (no package dependency); bosses derive two streams per attempt from `attemptSeed` (selection, cosmetic). Exactly one draw per boss selection; `rngStateBefore` is logged.

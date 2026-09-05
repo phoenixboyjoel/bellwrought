@@ -18,7 +18,9 @@ States: `open`, `active`, `blocked(<reason>)`, `done(<evidence>)`. One active fe
 | F0-10 | Reconcile → SHARED_CONTRACTS, DECISIONS, RISK_REGISTER, QA_MATRIX, ASSET_MANIFEST, BALANCE, CAPTURE_INDEX, TASK_LEDGER | root | active (A5 section pending) | this file + siblings |
 | F0-11 | Scaffold: manifest pinned to A2's resolved set; EditorBuildSettings scene path; first batchmode import with 0 errors | root | blocked(R-001 Unity license: Hub sign-in required) | `Logs/unity_scaffold_import_*.log` clean |
 | F0-12 | Baseline EditMode smoke test via CLI (XML) | root | blocked(R-001) | `TestResults/EditMode/*.xml` |
-| F0-13 | Write `Bellwrought.Contracts` assembly from SHARED_CONTRACTS §2–§6 (interfaces, enums, events, XorShift128, InputIntent, HitRequest, ScenarioDefinition) | root | open (can be authored offline; compiled when licensed) | asmdef + .cs files; compile log |
+| F0-13 | Write `Bellwrought.Contracts` assembly from SHARED_CONTRACTS §2–§6 (interfaces, enums, events, XorShift128, InputIntent, HitRequest, ScenarioDefinition) | root | done (offline Roslyn compile exit 0; editor import pending R-001) | `Assets/Bellwrought/Scripts/Contracts/*.cs` (8 files, asmdef); `Logs/contracts_offline_compile_01.log` |
+| F0-16 | Materialize remaining Tools wrappers (13) + `compile_offline.ps1`; `Bellwrought.Core` clock/driver/EventBus/pool/world-query + Editor BuildCommands/ContentCommands skeletons; offline-compiled | B1 (infra scope) | active | wrappers exit correctly incl. 198 path; offline compile logs |
+| F0-17 | Blender pipeline library (`Tools/blender/bw_pipeline/*`, spec §25.9 validators, `export_all.py`, `render_previews.py`) exercised on a generated smoke rig | B4-pipeline (infra scope) | active | headless run logs; FBX + sidecar + previews in scratch |
 | F0-14 | Commit `packages-lock.json` after first resolve | root | blocked(R-001) | lock file |
 | F0-15 | Footage frame-step of reference trailers to replace EST timings (A1 gap) | B6 (with capture rig) at Fencepost 2 | open | `BOSS_PATTERN_MATRIX.md` Section D updated; clips on Q: only |
 
