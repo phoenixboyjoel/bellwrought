@@ -55,7 +55,9 @@ Completion conditions (all required; each needs an evidence path, per SHARED_CON
 - [x] `run_editmode_tests.ps1` and `run_playmode_tests.ps1` green; replay-hash determinism test passes - EditMode 220/220
       (`TestResults/EditMode/20260905-142954.xml`), PlayMode 70/70 + 1 ignored in batchmode (`TestResults/PlayMode/20260905-150822.xml`;
       `PM_Determinism_ReplayHashMatches` and `EM_Determinism_ReplayHashMatches` pass at 60/30/120 fps and irregular deltas)
-- [ ] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons
+- [x] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons - QACapture f1fe8cc, seed 1:
+      vigil/maul/glaive full kits each 1323 ticks, 8 hits, |T_hit - T_vis| = 0 ticks, 0 flags, contactPass true; 5 review cameras x 1323 PNG -> mp4/strips under
+      `Q:\PFS-Mediartifacts\BELLW\qa-captures\combatlab6-09-05_f1fe8cc_qacapture\`; mirrors in `Captures/CombatLab/`, rows in `Docs/CAPTURE_INDEX.md`
 - [ ] Critic cycle 1 on the Combat Lab captures recorded in Docs/CRITIC_CYCLES.md with fixes at the cause (no particle/hit-stop masking)
 - [ ] `run_all_gates.ps1 -Fencepost 1` exits 0
 
