@@ -1,0 +1,230 @@
+// Bellwrought.Player — tick-measured input buffer (SHARED_CONTRACTS §3; A3 §2). Ingests InputIntents once per tick
+// from an IInputSource (live or recorded), keeps buffered presses by pressTick, polls held values, and answers the
+// state machine's priority query. It never reads the Input System or the camera.
+using System;
+using Bellwrought.Combat;
+using Bellwrought.Core;
+using UnityEngine;
+
+namespace Bellwrought.Player
+{
+    public sealed class InputBuffer : ISimulationStep
+    {
+        public const int Capacity = 16;
+        private const int DrainChunk = 64;
+
+        public struct Entry
+        {
+            public bool Active;
+            public PlayerAction Action;
+            public long PressTick;
+            public long ObservedTick;
+            public Vector3 MoveWorld;
+            public Vector3 AimWorld;
+        }
+
+        /// <summary>A source that produces nothing (Lab without input, tests that drive presses directly).</summary>
+        public sealed class NullInputSource : IInputSource
+        {
+            public static readonly NullInputSource Instance = new NullInputSource();
+            public int Drain(Span<InputIntent> into) => 0;
+            public bool IsPlayback => false;
+            public void PollHeld(out Vector3 moveWorld, out Vector3 aimWorld, out bool guardHeld, out bool heavyHeld)
+            {
+                moveWorld = Vector3.zero; aimWorld = Vector3.zero; guardHeld = false; heavyHeld = false;
+            }
+        }
+
+        private readonly PlayerBaselineDefinition _baseline;
+        private readonly Entry[] _entries = new Entry[Capacity];
+        private IInputSource _source = NullInputSource.Instance;
+        private long _now;
+
+        public InputBuffer(PlayerBaselineDefinition baseline)
+        {
+            if (baseline == null) throw new ArgumentNullException(nameof(baseline));
+            _baseline = baseline;
+        }
+
+        public IInputSource Source
+        {
+            get { return _source; }
+            set { _source = value ?? NullInputSource.Instance; }
+        }
+
+        /// <summary>Recorder hook (.bwrec): every ingested intent, in order, with converted ticks (A3 §2.8).</summary>
+        public Action<InputIntent> IngestSink;
+
+        // held values polled once per tick
+        public Vector3 MoveWorld { get; private set; }
+        public Vector3 AimWorld { get; private set; }
+        public bool GuardHeld { get; private set; }
+        public bool HeavyHeld { get; private set; }
+        /// <summary>True when an aim vector was ever supplied (mouse/stick); false means "keep facing".</summary>
+        public bool HasAim { get; private set; }
+
+        // immediate (unbuffered) actions for the current tick
+        public bool HardLockPressed { get; private set; }
+        public bool TargetSwitchPressed { get; private set; }
+        public bool InteractPressed { get; private set; }
+        public bool PausePressed { get; private set; }
+        public long LastGuardReleaseTick { get; private set; } = -1;
+
+        public long Now => _now;
+
+        public int Count
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < Capacity; i++) if (_entries[i].Active) n++;
+                return n;
+            }
+        }
+
+        /// <summary>Driver phase InputIngest.</summary>
+        public void Tick(long tick)
+        {
+            _now = tick;
+            HardLockPressed = false; TargetSwitchPressed = false; InteractPressed = false; PausePressed = false;
+            Span<InputIntent> chunk = stackalloc InputIntent[DrainChunk];
+            int guard = 0;
+            while (guard++ < 8)
+            {
+                int n = _source.Drain(chunk);
+                for (int i = 0; i < n; i++) Ingest(in chunk[i], tick);
+                if (n < DrainChunk) break;
+            }
+            Vector3 move, aim; bool guardHeld, heavyHeld;
+            _source.PollHeld(out move, out aim, out guardHeld, out heavyHeld);
+            move.y = 0f; aim.y = 0f;
+            if (move.sqrMagnitude > 1f) move.Normalize();
+            MoveWorld = move.magnitude < _baseline.MoveDeadZone ? Vector3.zero : move;
+            if (aim.sqrMagnitude > 1e-6f) { AimWorld = aim.normalized; HasAim = true; }
+            if (GuardHeld && !guardHeld) LastGuardReleaseTick = tick;
+            GuardHeld = guardHeld;
+            HeavyHeld = heavyHeld;
+            Expire(tick);
+        }
+
+        /// <summary>Tests and scripted scenarios: inject one intent directly (same path as the source drain).</summary>
+        public void Ingest(in InputIntent intent, long tick)
+        {
+            Action<InputIntent> sink = IngestSink;
+            if (sink != null) sink(intent);
+            if (intent.Phase == InputPhase.Released)
+            {
+                if (intent.Action == PlayerAction.Guard) { GuardHeld = false; LastGuardReleaseTick = tick; }
+                else if (intent.Action == PlayerAction.Heavy) HeavyHeld = false;
+                return;
+            }
+            if (intent.Phase == InputPhase.Held)
+            {
+                if (intent.Action == PlayerAction.Guard) GuardHeld = intent.GuardHeld;
+                else if (intent.Action == PlayerAction.Heavy) HeavyHeld = intent.HeavyHeld;
+                return;
+            }
+            switch (intent.Action)
+            {
+                case PlayerAction.HardLock: HardLockPressed = true; return;
+                case PlayerAction.TargetSwitch: TargetSwitchPressed = true; return;
+                case PlayerAction.Interact: InteractPressed = true; return;
+                case PlayerAction.Pause: PausePressed = true; return;
+            }
+            if (intent.Action == PlayerAction.Guard) GuardHeld = true;
+            if (intent.Action == PlayerAction.Heavy) HeavyHeld = true;
+            if (_baseline.BufferTicks(intent.Action) <= 0) return;
+            long press = intent.PressTick > tick ? tick : intent.PressTick;
+            Add(intent.Action, press, tick, intent.MoveWorld, intent.AimWorld);
+        }
+
+        private void Add(PlayerAction action, long pressTick, long observed, Vector3 move, Vector3 aim)
+        {
+            // one live entry per action: a repeated press refreshes the timestamp (the newest press is the intent)
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (_entries[i].Active && _entries[i].Action == action)
+                {
+                    _entries[i].PressTick = pressTick; _entries[i].ObservedTick = observed; _entries[i].MoveWorld = move; _entries[i].AimWorld = aim;
+                    return;
+                }
+            }
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (_entries[i].Active) continue;
+                _entries[i].Active = true; _entries[i].Action = action; _entries[i].PressTick = pressTick; _entries[i].ObservedTick = observed;
+                _entries[i].MoveWorld = move; _entries[i].AimWorld = aim;
+                return;
+            }
+        }
+
+        private void Expire(long tick)
+        {
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (!_entries[i].Active) continue;
+                if (tick - _entries[i].PressTick >= _baseline.BufferTicks(_entries[i].Action)) _entries[i].Active = false;
+            }
+        }
+
+        public bool Has(PlayerAction action)
+        {
+            for (int i = 0; i < Capacity; i++) if (_entries[i].Active && _entries[i].Action == action) return true;
+            return false;
+        }
+
+        public bool TryPeek(PlayerAction action, out Entry entry)
+        {
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (_entries[i].Active && _entries[i].Action == action) { entry = _entries[i]; return true; }
+            }
+            entry = default;
+            return false;
+        }
+
+        public void Consume(PlayerAction action)
+        {
+            for (int i = 0; i < Capacity; i++) if (_entries[i].Active && _entries[i].Action == action) _entries[i].Active = false;
+        }
+
+        /// <summary>Drops every buffered press (Hurt/Grabbed/GuardBreak/Death/Victory entry, ControlLock entry and exit, pause resume).</summary>
+        public void ClearBuffered()
+        {
+            for (int i = 0; i < Capacity; i++) _entries[i].Active = false;
+        }
+
+        /// <summary>
+        /// Highest-priority buffered action admitted by <paramref name="allowed"/> (SHARED_CONTRACTS §3):
+        /// Dodge &gt; Guard &gt; WeaponArt &gt; Utility &gt; Heavy &gt; Light &gt; Phial. False when nothing qualifies.
+        /// </summary>
+        public bool TryBest(CancelMask allowed, out PlayerAction action, out Entry entry)
+        {
+            if ((allowed & CancelMask.Dodge) != 0 && TryPeek(PlayerAction.Dodge, out entry)) { action = PlayerAction.Dodge; return true; }
+            if ((allowed & CancelMask.Guard) != 0 && TryPeek(PlayerAction.Guard, out entry)) { action = PlayerAction.Guard; return true; }
+            if ((allowed & CancelMask.Art) != 0 && TryPeek(PlayerAction.WeaponArt, out entry)) { action = PlayerAction.WeaponArt; return true; }
+            if ((allowed & CancelMask.Utility) != 0 && TryPeek(PlayerAction.Utility, out entry)) { action = PlayerAction.Utility; return true; }
+            if ((allowed & CancelMask.Heavy) != 0 && TryPeek(PlayerAction.Heavy, out entry)) { action = PlayerAction.Heavy; return true; }
+            if ((allowed & CancelMask.Light) != 0 && TryPeek(PlayerAction.Light, out entry)) { action = PlayerAction.Light; return true; }
+            if ((allowed & CancelMask.Phial) != 0 && TryPeek(PlayerAction.Phial, out entry)) { action = PlayerAction.Phial; return true; }
+            action = PlayerAction.Light;
+            entry = default;
+            return false;
+        }
+
+        public static CancelMask MaskOf(PlayerAction action)
+        {
+            switch (action)
+            {
+                case PlayerAction.Dodge: return CancelMask.Dodge;
+                case PlayerAction.Guard: return CancelMask.Guard;
+                case PlayerAction.Light: return CancelMask.Light;
+                case PlayerAction.Heavy: return CancelMask.Heavy;
+                case PlayerAction.Utility: return CancelMask.Utility;
+                case PlayerAction.WeaponArt: return CancelMask.Art;
+                case PlayerAction.Phial: return CancelMask.Phial;
+                default: return CancelMask.None;
+            }
+        }
+    }
+}

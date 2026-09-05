@@ -1,0 +1,172 @@
+// QA_MATRIX E30 (InputBufferTests) + A3 EM_Buffer_*: priority Dodge > Guard > Art > Utility > Heavy > Light > Phial; buffers
+// are measured in ticks so a hit-stop (no ticks for real seconds) never expires them; entries are dropped at Hurt /
+// ControlLock entry and at ControlReturn, and a press during Hurt inside its buffer is honoured at exit.
+using Bellwrought.Combat;
+using Bellwrought.Core;
+using Bellwrought.Tests.Combat.Support;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Bellwrought.Tests.EditMode.Combat
+{
+    [TestFixture]
+    [Category("F1")]
+    [Category("Combat")]
+    public sealed class InputBufferTests
+    {
+        [Test]
+        public void PriorityHitStopAndClearing()
+        {
+            EM_Buffer_Priority();
+            EM_Buffer_SurvivesHitStop();
+            EM_Buffer_ClearedOnHurtAndLock();
+        }
+
+        [Test]
+        public void EM_Buffer_Priority()
+        {
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Input.Press(PlayerAction.Light, 1);
+                h.Input.Press(PlayerAction.Dodge, 1);
+                h.Step(1);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "dodge outranks light");
+                Assert.AreEqual(PlayerAction.Dodge, h.Events.Accepted[0].Action);
+            }
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Input.Press(PlayerAction.Phial, 1);
+                h.Input.Press(PlayerAction.Light, 1);
+                h.Step(1);
+                Assert.AreEqual(PlayerState.Light1, h.State.State, "light outranks phial");
+                Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Phial), "the phial press stays buffered");
+            }
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Resources.SetPools(100f, 100f, 100f, 3, 0);
+                h.Input.Press(PlayerAction.Utility, 1);
+                h.Input.Press(PlayerAction.WeaponArt, 1);
+                h.Input.Press(PlayerAction.Heavy, 1);
+                h.Input.Release(PlayerAction.Heavy, 2);
+                h.Step(1);
+                Assert.AreEqual(PlayerState.ArtVigilStance, h.State.State, "art outranks utility and heavy");
+            }
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Input.Press(PlayerAction.Heavy, 1);
+                h.Input.Release(PlayerAction.Heavy, 2);
+                h.Input.Press(PlayerAction.Light, 1);
+                h.Step(1);
+                Assert.AreEqual(PlayerState.HeavyWindup, h.State.State, "heavy outranks light");
+            }
+            // inside a recovery cancel window (Dodge|Guard|Art from 0.40 s of Light1) the same order applies
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Input.Press(PlayerAction.Light, 1);
+                h.Input.Press(PlayerAction.Guard, 20);
+                h.Input.Press(PlayerAction.Dodge, 20);
+                h.Step(24);
+                Assert.AreEqual(PlayerState.Light1, h.State.State);
+                h.Step(1);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "cancel window opened at local 24: dodge first");
+            }
+            // TryBest is the single priority table
+            using (CombatHarness h = new CombatHarness())
+            {
+                CancelMask all = CancelMask.All;
+                PlayerAction a; Bellwrought.Player.InputBuffer.Entry e;
+                Assert.IsFalse(h.Player.Buffer.TryBest(all, out a, out e), "empty buffer");
+                Assert.AreEqual(CancelMask.Dodge, Bellwrought.Player.InputBuffer.MaskOf(PlayerAction.Dodge));
+                Assert.AreEqual(CancelMask.None, Bellwrought.Player.InputBuffer.MaskOf(PlayerAction.HardLock), "lock is immediate, never buffered");
+            }
+        }
+
+        [Test]
+        public void EM_Buffer_SurvivesHitStop()
+        {
+            // the real clock burns hit-stop in real seconds: six 60 Hz frames inside a 0.10 s hit-stop yield no combat time, so no tick
+            CombatClock clock = new CombatClock(1u);
+            clock.RequestHitStop(0.10f, 1);
+            Assert.IsTrue(clock.IsHitStopped);
+            Assert.AreEqual(0f, clock.Rate);
+            double combat = 0.0;
+            for (int f = 0; f < 6; f++) combat += clock.ConsumeRealDelta(1.0 / 60.0);
+            Assert.AreEqual(0.0, combat, 1e-9, "no combat seconds inside the hit-stop");
+            Assert.AreEqual(0, clock.Tick);
+            Assert.IsTrue(clock.IsHitStopped);
+            combat = clock.ConsumeRealDelta(1.0 / 60.0);
+            Assert.AreEqual(1.0 / 60.0, combat, 1e-6, "the 7th frame is combat time again (float→double residue of the 0.10 s request aside)");
+            Assert.IsFalse(clock.IsHitStopped);
+            // the buffer counts ticks only: a dodge pressed 9 ticks before the cancel window is accepted whatever happened in real time
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Input.Press(PlayerAction.Light, 1);
+                h.Input.Press(PlayerAction.Dodge, 16);
+                h.Step(16);
+                Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Dodge));
+                h.Clock.RequestHitStop(0.10f, 1);
+                Assert.IsTrue(h.Clock.IsHitStopped);
+                h.Clock.BurnHitStop(0.10f); // six frames of wall time pass; the harness produced no tick meanwhile
+                Assert.AreEqual(16, h.Tick);
+                Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Dodge), "still buffered: no tick elapsed");
+                h.Step(9);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "accepted at the cancel window (press + 9 ticks)");
+            }
+        }
+
+        [Test]
+        public void EM_Buffer_ClearedOnHurtAndLock()
+        {
+            using (CombatHarness h = new CombatHarness())
+            {
+                ScriptedAttacker boss = h.AddAttacker(new Vector3(0f, 0f, 2f), 180f);
+                AttackDefinition slam = h.MakeBossAttack("test.slam", 10f, 0f, DeflectableBy.None, InterruptClass.Light, 6f / 60f, 8f / 60f, 0.5f, TestAttacks.Cover, false);
+                h.Input.Press(PlayerAction.Light, 1);   // Light1 running (uncancelable early)
+                h.Input.Press(PlayerAction.Heavy, 8);   // buffered for 12 ticks; the combo window would take it at local 20
+                h.Input.Release(PlayerAction.Heavy, 9);
+                boss.BeginAttack(slam, 4);              // unguardable contact at tick 10 → HurtLight immediately
+                h.Step(9);
+                Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Heavy));
+                h.Step(1);
+                Assert.AreEqual(PlayerState.HurtLight, h.State.State);
+                Assert.AreEqual(0, h.Player.Buffer.Count, "entries dropped at Hurt entry");
+                Assert.AreEqual(10, h.State.EnteredTick);
+                // a press during Hurt inside its buffer is honoured at exit (HurtLight 0.28 s = 17 ticks → Locomotion at tick 27)
+                h.Input.Press(PlayerAction.Light, 20);
+                h.Step(17);
+                Assert.AreEqual(PlayerState.Locomotion, h.State.State);
+                Assert.IsFalse(h.Events.EnteredState(PlayerState.HeavyWindup), "the cleared heavy never fired");
+                h.Step(1);
+                Assert.AreEqual(PlayerState.Light1, h.State.State, "press at tick 20 accepted at tick 28 (8 < 12 ticks old)");
+            }
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Step(5);
+                h.State.EnterControlLock(ControlLockReason.ArenaIntro);
+                Assert.AreEqual(PlayerState.ControlLocked, h.State.State);
+                Assert.IsTrue(h.State.IsControlLocked);
+                h.Input.Press(PlayerAction.Light, 8);
+                h.Step(3);
+                Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Light), "ingested during the lock");
+                Assert.AreEqual(PlayerState.ControlLocked, h.State.State, "nothing accepted while locked");
+                h.State.ExitControlLock();
+                Assert.IsFalse(h.Player.Buffer.Has(PlayerAction.Light), "dropped at ControlReturn");
+                Assert.AreEqual(PlayerState.Locomotion, h.State.State);
+                h.Step(1);
+                Assert.AreEqual(PlayerState.Locomotion, h.State.State);
+                Assert.AreEqual(0, h.Events.Accepted.Count);
+            }
+            using (CombatHarness h = new CombatHarness())
+            {
+                // a guard held across the lock resumes with no perfect window
+                h.Input.Press(PlayerAction.Guard, 1);
+                h.Step(3);
+                h.State.EnterControlLock(ControlLockReason.PhaseTransition);
+                h.Step(3);
+                h.State.ExitControlLock();
+                Assert.AreEqual(PlayerState.GuardEnter, h.State.State, "held guard resumes at ControlReturn");
+                Assert.AreEqual(-1, h.State.GuardPressTick, "no perfect window for a resumed guard");
+            }
+        }
+    }
+}
