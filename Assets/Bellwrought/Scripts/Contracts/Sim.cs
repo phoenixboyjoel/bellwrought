@@ -21,14 +21,10 @@ namespace Bellwrought
         public static double SecondsFromTicks(long ticks) => ticks * FixedDeltaD;
     }
 
-    /// <summary>Scripting define symbols (SHARED_CONTRACTS §9). Runtime assemblies never reference the assemblies these gate.</summary>
-    public static class Defines
-    {
-        public const string Dev = "BELLWROUGHT_DEV";
-        public const string Qa = "BELLWROUGHT_QA";
-        public const string Capture = "BELLWROUGHT_CAPTURE";
-        public const string PerfRecorder = "BELLWROUGHT_PERF_RECORDER";
-    }
+    // Scripting define symbols (SHARED_CONTRACTS §9): BELLWROUGHT_DEV, BELLWROUGHT_QA, BELLWROUGHT_CAPTURE,
+    // BELLWROUGHT_PERF_RECORDER. They are deliberately NOT declared as string constants here: a constant
+    // would embed the literal in every build and defeat the Release string-scan gate (verify_release.ps1).
+    // Use them only in [Conditional("...")] attributes and #if blocks inside the gated assemblies.
 
     /// <summary>Physics layer names used by IWorldQuery masks (SHARED_CONTRACTS §4, A3 §3.6).</summary>
     public static class LayerNames
