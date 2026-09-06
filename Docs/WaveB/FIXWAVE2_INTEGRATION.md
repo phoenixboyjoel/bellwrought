@@ -1,0 +1,66 @@
+# Fix wave 2 — root integration ledger (critic cycle 1)
+
+Root-owned. One row per fix agent, plus the cross-agent requests root has to land because agents cannot talk to each
+other in this session (`SendMessage` is not available in this build). Agent reports: `Docs/WaveB/B*_fixwave2_report.md`.
+Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
+
+## Agent status
+
+| agent | scope | status | landed as |
+|---|---|---|---|
+| B2 | Combat/Player: zero-band pass-through, animator default state, weapon attach, buffer, stamina, per-weapon impact | **reported, verified, committed** | `4d33f30` |
+| B3 | Camera: HUD-safe framing, lock event + reframe, impulse | running (first job: restore `Bellwrought.Camera` compilation) | — |
+| B4 | Blender: attack entry poses, weapon value read, mantle | running | — |
+| B5 | Effigy: break payoff, refill, placement, hurtboxes, materials | running | — |
+| B6 | Presentation/Capture: contact probe, HUD/Toll, audio, scenarios, materials | running | — |
+
+## Root fixes made for the wave
+
+- `4262885` — `compile_offline.ps1` re-roots a relative `-OutDir` at the repo. The agent rules had prescribed
+  `-OutDir Logs\offline\<agent>`, which resolved against the session cwd (`C:\Users\phoen\OneDrive\…`, read-only legacy
+  storage by studio rule) and killed the compile while writing the `.rsp`. Rules corrected in the same commit.
+- `4d33f30` — `GameFlow`'s two Development-only fields are now compiled out outside `BELLWROUGHT_DEV`. They were
+  raising CS0414/CS0169, so `-WarnAsError` failed for `Bellwrought.Core` and every assembly referencing it, which is
+  why B2's evidence is plain-compile logs reading `warnings 0` rather than a `-WarnAsError` pass. Verified 0/0 with and
+  without the define.
+
+## Independently verified by root (not taken from a report)
+
+- **The player boots into the death clip.** `Assets/Bellwrought/Prefabs/Player/TheUnfinished.controller` has
+  `m_DefaultState` pointing at the state named `unfinished_death`. This is the cause of critic cycle 1 defect 5 (the
+  "~60° idle sway" and the "stand → lunge → crouch" in the first second); it is **not** an animation-content defect —
+  B4 measured the idle clips at 1.39° of spine variation in both the `.blend` and the re-imported FBX. B2 has fixed the
+  generator; the asset only changes when root regenerates content, so re-check this anchor after the regenerate.
+- B2's compile evidence: every `Logs/offline/b2/*_compile.log` reads `errors 0; warnings 0` except the two known ones —
+  `Bellwrought.Core` (the GameFlow warnings, now fixed) and `Bellwrought.Presentation.Editor` (B6 mid-edit:
+  `HudPrefabGenerator` referencing `PresentationEditorPaths.TmpFont`/`TmpFontFolder`/`UiSpriteFolder`, which B6 had not
+  added yet). Neither is B2's.
+
+## Cross-agent requests outstanding (root must land or confirm)
+
+1. **B2 → B6, `WeaponSocketLocator`.** `Resolve()` searches inactive transforms and `Refresh()` only re-resolves on a
+   child-count change, so with three weapon rigs parented under `Weapon_R` a mid-scene weapon swap can leave the probe
+   reading the previous kit's sockets. Requested: skip transforms whose `gameObject.activeInHierarchy` is false, and
+   re-resolve when the *active* child changes. B2 mitigated it by keeping the equipped rig at sibling index 0, so boot
+   is correct and only a swap is wrong. **Check B6's final file; fix at root if B6 did not.**
+2. **B2 → B6, impact cue gating.** The audio/VFX layer keys off `HitContact`, which is published before the applied
+   values are known. `HitLanded` now carries `HitStopRequested = ImpulseRequested = 0` for a contact that applied
+   nothing. Either gate the impact cue on that, or add a `HitGlanced` event to Contracts (root decision if B6 did not).
+3. **B2 → B6/root, analyzer flags.** `Tools/analyze/contact_analyzer.py` still needs `ZERO_DAMAGE_CONTACT` and the
+   expected-damage-vs-catalog check; without them a weaponless build passes the gate again, which is exactly what
+   happened in cycle 1. This is in B6's brief — verify it landed.
+
+## Root integration sequence (after all five report)
+
+1. `Tools\activate_profile.ps1 -Profile Development` (a build leaves its own profile active; the DEV-gated editor
+   assemblies vanish otherwise and content generation silently drops generators).
+2. `Tools\regenerate_unity_content.ps1` — expect the controller default state to change to the carry idle, weapon rigs
+   to appear under `Weapon_R`, the HUD/effigy/arena prefabs and the renderer feature to regenerate.
+3. Re-check the controller anchor above and the `Weapon_R` children.
+4. `Tools\run_editmode_tests.ps1`, then `Tools\run_playmode_tests.ps1`. B2's `PlayerPrefabTests` read the *generated*
+   assets and are expected to fail until step 2 has run.
+5. Commit, so the tree is clean **before** the builds (every cycle-1 build/capture record said `dirty: true`).
+6. `Tools\build_windows.ps1 -Profile Development` then `-Profile QACapture`; confirm the "restored the active build
+   profile" line appears (added last session, still unverified in a real build).
+7. Recapture the same three kits from the same angles; the analyzer must now report `renderSocket`, not `simContact`.
+8. Re-tick the GOALS contact row only if step 7 passes on its own evidence, then Cycle 2 with three fresh critics.
