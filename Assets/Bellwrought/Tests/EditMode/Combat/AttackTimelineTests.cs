@@ -137,7 +137,10 @@ namespace Bellwrought.Tests.EditMode.Combat
                     Assert.LessOrEqual(d.ActiveWindow(w).end, d.RecoveryEnd + 1e-4f, d.Id + " window " + w);
                     Assert.LessOrEqual(d.ActiveEndTick(w), d.Ticks.RecoveryEnd, d.Id + " window ticks " + w);
                 }
-                for (int c = 0; c < d.CancelWindowCount; c++) Assert.LessOrEqual(d.CancelWindowAt(c).end, d.RecoveryEnd + 1e-4f, d.Id + " cancel " + c);
+                // A cancel window may run to the END of recovery, and for a fully charged attack that is recoveryEndMax,
+                // not recoveryEnd (AttackValidator V-15 uses the same bound: "late recovery of a full charge is cancelable too").
+                float cancelBound = d.RecoveryEndMax > d.RecoveryEnd ? d.RecoveryEndMax : d.RecoveryEnd;
+                for (int c = 0; c < d.CancelWindowCount; c++) Assert.LessOrEqual(d.CancelWindowAt(c).end, cancelBound + 1e-4f, d.Id + " cancel " + c);
                 Assert.LessOrEqual(d.Ticks.LastActiveEnd, d.HitShapes.IsEmpty ? int.MaxValue : d.HitShapes.SampleCount, d.Id + " track covers active");
             }
         }

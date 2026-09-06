@@ -153,7 +153,10 @@ namespace Bellwrought.Tests.PlayMode.Camera
             bool sawCameraMove = false;
             bool returnedToZero = false;
             int frames = 0;
-            while (frames++ < 60)
+            // A batchmode PlayMode frame is about a millisecond (R-024 / D-020), so 60 frames is ~0.06 s and could never
+            // outlast the impulse's own decay. Wait on real time, with a frame cap only as a backstop.
+            float deadline = UnityEngine.Time.realtimeSinceStartup + (CameraImpulseService.ImpulseDurationSeconds * 4f) + 1f;
+            while (UnityEngine.Time.realtimeSinceStartup < deadline && frames++ < 100000)
             {
                 yield return null;
                 Vector3 offset;

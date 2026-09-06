@@ -212,7 +212,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineImpulseSource
   ImpulseDefinition:
     ImpulseChannel: 1
-    ImpulseShape: 2
+    ImpulseShape: 1
     CustomImpulseShape:
       serializedVersion: 2
       m_Curve: []
@@ -281,8 +281,9 @@ MonoBehaviour:
     deadZone: {x: 0.06, y: 0.05}
     targetWeight: 0
     playerWeight: 1
-    useGroupFraming: 0
-    framingSize: 0.7
+    allowDolly: 0
+    preferPairCentre: 0
+    hudSafe: 1
   - mode: 1
     distance: 18.5
     zoomMin: 15.5
@@ -296,13 +297,34 @@ MonoBehaviour:
     shakeBudgetScale: 0.5
     transitionSeconds: 1.2
     uiVisible: 0
-    screenPosition: {x: 0, y: 0.05}
+    screenPosition: {x: 0, y: 0.02}
     deadZone: {x: 0.04, y: 0.03}
     targetWeight: 1
     playerWeight: 0.4
-    useGroupFraming: 1
-    framingSize: 0.75
+    allowDolly: 1
+    preferPairCentre: 1
+    hudSafe: 1
   - mode: 2
+    distance: 17
+    zoomMin: 15.5
+    zoomMax: 18.5
+    fieldOfView: 28
+    damping: {x: 0.35, y: 0.35, z: 0.5}
+    aimLeadFraction: 0.05
+    rotationAllowanceDegrees: 0
+    collision: 1
+    safeFrameMargin: 0.08
+    shakeBudgetScale: 1
+    transitionSeconds: 0.6
+    uiVisible: 1
+    screenPosition: {x: 0, y: 0.05}
+    deadZone: {x: 0.04, y: 0.03}
+    targetWeight: 0.2
+    playerWeight: 1
+    allowDolly: 1
+    preferPairCentre: 0
+    hudSafe: 1
+  - mode: 3
     distance: 17
     zoomMin: 15.5
     zoomMax: 18.5
@@ -319,31 +341,13 @@ MonoBehaviour:
     deadZone: {x: 0.04, y: 0.03}
     targetWeight: 0.35
     playerWeight: 1
-    useGroupFraming: 0
-    framingSize: 0.7
-  - mode: 3
-    distance: 17
-    zoomMin: 15.5
-    zoomMax: 18.5
-    fieldOfView: 28
-    damping: {x: 0.35, y: 0.35, z: 0.5}
-    aimLeadFraction: 0.05
-    rotationAllowanceDegrees: 0
-    collision: 1
-    safeFrameMargin: 0.08
-    shakeBudgetScale: 1
-    transitionSeconds: 0.6
-    uiVisible: 1
-    screenPosition: {x: 0, y: 0.05}
-    deadZone: {x: 0.04, y: 0.03}
-    targetWeight: 0.45
-    playerWeight: 1
-    useGroupFraming: 0
-    framingSize: 0.7
+    allowDolly: 1
+    preferPairCentre: 0
+    hudSafe: 1
   - mode: 4
     distance: 17
     zoomMin: 15.5
-    zoomMax: 18.5
+    zoomMax: 19
     fieldOfView: 28
     damping: {x: 0.3, y: 0.3, z: 0.45}
     aimLeadFraction: 0.05
@@ -351,14 +355,15 @@ MonoBehaviour:
     collision: 1
     safeFrameMargin: 0.08
     shakeBudgetScale: 1
-    transitionSeconds: 0.4
+    transitionSeconds: 0.35
     uiVisible: 1
-    screenPosition: {x: 0, y: 0.05}
+    screenPosition: {x: 0, y: 0.04}
     deadZone: {x: 0.04, y: 0.03}
-    targetWeight: 0.8
+    targetWeight: 1
     playerWeight: 1
-    useGroupFraming: 1
-    framingSize: 0.7
+    allowDolly: 1
+    preferPairCentre: 1
+    hudSafe: 1
   - mode: 5
     distance: 18
     zoomMin: 15.5
@@ -372,12 +377,13 @@ MonoBehaviour:
     shakeBudgetScale: 0.75
     transitionSeconds: 0.8
     uiVisible: 0
-    screenPosition: {x: 0, y: 0.05}
+    screenPosition: {x: 0, y: 0.02}
     deadZone: {x: 0.04, y: 0.03}
     targetWeight: 1
     playerWeight: 0.3
-    useGroupFraming: 1
-    framingSize: 0.8
+    allowDolly: 1
+    preferPairCentre: 1
+    hudSafe: 1
   - mode: 6
     distance: 15.8
     zoomMin: 15.5
@@ -391,12 +397,13 @@ MonoBehaviour:
     shakeBudgetScale: 1
     transitionSeconds: 0.35
     uiVisible: 1
-    screenPosition: {x: 0, y: 0.05}
+    screenPosition: {x: 0, y: 0.04}
     deadZone: {x: 0.04, y: 0.03}
     targetWeight: 0.9
     playerWeight: 1
-    useGroupFraming: 1
-    framingSize: 0.65
+    allowDolly: 1
+    preferPairCentre: 1
+    hudSafe: 1
   - mode: 7
     distance: 16
     zoomMin: 15.5
@@ -414,8 +421,9 @@ MonoBehaviour:
     deadZone: {x: 0.04, y: 0.03}
     targetWeight: 0
     playerWeight: 1
-    useGroupFraming: 0
-    framingSize: 0.7
+    allowDolly: 0
+    preferPairCentre: 0
+    hudSafe: 1
   - mode: 8
     distance: 18.5
     zoomMin: 15.5
@@ -429,12 +437,13 @@ MonoBehaviour:
     shakeBudgetScale: 0
     transitionSeconds: 1.5
     uiVisible: 1
-    screenPosition: {x: 0, y: 0.05}
+    screenPosition: {x: 0, y: 0.02}
     deadZone: {x: 0.04, y: 0.03}
     targetWeight: 0.6
     playerWeight: 1
-    useGroupFraming: 1
-    framingSize: 0.75
+    allowDolly: 1
+    preferPairCentre: 1
+    hudSafe: 1
   - mode: 9
     distance: 17
     zoomMin: 15.5
@@ -452,8 +461,9 @@ MonoBehaviour:
     deadZone: {x: 0.04, y: 0.03}
     targetWeight: 0.35
     playerWeight: 1
-    useGroupFraming: 0
-    framingSize: 0.7
+    allowDolly: 0
+    preferPairCentre: 0
+    hudSafe: 1
   brain: {fileID: 1281527961371438545}
   labCamera: {fileID: 5880197257918059938}
   arenaCamera: {fileID: 5569717416277510387}
@@ -881,7 +891,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5eb80d8e62d9d145bb50fb783c0f731, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineTargetGroup
-  PositionMode: 0
+  PositionMode: 1
   RotationMode: 0
   UpdateMethod: 2
   Targets: []

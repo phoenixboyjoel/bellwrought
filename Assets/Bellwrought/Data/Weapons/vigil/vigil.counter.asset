@@ -364,8 +364,8 @@ MonoBehaviour:
   interruptClass: 1
   damageClass: 2
   punishClass: 0
-  hitStopSeconds: 0.11
-  cameraImpulse: 0.38
+  hitStopSeconds: 0.095
+  cameraImpulse: 0.32
   impulseCategory: 1
   deflectable: 0
   guardable: 1
@@ -388,4 +388,6 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: window 0.65 s after a guarded hit (weapon counterWindow)
+  notes: window 0.65 s after a guarded hit (weapon counterWindow); hit-stop below
+    the Glaive counter (0.10) and the Maul counter (0.12) so the riposte keeps the
+    kit's weight order

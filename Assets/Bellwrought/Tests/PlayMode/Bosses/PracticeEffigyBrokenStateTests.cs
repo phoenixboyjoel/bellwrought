@@ -1,5 +1,5 @@
-// Bellwrought.Tests.PlayMode.Bosses — fix wave 2 (critic cycle 1 defect 6 "Break payoff invisible": "no on-effigy broken pose
-// or ring during the 2.4 s riposte … effigy health refills 4 s after the last hit"; defect 11 "IPracticeScenario unwired").
+﻿// Bellwrought.Tests.PlayMode.Bosses â€” fix wave 2 (critic cycle 1 defect 6 "Break payoff invisible": "no on-effigy broken pose
+// or ring during the 2.4 s riposte â€¦ effigy health refills 4 s after the last hit"; defect 11 "IPracticeScenario unwired").
 // The real components under the real SimulationDriver: the effigy publishes the window open and close, PracticeEffigyPose
 // actually moves the prefab's Visual transform for every tick of that window, the Break bar the HUD draws is the number the
 // resolver holds, an idle refill can no longer erase what a Break bought, and PracticeEffigyScenario honours placement rows.
@@ -79,6 +79,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses
         {
             HitContext ctx = Hit(0, "maul.heavy", seq);
             _effigy.ApplyBreak(_def.breakProfile.threshold, in ctx);
+            _driver.Bus.Flush();   // deferred bus: a tick flushes at its end, and this call is outside one
             Assert.AreEqual(EffigyAttackPhase.Stagger, _effigy.AttackPhase, "the threshold Breaks the effigy");
             return ctx.Tick;
         }
@@ -217,6 +218,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses
             {
                 HitContext ctx = Hit(0, "vigil.heavy", 1u);
                 Assert.AreEqual(120f, _effigy.ApplyBreak(120f, in ctx));
+                _driver.Bus.Flush();   // deferred bus (see BreakNow)
                 Assert.AreEqual(1, publishes);
                 Assert.AreEqual(120f, lastValue, 1e-4f);
                 Assert.AreEqual(255f, lastThreshold, 1e-4f);
@@ -284,6 +286,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses
             using (_driver.Events.Subscribe<BossStateChanged>(e => states.Add(e)))
             {
                 _effigy.ResetEncounter(1u);
+                _driver.Bus.Flush();   // deferred bus (see BreakNow)
                 Assert.AreEqual(1, states.Count, "a reset mid-window must retract it or presentation keeps cueing a punish");
                 Assert.AreEqual(BossState.RiposteWindow, states[0].From);
                 Assert.AreEqual(BossState.Acquire, states[0].To);
@@ -329,7 +332,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses
                 Assert.AreEqual(1, _effigy.RefillTicksRemaining(_driver.Clock.Tick), "the overlay countdown agrees with the gate");
 
                 _driver.ClockControl.Step(1);
-                Assert.AreEqual(1000f, _effigy.Health, 1e-4f, "…and only then does it restore");
+                Assert.AreEqual(1000f, _effigy.Health, 1e-4f, "â€¦and only then does it restore");
                 Assert.AreEqual(1, _effigy.RefillCount);
                 Assert.AreEqual(1, resetHealthEvents, "the refill is published so the HUD bar follows it");
                 Assert.IsFalse(_effigy.RefillArmed, "the clock disarms until the next hit");

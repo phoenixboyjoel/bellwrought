@@ -152,9 +152,18 @@ namespace Bellwrought.Tests.PlayMode.Capture
                     Assert.AreEqual(5, def.capture.cameras.Length);
                     Assert.AreEqual("practice_effigy", def.boss.id);
                     Assert.IsTrue(def.boss.aiFreeze);
-                    Assert.AreEqual(100f, def.player.toll, "the Weapon Art step needs a full Toll");
+                    // Fix wave 2: the kit no longer starts at the Toll cap. It starts at 0 and EARNS Toll through the
+                    // chain so the Toll rules are visible in the capture, then spends it on the Art row
+                    // (TimelineInputSource: "the kit starts at Toll 0 and EARNS Toll through the chain").
+                    Assert.AreEqual(0f, def.player.toll, "the kit earns its Toll on film rather than starting at the cap");
                     Assert.AreEqual("fullkit", def.input.file);
-                    Assert.AreEqual(ScriptedInputSource.FullKitDurationTicks(), def.durationTicks);
+                    // Each kit is timed for its own weapon now (per-weapon standoff and approach rows), so the durations
+                    // differ between weapons; the catalog derives each from the timeline it will actually play.
+                    string weaponToken = name.Substring("player-".Length);
+                    weaponToken = weaponToken.Substring(0, weaponToken.IndexOf('-'));
+                    WeaponId kitWeapon = ScenarioCatalog.WeaponFromToken(weaponToken);
+                    Assert.AreEqual(ScriptedInputSource.FullKitDurationTicks(kitWeapon), def.durationTicks,
+                        name + ": the scenario must run for exactly as long as its own weapon's kit");
                 }
             }
             Assert.AreEqual(WeaponId.VigilBlade, ScenarioCatalog.WeaponFromToken(ScenarioCatalog.BuiltIn("player-vigil-full-kit").player.weapon));

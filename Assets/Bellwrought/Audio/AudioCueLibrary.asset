@@ -27,7 +27,7 @@ MonoBehaviour:
     bus: 4
     clips:
     - {fileID: 8300000, guid: 58ef2a14c97afd542ab0111fb416653d, type: 3}
-    gainDb: 1
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0.3
     maxVoices: 1
@@ -153,6 +153,16 @@ MonoBehaviour:
     maxVoices: 4
     cooldownTicks: 1
     loop: 0
+  - id: player.charge_ready
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: d0788bff2bba32b4ab9f60820debcfac, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 20
+    loop: 0
   - id: player.death
     bus: 3
     clips:
@@ -168,7 +178,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 359d2a33ddd115341a95cdf17a306cda, type: 3}
     - {fileID: 8300000, guid: 0adcf6418b3aabf4f919efbf67c59cff, type: 3}
-    gainDb: -6
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 2
@@ -184,13 +194,35 @@ MonoBehaviour:
     maxVoices: 1
     cooldownTicks: 30
     loop: 0
+  - id: player.guard_enter
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: c8c89d9796aab074caeef4823a99b506, type: 3}
+    - {fileID: 8300000, guid: 0faa4507b3cd30747bee24f06b0016a0, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 6
+    loop: 0
+  - id: player.guard_exit
+    bus: 3
+    clips:
+    - {fileID: 8300000, guid: 2f91e95cf13dd694682ca4ebda3cf2de, type: 3}
+    - {fileID: 8300000, guid: d306dbb9f13f4ae45aaa1bbe754ed41b, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 1
+    cooldownTicks: 6
+    loop: 0
   - id: player.hurt
     bus: 3
     clips:
     - {fileID: 8300000, guid: fc3d80b31585d78419e262c2890f9a8b, type: 3}
     - {fileID: 8300000, guid: 94bcdfd6f49e2594a8ec8d57fac4e57d, type: 3}
     - {fileID: 8300000, guid: ce7102ba634ce07419e4c587ffee490c, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 2
@@ -200,7 +232,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: e79daa85f9f3c8f44b364bb6e857f849, type: 3}
-    gainDb: -4
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 1
@@ -210,7 +242,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: d5b49fee656657b43a17e6c5b197a75f, type: 3}
-    gainDb: -6
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 1
@@ -221,7 +253,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 4c8c993c3f10451429c135074c9d7d71, type: 3}
     - {fileID: 8300000, guid: 64b5948375ca17347bd7ec4c745dc272, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0.5
     maxVoices: 2
@@ -231,7 +263,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: 0f69a1c3e1d94a849adb88f661e342a6, type: 3}
-    gainDb: -3
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -241,7 +273,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: 5d4710f9e621afd4d8791a91936e5007, type: 3}
-    gainDb: -3
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -251,7 +283,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: 11dab971bf41fc84cb46a6e35d910c3c, type: 3}
-    gainDb: -3
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -261,7 +293,7 @@ MonoBehaviour:
     bus: 3
     clips:
     - {fileID: 8300000, guid: acb3ffefbebebba419cdde27416555a9, type: 3}
-    gainDb: -3
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -271,7 +303,7 @@ MonoBehaviour:
     bus: 8
     clips:
     - {fileID: 8300000, guid: 24e2ef3cfee2e5c49ac09d2a95ca4c8d, type: 3}
-    gainDb: -8
+    gainDb: 0
     gainJitterDb: 0
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -281,7 +313,7 @@ MonoBehaviour:
     bus: 8
     clips:
     - {fileID: 8300000, guid: 526113e096341664faa0d4819e29a8d8, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 0
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -291,7 +323,7 @@ MonoBehaviour:
     bus: 8
     clips:
     - {fileID: 8300000, guid: 4150a0ccfa98db7458d265dbd73ce9be, type: 3}
-    gainDb: -12
+    gainDb: 0
     gainJitterDb: 0
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -301,7 +333,7 @@ MonoBehaviour:
     bus: 8
     clips:
     - {fileID: 8300000, guid: 079d6940161926446a3b667bd735a232, type: 3}
-    gainDb: -8
+    gainDb: 0
     gainJitterDb: 0
     pitchJitterSemitones: 0
     maxVoices: 1
@@ -317,12 +349,58 @@ MonoBehaviour:
     maxVoices: 1
     cooldownTicks: 30
     loop: 0
+  - id: weapon.glaive.art_cut
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 327587adaa1ce0d439acd2ad73eb9b1f, type: 3}
+    - {fileID: 8300000, guid: 4188148a7556a54429c23befdbf52e87, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: weapon.glaive.body_art
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 8072a789c7180e84192bc17cd19f43de, type: 3}
+    - {fileID: 8300000, guid: ea93484360c6dff4d82d59ab59933688, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 2
+    cooldownTicks: 8
+    loop: 0
+  - id: weapon.glaive.body_heavy
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: ef83066a09f0a994da23650c204201cf, type: 3}
+    - {fileID: 8300000, guid: 773e8db333cebc941b5091144d8a0eb7, type: 3}
+    - {fileID: 8300000, guid: 59ddfbbd0b96e4b4ab5337d0b98848ce, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.glaive.body_light
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: dc4cd59aae8154841a33bd30e836a8b9, type: 3}
+    - {fileID: 8300000, guid: ce477ee8853a2364d8407f84ca7840a7, type: 3}
+    - {fileID: 8300000, guid: dab9075f88a964d4589073cbe7f47444, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
   - id: weapon.glaive.equip
     bus: 3
     clips:
     - {fileID: 8300000, guid: 618b0a1fe5a07e240bc1c05032b6ea2c, type: 3}
     - {fileID: 8300000, guid: d0d9425e88ad7d04aa01db021f6b4a6b, type: 3}
-    gainDb: -4
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 1
@@ -344,7 +422,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: c987ff7fea239bd41ac8a7cc9f27e676, type: 3}
     - {fileID: 8300000, guid: 7020547eaf0cb4943a8c03c2eb3732b4, type: 3}
-    gainDb: -5
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -355,7 +433,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: fd94d1e5c55725a4794902aad67b33a6, type: 3}
     - {fileID: 8300000, guid: 2cf6dd881b1895143b4bd192cf4e8b21, type: 3}
-    gainDb: 1
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0.3
     maxVoices: 3
@@ -366,7 +444,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 4175f8a6f9d2a2745b39cc54d745abb8, type: 3}
     - {fileID: 8300000, guid: f96bbcbf0224653489141992cab0fc0d, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -378,7 +456,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 6309789a9e1a3fd48a4ba18dbdcecebd, type: 3}
     - {fileID: 8300000, guid: 0f617456b7905074f9d93652b91c14c9, type: 3}
     - {fileID: 8300000, guid: 6983cce42ff7d4d44a442749a4726b42, type: 3}
-    gainDb: -3
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -389,7 +467,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: a01d8eb456d98434a98ac52e9f827aa7, type: 3}
     - {fileID: 8300000, guid: 9bdf40f15ebb28e4186401fb67bddb20, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -405,12 +483,58 @@ MonoBehaviour:
     maxVoices: 1
     cooldownTicks: 30
     loop: 0
+  - id: weapon.maul.art_cut
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 85ce00e6a63e2334b832004758d30d42, type: 3}
+    - {fileID: 8300000, guid: 3c457fc44418e0948855f12fb9076966, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: weapon.maul.body_art
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 47365963630fe1147bedb20fd17f357d, type: 3}
+    - {fileID: 8300000, guid: c17d7cd3561df3a4f92d2591b2a75b18, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 2
+    cooldownTicks: 8
+    loop: 0
+  - id: weapon.maul.body_heavy
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 613fa3a46cc53ec4cbf149bce339fb1d, type: 3}
+    - {fileID: 8300000, guid: fa465b6186446d54dacc6bccca605904, type: 3}
+    - {fileID: 8300000, guid: df8dab782d1af5d4dbf25aecd3defd25, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.maul.body_light
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 5232ff9b917ce2b4589c9182f112169b, type: 3}
+    - {fileID: 8300000, guid: 3fe471290a209944eaa4c4429d1a6cf4, type: 3}
+    - {fileID: 8300000, guid: a66e7dd48053cdf4b8d46e273f12e7b3, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
   - id: weapon.maul.equip
     bus: 3
     clips:
     - {fileID: 8300000, guid: 0f306049e06212f4faa0ef42db36cd59, type: 3}
     - {fileID: 8300000, guid: 5682818d95ed84647bea585ea4a7fdea, type: 3}
-    gainDb: -4
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 1
@@ -432,7 +556,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: ffe1cfe9e8610744b8da4c69bc554be0, type: 3}
     - {fileID: 8300000, guid: 77d2b4258099fed4a9633dfa2b55bebb, type: 3}
-    gainDb: -5
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -443,7 +567,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 588acb9e73e8d644f9a82a284d10673f, type: 3}
     - {fileID: 8300000, guid: 451d760ab159b764c917c7d71c505c16, type: 3}
-    gainDb: 1
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0.3
     maxVoices: 3
@@ -454,7 +578,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 1c1f601462bc56a4c9304507835cd1e3, type: 3}
     - {fileID: 8300000, guid: bf3e9990ca28d7a4da6876021022be2b, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -466,7 +590,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: fe23bebcef0d0b749be22d9072664013, type: 3}
     - {fileID: 8300000, guid: 42e5dac446f0d8247bf0f6e3e5b44ef5, type: 3}
     - {fileID: 8300000, guid: 940595316140b874f8edc351b59c61de, type: 3}
-    gainDb: -3
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -477,7 +601,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 3ee5b3d52cbc88e4281bde8c116c510b, type: 3}
     - {fileID: 8300000, guid: fd1edb94fefbb1e4e96d75d7f6a30ba5, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -493,12 +617,58 @@ MonoBehaviour:
     maxVoices: 1
     cooldownTicks: 30
     loop: 0
+  - id: weapon.vigil.art_cut
+    bus: 5
+    clips:
+    - {fileID: 8300000, guid: 48d19b6b4f3a2b342896a730083c2302, type: 3}
+    - {fileID: 8300000, guid: 9be0708e0af7998438f3ba8eb0546667, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: weapon.vigil.body_art
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 35142b73b6ebeda4a84ce008075eef3d, type: 3}
+    - {fileID: 8300000, guid: 1288e41c9af0e294197ffc2cf99646f0, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 2
+    cooldownTicks: 8
+    loop: 0
+  - id: weapon.vigil.body_heavy
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: e546dadc378473441a85eb4982efdb77, type: 3}
+    - {fileID: 8300000, guid: d1811b7e957d12343b703f3b40df8665, type: 3}
+    - {fileID: 8300000, guid: d51b3c9d795ad2149ac3d00a8af85244, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 3
+    cooldownTicks: 1
+    loop: 0
+  - id: weapon.vigil.body_light
+    bus: 6
+    clips:
+    - {fileID: 8300000, guid: 074cbe6ddf6550541a28d9fc4052ac55, type: 3}
+    - {fileID: 8300000, guid: 2e4f5db5a96560844b51ec5d2198f9de, type: 3}
+    - {fileID: 8300000, guid: 795e2015e28bd1d45a619d73d3466a3e, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1
+    maxVoices: 4
+    cooldownTicks: 1
+    loop: 0
   - id: weapon.vigil.equip
     bus: 3
     clips:
     - {fileID: 8300000, guid: ae70d62c42167db4292bb5e5f54f1d65, type: 3}
     - {fileID: 8300000, guid: 5b91568731fdebf43bb6c25dc5f40583, type: 3}
-    gainDb: -4
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 1
@@ -520,7 +690,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: f22098284dcd22a488c6054c3946867f, type: 3}
     - {fileID: 8300000, guid: 8399f7d2e16f32b469542d6d32c24cbe, type: 3}
-    gainDb: -5
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -531,7 +701,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 6cbd6958db657844e8574b70b20b8b7b, type: 3}
     - {fileID: 8300000, guid: 20b4fd8b48c9e234487fbceaf8ff4b18, type: 3}
-    gainDb: 1
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 0.3
     maxVoices: 3
@@ -542,7 +712,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: eeaba753fcb5b6a43b17e90f7fb2431f, type: 3}
     - {fileID: 8300000, guid: 94c578c4c20589245b5d077b6056c8d9, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -554,7 +724,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 4a40b5b0bb3f30e4a9ef40018668397f, type: 3}
     - {fileID: 8300000, guid: 16ccf8a91fd97cc4ba7b85174dd2ef96, type: 3}
     - {fileID: 8300000, guid: e6107279086cfe444a5eb2cde24ad233, type: 3}
-    gainDb: -3
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
@@ -565,7 +735,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 64616772cb938724b906de4198fd4ebd, type: 3}
     - {fileID: 8300000, guid: e77359f1968b2ea42a1e283f6f75f4f8, type: 3}
-    gainDb: -2
+    gainDb: 0
     gainJitterDb: 2
     pitchJitterSemitones: 1
     maxVoices: 3
