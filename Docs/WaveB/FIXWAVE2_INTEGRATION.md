@@ -10,9 +10,9 @@ Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
 |---|---|---|---|
 | B2 | Combat/Player: zero-band pass-through, animator default state, weapon attach, buffer, stamina, per-weapon impact | **reported, verified, committed** | `4d33f30` |
 | B3 | Camera: HUD-safe framing, lock event + reframe, impulse | **reported, verified, committed** | `5a0fade` |
-| B4 | Blender: attack entry poses, weapon value read, mantle | **reported, verified, committed**; follow-up running (charged-release entry) | `81864b9` |
+| B4 | Blender: attack entry poses, weapon value read, mantle | **committed**; charged-release follow-up **committed**; Art-cut follow-up running | `81864b9`, `762bba8` |
 | B5 | Effigy: break payoff, refill, placement, hurtboxes, materials | **reported, verified, committed** | `7c77b73` |
-| B6 | Presentation/Capture: contact probe, HUD/Toll, audio, scenarios, materials | running | — |
+| B6 | Presentation/Capture: contact probe, HUD/Toll, audio, scenarios, materials | **reported, verified, committed** | `a74aa1c` |
 
 ## Root fixes made for the wave
 
@@ -81,6 +81,33 @@ Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
 3. **B2 → B6/root, analyzer flags.** `Tools/analyze/contact_analyzer.py` still needs `ZERO_DAMAGE_CONTACT` and the
    expected-damage-vs-catalog check; without them a weaponless build passes the gate again, which is exactly what
    happened in cycle 1. This is in B6's brief — verify it landed.
+
+## Closed by root
+
+- **B2 -> B6 request 3 (analyzer flags): landed and verified by root.** Re-running the new
+  `contact_analyzer.py` against the very capture that passed cycle 1 (`player-maul-full-kit_t01`, 8 hits, 0 flags,
+  `contactPass true`) now exits **10** with the refusal *"contactMethod is 'simContact', not 'renderSocket'"*. The gate
+  that let a weaponless build through is closed.
+- **B6's URP reference request: granted.** `SHARED_CONTRACTS` section 9 widened with a rationale addendum and
+  `AssemblyReferenceTests` updated in the same commit (`a74aa1c`); every assembly then compiled 0/0 with
+  `-WarnAsError`, and Unity imported the tree with 0 compile errors, 0 shader errors, 0 missing scripts and no
+  exceptions (`Logs/activate_profile_unity_20260906-025101.log`).
+- **B4's risk 6 (`movementCurve` Z vs the motor): closed by root.** No C# reads `movementCurve` at all - it exists
+  only as Blender pipeline metadata consumed by `bw_validate.py`. The motor cannot be affected by the wind-up rise.
+- **B4's contract request: recorded as D-021** (clip entry poses). The old informal phrasing is what left the defect
+  in place, so the general rule is now written down for Wave C.
+
+## Still open after the wave (carried, not fixed)
+
+- B3 -> B6 items 4-7 above (accessibility shake wiring, per-frame camera telemetry in `AnalysisWriter`, the lock
+  marker source, the 5-arg `RegisterLockTarget` for tall bosses). None block a capture; the first is the most
+  substantive because the accessibility settings currently do nothing.
+- B2 -> B6 requests 1 and 2 (the `WeaponSocketLocator` active-child rule, and gating the impact cue on a contact that
+  applied nothing). **Verify against B6's shipped files before the capture.**
+- B6: the arena floor's lit value is extrapolated from a single data point, and the scenario approach rows are
+  computed from BALANCE constants rather than a played capture. Both are named constants; the capture settles them.
+- B6: guard counter and perfect guard still have no capture evidence at all, because that needs an effigy that swings.
+- B4: mantle stiffness, the edge-on weapon reads, the shared cloth/bone value band, and the authored wind-up snap.
 
 ## Root integration sequence (after all five report)
 
