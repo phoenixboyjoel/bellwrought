@@ -17,6 +17,43 @@ Ranked defects (top 5 per critic, merged by player harm)
 Fix log since previous cycle
 ```
 
+## Cycle 2 - 2026-09-06 - build 33e9c79 (captures QACapture a0f45d1, clean tree, code sha c53c6fd44b29 / 781df606c925) - critics: C1, C2, C3 (fresh general-purpose agents, read-only)
+Inputs: `Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-06_a0f45d1_qacapture` (vigil/maul/glaive full kits, five cameras), EditMode 323/323, PlayMode 88/89, PERFORMANCE.md soak. Brief: `Docs/Critics/cycle2/BRIEF_filled.md`. Full reports: `Docs/Critics/cycle2/critic_{1,2,3}.md`.
+
+| critic | vigil | maul | glaive | combined |
+|---|---|---|---|---|
+| C1 | 5.69 | 5.57 | 5.47 | **5.58** |
+| C2 | 4.57 | 4.41 | 4.33 | **4.44** |
+| C3 | 5.36 | 5.38 | 5.38 | **5.37** |
+
+Gate (28.2: mean >= 8.8, min category >= 8.0, named categories >= 8.8, weapon identity >= 8.7): **FAIL on every axis, for all three critics.** Weapon identity 6.5/5.5/5.0 (C1), 5.0/4.0/3.5 (C2), 4.0/4.0/3.0 (C3). Cycle 1 was 5.25 / 5.39 / 5.92; the means did not rise. That is not a regression in the build - real fixes landed and are listed below - it is three critics measuring more carefully than cycle 1 did, frame-stepping instead of reading summaries, and finding that the headline evidence was not evidence.
+
+### The finding that matters most: the contact gate still cannot fail
+
+All three critics reached this independently, from different angles, and **root verified every part of it**:
+
+- `contact_analyzer.py` picks `t_vis` as the render-contact tick **nearest** the damage tick (`min(candidates, key=lambda v: (abs(v - t_hit), v))`), while its own comment two lines above says *first*. It has no test that the contact's band or hurtbox matches the one that took the damage, and falls back to **any** attack's contact within 6 ticks.
+- The kits fight at **0.98 m** (player z 0.72, effigy z 1.7) with a body capsule of radius 0.5, so a socket is overlapping something almost continuously - `visibleContact.detected` runs for 23-74 consecutive ticks per attack. A nearest match therefore always exists within a tick and **every hit scores delta 0 by construction**.
+- **The game already recorded the truth and the analyzer discarded it.** Each hit event carries `renderContactTick`, and root confirmed it sits **13-14 ticks before the outcome** on the vigil kit (96 vs 83, 185 vs 172, 209 vs 195, 297 vs 284, 321 vs 307), with 1 of 11 null. The report never surfaces that column, and prints `NO_RENDER_CONTACT: 0`.
+- The probe reads **socket transform positions only** - no `Renderer`, `isVisible`, `enabled`, `activeInHierarchy` or `lossyScale` anywhere in `RenderSocketProbe.cs`. So it measures a weapon that is not being drawn.
+
+This is cycle 1's failure in new clothes. The *source* of the measurement moved from the simulation to the render sockets, which was real progress, but the *rule* comparing them still cannot return a negative. Root's earlier claim that the three kits passing on `renderSocket` was trustworthy evidence was wrong, and is retracted here.
+
+### Ranked defects (merged from the three critics, by player harm)
+1. **P0 - The weapon is not drawn at the moment of contact, and where it is drawn it is somewhere else.** C3 and C2 filmed the mesh absent for the whole active window (root verified by eye: vigil hitbox f462 blade in hand, f472 red capsule over open floor with no weapon in frame). C1 and C2 additionally measured the vigil heavy applying 50 damage with the blade capsule tip at z 0.61, behind the player's own root at 0.72, pointing away from the effigy at 1.7. Root's working cause for the disappearance: the weapons are skinned meshes whose own Animator is disabled, with `updateWhenOffscreen` false, so their cull bounds go stale and the renderer is culled from every camera at once during fast swings.
+2. **P0 - The contact gate cannot fail** (above). Nothing else on this list can be trusted to stay fixed until it can.
+3. **P0/P1 - A third of every kit never connects.** No `art.*`, `utility` or `dodgeattack` hit event exists in any of the three runs; the maul's `light2` whiffs 3/3 with the head arcing over the finial; `maul.charged` never fires at all (HeavyWindup 538 -> HeavyActive 572, no ChargeHold). The Weapon Art is unreachable by construction: the kits end at Toll 28/20/8 against a cost of 100, and press it anyway, producing only a refusal sound on film.
+4. **P1 - All three weapons are evaluated at one distance, 0.98 m.** The per-weapon standoffs added in fix wave 2 (1.55 / 1.75 / 2.10) never take effect because `Recentre` is open-loop and walks *forward* 0.45 m each time while attacks already carry the player forward. Consequence: the glaive lands 10/10 on its `shaft` band at 0.8x damage and never once on its blade, and never Breaks the effigy (219.8 of 255).
+5. **P1 - Stamina reaches 0 and nothing happens.** The maul executes full-cost heavies at stamina 0 (ticks 419, 538); no exhaustion state, no colour change, no refusal, against BALANCE's 1.05 s exhaustion delay.
+6. **P1 - The Break window is unreadable.** The target name is drawn twice at one anchor for the whole punish window, and the punish timer sits ~4 px above the health track so the two read as one broken bar.
+7. **P2 - Contact language is placeholder.** Every non-charged hit uses the same `ContactLight` quad; `ContactHeavy` never fires in the maul run at all; the impact is untextured white squares regardless of weapon or weight.
+8. **P2 - Evidence hygiene.** The captures carry **no audio stream**, so audio information - a gated category - cannot be verified from the primary evidence at all. There is no tick burn-in, and the recorder writes 1814 frames for 1779 ticks with a drift that reaches ~+31, so no reader outside the engine can register a frame to a tick reliably.
+
+### Fix-wave claims the critics verified as TRUE (independently, and worth keeping)
+The player boots into the carry idle with the weapon attached and visible on frame 0; Toll moves and the HUD shows it; the health rows no longer abut; the effigy holds its broken pose for the whole punish window and no longer refills after 4 s; the maul damages and Breaks with zero-scale bands passing through; hard lock reframes with a visible marker; camera impulse is real and per-weapon hit-stop is well judged; performance passes every target with 0 exceptions.
+
+Fix log since cycle 1: fix wave 2 (B2-B6 + two B4 follow-ups), F1-08 hit-shape baker (B7), and the root fixes listed in `Docs/WaveB/FIXWAVE2_INTEGRATION.md`. Rescore = Cycle 3, after the gate can demonstrably fail, the weapon is drawn at contact, and the kits fight at their intended range.
+
 ## Cycle 1 — 2026-09-05 — build fd1030c (captures QACapture f1fe8cc, dirty tree) — exe sha256 c8b0d73dc40e (Unity stub; game code sha in build records from 74f0538) — critics: C1, C2, C3 (fresh general-purpose agents, read-only)
 Inputs: Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture (vigil/maul/glaive full kits, five cameras) + 2026-09-05_fd1030c_qacapture (vigil), PERFORMANCE.md run 2026-09-05 (soak aa04f26), TestResults EditMode 20260905-162324 (220/220), PlayMode 20260905-162352 (70/71 + 1 ignored), art previews on Q:. Full reports: Docs/Critics/cycle1/critic_{1,2,3}.md; extracted frames: Q:\PFS-Media\artifacts\BELLW\critics\cycle1\.
 
