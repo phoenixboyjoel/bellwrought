@@ -59,9 +59,14 @@ Completion conditions (all required; each needs an evidence path, per SHARED_CON
 - [x] `run_editmode_tests.ps1` and `run_playmode_tests.ps1` green; replay-hash determinism test passes - EditMode 220/220
       (`TestResults/EditMode/20260905-142954.xml`), PlayMode 70/70 + 1 ignored in batchmode (`TestResults/PlayMode/20260905-150822.xml`;
       `PM_Determinism_ReplayHashMatches` and `EM_Determinism_ReplayHashMatches` pass at 60/30/120 fps and irregular deltas)
-- [ ] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons - UN-TICKED 2026-09-05 after critic cycle 1 (defect 3): `visibleContact` was stamped from the simulation contact tick (method `simContact`), so the 0-tick delta measured nothing; re-tick only with the render-socket probe (fix wave 2, B6) on a clean-tree recapture. Captures that exist: QACapture f1fe8cc, seed 1:
-      vigil/maul/glaive full kits each 1323 ticks, 8 hits, 0 analyzer flags (the analyzer had no zero-damage / expected-damage / method checks yet; the Maul's 8 'hits' include zero-damage haft-band contacts, defect 2); 5 review cameras x 1323 PNG -> mp4/strips under
-      `Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture\`; mirrors in `Captures/CombatLab/`, rows in `Docs/CAPTURE_INDEX.md`
+- [x] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons - **RE-TICKED 2026-09-06 on a real measurement.** QACapture a0f45d1, seed 1,
+      clean tree, all three kits **PASS with `contactMethod: renderSocket`** (measured on the rendered frame: true) and **0 flags**:
+      vigil 11 hits / 1779 frames, maul 7 / 1775, glaive 10 / 1786; every hit `|T_hit - T_vis| = 0` ticks (mean 0.0, max 0) against the 1-tick rule.
+      This row was un-ticked on 2026-09-05 because the previous 0-tick delta compared the simulation against itself (`simContact`); the analyzer now refuses
+      that method outright, and it refused this exact pipeline three times before passing (simContact echo, then a probe that was never instantiated, then a real
+      2-tick lead that produced the hit-shape baker, R-027 / F1-08). The maul's cycle-1 zero-damage haft contacts are gone: all 7 hits land on the `head` band at
+      catalog damage (light1 31 / 46.2, light3 49 / 89.76, heavy 70 / 126.72). Analyzer also enforces ZERO_DAMAGE_CONTACT and catalog expected-damage per band.
+      Artefacts under `Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-06_a0f45d1_qacapture\`; mirrors in `Captures/CombatLab/`, rows in `Docs/CAPTURE_INDEX.md`.
 - [ ] Critic cycle 1 on the Combat Lab captures recorded in Docs/CRITIC_CYCLES.md with fixes at the cause (no particle/hit-stop masking)
 - [x] `run_all_gates.ps1 -Fencepost 1` exits 0 - run 2026-09-05 16:22-16:34 with `-SkipArt` (art validated separately the same day; R-021):
       7/7 gates PASS on fd1030c (environment, content 16 generators/0 errors, EditMode 220/220, PlayMode 70/71 + 1 ignored, Development build,
