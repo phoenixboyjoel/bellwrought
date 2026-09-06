@@ -97,6 +97,22 @@ Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
 - **B4's contract request: recorded as D-021** (clip entry poses). The old informal phrasing is what left the defect
   in place, so the general rule is now written down for Wave C.
 
+- **B2 -> B6 request 1 (`WeaponSocketLocator`): the gap was real and root fixed it (`adcfa5e`).** B6 answered the
+  request with an `IRenderedWeaponSockets` seam carrying a revision counter, but **nothing implements that
+  interface** - B2's `WeaponVisualBinder` does not - so the locator always ran the transform-name fallback, where
+  the name search accepted inactive transforms (all three rigs stay parented under `Weapon_R`; only the equipped one
+  is active) and `Refresh` only re-resolved on a child-count change, which a swap never produces. The probe would
+  have kept measuring the previous weapon after any switch. Now it takes the active rig and re-resolves when the
+  active child changes.
+- **B2 -> B6 request 2 (impact cue on a contact that applied nothing): satisfied; no change made.** Root read both
+  binders before touching them. The design is a deliberate two-layer split: the *surface* layer (what was struck)
+  plays on `HitContact` and the *weapon-weight* body layer plays on `HitLanded` only when health or Break was
+  actually applied (`CombatAudioBinder` line 175). The VFX binder's `ContactLight` spark is the visual analogue of
+  the surface layer, so leaving it ungated is consistent rather than a miss. The case the critics actually filed -
+  the maul's haft taps sounding and sparking like real hits - is closed at the source: a zero-scale band now breaks
+  out of `HitDetection` with no request and no registration (`HitDetection.cs:341`), so no `HitContact` is published
+  for it at all.
+
 ## Still open after the wave (carried, not fixed)
 
 - B3 -> B6 items 4-7 above (accessibility shake wiring, per-frame camera telemetry in `AnalysisWriter`, the lock
