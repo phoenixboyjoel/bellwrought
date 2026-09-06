@@ -243,6 +243,7 @@ namespace Bellwrought.Combat
         {
             long now = request.Tick;
             if (attack == null || request.Instance.IsNone) return Reject(in request, DamageReason.Invalid);
+            if (IsPassThrough(attack, request.Band)) return HitOutcome.Ignored; // zero-scale band (Maul haft): no contact, no registration, no feedback, no hash (critic cycle 1 defect 2)
             if (!_attacks.ContainsKey(attack.IdHash)) _attacks[attack.IdHash] = attack;
             ICombatant attacker = Find(request.Attacker);
             ICombatant target = Find(request.Target);
@@ -487,6 +488,11 @@ namespace Bellwrought.Combat
             if (account != null && _director.TollGainAllowed(now)) account.OnOwnHitLanded(attack, request.Instance, inRecovery, now);
             float impulse = Math.Min(attack.CameraImpulse, _rules.ImpulseCap(attack.ImpulseCategory));
             float hitStop = Math.Min(attack.HitStopSeconds, Sim.MaxHitStopSeconds);
+            // Critic cycle 1, critic 1 fix 5: a contact that applied no health AND no Break must not feel like a hit.
+            // The zero-scale bands never get this far (they pass through in Resolve), but a Break-locked target, a phase
+            // floor or a refusing IDamageable can still apply nothing — the event is still published so the ledger and the
+            // analyzer can see and flag it, but it carries no hit-stop and no impulse, and requests neither.
+            if (healthApplied <= 0f && breakApplied <= 0f) { hitStop = 0f; impulse = 0f; }
             _publisher.Publish(new HitLanded(now, request.Instance, request.Attacker, request.Target, attack.IdHash, healthApplied, breakApplied,
                 request.Zone, request.Surface, request.Point, request.Normal, reaction, attack.InterruptClass, hitStop, impulse));
             RequestHitStop(hitStop, (byte)((int)attack.InterruptClass + 1));
@@ -521,6 +527,14 @@ namespace Bellwrought.Combat
         {
             ITollAccount account = beneficiary as ITollAccount;
             if (account != null && _director.TollGainAllowed(now)) account.OnBreakCaused(byInstance, now);
+        }
+
+        /// <summary>A contact whose band scales both damage and Break to 0 is not a hit at all: HitDetection never emits it, and a direct request is ignored silently.</summary>
+        public static bool IsPassThrough(AttackDefinition attack, ContactBand band)
+        {
+            float dmg, brk;
+            attack.ContactBands.Scale(band, out dmg, out brk);
+            return dmg <= 0f && brk <= 0f;
         }
 
         private float RawDamage(in HitRequest request, AttackDefinition attack, int windowIndex, IDamageable damageable)

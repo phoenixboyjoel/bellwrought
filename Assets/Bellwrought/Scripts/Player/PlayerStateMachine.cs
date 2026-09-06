@@ -268,6 +268,7 @@ namespace Bellwrought.Player
             for (int i = 0; i < GuardStreakCapacity; i++) _guardEntries[i] = long.MinValue;
             _positionCount = 0; _positionWrite = 0;
             _buffer.ClearBuffered();
+            _buffer.ClearHolds();
             _resources.TollFrozen = false;
             PlayerState from = _state;
             _state = PlayerState.Locomotion;
@@ -417,6 +418,14 @@ namespace Bellwrought.Player
             {
                 if (_buffer.HeavyHeld && _weapon.Charged != null)
                 {
+                    if (_resources.Stamina <= 0f)
+                    {
+                        // Souls rule (A3 §1.2, spec §12.4 "committed at acceptance"): the charge is a second acceptance; with stamina
+                        // exhausted it is refused with the restrained cue and the heavy already accepted continues as the neutral heavy.
+                        Refuse(PlayerAction.Heavy, RefusalReason.NoStamina);
+                        EnterContinuedAttack(PlayerState.HeavyActive);
+                        return;
+                    }
                     _chargeHeldTicks = attackLocal; // the hold is measured from the heavy press
                     Enter(PlayerState.ChargeHold, null);
                     _motor.SetRooted();
@@ -823,9 +832,37 @@ namespace Bellwrought.Player
             if (!IsGuardingState && next != PlayerState.GuardExit) _guardPressTick = -1;
             if (wasAttack && !IsAttackState && next != PlayerState.ChargeHold && next != PlayerState.Locomotion) { /* attack cancelled by a non-attack state; hitbox closes as ActiveDefinition turns null */ }
             if (next == PlayerState.Locomotion || next == PlayerState.GuardExit) { _motor.SetFree(_buffer.MoveWorld, 1f); _motor.SetCorrectionCap(float.MaxValue); }
+            RefreshHolds();
             _publisher.Publish(new PlayerStateChanged(_now, from, next, _attack != null ? _attack.IdHash : 0, _instance, _stateDirection));
             StateEnteredHandler h = OnStateEntered;
             if (h != null) h(next, _attack, _now);
+        }
+
+        /// <summary>
+        /// Chain rule (fix wave 2, critic cycle 1 defect 10; A3 §2.4–2.6, BALANCE §2): a Light/Heavy press made anywhere inside
+        /// Light1/Light2 is held until that attack's combo window opens (then the BALANCE buffer counts from the opening tick),
+        /// and a Light inside a Dodge is held until the dodge-attack tick. Cancel actions (dodge, guard, art, utility, phial)
+        /// keep their BALANCE buffer lengths from the press (spec §12.4: "dodge input may buffer during late recovery").
+        /// Holds are rewritten at every state entry, so none outlives the state that set it.
+        /// </summary>
+        private void RefreshHolds()
+        {
+            _buffer.ClearHolds();
+            switch (_state)
+            {
+                case PlayerState.Light1:
+                case PlayerState.Light2:
+                    if (_attack != null && _attack.HasComboWindow && _lightStage < 3)
+                    {
+                        long open = _attackStartTick + _attack.Ticks.ComboStart;
+                        if (_weapon != null && _weapon.Light(_lightStage + 1) != null) _buffer.SetHold(PlayerAction.Light, open);
+                        if (_weapon != null && _weapon.Heavy != null) _buffer.SetHold(PlayerAction.Heavy, open);
+                    }
+                    break;
+                case PlayerState.Dodge:
+                    if (_weapon != null && _weapon.DodgeAttack != null) _buffer.SetHold(PlayerAction.Light, _enteredTick + _baseline.DodgeAttackEarliestTick);
+                    break;
+            }
         }
 
         private AttackInstanceId Mint()

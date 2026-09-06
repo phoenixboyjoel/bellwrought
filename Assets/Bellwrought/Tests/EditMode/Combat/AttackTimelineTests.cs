@@ -70,6 +70,48 @@ namespace Bellwrought.Tests.EditMode.Combat
         }
 
         [Test]
+        public void EM_AttackTimeline_WeaponFeelIsPerWeaponAndCapped()
+        {
+            // Critic cycle 1 defect 11: "hit-stop and impulse identical per class across weapons". They now differ per
+            // weapon — Grave Maul heaviest, Thorn Glaive between, Vigil Blade lightest — inside the spec §24.8 caps
+            // (light 0.20, heavy 0.38, Art 0.60 trauma; hit-stop ≤ Sim.MaxHitStopSeconds 0.14 s), which the validator
+            // enforces per impulse category in EM_AttackTimeline_AllPlayerDefinitionsValidate.
+            CombatCatalog cat = CombatHarness.SharedCatalog;
+            string[][] classes =
+            {
+                new[] { "vigil.light1", "glaive.light1", "maul.light1" },
+                new[] { "vigil.light2", "glaive.light2", "maul.light2" },
+                new[] { "vigil.light3", "glaive.light3", "maul.light3" },
+                new[] { "vigil.heavy", "glaive.heavy", "maul.heavy" },
+                new[] { "vigil.charged", "glaive.charged", "maul.charged" },
+                new[] { "vigil.dodgeattack", "glaive.dodgeattack", "maul.dodgeattack" },
+                new[] { "vigil.counter", "glaive.counter", "maul.counter" },
+                new[] { "vigil.utility", "glaive.utility", "maul.utility" },
+            };
+            for (int c = 0; c < classes.Length; c++)
+            {
+                AttackDefinition light = cat.Find(classes[c][0]);
+                AttackDefinition mid = cat.Find(classes[c][1]);
+                AttackDefinition heavy = cat.Find(classes[c][2]);
+                Assert.IsNotNull(light, classes[c][0]); Assert.IsNotNull(mid, classes[c][1]); Assert.IsNotNull(heavy, classes[c][2]);
+                string what = classes[c][0] + " < " + classes[c][1] + " < " + classes[c][2];
+                Assert.Less(light.HitStopSeconds, mid.HitStopSeconds, "hit-stop " + what);
+                Assert.Less(mid.HitStopSeconds, heavy.HitStopSeconds, "hit-stop " + what);
+                Assert.Less(light.CameraImpulse, mid.CameraImpulse, "impulse " + what);
+                Assert.Less(mid.CameraImpulse, heavy.CameraImpulse, "impulse " + what);
+            }
+            // and no row exceeds its §24.8 category cap or the hit-stop ceiling
+            for (int i = 0; i < cat.Attacks.Count; i++)
+            {
+                AttackDefinition d = cat.Attacks[i];
+                if (d.Owner != AttackOwner.Player) continue;
+                Assert.LessOrEqual(d.HitStopSeconds, Sim.MaxHitStopSeconds + 1e-5f, d.Id + " hit-stop over the ceiling");
+                Assert.LessOrEqual(d.CameraImpulse, cat.Rules.ImpulseCap(d.ImpulseCategory) + 1e-5f,
+                    d.Id + " impulse over the §24.8 cap for category " + d.ImpulseCategory);
+            }
+        }
+
+        [Test]
         public void Validate_EventTimesInsideImportedClipDuration()
         {
             CombatCatalog cat = CombatHarness.SharedCatalog;

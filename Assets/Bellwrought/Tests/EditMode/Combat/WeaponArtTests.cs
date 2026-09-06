@@ -39,6 +39,7 @@ namespace Bellwrought.Tests.EditMode.Combat
             using (CombatHarness h = new CombatHarness())
             {
                 h.Resources.SetPools(100f, 100f, 100f, 3, 0);
+                h.Bus.Flush(); h.Events.Clear(); // the seed publishes a TollSource.Practice event (fix wave 2); this test reads the Art cost one
                 h.Input.Press(PlayerAction.WeaponArt, 1);
                 h.Step(1);
                 Assert.AreEqual(0, h.Events.Refused.Count);

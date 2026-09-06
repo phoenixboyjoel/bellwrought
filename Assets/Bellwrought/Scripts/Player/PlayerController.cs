@@ -28,6 +28,7 @@ namespace Bellwrought.Player
         [SerializeField] private float floorY;
 
         private PlayerCore _core;
+        private WeaponVisualBinder _weaponVisual;
         private IPlayerAnimationDriver[] _animation = Array.Empty<IPlayerAnimationDriver>();
         private IDisposable _lockSub;
         private IDisposable _returnSub;
@@ -88,7 +89,17 @@ namespace Bellwrought.Player
         public bool EquipWeapon(int index)
         {
             if (_core == null || index < 0 || index >= weapons.Length || weapons[index] == null) return false;
-            return _core.EquipWeapon(weapons[index]);
+            if (!_core.EquipWeapon(weapons[index])) return false;
+            ShowEquippedWeapon();
+            return true;
+        }
+
+        /// <summary>Puts the equipped kit's rig on the Weapon_R socket and stands the player in that kit's idle.</summary>
+        private void ShowEquippedWeapon()
+        {
+            if (_core == null) return;
+            if (_weaponVisual == null) _weaponVisual = GetComponentInChildren<WeaponVisualBinder>(true);
+            if (_weaponVisual != null) _weaponVisual.Show(_core.Weapon);
         }
 
         private void Start()
@@ -141,6 +152,11 @@ namespace Bellwrought.Player
             _lockSub = events.Subscribe<ControlLock>(OnControlLock);
             _returnSub = events.Subscribe<ControlReturn>(OnControlReturn);
             if (visualRoot == null) visualRoot = transform;
+            // Critic cycle 1 defect 1/5: the rig held nothing and stood in the Animator's default state (the death clip),
+            // because the weapon was equipped by a late scene wire-up and nothing drove the Animator until the first
+            // *change*. Both are settled here, before the first rendered frame.
+            ShowEquippedWeapon();
+            OnStateEntered(_core.StateMachine.State, null, world.Driver.Clock.Tick);
         }
 
         private void Teardown()

@@ -78,16 +78,18 @@ namespace Bellwrought.Tests.EditMode.Combat
                 Assert.AreEqual(35f * 1.32f * 1.25f, h.Events.Landed[1].BreakDamage, 1e-3f);
                 Assert.AreEqual(31f, h.Events.Landed[1].HealthDamage, 1e-3f);
             }
-            // Maul haft band deals nothing
+            // Maul haft band deals nothing — and since critic cycle 1 defect 2 it is a pass-through, not a 0-damage hit:
+            // no HitLanded, no registration, no feedback. The full contract lives in ContactBandTests.EM_ZeroBand_PassesThrough.
             using (CombatHarness h = new CombatHarness(WeaponId.GraveMaul))
             {
                 DummyTarget target = h.AddDummy(new Vector3(0f, 0f, 2f), 180f, true);
                 AttackDefinition l1 = h.Catalog.Find("maul.light1");
                 HitRequest req = Request(h, target, l1, ContactBand.Haft, HurtZone.Body, 0f, 1);
-                h.Resolver.Resolve(in req, l1, 0);
+                Assert.AreEqual(HitOutcome.Ignored, h.Resolver.Resolve(in req, l1, 0));
                 h.Bus.Flush();
-                Assert.AreEqual(0f, h.Events.Landed[0].HealthDamage, 1e-4f);
-                Assert.AreEqual(0f, h.Events.Landed[0].BreakDamage, 1e-4f);
+                Assert.AreEqual(0, h.Events.Landed.Count, "a zero-scale band publishes no HitLanded");
+                Assert.AreEqual(0, h.Events.Contacts.Count, "a zero-scale band publishes no HitContact");
+                Assert.IsFalse(h.Resolver.HasHit(req.Instance, target.Id), "a zero-scale band does not consume the instance");
             }
         }
 

@@ -353,18 +353,30 @@ namespace Bellwrought.Player
             }
             _publisher.Publish(new HealthChanged(tick, _owner, hb, _health, HealthSource.Reset));
             _publisher.Publish(new StaminaChanged(tick, _owner, sb, _stamina, StaminaSource.Reset, false));
-            if (tb != 0f) _publisher.Publish(new TollChanged(tick, tb, 0f, TollSource.Death, ThresholdCrossed(tb, 0f)));
+            _publisher.Publish(new TollChanged(tick, tb, 0f, TollSource.Death, ThresholdCrossed(tb, 0f)));
         }
 
-        /// <summary>Scenario setup (ScenarioPlayer block): set the starting pools without events semantics beyond a Reset.</summary>
+        /// <summary>
+        /// Scenario setup (ScenarioPlayer block): seeds the starting pools and publishes all three *Changed events with Reset-style
+        /// sources (HealthSource.Reset, StaminaSource.Reset, TollSource.Practice: standardized Practice pools; Contracts has no
+        /// TollSource.Reset yet) so the HUD, audio and the capture ledger see the seeded values (critic cycle 1 defect 4).
+        /// Regen/exhaustion timers are cleared: a seeded pool is a fresh state. Toll threshold crossings are reported honestly.
+        /// </summary>
         public void SetPools(float health, float stamina, float toll, int phials, long tick)
         {
+            float hb = _health, sb = _stamina, tb = _toll;
             _health = Clamp(health, 0f, _baseline.MaxHealth);
             _stamina = Clamp(stamina, 0f, _baseline.MaxStamina);
             _toll = Clamp(toll, 0f, _baseline.MaxToll);
             _phials = phials < 0 ? 0 : phials;
             _dead = _health <= 0f;
+            _now = tick;
             _lastTollActivityTick = tick;
+            _regenBlockedUntil = -1;
+            _exhaustedUntil = -1;
+            _publisher.Publish(new HealthChanged(tick, _owner, hb, _health, HealthSource.Reset));
+            _publisher.Publish(new StaminaChanged(tick, _owner, sb, _stamina, StaminaSource.Reset, false));
+            _publisher.Publish(new TollChanged(tick, tb, _toll, TollSource.Practice, ThresholdCrossed(tb, _toll)));
         }
 
         private static float Clamp(float v, float lo, float hi)

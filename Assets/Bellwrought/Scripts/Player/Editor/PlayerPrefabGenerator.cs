@@ -21,6 +21,15 @@ namespace Bellwrought.Player.Editor
         public const string ControllerPath = PrefabFolder + "/TheUnfinished.controller";
         public const string ModelPath = WeaponDataGenerator.PlayerArtRoot + "/unfinished/sk_unfinished.fbx";   // exporter writes Art/Generated/<Category>/<subject>/ (SHARED_CONTRACTS section 13)
         public const string ClipsJsonPath = WeaponDataGenerator.PlayerArtRoot + "/clips.json";
+        /// <summary>Weapon FBX root: Art/Generated/Weapons/&lt;artSubject&gt;/sk_&lt;artSubject&gt;.fbx.</summary>
+        public const string WeaponArtRoot = "Assets/Bellwrought/Art/Generated/Weapons";
+        /// <summary>Index into the weapons array the prefab boots with (vigil); mirrored by PlayerController.startWeaponIndex.</summary>
+        public const int StartWeaponIndex = 0;
+
+        public static string WeaponModelPath(string artSubject)
+        {
+            return WeaponArtRoot + "/" + artSubject + "/sk_" + artSubject + ".fbx";
+        }
 
         [Serializable]
         private sealed class ClipsJson
@@ -95,11 +104,12 @@ namespace Bellwrought.Player.Editor
                 animator.applyRootMotion = false;
                 animator.updateMode = AnimatorUpdateMode.Normal;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                animator.runtimeAnimatorController = BuildController(ctx);
+                animator.runtimeAnimatorController = BuildController(ctx, weapons[StartWeaponIndex]);
 
                 PlayerAnimatorDriver driver = root.AddComponent<PlayerAnimatorDriver>();
                 driver.Animator = animator;
-                controller.Configure(baseline, rules, dodge, phial, weapons, 0, null, 1, 0f);
+                controller.Configure(baseline, rules, dodge, phial, weapons, StartWeaponIndex, null, 1, 0f);
+                AttachWeapons(ctx, root, visual, weapons, StartWeaponIndex);
 
                 CrossCheckClips(ctx, baseline, weapons);
 
@@ -117,8 +127,68 @@ namespace Bellwrought.Player.Editor
             return AssetDatabase.LoadAssetAtPath<T>(WeaponDataGenerator.DataRoot + "/" + key + ".asset");
         }
 
+        /// <summary>
+        /// Parents one weapon rig per kit under the player rig's <c>Weapon_R</c> socket with an identity local transform
+        /// (Art/Generated/Player/clips.json "attach": the weapon rig's wpn_root frame and Weapon_R both run along the
+        /// blade), and wires the <see cref="WeaponVisualBinder"/> that shows the equipped one. Critic cycle 1 defect 1:
+        /// before this, no weapon mesh existed on the player at all.
+        /// </summary>
+        private static void AttachWeapons(ContentContext ctx, GameObject root, GameObject visual, WeaponDefinition[] weapons, int startIndex)
+        {
+            Transform socket = FindChild(visual != null ? visual.transform : root.transform, WeaponVisualBinder.SocketName);
+            if (socket == null)
+            {
+                ctx.Warn("PlayerPrefab: no '" + WeaponVisualBinder.SocketName + "' socket on the player rig; weapons cannot be attached " +
+                         "(the FBX must export the Weapon_R bone — sk_unfinished.fbx.export.json 'sockets')");
+                return;
+            }
+            GameObject[] visuals = new GameObject[weapons.Length];
+            WeaponId[] ids = new WeaponId[weapons.Length];
+            int attached = 0;
+            for (int i = 0; i < weapons.Length; i++)
+            {
+                WeaponDefinition w = weapons[i];
+                ids[i] = w != null ? w.WeaponId : WeaponId.VigilBlade;
+                if (w == null || string.IsNullOrEmpty(w.ArtSubject)) continue;
+                string path = WeaponModelPath(w.ArtSubject);
+                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (model == null)
+                {
+                    ctx.Warn("PlayerPrefab: weapon art " + path + " absent; " + w.Id + " renders empty-handed");
+                    continue;
+                }
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                instance.name = "sk_" + w.ArtSubject;
+                instance.transform.SetParent(socket, false);
+                instance.transform.localPosition = Vector3.zero;
+                instance.transform.localRotation = Quaternion.identity;
+                instance.transform.localScale = Vector3.one;
+                // The weapon rig is posed by the hand it hangs from, never by its own Animator. Disabled rather than
+                // destroyed: DestroyImmediate on a component of a (nested) prefab instance is not allowed.
+                Animator weaponAnimator = instance.GetComponent<Animator>();
+                if (weaponAnimator != null) weaponAnimator.enabled = false;
+                instance.SetActive(i == startIndex);
+                visuals[i] = instance;
+                attached++;
+                ctx.Add(path, "weapon rig on " + WeaponVisualBinder.SocketName + " (" + w.Id + ")");
+            }
+            WeaponVisualBinder binder = root.AddComponent<WeaponVisualBinder>();
+            binder.Configure(socket, visuals, ids, weapons.Length > startIndex && weapons[startIndex] != null ? weapons[startIndex].WeaponId : WeaponId.VigilBlade);
+            if (attached != weapons.Length) ctx.Warn("PlayerPrefab: " + attached + " of " + weapons.Length + " weapon rigs attached");
+            else Debug.Log("[Content] PlayerPrefab: " + attached + " weapon rig(s) attached under " + WeaponVisualBinder.SocketName);
+        }
+
+        private static Transform FindChild(Transform root, string name)
+        {
+            if (root == null) return null;
+            if (root.name == name) return root;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++) if (all[i].name == name) return all[i];
+            return null;
+        }
+
         /// <summary>One state per imported clip, named exactly like the clip, so PlayerAnimatorDriver plays by name hash.</summary>
-        private static RuntimeAnimatorController BuildController(ContentContext ctx)
+        private static RuntimeAnimatorController BuildController(ContentContext ctx, WeaponDefinition startWeapon)
         {
             AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             if (controller == null)
@@ -182,17 +252,36 @@ namespace Bellwrought.Player.Editor
                 existing.Add(aliases[i][0]);
                 added++;
             }
-            if (sm.defaultState == null && sm.states.Length > 0)
+            // Critic cycle 1, ranked defect 5 (P0 cause found in fix wave 2): AnimatorStateMachine.AddState makes the FIRST
+            // state added the default, and the clip scan adds states in asset order — unfinished_death sorted first, so the
+            // player knelt and went prone over two seconds at rest with no input. The old guard only ran when defaultState
+            // was null, which it never is after the first AddState. The default is now set explicitly, every time.
+            AnimatorState idle = FindState(sm, PlayerClipTable.IdleLoopFor(startWeapon));
+            if (idle == null) idle = FindState(sm, PlayerClipTable.IdleLoop);
+            if (idle == null) idle = FindState(sm, "Locomotion");
+            if (idle != null)
             {
-                for (int i = 0; i < sm.states.Length; i++)
-                {
-                    if (sm.states[i].state.name == PlayerClipTable.IdleLoop) { sm.defaultState = sm.states[i].state; break; }
-                }
-                if (sm.defaultState == null) sm.defaultState = sm.states[0].state;
+                sm.defaultState = idle;
             }
+            else if (sm.states.Length > 0)
+            {
+                sm.defaultState = sm.states[0].state;
+                ctx.Error("PlayerPrefab: no idle state ('" + PlayerClipTable.IdleLoopFor(startWeapon) + "' / '" + PlayerClipTable.IdleLoop +
+                          "') in the controller; the player would boot into '" + sm.defaultState.name + "'");
+            }
+            if (sm.defaultState != null && sm.defaultState != idle)
+                ctx.Error("PlayerPrefab: animator default state is '" + sm.defaultState.name + "', not the weapon idle");
             EditorUtility.SetDirty(controller);
             if (added > 0) Debug.Log("[Content] PlayerPrefab: " + added + " animator state(s) added from imported clips");
             return controller;
+        }
+
+        private static AnimatorState FindState(AnimatorStateMachine sm, string name)
+        {
+            if (sm == null || string.IsNullOrEmpty(name)) return null;
+            ChildAnimatorState[] states = sm.states;
+            for (int i = 0; i < states.Length; i++) if (states[i].state != null && states[i].state.name == name) return states[i].state;
+            return null;
         }
 
         private static void EnsureParameter(AnimatorController controller, string name, AnimatorControllerParameterType type)

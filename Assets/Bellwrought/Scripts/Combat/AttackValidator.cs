@@ -94,7 +94,8 @@ namespace Bellwrought.Combat
             for (int i = 0; i < d.CancelWindowCount; i++)
             {
                 CancelWindow c = d.CancelWindowAt(i);
-                if (c.start < 0f || c.end > d.RecoveryEnd + 1e-4f || c.end < c.start) problems.Add(id + ": V-13 cancel window " + i + " outside [0, recoveryEnd]");
+                float recoveryBound = d.RecoveryEndMax > d.RecoveryEnd ? d.RecoveryEndMax : d.RecoveryEnd; // charged: late recovery of a full charge is cancelable too (fix wave 2)
+                if (c.start < 0f || c.end > recoveryBound + 1e-4f || c.end < c.start) problems.Add(id + ": V-13 cancel window " + i + " outside [0, recoveryEnd(Max)]");
                 if (hasWindows && (c.allowed & CancelMask.Dodge) != 0 && c.start < d.ActiveWindow(d.ActiveWindowCount - 1).end - 1e-4f)
                     problems.Add(id + ": V-13 dodge cancel opens inside an active window");
             }

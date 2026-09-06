@@ -12,6 +12,8 @@ namespace Bellwrought.Combat
         [SerializeField] private string displayName = "";
         /// <summary>Clip-name token per SHARED_CONTRACTS §13: unfinished_&lt;token&gt;_&lt;clip&gt;.</summary>
         [SerializeField] private string clipToken = "";
+        /// <summary>FBX subject folder/file stem under Art/Generated/Weapons (vigil_blade, grave_maul, thorn_glaive); "" = no weapon art.</summary>
+        [SerializeField] private string artSubject = "";
         [SerializeField] private float moveSpeedMultiplier;
         [SerializeField] private float dodgeDistanceMultiplier;
         [SerializeField] private float guardStability;
@@ -37,6 +39,7 @@ namespace Bellwrought.Combat
         public string Id => id;
         public string DisplayName => displayName;
         public string ClipToken => clipToken;
+        public string ArtSubject => artSubject;
         public float MoveSpeedMultiplier => moveSpeedMultiplier;
         public float DodgeDistanceMultiplier => dodgeDistanceMultiplier;
         public float GuardStability => guardStability;
@@ -117,6 +120,7 @@ namespace Bellwrought.Combat
             weaponId = CatalogParse.WeaponId(w.id);
             displayName = w.displayName ?? "";
             clipToken = w.clipToken ?? "";
+            artSubject = w.artSubject ?? "";
             moveSpeedMultiplier = w.moveSpeed;
             dodgeDistanceMultiplier = w.dodgeDistance;
             guardStability = w.guardStability;

@@ -15,6 +15,61 @@ namespace Bellwrought.Tests.EditMode.Combat
         {
             EM_Stamina_CommitAtAcceptanceAndClamp();
             EM_Stamina_DodgeRefusedAtZero();
+            EM_Stamina_HeavyExhaustsAndChargeIsRefused();
+        }
+
+        [Test]
+        public void EM_Stamina_HeavyExhaustsAndChargeIsRefused()
+        {
+            // Critic cycle 1 defect 10: "heavy accepted at 8 stamina and charged at 2.5 with no refusal/exhaustion
+            // presentation". The spec's reading, and the one implemented: spec §12.4 "stamina is committed at action
+            // acceptance" + A3 §1.2 Souls rule — an action is ACCEPTED while stamina > 0 and the cost is clamped at 0, so
+            // a heavy at 8 stamina is legal and its consequence is the §12.2 exhaustion state (1.05 s, no regen), which
+            // presentation must show. An action at exactly 0 stamina is REFUSED with ActionRefused(NoStamina). The charge
+            // branch is a second acceptance and is refused the same way, and the committed heavy continues neutral.
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Resources.SetPools(100f, 8f, 0f, 3, 0);   // vigil.heavy costs 27
+                h.Bus.Flush(); h.Events.Clear();
+                h.Input.Press(PlayerAction.Heavy, 1);
+                h.Input.Release(PlayerAction.Heavy, 2);      // released before the branch tick: no charge
+                h.Step(1);
+                Assert.AreEqual(PlayerState.HeavyWindup, h.State.State, "accepted while stamina > 0 (Souls rule)");
+                Assert.AreEqual(0f, h.Resources.Stamina, 1e-4f, "the cost is committed and clamped at 0");
+                Assert.IsTrue(h.Resources.IsExhausted, "reaching 0 raises the exhaustion state, which is the feedback the player gets");
+                Assert.AreEqual(1, h.Events.Accepted.Count);
+                Assert.AreEqual(27f, h.Events.Accepted[0].StaminaCommitted, 1e-4f);
+                Assert.IsTrue(h.Events.Stamina[0].Exhausted, "StaminaChanged carries the exhaustion flag for the HUD/audio cue");
+                Assert.AreEqual(0, h.Events.Refused.Count, "an accepted action is not also a refusal");
+            }
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Resources.SetPools(100f, 0f, 0f, 3, 0);
+                h.Bus.Flush(); h.Events.Clear();
+                h.Input.Press(PlayerAction.Heavy, 1);
+                h.Step(2);
+                Assert.AreEqual(PlayerState.Locomotion, h.State.State, "no heavy at 0 stamina");
+                Assert.AreEqual(1, h.Events.Refused.Count);
+                Assert.AreEqual(PlayerAction.Heavy, h.Events.Refused[0].Action);
+                Assert.AreEqual(RefusalReason.NoStamina, h.Events.Refused[0].Reason);
+                Assert.AreEqual(0, h.Events.Accepted.Count);
+            }
+            using (CombatHarness h = new CombatHarness())
+            {
+                // Charge branch at vigil.heavy branchAt 0.40 s = local tick 24, heavy still held, stamina already 0.
+                h.Resources.SetPools(100f, 27f, 0f, 3, 0);
+                h.Bus.Flush(); h.Events.Clear();
+                h.Input.Press(PlayerAction.Heavy, 1);        // held (no Release scheduled)
+                h.Step(1);
+                Assert.AreEqual(PlayerState.HeavyWindup, h.State.State);
+                Assert.AreEqual(0f, h.Resources.Stamina, 1e-4f);
+                h.Step(24);                                   // tick 25 = attack local 24 = branchAt
+                Assert.AreEqual(PlayerState.HeavyActive, h.State.State, "the charge is refused; the committed heavy continues neutral");
+                Assert.IsFalse(h.Events.EnteredState(PlayerState.ChargeHold), "no charge hold on an exhausted heavy");
+                Assert.AreEqual(1, h.Events.Refused.Count);
+                Assert.AreEqual(PlayerAction.Heavy, h.Events.Refused[0].Action);
+                Assert.AreEqual(RefusalReason.NoStamina, h.Events.Refused[0].Reason);
+            }
         }
 
         [Test]
@@ -23,6 +78,7 @@ namespace Bellwrought.Tests.EditMode.Combat
             using (CombatHarness h = new CombatHarness())
             {
                 h.Resources.SetPools(100f, 10f, 0f, 3, 0);
+                h.Bus.Flush(); h.Events.Clear(); // the seed publishes a StaminaSource.Reset event (fix wave 2); this test reads the spend one
                 h.Input.Press(PlayerAction.Dodge, 1);
                 h.Step(1);
                 Assert.AreEqual(PlayerState.Dodge, h.State.State, "dodge accepted with 10 stamina (accepted while > 0)");

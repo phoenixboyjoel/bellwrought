@@ -134,6 +134,8 @@ namespace Bellwrought.Combat
         public string id = "";
         public string displayName = "";
         public string clipToken = "";
+        /// <summary>FBX subject under Art/Generated/Weapons/&lt;artSubject&gt;/sk_&lt;artSubject&gt;.fbx (B4 export); the prefab generator attaches it under Weapon_R.</summary>
+        public string artSubject = "";
         public float moveSpeed;
         public float dodgeDistance;
         public float guardStability;

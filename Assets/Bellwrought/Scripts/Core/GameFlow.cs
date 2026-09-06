@@ -42,8 +42,12 @@ namespace Bellwrought.Core
         private AsyncOperation _op;
         private string _scenarioRoute;
         private float _smokeExitAt = -1f;
+#if BELLWROUGHT_DEV
+        // Read only by the Development auto-route below, so they are compiled out elsewhere (otherwise CS0414/CS0169
+        // make -WarnAsError fail for Core and every dependant).
         private bool _titleWithoutContent;   // Title entered with no Title.unity in the build (F1: no title scene yet)
-        private bool _autoLabRouted;         // Development builds enter the Combat Lab once so a person can play it (critic cycle 1, finding 9) // QA: -bw-exit-after-seconds outside a scenario (title smoke), real seconds since startup
+        private bool _autoLabRouted;         // Development builds enter the Combat Lab once so a person can play it (critic cycle 1, finding 9)
+#endif
         private bool _created;
 
         /// <summary>The live flow (set in Awake, cleared in OnDestroy). Null in EditMode tests that never called Awake.</summary>
@@ -287,7 +291,9 @@ namespace Bellwrought.Core
             if (!_pendingLoadable)
             {
                 Debug.LogWarning(SceneTag + " " + _pendingPath + " is not in this build (or on disk); entering " + _pendingState + " without a content scene");
+#if BELLWROUGHT_DEV
                 if (_pendingState == GameFlowState.Title) _titleWithoutContent = true;
+#endif
                 _phase = Phase.Activating;
                 return;
             }

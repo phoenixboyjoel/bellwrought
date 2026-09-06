@@ -20,6 +20,44 @@ namespace Bellwrought.Tests.EditMode.Combat
             EM_Buffer_Priority();
             EM_Buffer_SurvivesHitStop();
             EM_Buffer_ClearedOnHurtAndLock();
+            EM_Buffer_ChainPressHeldUntilComboWindow();
+        }
+
+        [Test]
+        public void EM_Buffer_ChainPressHeldUntilComboWindow()
+        {
+            // Critic cycle 1 defect 10: "Light press at t257-260 never becomes Light3 (maul comboStart opens at 271, the
+            // 12-tick buffer expired at 269)". Rule implemented (A3 §2.4–2.6, BALANCE §2): while an attack owns the state,
+            // the chain actions it can honour later (Light/Heavy in Light1/Light2, Light in Dodge) age from the tick that
+            // window OPENS, not from the press — so a press made anywhere inside the attack survives to the window. The
+            // hold is rewritten at every state entry, so it never outlives the attack that set it.
+            using (CombatHarness h = new CombatHarness(WeaponId.GraveMaul))
+            {
+                // maul.light1: comboStart 0.47 s = 28 ticks; Light buffer 12 ticks. A press at tick 5 would expire at 17.
+                h.Input.Press(PlayerAction.Light, 1);
+                h.Step(1);
+                Assert.AreEqual(PlayerState.Light1, h.State.State);
+                Assert.AreEqual(29, h.Player.Buffer.HoldUntil(PlayerAction.Light), "Light is held until the combo window opens (tick 1 + 28)");
+                h.Input.Press(PlayerAction.Light, 5);
+                h.Step(4);                              // tick 5: the chain press is ingested
+                Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Light));
+                h.Step(12);                             // tick 17: without the hold this entry is gone
+                Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Light), "the chain press survives past its raw 12-tick buffer");
+                h.Step(11);                             // tick 28: still one tick before the window
+                Assert.AreEqual(PlayerState.Light1, h.State.State);
+                h.Step(1);                              // tick 29 = attack local 28 = comboStart
+                Assert.AreEqual(PlayerState.Light2, h.State.State, "the early press is honoured the tick the combo window opens");
+            }
+            using (CombatHarness h = new CombatHarness(WeaponId.GraveMaul))
+            {
+                // The hold does not resurrect a press once the attack that set it is over: no combo, no hold.
+                h.Input.Press(PlayerAction.Light, 1);
+                h.Step(1);
+                h.Input.Press(PlayerAction.Light, 5);
+                h.Step(4);
+                h.State.EnterControlLock(ControlLockReason.ArenaIntro);   // leaves Light1: holds are rewritten for the new state
+                Assert.AreEqual(-1, h.Player.Buffer.HoldUntil(PlayerAction.Light), "the hold dies with the state that set it");
+            }
         }
 
         [Test]

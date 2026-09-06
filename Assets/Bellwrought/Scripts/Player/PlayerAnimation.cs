@@ -18,8 +18,26 @@ namespace Bellwrought.Player
     public static class PlayerClipTable
     {
         public const string Subject = "unfinished";
+        /// <summary>Weapon-independent idle. Prefer <see cref="IdleLoopFor"/>: B4 ships a per-weapon carry idle for each kit.</summary>
         public const string IdleLoop = "unfinished_idle_loop";
         public const string RunLoop = "unfinished_run_loop";
+
+        /// <summary>
+        /// The idle the player stands in while carrying <paramref name="weapon"/> (unfinished_&lt;token&gt;_idle_loop; the
+        /// shared body clips are authored with the Vigil carry and the per-weapon idle re-poses the upper body, clips.json
+        /// "sharedClipPolicy"). Falls back to the weapon-independent idle when no weapon is equipped.
+        /// </summary>
+        public static string IdleLoopFor(WeaponDefinition weapon)
+        {
+            if (weapon == null || string.IsNullOrEmpty(weapon.ClipToken)) return IdleLoop;
+            return Subject + "_" + weapon.ClipToken + "_idle_loop";
+        }
+
+        /// <summary>True for the run loop of any kit (the locomotion driver switches between this and the idle without a state change).</summary>
+        public static bool IsRunLoop(string clip)
+        {
+            return clip != null && clip.EndsWith("_run_loop", StringComparison.Ordinal);
+        }
 
         /// <summary>Clip for a state entry. Attack states use the definition's authored clip name.</summary>
         public static string ClipFor(PlayerState state, AttackDefinition attack, WeaponDefinition weapon, bool moving)
@@ -39,7 +57,7 @@ namespace Bellwrought.Player
             string w = weapon != null && !string.IsNullOrEmpty(weapon.ClipToken) ? "_" + weapon.ClipToken : "";
             switch (state)
             {
-                case PlayerState.Locomotion: return moving ? RunLoop : IdleLoop;
+                case PlayerState.Locomotion: return moving ? RunLoop : IdleLoopFor(weapon);
                 case PlayerState.ChargeHold: return Subject + w + "_heavy_charged_hold";
                 case PlayerState.Dodge: return Subject + "_dodge";
                 case PlayerState.GuardEnter: return Subject + w + "_guard_enter";
@@ -54,10 +72,10 @@ namespace Bellwrought.Player
                 case PlayerState.HurtHeavy: return Subject + "_hurt_heavy";
                 case PlayerState.Grabbed: return Subject + "_grabbed";
                 case PlayerState.Death: return Subject + "_death";
-                case PlayerState.ControlLocked: return IdleLoop;
+                case PlayerState.ControlLocked: return IdleLoopFor(weapon);
                 case PlayerState.Victory: return Subject + "_victory";
                 case PlayerState.Interact: return Subject + "_interact";
-                default: return IdleLoop;
+                default: return IdleLoopFor(weapon);
             }
         }
 
@@ -90,6 +108,7 @@ namespace Bellwrought.Player
                 WeaponDefinition w = weapons[i];
                 if (w == null) continue;
                 string t = "_" + w.ClipToken;
+                visit(IdleLoopFor(w), 0);   // the carry idle the player stands in with this kit (and the controller's default state)
                 visit(Subject + t + "_guard_enter", baseline != null ? baseline.GuardEnterTicks : 0);
                 visit(Subject + t + "_guard_loop", 0);
                 visit(Subject + t + "_guard_impact", baseline != null ? baseline.GuardImpactTicks : 0);

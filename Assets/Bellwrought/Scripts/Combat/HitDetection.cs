@@ -1,6 +1,9 @@
 // Bellwrought.Combat — capsule-vs-capsule hit detection between baked tracks at 60 Hz with dense sub-sampling for
 // fast arcs (spec §10.6; D-006; A3 §5.2). No collider decides a hit. Emits one HitRequest per (instance, target)
-// contact; the resolver owns uniqueness.
+// contact; the resolver owns uniqueness. Critic cycle 1 defect 2 (fix wave 2): when several chain links overlap the
+// same target in one tick the request carries the highest contact-band scale (tie: earliest sub-sample, then lowest link);
+// a link whose band scales damage AND Break to 0 (the Maul haft) is a pass-through: it never registers the target and
+// never emits a request, so the head that follows it in the arc still lands.
 using System;
 using Bellwrought.Core;
 using UnityEngine;
@@ -30,6 +33,38 @@ namespace Bellwrought.Combat
             public ICombatant Owner;
             public AttackInstanceId Instance;
             public bool Open;
+        }
+
+        /// <summary>One swept capsule of an open window at a given tick, in world space (overlay / analysis ledger; A3 §5.8, critic E10).</summary>
+        public readonly struct ActiveShape
+        {
+            public readonly CombatantId Owner;
+            public readonly AttackInstanceId Instance;
+            public readonly int AttackIdHash;
+            public readonly int WindowIndex;
+            public readonly int Link;
+            public readonly Capsule Shape;
+            public readonly ContactBand Band;
+            /// <summary>True when this link's band scales both damage and Break to 0 (a pass-through segment such as the Maul haft).</summary>
+            public readonly bool ZeroScale;
+            public ActiveShape(CombatantId owner, AttackInstanceId instance, int attackIdHash, int windowIndex, int link, Capsule shape, ContactBand band, bool zeroScale)
+            {
+                Owner = owner; Instance = instance; AttackIdHash = attackIdHash; WindowIndex = windowIndex; Link = link; Shape = shape; Band = band; ZeroScale = zeroScale;
+            }
+        }
+
+        private struct Candidate
+        {
+            public bool Found;
+            public float Scale;
+            public float U;
+            public int Link;
+            public int Hurtbox;
+            public HurtZone Zone;
+            public SurfaceFamily Surface;
+            public ContactBand Band;
+            public Vector3 Point;
+            public Vector3 Normal;
         }
 
         private readonly ICombatClock _clock;
@@ -128,14 +163,17 @@ namespace Bellwrought.Combat
             HitShapeTrack track = def.HitShapes;
             if (track != null && !track.IsEmpty)
             {
+                // The overlay capsule is the link that can actually hurt: highest band scale, ties to the outermost link
+                // (Maul head, Glaive blade, Vigil tip), never the pass-through haft (critic cycle 1, E10 / C3 defect 1).
+                float bestScale = -1f;
                 for (int c = 0; c < track.ChainLength; c++)
                 {
                     Capsule local; ContactBand band;
-                    if (track.ShapeSetOf(c) == def.ActiveWindow(w).shapeSetIndex && track.TryGetLocal(def.ActiveStartTick(w), c, out local, out band))
-                    {
-                        shape = CapsuleMath.ToWorld(in local, pos, yaw);
-                        break;
-                    }
+                    if (track.ShapeSetOf(c) != def.ActiveWindow(w).shapeSetIndex || !track.TryGetLocal(def.ActiveStartTick(w), c, out local, out band)) continue;
+                    float scale = BandScale(def, band);
+                    if (scale < bestScale) continue;
+                    bestScale = scale;
+                    shape = CapsuleMath.ToWorld(in local, pos, yaw);
                 }
             }
             _publisher.Publish(new HitboxActivated(tick, source.Id, def.IdHash, instance, shape));
@@ -190,6 +228,54 @@ namespace Bellwrought.Combat
             }
         }
 
+        /// <summary>Damage-or-Break scale of a band for the definition: the larger of the two so a Break-only band still counts; 0 = pass-through.</summary>
+        public static float BandScale(AttackDefinition def, ContactBand band)
+        {
+            float dmg, brk;
+            def.ContactBands.Scale(band, out dmg, out brk);
+            if (dmg < 0f) dmg = 0f;
+            if (brk < 0f) brk = 0f;
+            return dmg >= brk ? dmg : brk;
+        }
+
+        /// <summary>
+        /// Every swept capsule of every open window at <paramref name="tick"/> (world space, the pose HitDetection tests on
+        /// that tick), for the hit-shape overlay and the analysis ledger. Returns the number of shapes (writes up to
+        /// <paramref name="into"/>.Length of them; a null buffer only counts).
+        /// </summary>
+        public int CopyActiveShapes(long tick, ActiveShape[] into)
+        {
+            int n = 0;
+            for (int i = 0; i < _count; i++)
+            {
+                IAttackTrackSource source = _combatants[i] as IAttackTrackSource;
+                if (source == null || source.IsDead) continue;
+                AttackDefinition def = source.ActiveDefinition;
+                if (def == null) continue;
+                long local = tick - source.ActiveAttackStartTick;
+                if (local < 0) continue;
+                HitShapeTrack track = def.HitShapes;
+                if (track == null || track.IsEmpty) continue;
+                Vector3 pos; float yaw;
+                source.GetRootPose(tick, out pos, out yaw);
+                for (int w = 0; w < def.ActiveWindowCount; w++)
+                {
+                    if (local < def.ActiveStartTick(w) || local >= def.ActiveEndTick(w)) continue;
+                    int set = def.ActiveWindow(w).shapeSetIndex;
+                    AttackInstanceId instance = source.InstanceForWindow(w);
+                    for (int c = 0; c < track.ChainLength; c++)
+                    {
+                        Capsule l; ContactBand band;
+                        if (track.ShapeSetOf(c) != set || !track.TryGetLocal((int)local, c, out l, out band)) continue;
+                        if (into != null && n < into.Length)
+                            into[n] = new ActiveShape(source.Id, instance, def.IdHash, w, c, CapsuleMath.ToWorld(in l, pos, yaw), band, BandScale(def, band) <= 0f);
+                        n++;
+                    }
+                }
+            }
+            return n;
+        }
+
         private void SweepWindow(IAttackTrackSource source, AttackDefinition def, int w, HitShapeTrack track, int local, long tick)
         {
             HitWindow window = def.ActiveWindow(w);
@@ -218,25 +304,30 @@ namespace Bellwrought.Combat
                 d.y = 0f;
                 if (d.magnitude > broad + bodyRadius) continue;
 
-                bool hitThisTarget = false;
+                // Every link of the shape set is swept; the request carries the best contact of the tick:
+                // highest band scale, then the earliest sub-sample, then the lowest link. Zero-scale links never compete.
+                Candidate best = default;
                 float minDist = float.MaxValue;
-                for (int c = 0; c < track.ChainLength && !hitThisTarget; c++)
+                int hurtboxes = target.HurtboxCount;
+                for (int c = 0; c < track.ChainLength; c++)
                 {
                     if (track.ShapeSetOf(c) != window.shapeSetIndex) continue;
                     Capsule l0, l1; ContactBand band0, band;
                     if (!track.TryGetLocal(local, c, out l1, out band)) continue;
                     if (!track.TryGetLocal(prevLocal, c, out l0, out band0)) l0 = l1;
+                    float scale = BandScale(def, band);
+                    bool zero = scale <= 0f;
                     Capsule w0 = CapsuleMath.ToWorld(in l0, p0, y0);
                     Capsule w1 = CapsuleMath.ToWorld(in l1, p1, y1);
                     if (prevLocal == local) w0 = w1;
                     float moved = CapsuleMath.MaxEndpointTravel(in w0, in w1);
                     int k = moved <= 1e-5f ? 1 : (int)Math.Ceiling(moved / step);
                     if (k < 1) k = 1;
-                    for (int s = 1; s <= k && !hitThisTarget; s++)
+                    bool linkHit = false;
+                    for (int s = 1; s <= k && !linkHit; s++)
                     {
                         float u = s / (float)k;
                         Capsule cap = CapsuleMath.Lerp(in w0, in w1, u);
-                        int hurtboxes = target.HurtboxCount;
                         for (int h = 0; h < hurtboxes; h++)
                         {
                             Capsule hurt; HurtZone zone; SurfaceFamily surface;
@@ -244,20 +335,30 @@ namespace Bellwrought.Combat
                             if (hurt.Radius <= 0f) continue;
                             Vector3 point, normal; float dist;
                             bool overlap = CapsuleMath.Overlap(in cap, in hurt, out point, out normal, out dist);
-                            if (dist < minDist) minDist = dist;
+                            if (!zero && dist < minDist) minDist = dist; // a pass-through segment is not a near miss either
                             if (!overlap) continue;
-                            HitRequest req = new HitRequest(instance, source.Id, target.Id, def.IdHash, tick, u, h, zone, surface, band,
-                                point, normal, charge, false, 0);
-                            RequestsEmitted++;
-                            _hash = ReplayHash.Mix(ReplayHash.Mix(ReplayHash.Mix(ReplayHash.Mix(_hash, tick), instance.Value), target.Id.Value), u);
-                            _hash = ReplayHash.Mix(_hash, h);
-                            _resolver.Resolve(in req, def, w);
-                            hitThisTarget = true;
-                            break; // first hurtbox wins: one request per target per instance
+                            linkHit = true; // the first hurtbox at the earliest sub-sample decides this link's contact
+                            if (zero) break;  // pass-through: no request, no registration (critic cycle 1 defect 2)
+                            bool better = !best.Found || scale > best.Scale || (scale == best.Scale && (u < best.U || (u == best.U && c < best.Link)));
+                            if (better)
+                            {
+                                best.Found = true; best.Scale = scale; best.U = u; best.Link = c; best.Hurtbox = h;
+                                best.Zone = zone; best.Surface = surface; best.Band = band; best.Point = point; best.Normal = normal;
+                            }
+                            break;
                         }
                     }
                 }
-                if (target.Team == Team.Player) TrackCloseCall(instance, target.Id, minDist, hitThisTarget);
+                if (best.Found)
+                {
+                    HitRequest req = new HitRequest(instance, source.Id, target.Id, def.IdHash, tick, best.U, best.Hurtbox, best.Zone, best.Surface, best.Band,
+                        best.Point, best.Normal, charge, false, 0);
+                    RequestsEmitted++;
+                    _hash = ReplayHash.Mix(ReplayHash.Mix(ReplayHash.Mix(ReplayHash.Mix(_hash, tick), instance.Value), target.Id.Value), best.U);
+                    _hash = ReplayHash.Mix(_hash, best.Hurtbox);
+                    _resolver.Resolve(in req, def, w);
+                }
+                if (target.Team == Team.Player) TrackCloseCall(instance, target.Id, minDist, best.Found);
             }
         }
 

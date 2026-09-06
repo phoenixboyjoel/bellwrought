@@ -1,6 +1,10 @@
 // Bellwrought.Player — tick-measured input buffer (SHARED_CONTRACTS §3; A3 §2). Ingests InputIntents once per tick
 // from an IInputSource (live or recorded), keeps buffered presses by pressTick, polls held values, and answers the
 // state machine's priority query. It never reads the Input System or the camera.
+// Chain rule (fix wave 2, critic cycle 1 defect 10): the state machine may register a "hold" per action = the first tick
+// the current state can honour it (a combo window that has not opened yet, the dodge-attack window); an entry's buffer
+// age then counts from max(observedTick, hold), so a chain press made early in an attack survives until its window opens
+// and is consumed there. Holds belong to the state: every state entry rewrites them, so a hold never outlives its state.
 using System;
 using Bellwrought.Combat;
 using Bellwrought.Core;
@@ -35,8 +39,11 @@ namespace Bellwrought.Player
             }
         }
 
+        private const int ActionSlots = 16; // >= the PlayerAction enum length
+
         private readonly PlayerBaselineDefinition _baseline;
         private readonly Entry[] _entries = new Entry[Capacity];
+        private readonly long[] _holdUntil = new long[ActionSlots];
         private IInputSource _source = NullInputSource.Instance;
         private long _now;
 
@@ -44,6 +51,26 @@ namespace Bellwrought.Player
         {
             if (baseline == null) throw new ArgumentNullException(nameof(baseline));
             _baseline = baseline;
+            for (int i = 0; i < ActionSlots; i++) _holdUntil[i] = -1;
+        }
+
+        /// <summary>Chain rule: entries for <paramref name="action"/> age from <paramref name="untilTick"/> at the earliest (the tick the current state first honours it).</summary>
+        public void SetHold(PlayerAction action, long untilTick)
+        {
+            int i = (int)action;
+            if (i >= 0 && i < ActionSlots) _holdUntil[i] = untilTick;
+        }
+
+        /// <summary>Every state entry clears the holds before setting its own; a hold never outlives the state that set it.</summary>
+        public void ClearHolds()
+        {
+            for (int i = 0; i < ActionSlots; i++) _holdUntil[i] = -1;
+        }
+
+        public long HoldUntil(PlayerAction action)
+        {
+            int i = (int)action;
+            return i >= 0 && i < ActionSlots ? _holdUntil[i] : -1;
         }
 
         public IInputSource Source
@@ -165,7 +192,11 @@ namespace Bellwrought.Player
                 if (!_entries[i].Active) continue;
                 // Age counts from the observed tick (when the game saw the press); PressTick is the input timestamp used by
                 // the perfect-guard late grace (A3 section 2.7) and must not shorten the buffer window of a late-delivered press.
-                if (tick - _entries[i].ObservedTick >= _baseline.BufferTicks(_entries[i].Action)) _entries[i].Active = false;
+                // Chain rule: a hold registered by the state machine moves the origin to the tick the state first honours the action.
+                long origin = _entries[i].ObservedTick;
+                int slot = (int)_entries[i].Action;
+                if (slot >= 0 && slot < ActionSlots && _holdUntil[slot] > origin) origin = _holdUntil[slot];
+                if (tick - origin >= _baseline.BufferTicks(_entries[i].Action)) _entries[i].Active = false;
             }
         }
 

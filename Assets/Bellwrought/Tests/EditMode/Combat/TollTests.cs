@@ -20,6 +20,30 @@ namespace Bellwrought.Tests.EditMode.Combat
             EM_Toll_CapsAndOncePerInstance();
             EM_Toll_DecayAndFloor();
             EM_Toll_NoGainDuringIntroTransition();
+            EM_Toll_SeedPoolsArePublished();
+        }
+
+        [Test]
+        public void EM_Toll_SeedPoolsArePublished()
+        {
+            // Critic cycle 1 defect 4 / critic 2 E15: the scenario seeded toll = 100 through SetPools, which wrote the
+            // field without publishing, so the HUD ring and the analysis ledger read 0 for 1316 ticks and the Weapon Art
+            // fired from an apparently empty ring. Seeding a pool is a state change and must reach every event-only reader.
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Bus.Flush();
+                h.Events.Clear();
+                h.Resources.SetPools(80f, 55f, 100f, 2, 0);
+                h.Bus.Flush();
+                Assert.AreEqual(1, h.Events.Toll.Count, "SetPools publishes TollChanged");
+                Assert.AreEqual(100f, h.Events.Toll[0].Current, 1e-4f);
+                Assert.AreEqual(1, h.Events.Stamina.Count, "SetPools publishes StaminaChanged");
+                Assert.AreEqual(55f, h.Events.Stamina[0].Current, 1e-4f);
+                Assert.AreEqual(StaminaSource.Reset, h.Events.Stamina[0].Source);
+                Assert.AreEqual(1, h.Events.Health.Count, "SetPools publishes HealthChanged");
+                Assert.AreEqual(80f, h.Events.Health[0].Current, 1e-4f);
+                Assert.AreEqual(HealthSource.Reset, h.Events.Health[0].Source);
+            }
         }
 
         [Test]
@@ -102,6 +126,7 @@ namespace Bellwrought.Tests.EditMode.Combat
             using (CombatHarness h = new CombatHarness())
             {
                 h.Resources.SetPools(100f, 100f, 60f, 3, 0);
+                h.Bus.Flush(); h.Events.Clear(); // the seed publishes a TollSource.Practice event (fix wave 2); this test reads the decay one
                 h.Step(479);
                 Assert.AreEqual(60f, h.Resources.Toll, 1e-4f, "no decay before 8 s of passivity");
                 h.Step(1);
