@@ -240,7 +240,7 @@ def _close(actual: float, expected: float) -> bool:
     return abs(actual - expected) <= abs(expected) * DAMAGE_TOLERANCE
 
 
-def check_damage(hit: dict, catalog: "Catalog | None") -> str | None:
+def check_damage(hit: dict, catalog: "Catalog | None", meter_before: float | None = None, threshold: float | None = None, tripped_break: bool = False) -> str | None:
     """
     ZERO_DAMAGE_CONTACT / EXPECTED_DAMAGE for one hit row, or None. Guarded and perfect-guard rows take the resolver's
     guard path (residual fraction, no break intake) and are out of scope here.
@@ -264,15 +264,81 @@ def check_damage(hit: dict, catalog: "Catalog | None") -> str | None:
         across = catalog.expected(any_band) or pairs
         best = max(across, key=lambda p: (p[0] + p[1]))
         return "ZERO_DAMAGE_CONTACT" if (best[0] > 0.0 or best[1] > 0.0) else None
+    # Break intake is capped by what is left under the threshold, and is 0 once the meter is already pinned there
+    # (the post-Break lockout). Both are the resolver behaving correctly, not a mismatch.
+    headroom = None
+    if threshold is not None and meter_before is not None:
+        headroom = max(0.0, threshold - meter_before)
     for exp_h, exp_b in pairs:
-        if _close(health, exp_h) and _close(brk, exp_b):
+        capped_b = exp_b if headroom is None else min(exp_b, headroom)
+        if _close(health, exp_h) and _close(brk, capped_b):
+            return None
+        # The hit that trips the Break: the remainder it fills is not observable at frame resolution, so require
+        # only that the health damage is right and the break did not exceed the catalog.
+        if tripped_break and _close(health, exp_h) and brk <= exp_b * (1.0 + DAMAGE_TOLERANCE):
             return None
     return "EXPECTED_DAMAGE"
+
+
+def _boss_break(frame: dict) -> "float | None":
+    boss = frame.get("boss")
+    if not isinstance(boss, dict):
+        return None
+    value = boss.get("break")
+    return None if value is None else float(value)
+
+
+def _break_meter_before(doc: dict, tick: int) -> "float | None":
+    """The Break meter on the last frame BEFORE this hit applied (the headroom the hit could still fill)."""
+    best = None
+    best_tick = None
+    for frame in doc.get("frames", []):
+        ft = frame.get("tick")
+        if ft is None or ft >= tick:
+            continue
+        value = _boss_break(frame)
+        if value is None:
+            continue
+        if best_tick is None or ft > best_tick:
+            best, best_tick = value, ft
+    return best
+
+
+def _break_tripped_at(doc: dict, tick: int) -> bool:
+    """True when the boss entered its Break stagger on this tick, i.e. this hit is the one that broke it."""
+    state_now = None
+    state_prev = None
+    prev_tick = None
+    for frame in doc.get("frames", []):
+        boss = frame.get("boss")
+        if not isinstance(boss, dict):
+            continue
+        ft = frame.get("tick")
+        if ft == tick:
+            state_now = str(boss.get("state", ""))
+        elif ft is not None and ft < tick and (prev_tick is None or ft > prev_tick):
+            state_prev, prev_tick = str(boss.get("state", "")), ft
+    return state_now == "Stagger" and state_prev != "Stagger"
+
+
+def _break_threshold(doc: dict) -> "float | None":
+    """The threshold, inferred as the highest meter the run reaches. None when the run never Breaks."""
+    peak = None
+    broke = False
+    for frame in doc.get("frames", []):
+        value = _boss_break(frame)
+        if value is not None and (peak is None or value > peak):
+            peak = value
+        boss = frame.get("boss")
+        if isinstance(boss, dict) and str(boss.get("state", "")) in ("Stagger", "RiposteWindow"):
+            broke = True
+    return peak if (broke and peak) else None
 
 
 def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
     """Recompute flags from frame data. Returns the analysis summary."""
     frames = doc["frames"]
+    break_threshold = _break_threshold(doc)
     frame_flags: Counter[str] = Counter()
     for frame in frames:
         for flag in frame.get("flags", []):
@@ -322,7 +388,8 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
                     verdict = "CONTACT_EARLY"
                 else:
                     verdict = "ok"
-            damage_flag = check_damage(event, catalog)
+            meter_before = _break_meter_before(doc, t_hit)
+            damage_flag = check_damage(event, catalog, meter_before, break_threshold, _break_tripped_at(doc, t_hit))
             if damage_flag:
                 computed[damage_flag] += 1
                 verdict = damage_flag if verdict in ("ok", "no-visible-contact-data") else verdict + "+" + damage_flag

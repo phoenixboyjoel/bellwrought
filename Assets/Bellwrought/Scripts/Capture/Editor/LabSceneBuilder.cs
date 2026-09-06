@@ -48,6 +48,7 @@ namespace Bellwrought.Capture.Editor
         public FrameDumper Dumper;
         public CaptureCameraSet CameraSet;
         public CaptureHitShapeOverlay Overlay;
+        public RenderSocketProbe RenderProbe;
         public PerfRecorder Perf;
         public MemoryRecorder Memory;
         public GameObject CaptureObject;
@@ -161,6 +162,9 @@ namespace Bellwrought.Capture.Editor
             b.Dumper = b.CaptureObject.AddComponent<FrameDumper>();
             b.CameraSet = b.CaptureObject.AddComponent<CaptureCameraSet>();
             b.Overlay = b.CaptureObject.AddComponent<CaptureHitShapeOverlay>();
+            // Measures the RENDERED weapon against the target hurtboxes so visibleContact is a measurement rather
+            // than an echo of the simulation (critic cycle 1, defect 3). Without it the analyzer refuses to PASS.
+            b.RenderProbe = b.CaptureObject.AddComponent<RenderSocketProbe>();
             b.Perf = b.CaptureObject.AddComponent<PerfRecorder>();
             b.Memory = b.CaptureObject.AddComponent<MemoryRecorder>();
             b.Overlay.Bind(b.Context);
@@ -171,7 +175,8 @@ namespace Bellwrought.Capture.Editor
             // ---- scene root (first sibling so it reads first in the hierarchy; execution order does the real sequencing)
             GameObject rootGo = new GameObject("LabRoot");
             b.Root = rootGo.AddComponent<LabSceneRoot>();
-            b.Root.Configure(b.Context, b.World, b.Rules, b.Player, playerGo != null ? playerGo.transform : null, b.Effigy, lockPoint, b.InputRig, b.CameraRig, b.AudioRouter, b.Runner, 0f);
+            b.Root.Configure(b.Context, b.World, b.Rules, b.Player, playerGo != null ? playerGo.transform : null, b.Effigy, lockPoint, b.InputRig, b.CameraRig, b.AudioRouter, b.Runner, 0f,
+                b.RenderProbe);
             rootGo.transform.SetSiblingIndex(0);
             return b;
         }
