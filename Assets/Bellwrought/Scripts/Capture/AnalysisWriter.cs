@@ -22,7 +22,7 @@ namespace Bellwrought.Capture
         public static readonly string[] KnownFlags =
         {
             "CONTACT_LATE", "CONTACT_EARLY", "AUDIO_DRIFT", "VFX_DRIFT", "HITSTOP_DRIFT", "DOUBLE_HIT", "GHOST_HIT", "MISS_THROUGH", "BRANCH_SWITCH", "TRACK_ACTIVE",
-            "ZERO_DAMAGE_CONTACT", "EXPECTED_DAMAGE", "NO_RENDER_CONTACT",
+            "ZERO_DAMAGE_CONTACT", "EXPECTED_DAMAGE", "NO_RENDER_CONTACT", "WEAPON_NOT_DRAWN",
         };
         private static readonly string[] BandNames = { "blade", "shaft", "head", "haft" };
         private static readonly string[] PlayerStateNames = System.Enum.GetNames(typeof(PlayerState));
@@ -57,11 +57,30 @@ namespace Bellwrought.Capture
             public readonly int HurtboxIndex;
             public readonly float SubSample;
 
+            // B8: sockets are not a mesh. These say whether the weapon those sockets belong to was actually being DRAWN on
+            // the frame; VisibilityMeasured false means UNKNOWN (the probe could not find the rig), never "yes".
+            public readonly bool VisibilityMeasured;
+            public readonly bool RendererDrawn;
+            public readonly int RendererCount;
+            public readonly int RenderersEnabled;
+            public readonly int RenderersDrawn;
+            public readonly bool RendererInGameplayFrustum;
+
             public RenderContact(bool hasSockets, int socketCount, bool detected, AttackInstanceId instance, int attackIdHash, Vector3 point,
                 ContactBand band, HurtZone zone, SurfaceFamily surface, int linkIndex, int hurtboxIndex, float subSample)
+                : this(hasSockets, socketCount, detected, instance, attackIdHash, point, band, zone, surface, linkIndex, hurtboxIndex, subSample,
+                    false, false, 0, 0, 0, false)
+            {
+            }
+
+            public RenderContact(bool hasSockets, int socketCount, bool detected, AttackInstanceId instance, int attackIdHash, Vector3 point,
+                ContactBand band, HurtZone zone, SurfaceFamily surface, int linkIndex, int hurtboxIndex, float subSample,
+                bool visibilityMeasured, bool rendererDrawn, int rendererCount, int renderersEnabled, int renderersDrawn, bool rendererInGameplayFrustum)
             {
                 HasSockets = hasSockets; SocketCount = socketCount; Detected = detected; Instance = instance; AttackIdHash = attackIdHash;
                 Point = point; Band = band; Zone = zone; Surface = surface; LinkIndex = linkIndex; HurtboxIndex = hurtboxIndex; SubSample = subSample;
+                VisibilityMeasured = visibilityMeasured; RendererDrawn = rendererDrawn; RendererCount = rendererCount;
+                RenderersEnabled = renderersEnabled; RenderersDrawn = renderersDrawn; RendererInGameplayFrustum = rendererInGameplayFrustum;
             }
 
             /// <summary>No rendered rig to measure (no probe, or the weapon FBX carries no sockets yet).</summary>
@@ -78,10 +97,16 @@ namespace Bellwrought.Capture
 
         private readonly Dictionary<int, string> _attackNames = new Dictionary<int, string>(64);
         private readonly Dictionary<long, long> _renderContactTick = new Dictionary<long, long>(64);
+        /// <summary>Per hit key: was the weapon DRAWN on the frame that recorded this instance's render contact? Absent = unknown.</summary>
+        private readonly Dictionary<long, bool> _renderContactDrawn = new Dictionary<long, bool>(64);
         private readonly string _buildHash, _profile, _unity, _scenario, _quality, _inputDevice, _startedUtc;
         private string _weapon = "";
         private long _renderSocketFrames;
         private long _renderContactFrames;
+        private long _visibilityFrames;
+        private long _undrawnFrames;
+        private string _visibilityCamera = "";
+        private bool _closeFlagsApplied;
         private int _maxSocketCount;
         private readonly uint _seed;
         private readonly int _width, _height;
@@ -106,6 +131,12 @@ namespace Bellwrought.Capture
         public long RenderContactFrames => _renderContactFrames;
         /// <summary>Highest socket count the probe ever resolved (3 for a blade/maul, 4 for the glaive).</summary>
         public int MaxSocketCount => _maxSocketCount;
+        /// <summary>Rendered frames on which the probe could evaluate whether the weapon was being DRAWN (B8).</summary>
+        public long VisibilityFrames => _visibilityFrames;
+        /// <summary>Of those, the frames on which no weapon renderer was drawn at all.</summary>
+        public long UndrawnFrames => _undrawnFrames;
+        /// <summary>True once any frame answered the drawn question. False = the run never measured it and cannot PASS.</summary>
+        public bool VisibilityMeasured => _visibilityFrames > 0;
         /// <summary>
         /// "renderSocket" once any frame measured the rendered rig, else "simContact". The analyzer refuses to PASS a
         /// simContact run: there T_vis is the simulation's own contact tick and the |T_hit − T_vis| rule proves nothing.
@@ -118,6 +149,12 @@ namespace Bellwrought.Capture
         public void SetWeapon(string weaponId)
         {
             _weapon = weaponId ?? "";
+        }
+
+        /// <summary>Names the camera the probe's per-camera frustum fact was measured against ("" = none bound).</summary>
+        public void SetVisibilityCamera(string cameraName)
+        {
+            _visibilityCamera = cameraName ?? "";
         }
 
         /// <summary>Registers an attack id hash → catalog id ("vigil.light1") so hitEvents carry the id the analyzer looks up.</summary>
@@ -182,6 +219,11 @@ namespace Bellwrought.Capture
             {
                 _renderSocketFrames++;
                 if (render.SocketCount > _maxSocketCount) _maxSocketCount = render.SocketCount;
+            }
+            if (render.VisibilityMeasured)
+            {
+                _visibilityFrames++;
+                if (!render.RendererDrawn) _undrawnFrames++;
             }
             if (render.Detected) _renderContactFrames++;
             if (tick <= _lastTick) tick = _lastTick + 1; // the schema demands strictly increasing ticks; a repeated tick is itself reported by TickMonotonic
@@ -319,6 +361,16 @@ namespace Bellwrought.Capture
                 w.Property("detected", render.Detected);
                 w.Property("method", MethodRenderSocket);
                 w.Property("socketCount", render.SocketCount);
+                // B8: the sockets say WHERE, these say WHETHER ANYTHING WAS DRAWN there. Omitted entirely when the probe could
+                // not evaluate it, so a reader can tell "not drawn" from "never looked" — the analyzer refuses to PASS either.
+                if (render.VisibilityMeasured)
+                {
+                    w.Property("rendererDrawn", render.RendererDrawn);
+                    w.Property("rendererCount", render.RendererCount);
+                    w.Property("renderersEnabled", render.RenderersEnabled);
+                    w.Property("renderersDrawn", render.RenderersDrawn);
+                    w.Property("rendererInGameplayFrustum", render.RendererInGameplayFrustum);
+                }
                 if (render.Detected)
                 {
                     w.Property("attackInstanceId", render.Instance.Value);
@@ -332,7 +384,13 @@ namespace Bellwrought.Capture
                     w.Property("hurtbox", render.HurtboxIndex);
                     w.Property("tickFraction", render.SubSample);
                     long rkey = OneHitPerInstance.Key(render.Instance, visTarget);
-                    if (!_renderContactTick.ContainsKey(rkey)) _renderContactTick[rkey] = tick;
+                    if (!_renderContactTick.ContainsKey(rkey))
+                    {
+                        _renderContactTick[rkey] = tick;
+                        // Pin the drawn-ness of THE frame that recorded the contact. Left absent when unmeasured, so the hit
+                        // row reports null rather than a comfortable default.
+                        if (render.VisibilityMeasured) _renderContactDrawn[rkey] = render.RendererDrawn;
+                    }
                 }
                 w.EndObject();
             }
@@ -440,6 +498,43 @@ namespace Bellwrought.Capture
             }
         }
 
+        /// <summary>
+        /// B8. A hit whose render contact was recorded on a frame where the weapon mesh was NOT being drawn: the sockets were
+        /// where the swing said they were, and there was nothing on screen at that point. This is the defect three captures
+        /// walked past with 0 flags. Evaluated at close, like NO_RENDER_CONTACT, because a tick's measurement lands after that
+        /// tick's hit is serialized. Silent when the run never measured drawn-ness at all — the analyzer refuses such a run on
+        /// its own, and inventing per-hit flags from an unmeasured fact would be its own kind of lie.
+        /// </summary>
+        private void FlagHitsWithUndrawnWeapon()
+        {
+            if (_renderSocketFrames <= 0) return;
+            for (int i = 0; i < _hits.Count; i++)
+            {
+                HitRecord rec = _hits[i];
+                long key = OneHitPerInstance.Key(rec.Instance, rec.Target);
+                bool drawn;
+                if (_renderContactDrawn.TryGetValue(key, out drawn) && !drawn) AddFlag("WEAPON_NOT_DRAWN");
+            }
+        }
+
+        /// <summary>
+        /// Runs the close-time flag passes once and folds them back into TotalFlags / ContactPass. Before B8 these flags landed
+        /// in summary.flags but never in summary.contactPass (Finalize had already run), so a run could carry NO_RENDER_CONTACT
+        /// and still report contactPass true and exit 0 — the analyzer caught it, the player's own exit code did not.
+        /// </summary>
+        private void ApplyCloseFlags()
+        {
+            if (_closeFlagsApplied) return;
+            _closeFlagsApplied = true;
+            FlagHitsWithoutRenderContact();
+            FlagHitsWithUndrawnWeapon();
+            if (!_finalized) return; // Finalize has not run: it will total the flags itself
+            int total = 0;
+            foreach (KeyValuePair<string, int> kv in _flags) total += kv.Value;
+            TotalFlags = total;
+            ContactPass = total == 0;
+        }
+
         private void WriteHit(JsonWriter w, EventLedger ledger, long tick, AttackInstanceId instance, CombatantId target, int attackIdHash, Vector3 point, Vector3 normal,
             string material, string zone, float health, float brk, bool guarded, bool perfect, ICombatant targetCombatant)
         {
@@ -479,6 +574,11 @@ namespace Bellwrought.Capture
             {
                 w.Property("renderContactTick", renderTick);
                 w.Property("renderToOutcomeTicks", tick - renderTick);
+                // B8, the fact the whole task turns on: was the weapon actually being drawn on that contact frame?
+                // null = the probe never evaluated it, which the analyzer treats as "not proven drawn", not as "fine".
+                bool drawnAtContact;
+                if (_renderContactDrawn.TryGetValue(key, out drawnAtContact)) w.Property("renderContactDrawn", drawnAtContact);
+                else w.PropertyNull("renderContactDrawn");
             }
             else
             {
@@ -571,9 +671,12 @@ namespace Bellwrought.Capture
             w.Property("renderSocketFrames", _renderSocketFrames);
             w.Property("renderContactFrames", _renderContactFrames);
             w.Property("socketCount", _maxSocketCount);
+            w.Property("rendererVisibilityFrames", _visibilityFrames);
+            w.Property("rendererUndrawnFrames", _undrawnFrames);
+            w.Property("rendererVisibilityCamera", _visibilityCamera);
             w.EndObject();
             w.RawProperty("frames", "[" + _frames.ToString() + "]"); // Name + Raw would emit a second comma ("frames":,[...]) — caught by the offline schema test
-            FlagHitsWithoutRenderContact();
+            ApplyCloseFlags();
             w.BeginObject("summary");
             w.Property("contactPass", ContactPass);
             // contactPass stays "no flags were raised". Whether the run was MEASURED at all is a separate fact, reported here
@@ -582,6 +685,10 @@ namespace Bellwrought.Capture
             w.Property("contactMeasured", _renderSocketFrames > 0);
             w.Property("renderSocketFrames", _renderSocketFrames);
             w.Property("renderContactFrames", _renderContactFrames);
+            // B8: a second, independent "was it measured": sockets in the right place is not a weapon on screen.
+            w.Property("rendererVisibilityMeasured", _visibilityFrames > 0);
+            w.Property("rendererVisibilityFrames", _visibilityFrames);
+            w.Property("rendererUndrawnFrames", _undrawnFrames);
             w.BeginObject("flags");
             for (int i = 0; i < KnownFlags.Length; i++) w.Property(KnownFlags[i], FlagCount(KnownFlags[i]));
             foreach (KeyValuePair<string, int> kv in _flags)

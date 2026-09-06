@@ -167,6 +167,13 @@ namespace Bellwrought.Player.Editor
                 // destroyed: DestroyImmediate on a component of a (nested) prefab instance is not allowed.
                 Animator weaponAnimator = instance.GetComponent<Animator>();
                 if (weaponAnimator != null) weaponAnimator.enabled = false;
+                // Critic cycle 2, D1: the weapon vanished for the whole active window of every swing. These are skinned
+                // meshes whose own Animator is disabled (the hand poses them), so nothing refreshes the bounds Unity culls
+                // against and they go stale where the blade used to be - the faster and wider the swing, the further the
+                // mesh travels outside its own stale box and the renderer is culled from every camera at once. Recompute
+                // from the skinned vertices each frame; three small meshes, and correctness beats the saving.
+                SkinnedMeshRenderer[] weaponSkins = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                for (int k = 0; k < weaponSkins.Length; k++) weaponSkins[k].updateWhenOffscreen = true;
                 instance.SetActive(i == startIndex);
                 visuals[i] = instance;
                 attached++;

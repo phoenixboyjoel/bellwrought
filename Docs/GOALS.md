@@ -59,14 +59,18 @@ Completion conditions (all required; each needs an evidence path, per SHARED_CON
 - [x] `run_editmode_tests.ps1` and `run_playmode_tests.ps1` green; replay-hash determinism test passes - EditMode 220/220
       (`TestResults/EditMode/20260905-142954.xml`), PlayMode 70/70 + 1 ignored in batchmode (`TestResults/PlayMode/20260905-150822.xml`;
       `PM_Determinism_ReplayHashMatches` and `EM_Determinism_ReplayHashMatches` pass at 60/30/120 fps and irregular deltas)
-- [x] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons - **RE-TICKED 2026-09-06 on a real measurement.** QACapture a0f45d1, seed 1,
-      clean tree, all three kits **PASS with `contactMethod: renderSocket`** (measured on the rendered frame: true) and **0 flags**:
-      vigil 11 hits / 1779 frames, maul 7 / 1775, glaive 10 / 1786; every hit `|T_hit - T_vis| = 0` ticks (mean 0.0, max 0) against the 1-tick rule.
-      This row was un-ticked on 2026-09-05 because the previous 0-tick delta compared the simulation against itself (`simContact`); the analyzer now refuses
-      that method outright, and it refused this exact pipeline three times before passing (simContact echo, then a probe that was never instantiated, then a real
-      2-tick lead that produced the hit-shape baker, R-027 / F1-08). The maul's cycle-1 zero-damage haft contacts are gone: all 7 hits land on the `head` band at
-      catalog damage (light1 31 / 46.2, light3 49 / 89.76, heavy 70 / 126.72). Analyzer also enforces ZERO_DAMAGE_CONTACT and catalog expected-damage per band.
-      Artefacts under `Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-06_a0f45d1_qacapture\`; mirrors in `Captures/CombatLab/`, rows in `Docs/CAPTURE_INDEX.md`.
+- [ ] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons -
+      **UN-TICKED AGAIN 2026-09-06, second time. Root re-ticked this row on 2026-09-06 on a PASS that was not evidence, and that was root's error.** Critic cycle 2 (all three critics,
+      independently) found the gate still could not fail: the analyzer took the render-contact tick NEAREST the outcome while its own comment said *first*, applied no band or hurtbox
+      agreement, and fell back to any attack's contact within six ticks. The kits fight at 0.98 m against a 0.5 m capsule, so a socket overlaps almost continuously and a nearest match
+      always existed - every hit scored delta 0 by construction. The engine had recorded the honest answer all along in each hit's `renderContactTick` (13-14 ticks before the outcome on
+      the vigil kit) and the analyzer discarded that column.
+      Corrected rule (2026-09-06): T_vis is the engine's own first contact for that instance, no any-instance fallback, plus BAND_MISMATCH when the certifying contact is not the band and
+      hurtbox that took the damage, plus B8's WEAPON_NOT_DRAWN and its refusal to pass a run that cannot prove the weapon was drawn. **Re-measured on the identical capture set
+      2026-09-06_a0f45d1: vigil 0 -> 10 flags (CONTACT_LATE 10), maul 0 -> 12 (BAND_MISMATCH 6, CONTACT_LATE 6), glaive 0 -> 6.** The gate can now return a negative, which is the only
+      thing that makes a future PASS worth anything.
+      Re-tick only when a clean-tree capture passes this rule on its own evidence: weapon provably drawn at contact, first-contact-to-outcome within 1 tick, and the certifying contact on
+      the band that took the damage.
 - [ ] Critic cycle 1 on the Combat Lab captures recorded in Docs/CRITIC_CYCLES.md with fixes at the cause (no particle/hit-stop masking)
 - [x] `run_all_gates.ps1 -Fencepost 1` exits 0 - run 2026-09-05 16:22-16:34 with `-SkipArt` (art validated separately the same day; R-021):
       7/7 gates PASS on fd1030c (environment, content 16 generators/0 errors, EditMode 220/220, PlayMode 70/71 + 1 ignored, Development build,

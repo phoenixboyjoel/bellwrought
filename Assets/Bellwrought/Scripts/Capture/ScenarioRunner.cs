@@ -284,6 +284,11 @@ namespace Bellwrought.Capture
             {
                 Transform visual = playerVisualRoot != null ? playerVisualRoot : player.transform;
                 renderProbe.Bind(context, player, visual);
+                // B8: the probe also answers "was the weapon being DRAWN?". isVisible is camera-agnostic, so hand it the
+                // gameplay camera as well for the separate per-camera frustum fact.
+                Camera gameplayCamera;
+                if (cameraSet != null && cameraSet.TryGet(CaptureCameraSet.Gameplay, out gameplayCamera)) renderProbe.BindCamera(gameplayCamera);
+                if (_analysis != null) _analysis.SetVisibilityCamera(renderProbe.VisibilityCameraName);
                 renderProbe.Arm(OnProbeMeasured);
                 _probeArmed = true;
                 if (!renderProbe.HasSockets)

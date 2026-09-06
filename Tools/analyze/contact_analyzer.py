@@ -22,6 +22,17 @@ Fix wave 2 (critic cycle 1, defect 3). Three additions, all of which a build wit
   * EXPECTED_DAMAGE - the damage applied differs by more than 1% from what the catalog says for that attack, weapon,
     band, charge and zone. The expectation is recomputed here from Assets/Bellwrought/Data/Weapons/attacks.json, which
     the runtime never consults at capture time, so this is an independent check and not an echo of the resolver.
+
+Fix wave 3 (critic cycle 2, defect 3 - B8). renderSocket was still not proof: the probe measured socket TRANSFORM
+positions, which stay correct while the weapon MESH is not drawn at all. Three captures reported renderSocket,
+contactMeasured true, contactPass true and 0 flags for swings whose blade was absent from every frame of the active
+window. Two additions:
+
+  * WEAPON_NOT_DRAWN - a hit whose visible-contact frame recorded no drawn weapon renderer
+    (visibleContact.rendererDrawn false, or the hit row's renderContactDrawn false).
+  * PASS is REFUSED for such a run, exactly as it is for simContact - and equally for a run in which drawn-ness was
+    never recorded at all. UNKNOWN IS NOT PROOF: a document that carries no rendererDrawn anywhere (every analysis
+    written before this field existed) is treated as "not proven drawn", not as "fine". Silence is not evidence.
 """
 
 from __future__ import annotations
@@ -46,6 +57,7 @@ KNOWN_FLAGS = (
     "VFX_DRIFT",
     "HITSTOP_DRIFT",
     "DOUBLE_HIT",
+    "BAND_MISMATCH",
     "GHOST_HIT",
     "MISS_THROUGH",
     "BRANCH_SWITCH",
@@ -53,6 +65,7 @@ KNOWN_FLAGS = (
     "ZERO_DAMAGE_CONTACT",
     "EXPECTED_DAMAGE",
     "NO_RENDER_CONTACT",
+    "WEAPON_NOT_DRAWN",
 )
 HEADER_REQUIRED = {
     "buildHash": str,
@@ -136,6 +149,8 @@ def validate(doc: object) -> list[str]:
             visible = frame.get("visibleContact")
             if visible is not None and (not isinstance(visible, dict) or not isinstance(visible.get("detected"), bool)):
                 problems.append(f"{where}.visibleContact must be an object with boolean 'detected'")
+            elif isinstance(visible, dict) and "rendererDrawn" in visible and not isinstance(visible["rendererDrawn"], bool):
+                problems.append(f"{where}.visibleContact.rendererDrawn must be a boolean when present")
     summary = doc.get("summary")
     if not isinstance(summary, dict):
         problems.append("summary must be an object")
@@ -240,6 +255,26 @@ def _close(actual: float, expected: float) -> bool:
     return abs(actual - expected) <= abs(expected) * DAMAGE_TOLERANCE
 
 
+def _band_agreement(event: dict, contact: "dict | None") -> "str | None":
+    """
+    The contact that certifies a hit must be the same part of the weapon on the same hurtbox that took the damage.
+    Without this a haft graze certifies a head hit, and a contact on the brass head certifies damage applied to the
+    iron body - both observed in the cycle-2 captures.
+    """
+    if not isinstance(contact, dict):
+        return None
+    hit_band = event.get("band")
+    vis_band = contact.get("band")
+    if hit_band and vis_band and str(hit_band) != str(vis_band):
+        return "BAND_MISMATCH"
+    target = str(event.get("target", ""))
+    hit_zone = target.split("/", 1)[1] if "/" in target else ""
+    vis_zone = contact.get("zone")
+    if hit_zone and vis_zone and str(hit_zone) != str(vis_zone):
+        return "BAND_MISMATCH"
+    return None
+
+
 def check_damage(hit: dict, catalog: "Catalog | None", meter_before: float | None = None, threshold: float | None = None, tripped_break: bool = False) -> str | None:
     """
     ZERO_DAMAGE_CONTACT / EXPECTED_DAMAGE for one hit row, or None. Guarded and perfect-guard rows take the resolver's
@@ -335,30 +370,70 @@ def _break_threshold(doc: dict) -> "float | None":
     return peak if (broke and peak) else None
 
 
+def _drawn_by_tick(frames: list) -> "dict[int, bool]":
+    """
+    tick -> "was a weapon renderer actually being drawn on that frame", from visibleContact.rendererDrawn.
+
+    A tick is ABSENT from this map when the frame did not record the fact - which is every frame of every analysis
+    written before the field existed. Absent must never be read as True by any caller; see _hit_drawn.
+    """
+    out: dict[int, bool] = {}
+    for frame in frames:
+        visible = frame.get("visibleContact")
+        if not isinstance(visible, dict):
+            continue
+        drawn = visible.get("rendererDrawn")
+        if isinstance(drawn, bool) and isinstance(frame.get("tick"), int):
+            out[frame["tick"]] = drawn
+    return out
+
+
+def _hit_drawn(event: dict, t_vis: "int | None", drawn_ticks: "dict[int, bool]") -> "bool | None":
+    """
+    True / False / None (= never recorded) for "was the weapon drawn on this hit's contact frame".
+
+    The writer pins the fact on the hit row itself (renderContactDrawn) at the frame that first recorded the render
+    contact for that attack instance; the per-frame map is the fallback for the frame this analyzer independently
+    chose as T_vis. None is returned only when neither source carries the fact, and None is never treated as proof.
+    """
+    recorded = event.get("renderContactDrawn")
+    if isinstance(recorded, bool):
+        return recorded
+    if t_vis is not None and t_vis in drawn_ticks:
+        return drawn_ticks[t_vis]
+    return None
+
+
 def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
     """Recompute flags from frame data. Returns the analysis summary."""
     frames = doc["frames"]
     break_threshold = _break_threshold(doc)
+    method_render_socket = str(doc.get("header", {}).get("contactMethod", "")) == MEASURED_CONTACT_METHOD
     frame_flags: Counter[str] = Counter()
     for frame in frames:
         for flag in frame.get("flags", []):
             frame_flags[flag] += 1
 
-    # Visible-contact rule per hit event: T_vis = first tick with visibleContact.detected for the same attackInstanceId
-    # (when the runner tags it) or the nearest detected frame within the search window.
+    # Visible-contact rule per hit event: T_vis is the FIRST tick this attack instance was in contact - never the tick
+    # nearest the outcome, which is what made the gate unable to fail (cycle 2).
     visible_by_instance: dict[object, list[int]] = {}
     visible_ticks: list[int] = []
+    contact_by_tick: dict[int, dict] = {}
     for frame in frames:
         visible = frame.get("visibleContact")
         if isinstance(visible, dict) and visible.get("detected") is True:
             visible_ticks.append(frame["tick"])
+            contact_by_tick.setdefault(frame["tick"], visible)
             inst = visible.get("attackInstanceId")
             if inst is not None:
                 visible_by_instance.setdefault(inst, []).append(frame["tick"])
 
+    drawn_ticks = _drawn_by_tick(frames)
+
     hits: list[dict] = []
     seen_pairs: Counter[tuple] = Counter()
     computed: Counter[str] = Counter()
+    drawn_counts = {"drawn": 0, "notDrawn": 0, "unknown": 0}
     for frame in frames:
         for event in frame.get("hitEvents", []):
             t_hit = frame["tick"]
@@ -369,14 +444,21 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
             seen_pairs[pair] += 1
             if seen_pairs[pair] == 2:
                 computed["DOUBLE_HIT"] += 1
+            # Prefer the engine's own per-hit renderContactTick (the first contact it saw for this instance); else the
+            # earliest instance-matched contact tick. There is deliberately no any-instance fallback: crediting a hit
+            # with a neighbouring attack's contact is how a run full of interpenetration scored a perfect zero.
             t_vis = None
-            candidates = visible_by_instance.get(inst)
-            if candidates:
-                t_vis = min(candidates, key=lambda v: (abs(v - t_hit), v))
-            elif visible_ticks:
-                nearest = min(visible_ticks, key=lambda v: (abs(v - t_hit), v))
-                if abs(nearest - t_hit) <= CONTACT_SEARCH_WINDOW_TICKS:
-                    t_vis = nearest
+            recorded = event.get("renderContactTick")
+            if isinstance(recorded, (int, float)) and not isinstance(recorded, bool):
+                t_vis = int(recorded)
+            else:
+                candidates = visible_by_instance.get(inst)
+                if candidates:
+                    t_vis = min(candidates)
+                elif method_render_socket:
+                    # The run measured render sockets and recorded no contact at all for this instance. That is the
+                    # finding, not a gap to fill with someone else's contact.
+                    computed["NO_RENDER_CONTACT"] += 1
             delta = None if t_vis is None else t_hit - t_vis
             verdict = "no-visible-contact-data"
             if delta is not None:
@@ -388,6 +470,22 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
                     verdict = "CONTACT_EARLY"
                 else:
                     verdict = "ok"
+            band_flag = _band_agreement(event, contact_by_tick.get(t_vis) if t_vis is not None else None)
+            if band_flag:
+                computed[band_flag] += 1
+                verdict = band_flag if verdict in ("ok", "no-visible-contact-data") else verdict + "+" + band_flag
+
+            # Was there a weapon on screen at the moment this contact was recorded? Socket transforms are correct while
+            # the mesh is culled, so a "measured" contact with no drawn renderer is a measurement of nothing (B8).
+            drawn = _hit_drawn(event, t_vis, drawn_ticks)
+            if drawn is True:
+                drawn_counts["drawn"] += 1
+            elif drawn is False:
+                drawn_counts["notDrawn"] += 1
+                computed["WEAPON_NOT_DRAWN"] += 1
+                verdict = "WEAPON_NOT_DRAWN" if verdict in ("ok", "no-visible-contact-data") else verdict + "+WEAPON_NOT_DRAWN"
+            else:
+                drawn_counts["unknown"] += 1
             meter_before = _break_meter_before(doc, t_hit)
             damage_flag = check_damage(event, catalog, meter_before, break_threshold, _break_tripped_at(doc, t_hit))
             if damage_flag:
@@ -409,6 +507,7 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
                     "perfect": event.get("perfect"),
                     "tVis": t_vis,
                     "deltaTicks": delta,
+                    "weaponDrawn": drawn,
                     "verdict": verdict,
                 }
             )
@@ -435,6 +534,23 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
             f"contactMethod is '{contact_method}', not '{MEASURED_CONTACT_METHOD}': T_vis was taken from the simulation, "
             "not measured on the rendered frame, so no visible-contact claim in this run is evidence"
         )
+    # A weapon whose sockets are in the right place but whose mesh is not drawn is not a visible contact. Refuse the run
+    # the same way simContact is refused: on proof of absence, AND on absence of proof (B8).
+    visibility_recorded = bool(drawn_ticks) or drawn_counts["drawn"] + drawn_counts["notDrawn"] > 0
+    if drawn_counts["notDrawn"]:
+        refusals.append(
+            f"{drawn_counts['notDrawn']} hit(s) recorded a visible contact on a frame with NO drawn weapon renderer "
+            "(WEAPON_NOT_DRAWN): the sockets were measured, the weapon was not on screen"
+        )
+    if measured and not visibility_recorded:
+        refusals.append(
+            "no frame records whether the weapon was being drawn (visibleContact.rendererDrawn is absent throughout): "
+            "this run predates the drawn-check, and unknown is treated as NOT PROVEN DRAWN, not as drawn"
+        )
+    elif drawn_counts["unknown"]:
+        refusals.append(
+            f"{drawn_counts['unknown']} hit(s) have no drawn-weapon evidence on their contact frame: not proven drawn"
+        )
     if catalog is None:
         refusals.append("attack catalog not found: ZERO_DAMAGE_CONTACT and EXPECTED_DAMAGE could not be checked")
     return {
@@ -452,6 +568,13 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
         "contactMethod": contact_method,
         "contactMeasured": measured,
         "renderSocketFrames": doc["header"].get("renderSocketFrames"),
+        "rendererVisibilityRecorded": visibility_recorded,
+        "rendererVisibilityFrames": doc["header"].get("rendererVisibilityFrames"),
+        "rendererUndrawnFrames": doc["header"].get("rendererUndrawnFrames"),
+        "rendererVisibilityCamera": doc["header"].get("rendererVisibilityCamera"),
+        "hitsWithDrawnWeapon": drawn_counts["drawn"],
+        "hitsWithoutDrawnWeapon": drawn_counts["notDrawn"],
+        "hitsDrawnUnknown": drawn_counts["unknown"],
         "damageChecked": catalog is not None,
         "refusals": refusals,
         "contactPass": total_flags == 0 and not refusals,
@@ -473,6 +596,10 @@ def render_report(summary: dict, analysis_path: Path) -> str:
         f"- rule: |T_hit - T_vis| <= {CONTACT_TOLERANCE_TICKS} tick at 60 Hz; runner contactPass = {summary['runnerContactPass']}",
         f"- contact method: `{summary['contactMethod']}` (measured on the rendered frame: {summary['contactMeasured']});"
         f" catalog damage checked: {summary['damageChecked']}",
+        f"- weapon drawn on the contact frame: {summary['hitsWithDrawnWeapon']} hit(s) yes,"
+        f" {summary['hitsWithoutDrawnWeapon']} no, {summary['hitsDrawnUnknown']} not recorded"
+        f"  (drawn-check present in this run: {summary['rendererVisibilityRecorded']};"
+        f" frustum camera: {summary['rendererVisibilityCamera']})",
         "",
         "## Flags",
         "",
@@ -490,12 +617,13 @@ def render_report(summary: dict, analysis_path: Path) -> str:
         "",
         "## Hits",
         "",
-        "| tick | instance | attack | band | target | health | expected | break | expected | guarded | perfect | T_vis | delta | verdict |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| tick | instance | attack | band | target | health | expected | break | expected | guarded | perfect | T_vis | delta | drawn | verdict |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     lines += [
         f"| {h['tick']} | {h['attackInstanceId']} | {h['attackId']} | {h['band']} | {h['target']} | {h['healthDamage']} | {h['expectedHealth']}"
-        f" | {h['breakDamage']} | {h['expectedBreak']} | {h['guarded']} | {h['perfect']} | {h['tVis']} | {h['deltaTicks']} | {h['verdict']} |"
+        f" | {h['breakDamage']} | {h['expectedBreak']} | {h['guarded']} | {h['perfect']} | {h['tVis']} | {h['deltaTicks']}"
+        f" | {'not recorded' if h['weaponDrawn'] is None else h['weaponDrawn']} | {h['verdict']} |"
         for h in summary["hitTable"]
     ]
     reason = f"{summary['totalFlags']} flag(s)"
@@ -544,7 +672,8 @@ def main(argv: list[str]) -> int:
     flag_line = ", ".join(f"{k}={v}" for k, v in summary["flags"].items() if v)
     print(
         f"ANALYSIS {summary['scenario']} frames={summary['frames']} hits={summary['hits']} flags={summary['totalFlags']}"
-        f" method={summary['contactMethod']} {('(' + flag_line + ')') if flag_line else ''}"
+        f" method={summary['contactMethod']} drawn={summary['hitsWithDrawnWeapon']}/notDrawn={summary['hitsWithoutDrawnWeapon']}"
+        f"/unknown={summary['hitsDrawnUnknown']} {('(' + flag_line + ')') if flag_line else ''}"
     )
     for refusal in summary["refusals"]:
         print(f"REFUSED {refusal}")

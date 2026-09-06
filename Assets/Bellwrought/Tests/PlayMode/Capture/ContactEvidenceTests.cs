@@ -194,7 +194,221 @@ namespace Bellwrought.Tests.PlayMode.Capture
             Assert.IsTrue(locator.TryGet(WeaponSocketLocator.Hook, out hook));
         }
 
+        // ---------------------------------------------------------------- B8: sockets are not a mesh
+
+        /// <summary>
+        /// The defect the cycle-2 critic found: socket transforms stay correct while the weapon mesh is not drawn, and the
+        /// probe happily "measured" a contact for a weapon nobody could see. A renderer that cannot draw — component
+        /// disabled, GameObject inactive, scale collapsed, ShadowsOnly — must come back NOT DRAWN, never silently drawn.
+        /// </summary>
+        [Test]
+        public void RenderSocketProbe_ARendererThatCannotDrawReportsNotDrawn()
+        {
+            GameObject root = new GameObject("PlayerVisual");
+            _spawned.Add(root);
+            GameObject hand = Child(root.transform, "Weapon_R");
+            GameObject blade = Rig(hand.transform, "sk_vigil_blade");
+            Renderer renderer = blade.GetComponent<Renderer>();
+            RenderSocketProbe probe = NewProbe();
+            probe.BindVisualRoot(root.transform);
+
+            probe.Measure(0L, 0f);
+            Assert.IsTrue(probe.VisibilityMeasured, "the rig was located, so drawn-ness is a measured fact and not unknown");
+            Assert.AreEqual(1, probe.RendererCount, "the equipped rig's renderer was found");
+            Assert.AreEqual(1, probe.RenderersEnabled, "nothing stops this renderer from drawing");
+
+            renderer.enabled = false;
+            probe.Measure(1L, 0f);
+            Assert.IsTrue(probe.VisibilityMeasured);
+            Assert.AreEqual(1, probe.RendererCount, "the renderer still exists...");
+            Assert.AreEqual(0, probe.RenderersEnabled, "...but a disabled Renderer draws nothing");
+            Assert.AreEqual(0, probe.RenderersDrawn);
+            Assert.IsFalse(probe.RendererDrawn, "a disabled renderer must never report the weapon as drawn");
+
+            renderer.enabled = true;
+            blade.SetActive(false);
+            probe.Measure(2L, 0f);
+            Assert.IsFalse(probe.RendererDrawn, "an inactive GameObject draws nothing either");
+
+            blade.SetActive(true);
+            blade.transform.localScale = Vector3.zero;
+            probe.Measure(3L, 0f);
+            Assert.IsFalse(probe.RendererDrawn, "a collapsed lossyScale draws nothing a camera can resolve");
+
+            blade.transform.localScale = Vector3.one;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            probe.Measure(4L, 0f);
+            Assert.IsFalse(probe.RendererDrawn, "ShadowsOnly puts the weapon in the shadow pass and nowhere the eye looks");
+
+            // And the invariant that keeps the count honest whatever the culling did this frame.
+            Assert.LessOrEqual(probe.RenderersDrawn, probe.RenderersEnabled, "a renderer cannot be drawn without being able to draw");
+            Assert.AreEqual(probe.RenderersDrawn > 0, probe.RendererDrawn);
+        }
+
+        /// <summary>
+        /// No rendered weapon rig to look at is UNKNOWN, not "drawn". The writer then omits the fact entirely and
+        /// Tools/analyze/contact_analyzer.py refuses to PASS, the same way it refuses simContact.
+        /// </summary>
+        [Test]
+        public void RenderSocketProbe_WithNoWeaponRigDrawnNessIsUnknownNotTrue()
+        {
+            GameObject root = new GameObject("PlayerVisual");
+            _spawned.Add(root);
+            RenderSocketProbe probe = NewProbe();
+            probe.BindVisualRoot(root.transform);
+            probe.Measure(0L, 0f);
+            Assert.IsFalse(probe.VisibilityMeasured, "nothing named Weapon_R below the visual root: the question was not answered");
+            Assert.IsFalse(probe.RendererDrawn, "and an unanswered question is never answered 'drawn'");
+            AnalysisWriter.RenderContact packed = probe.ToRenderContact();
+            Assert.IsFalse(packed.VisibilityMeasured, "the measurement carries the unknown through to the writer");
+            Assert.IsFalse(packed.RendererDrawn);
+        }
+
+        /// <summary>
+        /// The per-camera fact, kept separate from RendererDrawn on purpose: Renderer.isVisible is true for ANY camera,
+        /// the four review cameras included, so it cannot say the gameplay view saw the weapon. This one can.
+        /// </summary>
+        [Test]
+        public void RenderSocketProbe_GameplayFrustumFactFollowsTheBoundCamera()
+        {
+            GameObject root = new GameObject("PlayerVisual");
+            _spawned.Add(root);
+            GameObject hand = Child(root.transform, "Weapon_R");
+            GameObject blade = Rig(hand.transform, "sk_vigil_blade");
+            blade.transform.position = new Vector3(0f, 1f, 3f);
+            GameObject camGo = new GameObject("gameplay");
+            _spawned.Add(camGo);
+            UnityEngine.Camera cam = camGo.AddComponent<UnityEngine.Camera>();
+            cam.enabled = false; // the frustum is pure maths; the camera never has to render for this fact
+            camGo.transform.position = new Vector3(0f, 1f, 0f);
+            camGo.transform.rotation = Quaternion.identity; // looking down +Z, straight at the blade
+
+            RenderSocketProbe probe = NewProbe();
+            probe.BindVisualRoot(root.transform);
+            probe.BindCamera(cam);
+            probe.Measure(0L, 0f);
+            Assert.AreEqual("gameplay", probe.VisibilityCameraName, "the report has to name the camera it used");
+            Assert.IsTrue(probe.RendererInGameplayFrustum, "the weapon is in front of the gameplay camera");
+
+            camGo.transform.rotation = Quaternion.Euler(0f, 180f, 0f); // looking away
+            probe.Measure(1L, 0f);
+            Assert.IsFalse(probe.RendererInGameplayFrustum, "and out of frustum once the camera turns its back");
+        }
+
+        /// <summary>
+        /// End to end through the document: a hit whose render contact landed on an undrawn frame is written as
+        /// renderContactDrawn false, raises WEAPON_NOT_DRAWN and takes contactPass down with it. Before B8 this exact run
+        /// produced "0 flags, contactPass true" — which is how three captures of an invisible weapon were signed off.
+        /// </summary>
+        [Test]
+        public void AnalysisWriter_AContactOnAnUndrawnFrameFlagsWeaponNotDrawnAndFailsTheRun()
+        {
+            EventBus bus = new EventBus();
+            EventLedger ledger = new EventLedger(bus, Player, Effigy, "Practice Effigy");
+            CombatClock clock = new CombatClock(1u);
+            AnalysisWriter writer = NewWriter();
+            writer.SetWeapon("vigil_blade");
+            writer.SetVisibilityCamera("gameplay");
+            writer.RegisterAttackName(1234, "vigil.light1");
+            AttackInstanceId instance = new AttackInstanceId(7ul);
+            bus.Publish(new AttackStarted(80L, Player, 1234, instance, 0f));
+            bus.Flush();
+
+            // Sockets resolved, the swept weapon capsule overlapped the hurtbox — and nothing was being drawn there.
+            AnalysisWriter.RenderContact undrawnTouch = new AnalysisWriter.RenderContact(true, 3, true, instance, 1234,
+                new Vector3(0f, 1f, 1.2f), ContactBand.Blade, HurtZone.Body, SurfaceFamily.Iron, 1, 0, 1f,
+                true, false, 1, 1, 0, false);
+            writer.AppendFrame(ledger, 83L, clock, null, null, null, null, null, null, undrawnTouch);
+            ledger.EndTick(83L);
+            bus.Publish(new HitLanded(96L, instance, Player, Effigy, 1234, 22f, 18f, HurtZone.Body, SurfaceFamily.Iron,
+                new Vector3(0f, 1f, 1.2f), Vector3.back, ReactionKind.None, InterruptClass.Medium, 0.09f, 0.38f));
+            bus.Flush();
+            writer.AppendFrame(ledger, 96L, clock, null, null, null, null, null, null, undrawnTouch);
+            writer.Finalize(null, null);
+
+            Assert.AreEqual(2L, writer.VisibilityFrames, "both frames answered the drawn question");
+            Assert.AreEqual(2L, writer.UndrawnFrames, "and both answered 'no'");
+            string json = writer.ToJson();
+            StringAssert.Contains("\"rendererDrawn\":false", json, "the per-frame fact is in the document, not only in a live flag");
+            StringAssert.Contains("\"renderContactDrawn\":false", json, "and it is pinned onto the hit that claimed the contact");
+            StringAssert.Contains("\"rendererVisibilityMeasured\":true", json);
+            Assert.AreEqual(1, writer.FlagCount("WEAPON_NOT_DRAWN"), "one hit, one flag");
+            Assert.IsFalse(writer.ContactPass, "and the run must not pass: " + writer.TotalFlags + " flag(s)");
+            StringAssert.Contains("\"contactPass\":false", json);
+            ledger.Dispose();
+        }
+
+        /// <summary>A drawn contact writes the same fields with the opposite answer and raises nothing.</summary>
+        [Test]
+        public void AnalysisWriter_ADrawnContactRecordsTheFactAndRaisesNoFlag()
+        {
+            EventBus bus = new EventBus();
+            EventLedger ledger = new EventLedger(bus, Player, Effigy, "Practice Effigy");
+            CombatClock clock = new CombatClock(1u);
+            AnalysisWriter writer = NewWriter();
+            writer.RegisterAttackName(1234, "vigil.light1");
+            AttackInstanceId instance = new AttackInstanceId(7ul);
+            bus.Publish(new AttackStarted(80L, Player, 1234, instance, 0f));
+            bus.Flush();
+            AnalysisWriter.RenderContact drawnTouch = new AnalysisWriter.RenderContact(true, 3, true, instance, 1234,
+                new Vector3(0f, 1f, 1.2f), ContactBand.Blade, HurtZone.Body, SurfaceFamily.Iron, 1, 0, 1f,
+                true, true, 1, 1, 1, true);
+            writer.AppendFrame(ledger, 83L, clock, null, null, null, null, null, null, drawnTouch);
+            ledger.EndTick(83L);
+            bus.Publish(new HitLanded(84L, instance, Player, Effigy, 1234, 22f, 18f, HurtZone.Body, SurfaceFamily.Iron,
+                new Vector3(0f, 1f, 1.2f), Vector3.back, ReactionKind.None, InterruptClass.Medium, 0.09f, 0.38f));
+            bus.Flush();
+            writer.AppendFrame(ledger, 84L, clock, null, null, null, null, null, null, drawnTouch);
+            writer.Finalize(null, null);
+            string json = writer.ToJson();
+            StringAssert.Contains("\"rendererDrawn\":true", json);
+            StringAssert.Contains("\"renderContactDrawn\":true", json);
+            Assert.AreEqual(0, writer.FlagCount("WEAPON_NOT_DRAWN"), "a weapon that was on screen raises nothing");
+            Assert.AreEqual(0, writer.UndrawnFrames);
+            ledger.Dispose();
+        }
+
+        /// <summary>An unmeasured drawn-check writes NO field at all, so the analyzer can tell "not drawn" from "never looked".</summary>
+        [Test]
+        public void AnalysisWriter_UnmeasuredVisibilityWritesNothingRatherThanADefault()
+        {
+            EventBus bus = new EventBus();
+            EventLedger ledger = new EventLedger(bus, Player, Effigy, "Practice Effigy");
+            CombatClock clock = new CombatClock(1u);
+            AnalysisWriter writer = NewWriter();
+            AnalysisWriter.RenderContact unmeasured = new AnalysisWriter.RenderContact(true, 3, false, AttackInstanceId.None, 0,
+                Vector3.zero, ContactBand.Blade, HurtZone.Body, SurfaceFamily.Flesh, -1, -1, 0f);
+            writer.AppendFrame(ledger, 10L, clock, null, null, null, null, null, null, unmeasured);
+            writer.Finalize(null, null);
+            string json = writer.ToJson();
+            Assert.IsFalse(json.Contains("\"rendererDrawn\""), "no claim is made about a fact that was never measured");
+            StringAssert.Contains("\"rendererVisibilityMeasured\":false", json, "and the summary says so out loud");
+            Assert.AreEqual(0L, writer.VisibilityFrames);
+            ledger.Dispose();
+        }
+
         // ---------------------------------------------------------------- helpers
+
+        private RenderSocketProbe NewProbe()
+        {
+            GameObject go = new GameObject("RenderSocketProbe");
+            _spawned.Add(go);
+            return go.AddComponent<RenderSocketProbe>();
+        }
+
+        /// <summary>An equipped weapon rig: a real renderer with real bounds, plus the wpn_* socket contract.</summary>
+        private static GameObject Rig(Transform hand, string name)
+        {
+            GameObject rig = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rig.name = name;
+            rig.transform.SetParent(hand, false);
+            Collider collider = rig.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider); // a mesh is wanted, a physics body is not
+            Child(rig.transform, "wpn_base").transform.localPosition = new Vector3(0f, 0f, 0.15f);
+            Child(rig.transform, "wpn_mid").transform.localPosition = new Vector3(0f, 0f, 0.75f);
+            Child(rig.transform, "wpn_tip").transform.localPosition = new Vector3(0f, 0f, 1.35f);
+            return rig;
+        }
 
         private static AnalysisWriter NewWriter()
         {
