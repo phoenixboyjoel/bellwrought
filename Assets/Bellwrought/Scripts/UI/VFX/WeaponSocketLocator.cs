@@ -34,6 +34,7 @@ namespace Bellwrought.Presentation
         private IRenderedWeaponSockets _seam;
         private readonly Transform[] _sockets = new Transform[SocketNames.Length];
         private int _weaponChildCount = -1;
+        private Transform _activeWeapon;   // the equipped rig under Weapon_R; a swap flips active flags, not the child count
         private int _seamRevision = int.MinValue;
         private int _found;
         private int _resolves;
@@ -53,6 +54,7 @@ namespace Bellwrought.Presentation
             _seam = null;
             _found = 0;
             _weaponChildCount = -1;
+            _activeWeapon = null;
             _seamRevision = int.MinValue;
             for (int i = 0; i < _sockets.Length; i++) _sockets[i] = null;
             if (_root != null)
@@ -74,6 +76,9 @@ namespace Bellwrought.Presentation
             }
             if (_weaponRoot == null) { Resolve(); return; }
             if (_weaponRoot.childCount != _weaponChildCount) { Resolve(); return; }
+            // A weapon swap toggles active flags with all three rigs still parented, so the child count is unchanged
+            // and only the active child moves (root, fix wave 2: B2's request on this file).
+            if (!ReferenceEquals(ActiveWeaponChild(_weaponRoot), _activeWeapon)) { Resolve(); return; }
             for (int i = 0; i < _sockets.Length; i++)
             {
                 if (_sockets[i] == null && i < 3) { Resolve(); return; } // base/mid/tip are mandatory; a dead reference means the FBX was swapped
@@ -123,14 +128,37 @@ namespace Bellwrought.Presentation
             _weaponRoot = FindByName(_root, WeaponRootName);
             Transform searchRoot = _weaponRoot != null ? _weaponRoot : _root;
             _weaponChildCount = _weaponRoot != null ? _weaponRoot.childCount : -1;
+            _activeWeapon = ActiveWeaponChild(_weaponRoot);
+            // All three weapon rigs stay parented under Weapon_R and only the equipped one is active, so a name search that
+            // accepts inactive transforms can bind the WRONG kit's sockets and silently measure the wrong weapon. Take the
+            // active rig's sockets; fall back to an inactive match only if nothing active carries that name (resolving
+            // before the binder activates a rig), and re-resolve as soon as the active child changes.
             Transform[] all = searchRoot.GetComponentsInChildren<Transform>(true); // resolve-time only (equip / first bind), never per frame
-            for (int i = 0; i < all.Length; i++)
+            for (int pass = 0; pass < 2; pass++)
             {
-                int idx = IndexOf(all[i].name);
-                if (idx < 0 || _sockets[idx] != null) continue;
-                _sockets[idx] = all[i];
-                _found++;
+                bool activeOnly = pass == 0;
+                for (int i = 0; i < all.Length; i++)
+                {
+                    Transform t = all[i];
+                    if (activeOnly && !t.gameObject.activeInHierarchy) continue;
+                    int idx = IndexOf(t.name);
+                    if (idx < 0 || _sockets[idx] != null) continue;
+                    _sockets[idx] = t;
+                    _found++;
+                }
             }
+        }
+
+        /// <summary>The equipped rig: the first active direct child of Weapon_R. Null when nothing is parented or active.</summary>
+        private static Transform ActiveWeaponChild(Transform weaponRoot)
+        {
+            if (weaponRoot == null) return null;
+            for (int i = 0; i < weaponRoot.childCount; i++)
+            {
+                Transform c = weaponRoot.GetChild(i);
+                if (c.gameObject.activeInHierarchy) return c;
+            }
+            return null;
         }
 
         private static Transform FindByName(Transform root, string name)
