@@ -66,13 +66,28 @@ namespace Bellwrought.Bosses
             return applied;
         }
 
-        /// <summary>Per-tick recovery: after the delay without Break damage, the meter decays at the boss-specific rate.</summary>
-        public void Tick(long tick)
+        /// <summary>Per-tick recovery: after the delay without Break damage, the meter decays at the boss-specific rate. Returns true when the meter moved (presentation republishes it).</summary>
+        public bool Tick(long tick)
         {
-            if (Locked || _meter <= 0f) return;
-            if (tick - _lastBreakDamageTick < _t.RecoveryDelayTicks) return;
+            if (Locked || _meter <= 0f) return false;
+            if (tick - _lastBreakDamageTick < _t.RecoveryDelayTicks) return false;
             _meter -= _t.RecoveryPerTick;
             if (_meter < 0f) _meter = 0f;
+            return true;
+        }
+
+        /// <summary>
+        /// Scenario start state (ScenarioDefinition.boss.breakMeter): seed the meter below the threshold without a Break and re-arm the
+        /// recovery delay from <paramref name="tick"/>. Values at or above the threshold clamp just under it (a scenario cannot start mid-Break).
+        /// </summary>
+        public void Seed(float meter, long tick)
+        {
+            if (meter < 0f) meter = 0f;
+            float cap = _t.Threshold - 1e-3f;
+            if (meter > cap) meter = cap < 0f ? 0f : cap;
+            _meter = meter;
+            _lastBreakDamageTick = meter > 0f ? tick : long.MinValue;
+            _hasContributed = meter > 0f;
         }
 
         public void SetExternalLock(bool locked)
