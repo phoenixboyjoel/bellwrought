@@ -41,7 +41,9 @@ namespace Bellwrought.Core
         private bool _pendingLoadable;
         private AsyncOperation _op;
         private string _scenarioRoute;
-        private float _smokeExitAt = -1f; // QA: -bw-exit-after-seconds outside a scenario (title smoke), real seconds since startup
+        private float _smokeExitAt = -1f;
+        private bool _titleWithoutContent;   // Title entered with no Title.unity in the build (F1: no title scene yet)
+        private bool _autoLabRouted;         // Development builds enter the Combat Lab once so a person can play it (critic cycle 1, finding 9) // QA: -bw-exit-after-seconds outside a scenario (title smoke), real seconds since startup
         private bool _created;
 
         /// <summary>The live flow (set in Awake, cleared in OnDestroy). Null in EditMode tests that never called Awake.</summary>
@@ -209,6 +211,17 @@ namespace Bellwrought.Core
                         _scenarioRoute = null;
                         RequestScene(ScenePaths.StateOf(route), route);
                     }
+#if BELLWROUGHT_DEV
+                    // Development builds: with no Title scene in the build a person could never reach the lab (critic cycle 1).
+                    // Enter the Combat Lab once; QA scenario routes (-bw-scenario) take precedence and Release builds never do this.
+                    if (!_autoLabRouted && _titleWithoutContent && _scenarioRoute == null && _state == GameFlowState.Title
+                        && UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(ScenePaths.CombatLab) >= 0)
+                    {
+                        _autoLabRouted = true;
+                        Debug.Log(BootTag + " no Title scene in this Development build; entering the Combat Lab");
+                        RequestScene(GameFlowState.CombatLab, ScenePaths.CombatLab);
+                    }
+#endif
                     return;
                 case Phase.FadeBegin:
                     // one rendered frame between FadeBegin and the unload so presentation can start its fade
@@ -274,6 +287,7 @@ namespace Bellwrought.Core
             if (!_pendingLoadable)
             {
                 Debug.LogWarning(SceneTag + " " + _pendingPath + " is not in this build (or on disk); entering " + _pendingState + " without a content scene");
+                if (_pendingState == GameFlowState.Title) _titleWithoutContent = true;
                 _phase = Phase.Activating;
                 return;
             }

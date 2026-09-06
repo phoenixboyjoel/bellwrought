@@ -68,15 +68,16 @@ try {
     $build7 = 'nogit'
     if ($commit -match '^[0-9a-f]{7}') { $build7 = $commit.Substring(0, 7) }
     $exeSha = Get-BellwroughtFileSha256 -Path $exe
+    $codeSha = Get-BellwroughtCodeSha256 -ExePath $exe   # identity of the game code (the exe is Unity's stub)
     $size = Get-BellwroughtDirectorySize -Path $outDir
-    Write-BellwroughtLine ('BUILT ' + $exe + ' sha256 ' + $exeSha + ' package ' + [math]::Round($size / 1MB, 1) + ' MB')
+    Write-BellwroughtLine ('BUILT ' + $exe + ' exe-sha256 ' + $exeSha + ' code-sha256 ' + $codeSha + ' package ' + [math]::Round($size / 1MB, 1) + ' MB')
     Write-BellwroughtArtifact $exe
 
     $record = [ordered] @{
         schema = 'bellwrought.build-record/1'; profile = $Profile; commit = $commit; build7 = $build7
         dirty = [bool] (Get-BellwroughtConfigValue -Config $report -Key 'dirty' -Default 'True')
         version = $Version; unity = (Get-BellwroughtConfigValue -Config $report -Key 'unityVersion' -Default '')
-        builtUtc = (Get-BellwroughtConfigValue -Config $report -Key 'builtUtc' -Default ''); exe = $exe; exeSha256 = $exeSha
+        builtUtc = (Get-BellwroughtConfigValue -Config $report -Key 'builtUtc' -Default ''); exe = $exe; exeSha256 = $exeSha; codeSha256 = $codeSha
         packageBytes = $size; defines = (Get-BellwroughtConfigValue -Config $report -Key 'defines' -Default '')
         scriptingBackend = (Get-BellwroughtConfigValue -Config $report -Key 'scriptingBackend' -Default '')
         developmentBuild = [bool] (Get-BellwroughtConfigValue -Config $report -Key 'developmentBuild' -Default 'False')

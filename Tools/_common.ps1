@@ -283,6 +283,22 @@ function Get-BellwroughtFileSha256 {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Get-BellwroughtCodeSha256 {
+    # Build identity (critic cycle 1 finding): BELLWROUGHT.exe is Unity's player stub and hashes the same for every build and
+    # profile. The game code lives in <exe dir>\BELLWROUGHT_Data\Managed\Bellwrought.*.dll; hash their sorted (name, sha256) list.
+    param([Parameter(Mandatory)] [string] $ExePath)
+    $managed = Join-Path (Join-Path (Split-Path -Parent $ExePath) 'BELLWROUGHT_Data') 'Managed'
+    if (-not (Test-Path -LiteralPath $managed)) { return '' }
+    $lines = @()
+    foreach ($dll in (Get-ChildItem -LiteralPath $managed -File -Filter 'Bellwrought.*.dll' | Sort-Object Name)) {
+        $lines += ($dll.Name + ' ' + (Get-BellwroughtFileSha256 -Path $dll.FullName))
+    }
+    if ($lines.Count -eq 0) { return '' }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { return ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant() } finally { $sha.Dispose() }
+}
+
 function Get-BellwroughtDirectorySize {
     param([Parameter(Mandatory)] [string] $Path)
     $sum = (Get-ChildItem -LiteralPath $Path -Recurse -File -Attributes !ReparsePoint | Measure-Object -Property Length -Sum).Sum

@@ -51,6 +51,7 @@ function Invoke-BellwroughtScenarioCapture {
     if ($IndexPath.Length -eq 0) { $IndexPath = Join-Path $RepoRoot 'Docs\CAPTURE_INDEX.md' }
 
     $exeSha = Get-BellwroughtFileSha256 -Path $Exe
+    $codeSha = Get-BellwroughtCodeSha256 -ExePath $Exe   # game-code identity; the exe hash is Unity's stub (critic cycle 1)
     $build7 = 'nogit'; $unity = ''; $buildHash = ''
     $reportPath = Join-Path (Split-Path -Parent $Exe) 'build-report.json'
     if (Test-Path -LiteralPath $reportPath) {
@@ -157,6 +158,7 @@ function Invoke-BellwroughtScenarioCapture {
     $record['captureId'] = $captureId
     $record['buildHash'] = $buildHash
     $record['exeSha256'] = $exeSha
+    $record['codeSha256'] = $codeSha
     if ($unity.Length -gt 0) { $record['unity'] = $unity }
     $record['buildProfile'] = $Profile
     $record['scenario'] = $Scenario
