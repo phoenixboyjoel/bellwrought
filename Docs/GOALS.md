@@ -59,8 +59,8 @@ Completion conditions (all required; each needs an evidence path, per SHARED_CON
 - [x] `run_editmode_tests.ps1` and `run_playmode_tests.ps1` green; replay-hash determinism test passes - EditMode 220/220
       (`TestResults/EditMode/20260905-142954.xml`), PlayMode 70/70 + 1 ignored in batchmode (`TestResults/PlayMode/20260905-150822.xml`;
       `PM_Determinism_ReplayHashMatches` and `EM_Determinism_ReplayHashMatches` pass at 60/30/120 fps and irregular deltas)
-- [x] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons - QACapture f1fe8cc, seed 1:
-      vigil/maul/glaive full kits each 1323 ticks, 8 hits, |T_hit - T_vis| = 0 ticks, 0 flags, contactPass true; 5 review cameras x 1323 PNG -> mp4/strips under
+- [ ] `capture_combat_lab.ps1` produces frame-stepped captures on Q:; `Tools/analyze/contact_analyzer.py` reports contact-to-outcome latency within BALANCE.md limits for all three weapons - UN-TICKED 2026-09-05 after critic cycle 1 (defect 3): `visibleContact` was stamped from the simulation contact tick (method `simContact`), so the 0-tick delta measured nothing; re-tick only with the render-socket probe (fix wave 2, B6) on a clean-tree recapture. Captures that exist: QACapture f1fe8cc, seed 1:
+      vigil/maul/glaive full kits each 1323 ticks, 8 hits, 0 analyzer flags (the analyzer had no zero-damage / expected-damage / method checks yet; the Maul's 8 'hits' include zero-damage haft-band contacts, defect 2); 5 review cameras x 1323 PNG -> mp4/strips under
       `Q:\PFS-Media\artifacts\BELLW\qa-captures\combatlab\2026-09-05_f1fe8cc_qacapture\`; mirrors in `Captures/CombatLab/`, rows in `Docs/CAPTURE_INDEX.md`
 - [ ] Critic cycle 1 on the Combat Lab captures recorded in Docs/CRITIC_CYCLES.md with fixes at the cause (no particle/hit-stop masking)
 - [x] `run_all_gates.ps1 -Fencepost 1` exits 0 - run 2026-09-05 16:22-16:34 with `-SkipArt` (art validated separately the same day; R-021):
