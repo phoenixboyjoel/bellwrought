@@ -10,7 +10,7 @@ Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
 |---|---|---|---|
 | B2 | Combat/Player: zero-band pass-through, animator default state, weapon attach, buffer, stamina, per-weapon impact | **reported, verified, committed** | `4d33f30` |
 | B3 | Camera: HUD-safe framing, lock event + reframe, impulse | **reported, verified, committed** | `5a0fade` |
-| B4 | Blender: attack entry poses, weapon value read, mantle | running | — |
+| B4 | Blender: attack entry poses, weapon value read, mantle | **reported, verified, committed**; follow-up running (charged-release entry) | `81864b9` |
 | B5 | Effigy: break payoff, refill, placement, hurtboxes, materials | **reported, verified, committed** | `7c77b73` |
 | B6 | Presentation/Capture: contact probe, HUD/Toll, audio, scenarios, materials | running | — |
 
@@ -48,8 +48,14 @@ Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
   tree stands). Nothing B5 wrote is real until content regeneration runs.
 - **B3 changed serialized fields on `CameraModeProfile`.** The camera rig generator must run before any capture, and
   `hudSafe` should read 1 on the combat modes afterwards.
-- **B4 left `Tools/blender/player/unfinished_anim.py` referencing an undefined `ENTERED_TWO_HANDED` at line 657**
-  (static analysis, while the agent was still running). Re-check when B4 reports; an art rebuild would hit it.
+- ~~B4 left an undefined `ENTERED_TWO_HANDED`~~ — resolved: that was mid-edit, the symbol is defined and both art
+  validators exit 0. Root separately confirmed `clips.json` is byte-identical at sha256 `2fb0265f...`, so no clip name
+  or tick length moved under B2's attack data.
+- **B4 measured everything in EEVEE previews, not URP.** Value *ratios* transfer, absolute values do not; the weapon
+  and mantle reads have to be re-judged from the next gameplay capture, not from the preview sheets.
+- **Charged releases still pop** (150-170 deg single-frame Hand_R steps). B4 left it because the opener is authored
+  against idle while the clip is entered from the charged hold. Root ruled the rule is 'each opener matches the pose
+  it is entered from' and sent a bounded follow-up; not yet landed.
 
 ## B3's asks on other agents (root to land or confirm)
 
