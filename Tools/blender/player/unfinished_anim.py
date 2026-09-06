@@ -398,6 +398,13 @@ def apply_pose(k, st, root=None, chest=None, pelvis=None, head=None, spine1=None
     return k
 
 
+def spine_from_chest(chest):
+    """spine1/spine2 for a pose whose chest comes from an archetype beat: the torso reads as one curve
+    (s11.8), so the two mid-spine bones take a fixed share of the chest angles. Every pose built on an
+    archetype beat must use this, or two poses that name the same beat still sit on different spines."""
+    return (chest[0] * 0.3, chest[1] * 0.25, 0)
+
+
 # ---- attack archetypes ------------------------------------------------------------------------
 # Each returns the beats dict: ant (wind-up hold), c0 (contact start), mid (optional), c1 (contact
 # end), fol (overshoot). Every beat: hand_r=(pos, aim, roll), chest, pelvis, head, optional hand_l.
@@ -537,11 +544,48 @@ def arch_crook_cast():
         fol=dict(hand_r=A((-0.22, -0.36, 1.10), (-0.16, -0.96, -0.22)), chest=(12, -10, 0), pelvis=(4, -4, 0), head=(4, 4, 0)))
 
 
+def charged_hold_pose(weapon):
+    """The resting beat of `<weapon>_charged_hold_loop` (its amp = 0 key), as apply_pose keywords.
+
+    A charged release is entered from that loop and never from idle, so `charged_hold` and the release's
+    frame 0 both read this one definition: move the hold's stance and the release's opener follows it.
+    """
+    st = stance_for(weapon)
+    arch = arch_overhead(deep=True) if weapon != "glaive" else arch_thrust()
+    b = arch["ant"]
+    # spine_from_chest, the same rule beat() uses, so the hold sits on the same spine as the wind-up beat
+    # it flows into; apply_pose would otherwise fall back to the STANCE's spine and the IK arms would
+    # counter-rotate ~19 deg in one frame correcting for the moved shoulder.
+    # The root carries the charge CROUCH only, no planar weight shift: the hold exports with
+    # rootMotionPolicy "none" and the release with "xz", so any planar offset here survives on the hold
+    # and is stripped from the release, and the difference lands as a Root step at the cross-fade.
+    spine = spine_from_chest(b["chest"])
+    return dict(root=(0.0, 0.0, st["root"][2] - 0.05), chest=b["chest"], pelvis=b["pelvis"], head=b["head"],
+                spine1=spine, spine2=spine, hand_r=b["hand_r"], grip=WEAPON_TOKEN[weapon])
+
+
+# ---- clip entry archetypes ---------------------------------------------------------------------
+# A clip's frame 0 is its ENTRY pose and must match the pose the clip is actually entered FROM, so a
+# runtime cross-fade has nothing to absorb. Idle is the entry for most attacks; this map names the
+# exceptions, keyed by attackId:
+#   "two_handed"    the Vigil Art cuts fire out of the two-handed Art stance, so frame 0 keeps the
+#                   attack's own grip instead of the idle stance's free left hand.
+#   "charged_hold"  the charged releases are entered from `<w>_charged_hold_loop`, so frame 0 is that
+#                   loop's resting pose (charged_hold_pose) instead of the stance.
+ENTRY_DEFAULT = "idle"
+ENTRY_ARCHETYPE = {
+    "vigil.art.deflectcut": "two_handed",
+    "vigil.art.timeoutcut": "two_handed",
+    "vigil.charged": "charged_hold",
+    "maul.charged": "charged_hold",
+    "glaive.charged": "charged_hold",
+}
+# the name this map grew out of, kept for the fix-wave-2 reports that cite it; derived, so it cannot drift
+ENTERED_TWO_HANDED = frozenset(k for k, v in ENTRY_ARCHETYPE.items() if v == "two_handed")
+
+
 # ---- attack table: attackId -> (archetype, options) --------------------------------------------
 # options: lunge (m forward), step (rear foot steps with the lunge), two_hand (Vigil only), dip (root z)
-# Attacks the player does NOT trigger from idle: the Vigil Art cuts fire out of the two-handed Art stance,
-# so their frame 0 keeps the weapon grip (see attack_clip). Everything else opens from the idle pose.
-ENTERED_TWO_HANDED = frozenset({"vigil.art.deflectcut", "vigil.art.timeoutcut"})
 
 ATTACK_CHOREO = {
     "vigil.light1": (arch_diag_cut, dict(lunge=0.20, dip=-0.02)),
@@ -595,6 +639,12 @@ def attack_clip(pz, row, log, name=None):
     step = bool(opt.get("step", False))
     pz.begin(name, T, False)
     base_root = Vector(st["root"])
+    entry = ENTRY_ARCHETYPE.get(row["attackId"], ENTRY_DEFAULT)
+    # A clip entered from the charge hold starts in that hold's crouch and RISES OUT of it across the
+    # wind-up instead of stepping up to stance height at the first beat (which the planted feet used to
+    # absorb as a 23 deg Shin_L step). The hold's root is planar-free, so the movementCurve the motor
+    # consumes still starts at the origin.
+    entry_dip = (charged_hold_pose(w)["root"][2] - base_root.z) if entry == "charged_hold" else 0.0
 
     def root_at(t):
         # forward travel (-Y) grows from wind-up end to contact end, eased; lateral side-step likewise
@@ -606,7 +656,11 @@ def attack_clip(pz, row, log, name=None):
             u = (t - windup) / float(max(1, c1 - windup))
             u = u * u * (3 - 2 * u)
         dip_u = min(1.0, max(0.0, (t - windup * 0.5) / max(1.0, c1 - windup * 0.5)))
-        return Vector((side * u, -lunge * u, base_root.z + dip * math.sin(math.pi * dip_u)))
+        z = base_root.z + dip * math.sin(math.pi * dip_u)
+        if entry_dip:
+            e = 1.0 - min(1.0, t / float(max(1, windup)))
+            z += entry_dip * (e * e * (3 - 2 * e))
+        return Vector((side * u, -lunge * u, z))
 
     fl0 = Vector(st["foot_l"][0])
     fr0 = Vector(st["foot_r"][0])
@@ -637,8 +691,8 @@ def attack_clip(pz, row, log, name=None):
         k = Key(t, interp, easing)
         r = root_at(t)
         k.root(*r)
-        k.spine(chest=b["chest"], pelvis=b["pelvis"], head=b["head"], spine1=(b["chest"][0] * 0.3, b["chest"][1] * 0.25, 0),
-                spine2=(b["chest"][0] * 0.3, b["chest"][1] * 0.25, 0))
+        spine = spine_from_chest(b["chest"])
+        k.spine(chest=b["chest"], pelvis=b["pelvis"], head=b["head"], spine1=spine, spine2=spine)
         hr = b["hand_r"]
         k.hand("R", hr[0], hr[1], hr[2])
         k.grip(grip)
@@ -650,15 +704,23 @@ def attack_clip(pz, row, log, name=None):
         feet(k, t)
         pz.key(k)
 
-    # Frame 0 is the clip's ENTRY pose. For everything the player triggers from idle/locomotion it keeps the
-    # STANCE's own grip rather than the attack's, so a runtime cross-fade has nothing to absorb: the only
-    # clips this changes are the two-handed Vigil attacks (heavy, heavy_charged, light_03), whose frame 0
-    # used to snap the left hand onto the hilt 47.8 deg away from the idle pose - the second hand now travels
-    # onto the grip across the wind-up instead (fix wave 2, defect 5, measured on the exported FBX).
-    # ENTERED_TWO_HANDED lists the clips that are NOT entered from idle (the Vigil Art cuts follow the
-    # two-handed Art stance), which keep their own grip at frame 0.
+    # Frame 0 is the clip's ENTRY pose: it matches the pose the clip is actually entered FROM, so a
+    # runtime cross-fade has nothing to absorb. ENTRY_ARCHETYPE names which pose that is; idle is the
+    # entry for every attack it does not list.
+    #   idle          keep the STANCE's own grip rather than the attack's. The clips this changes are the
+    #                 two-handed Vigil attacks (heavy, light_03), whose frame 0 used to snap the left hand
+    #                 onto the hilt 47.8 deg away from the idle pose - the second hand now travels onto the
+    #                 grip across the wind-up instead (fix wave 2, defect 5, measured on the exported FBX).
+    #   two_handed    the Vigil Art cuts follow the two-handed Art stance, so frame 0 keeps their grip.
+    #   charged_hold  the charged releases open on the charged hold loop's resting pose. They used to open
+    #                 at idle and then snap 150/170/97 deg (Hand_R) onto the wound-up pose inside four
+    #                 frames, because the clip is entered from the hold and never from idle
+    #                 (fix wave 2 follow-up).
     k = Key(0, "BEZIER", "EASE_IN")
-    apply_pose(k, st, root=root_at(0), **({"grip": grip} if row["attackId"] in ENTERED_TWO_HANDED else {}))
+    if entry == "charged_hold":
+        apply_pose(k, st, **dict(charged_hold_pose(w), root=root_at(0)))
+    else:
+        apply_pose(k, st, root=root_at(0), **({"grip": grip} if entry == "two_handed" else {}))
     pz.key(k)
     ant_reach = max(1, windup - 3)
     beat(ant_reach, arch["ant"], "BEZIER", "AUTO")
@@ -789,16 +851,17 @@ def guard_clip(pz, weapon, clip, name, T):
 
 
 def charged_hold(pz, weapon, name, T):
+    """The charge stance loop. Its amp = 0 beat is `charged_hold_pose(weapon)`, which the matching
+    `<weapon>_heavy_charged` release also opens on, so the hold -> release cross-fade has no step."""
     st = stance_for(weapon)
-    arch = arch_overhead(deep=True) if weapon != "glaive" else arch_thrust()
-    b = arch["ant"]
-    grip = WEAPON_TOKEN[weapon]
+    base = charged_hold_pose(weapon)
+    rt, ch, hr = base["root"], base["chest"], base["hand_r"]
     pz.begin(name, T, True)
     for t, amp in ((0, 0.0), (T // 4, 1.0), (T // 2, 0.0), (3 * T // 4, -1.0), (T, 0.0)):
         k = Key(t, "SINE", "EASE_IN_OUT")
-        hr = b["hand_r"]
-        apply_pose(k, st, root=(0, 0.04, st["root"][2] - 0.05 - 0.006 * abs(amp)), chest=(b["chest"][0] - 1.0 * amp, b["chest"][1], b["chest"][2]),
-                   pelvis=b["pelvis"], head=b["head"], hand_r=(Vector(hr[0]) + Vector((0.006 * amp, 0, 0.01 * amp)), hr[1], hr[2]), grip=grip)
+        apply_pose(k, st, root=(rt[0], rt[1], rt[2] - 0.006 * abs(amp)), chest=(ch[0] - 1.0 * amp, ch[1], ch[2]),
+                   pelvis=base["pelvis"], head=base["head"], spine1=base["spine1"], spine2=base["spine2"],
+                   hand_r=(Vector(hr[0]) + Vector((0.006 * amp, 0, 0.01 * amp)), hr[1], hr[2]), grip=base["grip"])
         pz.key(k)
     return pz.end(weapon=weapon)
 

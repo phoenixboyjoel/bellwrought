@@ -251,3 +251,228 @@ Shared-contract change requested:
 - `unfinished_vigil_art_deflect_cut` was briefly caught by the entry-pose change and got worse (its first-12
   step went 63.00 -> 99.57 deg) because it follows the two-handed Art stance, not idle. Exempted via
   `ENTERED_TWO_HANDED` and re-measured back to its original behaviour.
+
+
+---
+
+## Follow-up: charged release entry poses
+
+Scope: risk 2 of the section above — the three charged releases were authored to open on the IDLE pose
+while the player only ever reaches them from the charged HOLD loop. Root ruled that "attack openers start
+from the idle pose" is really "each clip's opener matches the pose it is actually entered from", idle being
+the entry for most attacks, and asked for the `ENTERED_TWO_HANDED` mechanism to be generalised rather than
+duplicated. Nothing else from the risk list was touched.
+
+```
+Result: COMPLETE
+
+Work completed:
+- `ENTERED_TWO_HANDED` is generalised into `ENTRY_ARCHETYPE`, a map from attackId to the pose the clip is
+  entered from, with `ENTRY_DEFAULT = "idle"` for everything it does not list. It currently names five
+  clips: the two Vigil Art cuts as "two_handed" (unchanged behaviour) and the three charged releases as
+  "charged_hold". `ENTERED_TWO_HANDED` survives as a derived frozenset so the reports that cite it stay
+  true and it cannot drift from the map.
+- `charged_hold_pose(weapon)` is the single definition of the charge stance's resting beat. `charged_hold`
+  (the hold loop) and `attack_clip`'s frame 0 (the release) both read it, so the two cannot disagree again.
+- The three charged releases now open on that pose. `unfinished_{vigil,maul,glaive}_heavy_charged` frame 0
+  is within 0.69/0.69/0.75 deg and 0.0000 m of their `*_charged_hold_loop`, measured on the exported FBX.
+  Before: 208.96/185.40/76.53 deg and 0.0640 m.
+- The single-frame Hand_R step in the entry window is gone. Worst step over the first four frames went
+  150.91 -> 5.35, 170.06 -> 3.54 and 96.60 -> 6.35 deg, and the bone carrying it changed from Hand_R (the
+  weapon socket) to Mantle_01/02 (the baked cloth pass). Nothing but cloth moves in those four frames now.
+- Two smaller mismatches had to be closed for that, both of which were making the hold and the release
+  disagree about a pose they nominally share:
+  * spine. `attack_clip.beat()` derives spine1/spine2 from the chest (chest*0.3, chest*0.25); `apply_pose`
+    without them falls back to the STANCE's. The hold used the stance's, the release's wind-up beat used the
+    derived ones, so the arms - IK-driven from root space - counter-rotated up to 18.71 deg in one frame
+    correcting for the moved shoulder. The rule is now one function, `spine_from_chest()`, used by
+    `beat()` and by `charged_hold_pose()`.
+  * crouch. The hold sits 0.05 m lower than the stance. The release used to jump to stance height at its
+    first beat and the world-planted feet absorbed it (23.03 deg at Shin_L). `root_at()` now eases that
+    crouch out across the wind-up for charged-entry clips only.
+- The hold's 0.04 m planar weight shift is dropped (root (0, 0.04, z-0.05) -> (0, 0, z-0.05)). It could not
+  survive the cross-fade in either direction: the hold exports with rootMotionPolicy "none" and keeps any
+  planar offset, the release exports with "xz" and has its Root planar zeroed whatever it was authored at,
+  so the difference always landed as a 0.04 m Root step. Authoring the release's frame 0 at Y=0.04 to match
+  the legs instead only moved the cost onto the movementCurve, which then no longer started at the origin.
+  Removing the lean from the hold is what makes the rotation match, the translation match AND the movement
+  curve all correct at once; the crouch, which is what reads as "charging", is untouched.
+- The 25 (precisely: 27) idle-entered openers did not regress: max frame-0 delta 0.36 deg, identical to the
+  committed build, on the same measurement. The two Vigil Art cuts are byte-for-byte unchanged too
+  (86.47 deg vs the Art stance, first-12 step 63.00/20.03 - see risk 3).
+- The baked mantle secondary motion is unchanged: FBX local-rotation spread per link still reads idle_loop
+  3.54/1.05/0.78/0.57, walk_n 14.27/7.79/4.40/4.71, run_loop 34.14/12.69/15.90/15.42, vigil_light_01
+  48.24/41.22/33.80/27.72, dodge_fwd 80.56/41.77/34.26/28.09 (Mantle_01..04) - the same numbers as the
+  section above.
+- clips.json is byte-identical, sha256 2fb0265f711562abf3dab12f52e6358573b2c3e7c0644dd7e2473203a1c0c089,
+  verified after every one of the five rebuilds. No clip name, tick length or metadata moved.
+
+Files changed:
+- Tools/blender/player/unfinished_anim.py                  modified  (ENTRY_ARCHETYPE, charged_hold_pose,
+                                                                     spine_from_chest, root_at entry dip)
+- Assets/Bellwrought/Art/Generated/Player/unfinished/sk_unfinished.fbx                  regenerated
+- Assets/Bellwrought/Art/Generated/Player/unfinished/sk_unfinished.fbx.export.json      regenerated
+- Assets/Bellwrought/Art/Generated/Player/unfinished/t_unfinished_bc.png                rewritten by the export
+- Assets/Bellwrought/Art/Generated/Player/clips.json                                    regenerated (byte-identical)
+- Assets/Bellwrought/Art/Generated/Weapons/{vigil_blade,grave_maul,thorn_glaive}/*      rewritten by the
+  unfiltered rebuild from unchanged .blend sources (see risk 4)
+- Docs/ASSET_MANIFEST.json                                 regenerated by Tools\rebuild_art.ps1 (tool-owned)
+- Docs/WaveB/B4_fixwave2_report.md                         this section (appended; nothing above it edited)
+- Logs/rebuild_art_20260906-0309*.{log,json,txt}, Logs/validate_art_20260906-031046.log,
+  Logs/validate_art_20260906-031047/                       tool logs
+- Q:\PFS-Media\source\characters\bellwrought_unfinished\bellwrought_unfinished.blend   regenerated
+- Q:\PFS-Media\artifacts\BELLW\previews\{unfinished,vigil_blade,grave_maul,thorn_glaive}\  regenerated
+- Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2\charged\                            new (evidence)
+No .meta file, C#, scene, prefab, clips.json byte or Docs file other than the tool-written manifest and
+this appended section was touched. No git, no Unity.
+
+Commands run:
+  `$B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"`; `$S` = the session scratchpad.
+  Every Blender call is `--background --factory-startup`.
+1. `$B ... --python $S\entry_check.py -- --fbx Assets\...\sk_unfinished.fbx --json $S\entry_before.json`
+   — exit 0 (BEFORE, on the committed FBX)
+2. `python $S\patch_charged_entry{,2,3,4}.py` — the four patch passes, each `occurrences=1` per hunk
+3. `$B ... --python Tools\blender\player\build_unfinished.py -- --out Q:\PFS-Media\source\characters
+   --version 0.1.0 --report $S\unfinished_build_*.json` — exit 0 (x5; 45-69 s each)
+4. `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\rebuild_art.ps1` — exit 0 (x4 unfiltered
+   + x3 filtered `-Category characters -Subject unfinished` / `-Category weapons -Subject vigil_blade`)
+5. `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\validate_art.ps1 -Strict` — exit 0 (x4)
+6. `$B ... --python $S\entry_check.py -- ... --json $S\entry_{after,after2,after3,final,ship}.json` — exit 0
+7. `$B ... --python $S\charged_frames.py -- ... --n 14 --json $S\charged_frames_*.json` — exit 0
+8. `$B ... --python $S\fbx_curves.py -- ... --json $S\fbx_followup.json` — exit 0 (mantle regression check)
+9. `$B ... <unfinished.blend> --python Tools\blender\render_previews.py -- --out Q:\...\fixwave2\charged
+   --attach-weapons Q:\PFS-Media\source\weapons --default-weapon vigil --clips <6 charged clips>
+   --strip-views gameplay --strip-size 320 --no-views` — exit 0
+10. `python -m py_compile Tools\blender\player\unfinished_anim.py` — OK (after every pass)
+11. `pyright --outputjson Tools\blender\player\unfinished_anim.py` — 28 errors, 0 warnings, 0 unused
+    variables; HEAD measures 28 as well. reportIndexIssue fell 13 -> 12 (spine_from_chest removed four
+    index sites), reportArgumentType rose 9 -> 11 (the same `grip: str | None` false positive the file
+    already carries). Every remaining diagnostic is the unresolved-`bpy`/dict-union class this pipeline
+    has always had.
+
+Evidence:
+- `Logs\validate_art_20260906-031046.log` + `Logs\validate_art_20260906-031047\validation.json`
+  (`strict true, sources 4, errors 0, warnings 0, stale []`) — 16/16 validators `ok`,
+  `PASS exit 0 art validated: 4 source(s), 0 warning(s)`. Proves the scene/rig/action/export validators
+  and the stale-export hash gate are green on the shipped sources under `-Strict`.
+- `Logs\rebuild_art_20260906-030948.log` (+ `_20260906-030948.json`) — `OK characters/unfinished`,
+  `OK weapons/grave_maul`, `OK weapons/thorn_glaive`, `OK weapons/vigil_blade`, `PASS exit 0`,
+  `source validation passed (11 checks)`, `root motion stripped on 40/94 action(s)`, `clips.json 94 clip(s)`.
+- `Assets\Bellwrought\Art\Generated\Player\clips.json` sha256
+  `2fb0265f711562abf3dab12f52e6358573b2c3e7c0644dd7e2473203a1c0c089` — unchanged from the committed value
+  after every rebuild. Proves B2's clip names and tick lengths did not move.
+- Entry poses measured on the EXPORTED FBX by `$S\entry_check.py`, which reads each action's baked local
+  bone F-curves — the same local TRS Unity cross-fades — and compares each clip's frame 0 against the pose
+  `ENTRY_ARCHETYPE` says it is entered from (the map is exec'd out of the source, not restated):
+
+  | clip | entered from | f0 delta before | f0 delta after | worst step, first 4 frames: before -> after |
+  |---|---|---|---|---|
+  | unfinished_vigil_heavy_charged  | vigil_charged_hold_loop  | 208.96 deg (Hand_L) / 0.0640 m | 0.69 deg (Mantle_02) / 0.0000 m | 150.91 @f3 Hand_R -> 5.35 @f3 Mantle_01 |
+  | unfinished_maul_heavy_charged   | maul_charged_hold_loop   | 185.40 deg (Hand_R) / 0.0640 m | 0.69 deg (Mantle_02) / 0.0000 m | 170.06 @f4 Hand_R -> 3.54 @f4 Mantle_01 |
+  | unfinished_glaive_heavy_charged | glaive_charged_hold_loop |  76.53 deg (Hand_R) / 0.0640 m | 0.75 deg (Mantle_02) / 0.0000 m |  96.60 @f2 Hand_R -> 6.35 @f3 Mantle_01 |
+
+  The 0.69-0.75 deg residual is one frame of the baked mantle pass on Mantle_02, the same residual the
+  idle-entered set carries (0.36 deg); it is not a body pose. Files: `$S\entry_before.json` ->
+  `$S\entry_ship.json`, `$S\charged_frames_after.json` -> `$S\charged_frames_final.json`.
+- Regression check, same run: `idle-entered openers max f0 delta = 0.36 deg over 27 clips`, unchanged.
+  The 27 are every attackId `attack_clip` authors whose entry is idle (24) plus the three `guard_enter`
+  clips; the earlier section counted the same set as 25 by a looser name filter.
+- Per-frame steps for the release openers, from `$S\charged_frames_final.json` (frames 1-15):
+  vigil `4.23 5.35 3.47 3.47 | 10.87 10.26 41.65 148.27 75.40 47.47 ...`,
+  maul `1.48 2.93 3.54 2.14 | 6.99 12.14 11.65 36.35 148.27 36.94 ...`,
+  glaive `4.38 6.35 5.90 4.08 | 23.50 17.22 19.45 20.74 13.51 8.80 ...`.
+  Everything left of the bar is the entry window and is Mantle_01/02 only. The 148.27 deg at f9/f10 is the
+  authored wind-up -> contact snap on UpperArm_R at the catalog's wind-up tick, the same beat the
+  non-charged overheads carry (vigil_heavy 142.15 @f19) — choreography, listed as risk 3 above, untouched.
+- Beat strips from the gameplay camera, hold loop and release side by side, first tile = frame 0:
+  `Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2\charged\cap_unfinished_clip_{vigil,maul,glaive}_charged_hold_loop.png`
+  and `..._{vigil,maul,glaive}_heavy_charged.png` (+ `cap_unfinished_clips_index.png`, per-tile PNGs under
+  `_frames\`). The release's first two tiles (frame 0 and the wind-up hold) are the hold loop's pose.
+- Wrapper preview sheets refreshed on Q: `Q:\PFS-Media\artifacts\BELLW\previews\<subject>\cap_<subject>_sheet.png`
+  for unfinished, vigil_blade, grave_maul, thorn_glaive (5 views x 4 poses each), 2026-09-06 03:10.
+
+Remaining risks:
+1. NEW MEASUREMENT that contradicts the brief's premise, NOT fixed because it is outside this task's scope.
+   Root's ruling says the two Vigil Art cuts "already match their two-handed entry via ENTERED_TWO_HANDED".
+   Measured against the pose they are actually entered from - `unfinished_vigil_art_stance_loop` - they do
+   not: both `unfinished_vigil_art_deflect_cut` and `unfinished_vigil_art_timeout_cut` open 86.47 deg
+   (LowerArm_R) and 0.0447 m away from it, with a 63.00 deg Hand_L step inside the first twelve frames on
+   the deflect cut. `ENTERED_TWO_HANDED` only ever made those two clips keep their GRIP at frame 0; it never
+   put them on the Art stance's pose. The numbers are identical before and after this change, so nothing
+   regressed - it was already true in the committed build. The recipe is the same mechanism, about ten
+   minutes: add `art_stance_pose()` beside `charged_hold_pose()` returning what `art_stance_loop` keys
+   (root (0, 0.02, st.z-0.04), chest (-4, 14, 0), pelvis (0, 8, 0), head (-2, -10, 0),
+   hand_r ((-0.16, -0.30, 1.24), (0.20, -0.30, 0.93), 0), grip "Vigil", spine via `spine_from_chest`), then
+   have the "two_handed" branch in `attack_clip` use it the way the "charged_hold" branch uses its pose.
+   I did not do it because the brief named the charged releases only and said to leave the other gaps.
+2. The charged HOLD loop's own pose moved: its spine1/spine2 now follow the chest and its 0.04 m planar lean
+   is gone. Measured against idle it reads 200.60 (was 208.96) / 179.65 (was 185.40) / 96.60 (was 76.53) deg
+   for vigil/maul/glaive. The glaive hold moved 20 deg FURTHER from idle - the spine change moves the
+   shoulder and the IK arm re-solves. That is fine for the hold -> release edge, which is what this task is
+   about, but the hold is also entered FROM somewhere (idle, or the attack button going down) and I did not
+   measure or fix that edge; it is a sustained state normally reached through a blend, and no critic has
+   filmed it. If Cycle 2 films a pop entering the charge, that is where it is.
+3. The 148.27 deg UpperArm_R step at the wind-up tick is untouched and is the largest single-frame step in
+   the two charged clips. It is the authored snap (spec s11.8 "a LINEAR snap into the contact-start pose"),
+   the same beat the non-charged overheads carry, and re-timing it means re-timing beats against
+   ATTACK_CATALOG ticks. Same as risk 3 of the section above; deliberately left.
+4. FBX export is NOT byte-reproducible. Re-exporting an unchanged source produces a different file: I
+   measured `sk_vigil_blade.fbx` sha256 3BEE882F... -> 23E0DB7A... across two consecutive
+   `rebuild_art.ps1 -Category weapons -Subject vigil_blade` runs with nothing else changed. So the three
+   weapon FBX (and their sidecars/textures) will show as modified in this change even though their .blend
+   sources and their art are untouched - running `rebuild_art.ps1` unfiltered, as the brief asked, rewrites
+   them. Only the player FBX carries a real difference. I did not verify whether the PNG textures are
+   byte-reproducible.
+5. Everything here is measured on the exported FBX's baked F-curves and in Blender EEVEE previews, NOT in
+   the Unity URP arena. The claim "frame 0 matches the pose it is entered from to within 0.75 deg of local
+   bone rotation" transfers to any cross-fade that blends local TRS, which is what Unity does; the claim
+   that the result LOOKS seamless is not something I can make from here. Root should film the hold ->
+   release transition in-engine.
+6. `movementCurve` for the charged releases now starts at the origin and includes the wind-up rise out of
+   the crouch in its Z. It was already sampled from the Root before the planar strip, so this is a change in
+   the numbers B2's motor reads for three clips. The planar (X/Y) values are unchanged - still 0 at frame 0,
+   still easing to -lunge - so a motor that only consumes planar displacement sees nothing new. I did not
+   read B2's motor to confirm it ignores Z.
+7. `unfinished_glaive_heavy_charged`'s wind-up snap is 23.50 deg where vigil and maul are 148.27, because
+   `glaive.charged` uses `arch_thrust` rather than `arch_overhead`. That is by design (a thrust has no
+   overhead arc) and is noted only so the asymmetry in the table above is not read as a defect.
+8. ATTRIBUTION. Other agents wrote to this checkout while I worked. Files modified during my window that are
+   NOT mine and are not in the list above: every `.csproj` and `bellwrought.slnx`, ~60 `.meta` files under
+   `Assets\Bellwrought\{Scripts,Tests,Audio\Generated,Art\VFX}` (Unity re-importing while root has the editor
+   open), `Assets\Bellwrought\Tests\EditMode\Core\AssemblyReferenceTests.cs`, `Docs\SHARED_CONTRACTS.md` and
+   `Docs\WaveB\B6_fixwave2_report.md`. No `.meta` under `Art\Generated` moved, so nothing I exported changed
+   an import setting. I ran no git and no Unity.
+
+Shared-contract change requested:
+1. `Docs/SHARED_CONTRACTS.md` (or `Docs/DECISIONS.md`, wherever animation authoring rules live). Please
+   record the generalised rule, because "attack openers start from the idle pose" is what made me leave this
+   defect in place last pass. Exact text:
+   "**Clip entry poses.** A clip's frame 0 is its ENTRY pose and must match the pose the clip is actually
+   entered from, not the idle stance by default. Idle is the entry for most attacks; the exceptions are
+   declared per clip in `unfinished_anim.ENTRY_ARCHETYPE` (attackId -> entry archetype, `idle` when absent),
+   and every entry archetype is defined once and read by both the clip that holds the pose and the clip that
+   opens on it. Tolerance: frame 0 within 1 deg of local bone rotation and 0.01 m of local translation of its
+   entry pose, measured on the exported FBX's baked F-curves."
+   No code change is needed - the mechanism exists and this pass shipped it; the contract just has to say so.
+2. The two requests in the section above (D-016 weapon value band, CRITIC_CYCLES defect 5 rewording) are
+   still open and unchanged.
+```
+
+### Follow-up status log
+- BEFORE, on the committed FBX: charged releases open 208.96/185.40/76.53 deg from the hold they are entered
+  from, with 150.91/170.06/96.60 deg single-frame Hand_R steps at f3/f4/f2.
+- Pass 1 (frame 0 = hold pose): f0 delta 0.73/0.73/0.77 deg, but 18-23 deg of arm/leg travel remained across
+  the first four frames. Cause found by dumping per-frame steps: the hold and the release's own wind-up beat
+  disagreed on spine1/spine2 (stance fallback vs derived from chest) and on the 0.05 m crouch.
+- Pass 2 (spine carried on the hold pose + crouch eased out across the wind-up): entry window fell to
+  5.35/3.54/6.35 deg, all of it Mantle. But the f0 delta rose to 4.31 deg at Foot_L, because the release's
+  frame 0 no longer carried the hold's 0.04 m planar lean and the world-planted feet re-solved for it.
+- Pass 3 (drop the hold's planar lean): f0 delta 0.69/0.69/0.75 deg AND f0 translation 0.0000 m AND a
+  movementCurve that starts at the origin. The lean could not be matched on the release side at all -
+  rootMotionPolicy "xz" zeroes its Root planar at export while the hold's "none" keeps it.
+- Pass 4 (tidy): the chest -> spine1/spine2 rule moved into `spine_from_chest()` and is now read by both
+  `beat()` and `charged_hold_pose()`. Verified behaviour-neutral - the entry and per-frame measurements are
+  identical to pass 3 to the last reported digit.
+- Measurement scripts (`entry_check.py`, `charged_frames.py`) live in the session scratchpad, not the repo,
+  like `fbx_curves.py` before them. `entry_check.py` exec's `ENTRY_ARCHETYPE` and `ATTACK_CHOREO` straight
+  out of `unfinished_anim.py` so the reference map cannot drift from the authoring code.
