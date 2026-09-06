@@ -70,6 +70,17 @@ P0/P1 open: yes (below) · placeholder/default material: yes (effigy on URP Lit.
 3. **P1 — The contact gate is not a measurement.** `visibleContact` is stamped at the sim contact tick (`AnalysisWriter` method `simContact`), the overlay/ledger carry the window's start capsule, side/front34 (and root/hitbox by mirror) review cameras are vertically flipped (`FrameDumper` applies one flip to both capture paths), and the analyzer has no zero-damage / expected-damage flag — a build with no weapons passed with '0 flags, contactPass true'.
 4. **P1 — Toll never moves; Weapon Art fires from an empty ring.** `PlayerResources.SetPools` seeds toll=100 without publishing; HUD and ledger are event-only (toll=0 for 1316 ticks, Art at t921). Kits start at cap, so no Toll gain is ever on film.
 5. **P1 — Idle sways the body ~60 deg toward the floor each 2 s cycle; attacks pop out with no blend; stand->lunge->crouch in the first second with no input.** (C1 `sheets\glaive_idleloop_f0-121.png`; C3 side n5/30/55.)
+   **Root correction (2026-09-06, after the fix wave diagnosed it).** What the critics saw is real, but the cause is
+   not animation content. The idle clips vary 1.39 deg of spine tilt and 8 mm of pelvis travel over the full 121-frame
+   loop, identically in the `.blend` and in the re-imported FBX (B4 measured both). The body was playing
+   `unfinished_death`, which was the animator controller's default state: `PlayerPrefabGenerator.BuildController`
+   added one state per clip in asset order, the death clip sorts first, `AnimatorStateMachine.AddState` makes the first
+   state added the default, and the code only searched for the idle when `defaultState` was already null. Root confirmed
+   `m_DefaultState` on the committed `TheUnfinished.controller` pointed at the state named `unfinished_death`. Fixed by
+   B2 in `4d33f30`; the attack-entry pop was a separate, real art defect fixed by B4 in `81864b9`. **Cycle 2 must not
+   re-file the idle clips as an art defect**; it should check that the controller boots into the carry idle and that
+   openers blend, and it should look hard at the charged releases, which enter from the hold loop.
+
 6. **P1 — Break payoff invisible.** No on-effigy broken pose or ring during the 2.4 s riposte; kits dodge out of the window; effigy health refills 4 s after the last hit; Maul/Glaive never Break.
 7. **P2 — Audio contact layer.** Swing whoosh re-fires at HitLanded (doubled), heavy landings play the light whoosh (InterruptClass >= Heavy test while heavies are Medium), dodge/guard/charge-ready/Art cuts silent, equip and Toll cues never fire, zero-damage contacts sound like hits; all impacts normalised to -6 dBFS (no weight in loudness).
 8. **P2 — HUD hierarchy.** Player and target health bars abut into one strip (rows 96-112, x 95-1410), Break bar on the stamina row, Toll ring reads as a dark square with notches, white-square icons, legacy font despite TMP resources, no hard-lock marker, target parked under the HUD after backsteps (vigil t780-1150).
