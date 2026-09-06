@@ -23,6 +23,10 @@ source report before writing anything. Spec sections are in `Docs/MASTER_PROMPT.
   (for example `-Assembly Bellwrought.Combat -OutDir Logs\offline\b2`). It compiles your assembly and its
   dependencies with Unity's own Roslyn against the editor's modules and `Library/ScriptAssemblies` package DLLs.
   Use a private `-OutDir` so concurrent agents never overwrite each other's outputs. `-ListOnly` prints the plan.
+  **Pass `-OutDir` as an absolute path** (`-OutDir C:\PFS\projects\bellwrought\Logs\offline\b2`). The session cwd is the
+  read-only OneDrive folder; the wrapper now re-roots a relative path at the repo, but be explicit.
+- **Write patch scripts to a file and run them.** The Bash tool's heredocs collapse backslash escapes and mangle
+  apostrophes, which silently corrupts Windows paths, regexes and C# strings. Use the Write tool, then run the file.
   Attach the resulting `Logs\offline\<agent>\<Assembly>_compile.log` as evidence. `-WarnAsError` before you finish.
 - If a dependency you do not own fails to compile (another agent is mid-edit), wait and retry; never edit it.
 - Blender (B4, B5 art): only through `Tools\rebuild_art.ps1` / `Tools\validate_art.ps1` / `Tools\blender\*.py`

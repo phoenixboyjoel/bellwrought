@@ -48,6 +48,9 @@ foreach ($t in @($dotnet, $csc, $netstd, (Join-Path $modules 'UnityEngine.CoreMo
     if (-not (Test-Path -LiteralPath $t)) { Exit-Bellwrought -Code 3 -Message ('toolchain file missing: ' + $t) }
 }
 if ($OutDir.Length -eq 0) { $OutDir = Join-Path $RepoRoot 'Logs\offline' }
+# A relative -OutDir must resolve against the repo, never the caller's cwd: agents run with the session cwd set to
+# C:\Users\phoen\OneDrive\... which is read-only legacy storage (studio rule) and the compile then fails writing the .rsp.
+elseif (-not [System.IO.Path]::IsPathRooted($OutDir)) { $OutDir = Join-Path $RepoRoot $OutDir }
 if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
 $scriptAsm = Get-BellwroughtConfigValue -Config $cfg -Key 'scriptAssembliesDir' -Default (Join-Path $RepoRoot 'Library\ScriptAssemblies')
 
