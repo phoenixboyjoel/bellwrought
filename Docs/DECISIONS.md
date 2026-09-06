@@ -199,6 +199,25 @@ are starting values unless a capture/playtest changed them (then the evidence is
   messages 882df8f, f439a0f); offline compiles cannot see them, which is the reason root runs every suite.
 - Consequences: 220 EditMode + 70 PlayMode tests green; the Input System behaviour is recorded for Wave C agents.
 
+## D-021 Clip entry poses (2026-09-06)
+- Decision: a clip's frame 0 is its **entry pose** and must match the pose the clip is actually entered from, not the
+  idle stance by default. Idle is the entry for most attacks; the exceptions are declared per clip in
+  `unfinished_anim.ENTRY_ARCHETYPE` (attack id -> entry archetype, `idle` when absent), and every entry archetype is
+  defined **once** and read by both the clip that holds the pose and the clip that opens on it. Tolerance: frame 0
+  within 1 deg of local bone rotation and 0.01 m of local translation of its entry pose, measured on the exported
+  FBX's baked F-curves.
+- Why: the informal rule was "attack openers start from the idle pose", and that phrasing is what left a real defect
+  in place. B4 measured the charged releases opening 208.96 / 185.40 / 76.53 deg away from the charged hold they are
+  entered from, and declined to fix it because fixing it appeared to contradict the rule. It did not: the releases are
+  entered from the hold, not from idle. Root ruled on the general form and B4 implemented it (`762bba8`), taking those
+  three clips to 0.69 / 0.69 / 0.75 deg, which is one frame of the baked mantle pass rather than a body pose.
+- Consequences: the same measurement immediately exposed a second instance the old phrasing had hidden - the two Vigil
+  Art cuts open 86.47 deg from the Art stance they follow, because the old mechanism only preserved their *grip* at
+  frame 0. A bounded follow-up is closing it. Wave C boss animation inherits the rule: any clip entered from a hold, a
+  stance or a phase pose declares that archetype rather than assuming idle.
+- Not verified: every number here is measured in Blender on the exported FBX. How the cross-fade reads in the URP
+  arena is a capture question, not a Blender one.
+
 ## D-005 Wave A execution mode (2026-09-04)
 - Decision: six `general-purpose` background agents carrying the A1–A6 contracts (definitions also
   written to `.claude/agents/wave-a*.md` for future sessions). Each owns only its report files;
