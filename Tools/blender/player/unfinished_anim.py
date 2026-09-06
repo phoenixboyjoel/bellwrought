@@ -564,12 +564,31 @@ def charged_hold_pose(weapon):
                 spine1=spine, spine2=spine, hand_r=b["hand_r"], grip=WEAPON_TOKEN[weapon])
 
 
+def art_stance_pose():
+    """The resting beat of `unfinished_vigil_art_stance_loop` (its amp = 0 key), as apply_pose keywords.
+
+    Both Vigil Art cuts fire out of that braced stance and never out of idle, so `art_stance_loop`
+    and the cuts' frame 0 read this one definition: move the stance and the cuts' openers follow it.
+    Spine is deliberately absent. The stance's chest is hand-authored rather than taken from an
+    archetype beat, so spine_from_chest does not apply and both readers fall back through apply_pose
+    to the Vigil stance's spine1/spine2 - the same spine, which is all the entry edge needs.
+    The root carries the braced CROUCH only, no planar weight shift: the stance loop exports with
+    rootMotionPolicy "none" and both cuts with "xz" (they lunge), so a planar offset here would
+    survive on the loop, be stripped from the cuts and land as a 0.02 m Root step at the cross-fade.
+    """
+    st = stance_for("vigil")
+    return dict(root=(0.0, 0.0, st["root"][2] - 0.04), chest=(-4, 14, 0), pelvis=(0, 8, 0), head=(-2, -10, 0),
+                hand_r=((-0.16, -0.30, 1.24), (0.20, -0.30, 0.93), 0), grip="Vigil")
+
+
 # ---- clip entry archetypes ---------------------------------------------------------------------
 # A clip's frame 0 is its ENTRY pose and must match the pose the clip is actually entered FROM, so a
 # runtime cross-fade has nothing to absorb. Idle is the entry for most attacks; this map names the
 # exceptions, keyed by attackId:
-#   "two_handed"    the Vigil Art cuts fire out of the two-handed Art stance, so frame 0 keeps the
-#                   attack's own grip instead of the idle stance's free left hand.
+#   "two_handed"    the Vigil Art cuts are entered from `vigil_art_stance_loop`, so frame 0 is that
+#                   loop's resting pose (art_stance_pose) instead of the stance. Keeping the grip is
+#                   all this branch used to do, which left both cuts opening 86.47 deg (LowerArm_R)
+#                   and 0.0447 m from the stance they are actually entered from.
 #   "charged_hold"  the charged releases are entered from `<w>_charged_hold_loop`, so frame 0 is that
 #                   loop's resting pose (charged_hold_pose) instead of the stance.
 ENTRY_DEFAULT = "idle"
@@ -582,6 +601,16 @@ ENTRY_ARCHETYPE = {
 }
 # the name this map grew out of, kept for the fix-wave-2 reports that cite it; derived, so it cannot drift
 ENTERED_TWO_HANDED = frozenset(k for k, v in ENTRY_ARCHETYPE.items() if v == "two_handed")
+
+
+def entry_pose(entry, weapon):
+    """The pose an entry archetype names, as apply_pose keywords, or None for `idle` (idle needs no
+    override - apply_pose already writes the weapon stance)."""
+    if entry == "charged_hold":
+        return charged_hold_pose(weapon)
+    if entry == "two_handed":
+        return art_stance_pose()
+    return None
 
 
 # ---- attack table: attackId -> (archetype, options) --------------------------------------------
@@ -640,11 +669,12 @@ def attack_clip(pz, row, log, name=None):
     pz.begin(name, T, False)
     base_root = Vector(st["root"])
     entry = ENTRY_ARCHETYPE.get(row["attackId"], ENTRY_DEFAULT)
-    # A clip entered from the charge hold starts in that hold's crouch and RISES OUT of it across the
-    # wind-up instead of stepping up to stance height at the first beat (which the planted feet used to
-    # absorb as a 23 deg Shin_L step). The hold's root is planar-free, so the movementCurve the motor
-    # consumes still starts at the origin.
-    entry_dip = (charged_hold_pose(w)["root"][2] - base_root.z) if entry == "charged_hold" else 0.0
+    entry_from = entry_pose(entry, w)
+    # A clip entered from a crouched pose (the charge hold, the braced Art stance) starts in that
+    # crouch and RISES OUT of it across the wind-up instead of stepping up to stance height at the
+    # first beat (which the planted feet used to absorb as a 23 deg Shin_L step). Every entry pose is
+    # planar-free, so the movementCurve the motor consumes still starts at the origin.
+    entry_dip = (entry_from["root"][2] - base_root.z) if entry_from else 0.0
 
     def root_at(t):
         # forward travel (-Y) grows from wind-up end to contact end, eased; lateral side-step likewise
@@ -711,16 +741,19 @@ def attack_clip(pz, row, log, name=None):
     #                 two-handed Vigil attacks (heavy, light_03), whose frame 0 used to snap the left hand
     #                 onto the hilt 47.8 deg away from the idle pose - the second hand now travels onto the
     #                 grip across the wind-up instead (fix wave 2, defect 5, measured on the exported FBX).
-    #   two_handed    the Vigil Art cuts follow the two-handed Art stance, so frame 0 keeps their grip.
+    #   two_handed    the Vigil Art cuts open on the braced Art stance loop's resting pose. They used to
+    #                 open at the idle stance and only keep their grip, 86.47 deg (LowerArm_R) and
+    #                 0.0447 m from the stance the deflect window actually hands them
+    #                 (fix wave 2 follow-up 2).
     #   charged_hold  the charged releases open on the charged hold loop's resting pose. They used to open
     #                 at idle and then snap 150/170/97 deg (Hand_R) onto the wound-up pose inside four
     #                 frames, because the clip is entered from the hold and never from idle
     #                 (fix wave 2 follow-up).
     k = Key(0, "BEZIER", "EASE_IN")
-    if entry == "charged_hold":
-        apply_pose(k, st, **dict(charged_hold_pose(w), root=root_at(0)))
+    if entry_from:
+        apply_pose(k, st, **dict(entry_from, root=root_at(0)))
     else:
-        apply_pose(k, st, root=root_at(0), **({"grip": grip} if entry == "two_handed" else {}))
+        apply_pose(k, st, root=root_at(0))
     pz.key(k)
     ant_reach = max(1, windup - 3)
     beat(ant_reach, arch["ant"], "BEZIER", "AUTO")
@@ -1212,14 +1245,18 @@ def art_land_clip(pz, row, name=None):
 
 
 def art_stance_loop(pz, row, name=None):
+    """The braced Answering-Cut stance. Its amp = 0 beat is `art_stance_pose()`, which both Vigil Art
+    cuts also open on, so the stance -> cut cross-fade has nothing to absorb."""
     st = stance_for("vigil")
+    base = art_stance_pose()
+    rt, hr = Vector(base["root"]), base["hand_r"]
     T = row["ticks"]
     name = name or bw_clips.clip_name(row["clip"], "vigil", True)
     pz.begin(name, T, True)
     for t, amp in ((0, 0.0), (T // 2, 1.0), (T, 0.0)):
         k = Key(t, "SINE", "EASE_IN_OUT")
-        apply_pose(k, st, root=(0, 0.02, st["root"][2] - 0.04 - 0.005 * amp), chest=(-4, 14, 0), pelvis=(0, 8, 0), head=(-2, -10, 0),
-                   hand_r=((-0.16, -0.30, 1.24 + 0.01 * amp), (0.20, -0.30, 0.93), 0), grip="Vigil")
+        apply_pose(k, st, **dict(base, root=(rt[0], rt[1], rt[2] - 0.005 * amp),
+                                 hand_r=(Vector(hr[0]) + Vector((0, 0, 0.01 * amp)), hr[1], hr[2])))
         pz.key(k)
     return pz.end(weapon="vigil", attack=row, extra={"deflectReady": True})
 

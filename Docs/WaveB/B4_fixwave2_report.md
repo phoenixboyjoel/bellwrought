@@ -476,3 +476,253 @@ Shared-contract change requested:
 - Measurement scripts (`entry_check.py`, `charged_frames.py`) live in the session scratchpad, not the repo,
   like `fbx_curves.py` before them. `entry_check.py` exec's `ENTRY_ARCHETYPE` and `ATTACK_CHOREO` straight
   out of `unfinished_anim.py` so the reference map cannot drift from the authoring code.
+
+
+---
+
+## Follow-up 2: Vigil Art cut entry poses
+
+Scope: risk 1 of the section above - the two Vigil Art cuts opened 86.47 deg (LowerArm_R) and 0.0447 m
+away from `unfinished_vigil_art_stance_loop`, the pose they are actually entered from. `ENTERED_TWO_HANDED`
+only ever preserved their GRIP at frame 0; it never put them on the Art stance's pose. Root scoped the fix
+to the recipe that risk named. Nothing else from the risk list was touched.
+
+```
+Result: COMPLETE
+
+Work completed:
+- `art_stance_pose()` now sits beside `charged_hold_pose()` as the single definition of the Art stance's
+  resting beat. `art_stance_loop` (the stance clip) and both Vigil Art cuts' frame 0 read it, so the two
+  cannot disagree again. It is behaviour-identical to the pose `art_stance_loop` used to key inline,
+  minus the planar lean (below).
+- `entry_pose(entry, weapon)` is the one lookup from an ENTRY_ARCHETYPE name to its pose dict
+  (`charged_hold` -> charged_hold_pose, `two_handed` -> art_stance_pose, idle -> None). `attack_clip`
+  reads it once, for both the frame-0 key and the entry-crouch easing, so a third archetype is one line.
+- Both cuts now open ON the Art stance. `unfinished_vigil_art_deflect_cut` and
+  `unfinished_vigil_art_timeout_cut` frame 0 is within 0.56 deg and 0.0000 m of
+  `unfinished_vigil_art_stance_loop` frame 0, measured on the exported FBX's baked curves.
+  Before: 86.47 deg (LowerArm_R) / 0.0447 m. Inside the 1 deg / 0.01 m tolerance the last section proposed.
+- The 0.04 m braced crouch is now eased out across each cut's wind-up by the existing `entry_dip`
+  mechanism rather than stepped up at the first beat: the generalisation was changing
+  `entry == "charged_hold"` to `entry_from` in the two places that read the entry pose.
+- The Art stance's 0.02 m planar (forward) weight shift is dropped: root (0, 0.02, st.z-0.04) ->
+  (0, 0, st.z-0.04). Same reason the charge hold's 0.04 m lean had to go last pass and the same
+  measurement backs it: the stance loop exports with rootMotionPolicy "none" and keeps any planar offset,
+  both cuts lunge and so export with "xz", which flattens their Root planar to 0 whatever it is authored
+  at. Authoring it on either side leaves a 0.02 m Root step at the cross-fade. The crouch, which is what
+  reads as "braced", is untouched. clips.json is unaffected (it carries no movementCurve, and the stance
+  loop's policy "none" means no curve is sampled for it at all).
+- The timeout cut's frame 0 also gains the two-handed grip it did not have. `vigil.art.timeoutcut` is
+  authored one-handed (`arch_return_cut` sets no `two_hand`), so the old "two_handed" branch, which only
+  passed the attack's grip, was a no-op for it - its frame 0 was the plain one-handed idle stance. It now
+  opens two-handed on the hilt like the stance it comes out of and the left hand leaves the grip across
+  the wind-up. See risk 2.
+- No regressions in the rest of the set, same measurement, same run: the 27 idle-entered openers still
+  max at 0.36 deg / 0.0000 m, and the three charged releases still read 0.69 / 0.69 / 0.75 deg and
+  0.0000 m against their hold loops. The baked mantle secondary motion is unchanged too - FBX local
+  rotation spread per link still reads idle_loop 3.54/1.05/0.78/0.57, walk_n 14.27/7.79/4.40/4.71,
+  run_loop 34.14/12.69/15.90/15.42, vigil_light_01 48.24/41.22/33.80/27.72,
+  dodge_fwd 80.56/41.77/34.26/28.09 (Mantle_01..04).
+- clips.json is byte-identical, sha256 2fb0265f711562abf3dab12f52e6358573b2c3e7c0644dd7e2473203a1c0c089,
+  verified after each of the three rebuilds. No clip name, tick length or metadata moved.
+- The charged hold loop's own edge from idle (risk 2 of the section above) is MEASURED and NOT fixed,
+  because it is not the same mechanism. Numbers and reasoning under "The unmeasured edge" below.
+
+Files changed:
+- Tools/blender/player/unfinished_anim.py                  modified  (art_stance_pose, entry_pose,
+                                                                     attack_clip entry branch,
+                                                                     art_stance_loop reads the pose)
+- Assets/Bellwrought/Art/Generated/Player/unfinished/sk_unfinished.fbx                  regenerated
+- Assets/Bellwrought/Art/Generated/Player/unfinished/sk_unfinished.fbx.export.json      regenerated
+- Assets/Bellwrought/Art/Generated/Player/clips.json                                    regenerated (byte-identical)
+- Assets/Bellwrought/Art/Generated/Weapons/{vigil_blade,grave_maul,thorn_glaive}/sk_*.fbx{,.export.json}
+                                                           rewritten by the unfiltered rebuild from
+                                                           unchanged .blend sources (risk 5)
+- Docs/ASSET_MANIFEST.json                                 regenerated by Tools\rebuild_art.ps1 (tool-owned)
+- Docs/WaveB/B4_fixwave2_report.md                         this section (appended; nothing above it edited)
+- Logs/rebuild_art_20260906-03{2333,2719,3253}*.{log,json,txt},
+  Logs/validate_art_20260906-03{2806,3336}.log, Logs/validate_art_20260906-03{2807,3336}/   tool logs
+- Q:\PFS-Media\source\characters\bellwrought_unfinished\bellwrought_unfinished.blend   regenerated
+- Q:\PFS-Media\artifacts\BELLW\previews\{unfinished,vigil_blade,grave_maul,thorn_glaive}\  regenerated
+- Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2\art\                            new (evidence)
+The four generated PNG textures are byte-identical across all three exports this session
+(t_unfinished_bc.png 8cd00967..., the three weapon albedos unchanged), so no texture moved. No .meta file,
+C#, scene, prefab, clips.json byte or Docs file other than the tool-written manifest and this appended
+section was touched. No git, no Unity.
+
+Commands run:
+  `$B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"`; `$S` = the session scratchpad
+  (`...\scratchpad\B4fix3`). Every Blender call is `--background --factory-startup`.
+1. `$B --python $S\..\entry_check.py -- --fbx Assets\...\sk_unfinished.fbx --json $S\entry_before.json`
+   - exit 0 (BEFORE, on the committed FBX)
+2. `python $S\patch_art_entry.py` - the six-hunk patch, each hunk asserted `occurrences=1`
+3. `python $S\patch_lint.py` - one-line lint follow-up (see below)
+4. `$B --python Tools\blender\player\build_unfinished.py -- --out Q:\PFS-Media\source\characters
+   --version 0.1.0 --report $S\unfinished_build_{1,2}.json` - exit 0 (x2, 46-51 s each)
+5. `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\rebuild_art.ps1` - exit 0
+   (x2 unfiltered + x1 filtered `-Category characters -Subject unfinished`)
+6. `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\validate_art.ps1 -Strict` - exit 0 (x2)
+7. `$B --python $S\..\entry_check.py -- ... --json $S\entry_{after1,ship,final}.json` - exit 0
+8. `$B --python $S\clip_frames.py -- ... --clips <the two cuts> --n 12 --json $S\frames_final.json` - exit 0
+9. `$B --python $S\..\fbx_curves.py -- ... --json $S\fbx_curves_ship.json` - exit 0 (mantle regression)
+10. `$B <unfinished.blend> --python Tools\blender\render_previews.py -- --out Q:\...\fixwave2\art
+    --attach-weapons Q:\PFS-Media\source\weapons --default-weapon vigil
+    --clips unfinished_vigil_art_{stance_loop,deflect_cut,timeout_cut}
+    --strip-views gameplay --strip-size 320 --no-views` - exit 0 (x2)
+11. `python -m py_compile Tools\blender\player\unfinished_anim.py` - OK (after each pass)
+12. `npx pyright --outputjson Tools\blender\player\unfinished_anim.py` - 28 errors, 0 warnings, the
+    same 28 HEAD carries. The first patch added a 29th (`reportOperatorIssue` on `rt[2] - 0.005 * amp`,
+    because `base["root"]` widens to `... | str` out of a heterogeneous dict); `patch_lint.py` wraps it
+    in `Vector(...)` the way `charged_hold` reads `charged_hold_pose`, and the count is back to 28.
+    Behaviour-neutral: every measurement below is identical before and after that edit.
+
+Evidence:
+- `Logs\validate_art_20260906-033336.log` + `Logs\validate_art_20260906-033336\validation.json`
+  (`strict true, sources 4, errors 0, warnings 0, stale []`) - 16/16 validators `ok`,
+  `PASS exit 0 art validated: 4 source(s), 0 warning(s)`. Proves the scene/rig/action/export validators
+  and the stale-export hash gate are green on the shipped sources under `-Strict`.
+- `Logs\rebuild_art_20260906-033253.log` (+ `_20260906-033253.json`) - `OK characters/unfinished`,
+  `OK weapons/grave_maul`, `OK weapons/thorn_glaive`, `OK weapons/vigil_blade`,
+  `PASS exit 0 exported 4 source(s)`, `source validation passed (11 checks)`,
+  `root motion stripped on 40/94 action(s)`, `clips.json 94 clip(s)`.
+- `Assets\Bellwrought\Art\Generated\Player\clips.json` sha256
+  `2fb0265f711562abf3dab12f52e6358573b2c3e7c0644dd7e2473203a1c0c089` - unchanged from the committed value
+  after every rebuild.
+- Entry poses measured on the EXPORTED FBX by `entry_check.py`, which reads each action's baked local
+  bone F-curves - the same local TRS Unity cross-fades - and compares each clip's frame 0 against the
+  pose `ENTRY_ARCHETYPE` says it is entered from (the map is exec'd out of the source, not restated):
+
+  | clip | entered from | f0 delta before | f0 delta after | worst step, first 12 frames: before -> after |
+  |---|---|---|---|---|
+  | unfinished_vigil_art_deflect_cut | vigil_art_stance_loop | 86.47 deg (LowerArm_R) / 0.0447 m | 0.56 deg (Mantle_02) / 0.0000 m | 63.00 @f3 Hand_L -> 60.11 @f3 LowerArm_L |
+  | unfinished_vigil_art_timeout_cut | vigil_art_stance_loop | 86.47 deg (LowerArm_R) / 0.0447 m | 0.56 deg (Mantle_02) / 0.0000 m | 20.03 @f4 LowerArm_R -> 52.43 @f5 LowerArm_R |
+
+  The 0.56 deg residual is one frame of the baked mantle pass on Mantle_02, the same class of residual
+  the idle-entered set carries (0.36 deg) and the charged releases carry (0.69-0.75 deg); it is not a
+  body pose. Files: `$S\entry_before.json` -> `$S\entry_final.json`.
+- Regression check, same run: `idle-entered openers max f0 delta = 0.36 deg over 27 clips`, unchanged;
+  charged releases 0.69 / 0.69 / 0.75 deg and 0.0000 m against their hold loops, unchanged.
+- Mantle regression check `$S\fbx_curves_ship.json`: the five sampled clips' per-link spread is identical
+  to the committed build to the last reported digit.
+- Beat strips from the gameplay camera, stance loop and both cuts, first tile = frame 0:
+  `Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2\art\cap_unfinished_clip_vigil_art_{stance_loop,deflect_cut,timeout_cut}.png`
+  (+ `cap_unfinished_clips_index.png`, per-tile PNGs under `_frames\`). The cuts' first tile is the
+  stance's braced two-handed vertical guard. NOTE the strip renderer frames each clip to its own bounding
+  box, so a lunging cut is drawn smaller than the stationary stance - compare the pose, not the scale.
+- Wrapper preview sheets refreshed on Q: `Q:\PFS-Media\artifacts\BELLW\previews\<subject>\cap_<subject>_sheet.png`
+  for unfinished, vigil_blade, grave_maul, thorn_glaive (5 views x 4 poses each), 2026-09-06 03:33.
+
+The 63 deg step, per the brief's second question:
+  It is still there on the deflect cut and it is NOT the cross-fade. Measured per frame on the exported
+  FBX (`$S\frames_final.json`), before AND after it lands at f3, which is `ant_reach = max(1, windup-3)`
+  = the clip's own first authored beat. The catalog gives `vigil.art.deflectcut` a 0.10 s wind-up, so
+  frame 0 -> the wind-up hold is three ticks. Residual: 60.11 deg @f3 on LowerArm_L (was 63.00 @f3 on
+  Hand_L). Not forced, per the brief.
+  Two things worth knowing about that residual. First, part of it is Bezier overshoot rather than travel:
+  the cumulative rotation from frame 0 to f3 on that bone is 45.17 deg while the single f2->f3 step is
+  60.11, so the auto-handled curve swings past and comes back. Second, the timeout cut's first-12 step
+  went UP, 20.03 -> 52.43 deg (LowerArm_R @f5, its own `ant_reach`), and that number is now the largest
+  single-frame step in the clip (it was 42.28 @f15). The cause is not a defect in the new frame 0 - it is
+  that the braced stance genuinely is 119.27 deg of LowerArm_R away from `arch_return_cut`'s low wind-up
+  beat, and the catalog gives that cut 8 ticks of wind-up, so `ant_reach` is f5. Before this change that
+  same travel existed too, but it was hidden: the clip started at the idle stance, so the runtime
+  cross-fade had to absorb 86.47 deg AND the arm still swung. What moved is where the motion lives, from
+  an unabsorbable cross-fade step into interpolated frames inside the clip. Whether f5 is still too fast
+  is a choreography question (widen `ant_reach` for these two ids, or add a mid beat), which is the s11.8
+  authored-snap lane the brief told me to leave alone. Listed as risk 1.
+
+The unmeasured edge, per the brief's optional item (risk 2 of the section above):
+  Measured, not fixed, because it is not the same mechanism and is therefore not cheap. Frame 0 of each
+  charge hold loop against frame 0 of the matching idle loop, on the exported FBX:
+
+  | hold loop | vs | worst rotation | worst translation |
+  |---|---|---|---|
+  | unfinished_vigil_charged_hold_loop  | unfinished_vigil_idle_loop  | 200.60 deg (Hand_L) | 0.0500 m (Root) |
+  | unfinished_maul_charged_hold_loop   | unfinished_maul_idle_loop   | 179.65 deg (Hand_R) | 0.0500 m (Root) |
+  | unfinished_glaive_charged_hold_loop | unfinished_glaive_idle_loop |  96.60 deg (Hand_R) | 0.0500 m (Root) |
+
+  (The 0.05 m is the charge crouch; the 180-200 deg on vigil is a grip change - the vigil idle stance is
+  one-handed with a free left hand and the hold is two-handed on the hilt, which is a wrist flip.)
+  Why the one-line archetype mechanism does not apply: `ENTRY_ARCHETYPE` is keyed by attackId and is only
+  read inside `attack_clip`; the hold loops are authored by `charged_hold()` and carry no attackId
+  (clips.json `attackId: null`). More fundamentally the hold is a LOOP - frame 0 IS frame T IS its resting
+  pose - so you cannot put the idle pose at its frame 0 without either breaking the loop or deleting the
+  charge stance. The shape that would fix it is a short `<w>_charge_enter` transition clip authored the
+  way `guard_enter` is, which needs a new clips.json row, and rule 4 of this brief forbids a clips.json
+  edit. Raised as shared-contract request 1.
+  The same is true of `unfinished_vigil_art_stance_loop` itself, measured for free in the same run: it
+  sits 86.47 deg (LowerArm_R) and 0.0400 m from the vigil idle loop (0.0447 m before the planar lean came
+  off). Same class, same non-fix, same recommendation.
+
+Remaining risks:
+1. `unfinished_vigil_art_timeout_cut`'s worst single-frame step rose from 42.28 deg (@f15) to 52.43 deg
+   (@f5, LowerArm_R) as a direct consequence of this fix. The entry pop is gone and the travel is now
+   interpolated inside the clip instead of dumped on the cross-fade, which I believe is the better of the
+   two, but the number is worse and root should see the strip before accepting it. If it reads as a blur,
+   the fix is choreography, not entry: give `vigil.art.{deflectcut,timeoutcut}` a wider `ant_reach` or a
+   mid beat between frame 0 and the wind-up hold. I did not do it because it is the s11.8 authored-snap
+   lane this brief excluded.
+2. The timeout cut is authored ONE-handed from its wind-up on (`arch_return_cut` sets no `two_hand`) but
+   is now entered two-handed, so the left hand leaves the hilt across the wind-up. That is a legitimate
+   read (a two-handed brace releasing into a one-handed return cut) and the free-hand target is parked on
+   the grip bone so the constraint switch itself moves nothing, but it is a visible change to a clip whose
+   choreography I did not otherwise touch. The alternative - adding `two_hand=True` to that row in
+   ATTACK_CHOREO so the whole cut is two-handed like the stance - is a one-flag change but it re-poses the
+   entire clip, so it is choreography and I left it. Root's call.
+3. The 0.02 m planar lean I removed from the Art stance is a real (if small) authored value that is now
+   gone from `unfinished_vigil_art_stance_loop` and its `unfinished_vigil_art_stance` alias, not just from
+   the cuts. It cannot be kept on one side only; see the reasoning above. The braced crouch is untouched.
+4. Everything here is measured on the exported FBX's baked F-curves and in Blender EEVEE previews, NOT in
+   the Unity URP arena. "Frame 0 matches the pose it is entered from to within 0.56 deg and 0.0000 m"
+   transfers to any cross-fade that blends local TRS, which is what Unity does; that the result LOOKS
+   seamless is not a claim I can make from here. Root should film the Art stance -> deflect cut transition.
+5. FBX export is NOT byte-reproducible (measured again this pass: the three weapon FBX changed hash across
+   two consecutive unfiltered `rebuild_art.ps1` runs with unchanged .blend sources). Running the unfiltered
+   rebuild the brief asked for therefore rewrites the weapon FBX and their sidecars even though their art
+   is untouched. The four generated PNG textures ARE byte-stable across all three exports this session, so
+   no texture is churning. Only the player FBX carries a real difference.
+6. `movementCurve` for the two Art cuts now includes the rise out of the 0.04 m braced crouch in its Z,
+   and (because the stance's planar lean is gone rather than moved) still starts at the origin in X/Y. A
+   motor that consumes only planar displacement sees nothing new; I did not read B2's motor to confirm it
+   ignores Z. Same shape as risk 6 of the section above.
+7. I did not re-verify `t_unfinished_bc.png` against the COMMITTED bytes (no git). It is byte-identical
+   across all three exports this session and the body/atlas source is untouched, so it should be
+   unchanged, but I am not claiming it.
+8. ATTRIBUTION. Other agents may write to this checkout while I work. Files I touched are listed above;
+   anything else that shows as modified is not mine. I ran no git and no Unity.
+
+Shared-contract change requested:
+1. NEW. Sustained-state clips (the three `<w>_charged_hold_loop` and `vigil_art_stance_loop`) are entered
+   from idle across a runtime cross-fade with 96-200 deg of local bone rotation and 0.04-0.05 m of Root to
+   absorb, and the ENTRY_ARCHETYPE mechanism cannot fix them because a loop's frame 0 is its resting pose.
+   The fix is a short transition clip per state, authored the way `guard_enter` already is, which needs
+   new clips.json rows and therefore B2's agreement. Please decide whether to add
+   `<w>_charge_enter` (3 clips) and `vigil_art_enter` (1 clip) to `bw_clips.inventory()`; I will author
+   them. Until then the numbers in "The unmeasured edge" above are the known cost.
+2. The request in the section above (record the generalised clip-entry-pose rule in SHARED_CONTRACTS,
+   exact text given there) is still open and is now backed by two clips more than when I wrote it - the
+   tolerance it names, 1 deg and 0.01 m, is what this pass was measured against and met.
+3. The two requests from the first section (D-016 weapon value band, CRITIC_CYCLES defect 5 rewording)
+   are still open and unchanged.
+```
+
+### Follow-up 2 status log
+- BEFORE, on the committed FBX: both cuts open 86.47 deg (LowerArm_R) / 0.0447 m from
+  `unfinished_vigil_art_stance_loop`; deflect-cut first-12 step 63.00 deg @f3 Hand_L, timeout-cut
+  20.03 deg @f4 LowerArm_R.
+- One pass was enough. Six exact-string hunks: `art_stance_pose()`, the archetype-map comment,
+  `entry_pose()`, the `entry_from` lookup in `attack_clip`, the frame-0 branch, and `art_stance_loop`
+  reading the pose. Frame 0 landed at 0.56 deg / 0.0000 m first try, because the crouch easing
+  (`entry_dip`) and the planar-lean rule were both already solved by the charged-release pass; all this
+  needed was to point them at a second archetype.
+- The one thing that had to be decided rather than reused: whether `art_stance_pose` should carry
+  `spine_from_chest`. It should not - that rule is for poses whose chest comes from an ARCHETYPE BEAT
+  (its own docstring says so), and the Art stance's chest is hand-authored. Both readers fall through
+  `apply_pose` to the Vigil stance's spine, which is the same spine on both sides, which is all the entry
+  edge needs. Keeping it also left `art_stance_loop` authored exactly as it was apart from the planar lean.
+- A lint-only second edit (`Vector(base["root"])`) was needed to keep pyright at HEAD's 28 diagnostics;
+  the full measurement set is identical either side of it, which is the check that it is a no-op.
+- Measurement scripts: `entry_check.py` and `fbx_curves.py` are the ones from the previous pass, reused
+  unchanged; `clip_frames.py` is new (the per-frame dump generalised off `charged_frames.py` to take
+  `--clips`, plus a from-frame-0 cumulative column so a Bezier overshoot can be told from real travel).
+  All live in the session scratchpad, not the repo.
