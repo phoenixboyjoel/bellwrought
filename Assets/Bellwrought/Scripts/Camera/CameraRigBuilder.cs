@@ -3,7 +3,7 @@
 //   CameraRig                 CameraRigRoot, CameraModeService, CameraFrameService, CameraImpulseService, CinemachineImpulseSource
 //     MainCamera              Camera (tag MainCamera), CinemachineBrain, AudioListener
 //     FramingGroup            CinemachineTargetGroup (player + lock target [+ cue anchor])
-//     CM_Lab                  CinemachineCamera, CinemachinePositionComposer, CinemachineGroupFraming, CinemachineImpulseListener
+//     CM_Lab                  CinemachineCamera, CinemachinePositionComposer, CinemachineGroupFraming (disabled), CinemachineImpulseListener
 //     CM_Arena                as CM_Lab + CinemachineDeoccluder (CameraCollision layer)
 //     CM_Hub                  CinemachineCamera, CinemachinePositionComposer, CinemachineImpulseListener
 //     CueProbe                empty transform (reframe anchor for cues known only by world position)
@@ -39,7 +39,10 @@ namespace Bellwrought.Camera
 
             GameObject groupGo = Child(root, CameraRigRoot.FramingGroupName);
             CinemachineTargetGroup group = groupGo.AddComponent<CinemachineTargetGroup>();
-            group.PositionMode = CinemachineTargetGroup.PositionModes.GroupCenter;
+            // GroupAverage: the tracked point is the weighted average of the members, which is what CameraModeProfile's
+            // playerWeight/targetWeight mean and what CameraFramingSolver predicts (fix wave 2). GroupCenter would track a
+            // bounding-box centre the solver cannot reproduce.
+            group.PositionMode = CinemachineTargetGroup.PositionModes.GroupAverage;
             group.RotationMode = CinemachineTargetGroup.RotationModes.Manual;
             group.UpdateMethod = CinemachineTargetGroup.UpdateMethods.LateUpdate;
 
@@ -99,6 +102,11 @@ namespace Bellwrought.Camera
 
             if (groupFraming)
             {
+                // Retired in fix wave 2 (critic cycle 1, defects 8/11): CinemachineGroupFraming fits a bounding sphere to a
+                // fraction of the screen and knows nothing about the HUD band, which is how the target ended up parked under the
+                // target bar. CameraModeService's HUD-safe solver owns composition and dolly. The component is still added so an
+                // existing prefab's component set is unchanged and the extension can be re-enabled for experiments, but it stays
+                // disabled and CameraModeService.Apply turns it off again on every mode change.
                 CinemachineGroupFraming framing = go.AddComponent<CinemachineGroupFraming>();
                 framing.enabled = false;
                 framing.FramingMode = CinemachineGroupFraming.FramingModes.HorizontalAndVertical;

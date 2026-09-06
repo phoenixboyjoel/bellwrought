@@ -2,6 +2,13 @@
 // LockChanged / PlayerStateChanged / BossStateChanged / ControlLock / ControlReturn / TelegraphStarted and never writes
 // facing, lock state or player state. Framing follows the player's RENDER root (the interpolated visual, R-014), never the
 // simulation root. Cinemachine 3.1.7 names only.
+//
+// Fix wave 2 (critic cycle 1, defects 8/11 "target parked under the HUD", "hard lock does nothing visible"):
+// CinemachineGroupFraming is gone. Every frame the HUD-safe CameraFramingSolver projects the actor pair through the pose the
+// CinemachinePositionComposer converges to and writes back the composition (and, where the mode allows it, the dolly distance
+// inside the mode's zoom range) so the target's top always sits below the reserved HUD band. The lock state is published to
+// presentation through LockTargetChanged / LockedTargetPoint so a lock marker can be drawn, and hard lock re-frames on the
+// pair's centre with a shorter blend (§7 lock framing).
 using System;
 using System.Collections.Generic;
 using Bellwrought.Core;
@@ -21,6 +28,26 @@ namespace Bellwrought.Camera
         /// <summary>A reframe keeps the cue in the frame for lead + this many seconds after the request.</summary>
         public const float ReframeHoldSeconds = 1.0f;
 
+        // ---- framing extents (metres). The solver needs a box per actor, not just a radius. Defaults describe the shipped
+        // actors: the player capsule is 1.7 m tall on a render root at the feet (PlayerBaseline.asset), and the Practice
+        // Effigy's lock point is its chest at 1.3 m with the yoke top at 2.41 m and the finial at 2.47 m
+        // (PracticeEffigyGenerator). RegisterLockTarget's five-argument overload replaces the target numbers per boss.
+        /// <summary>Metres from the player's render root (feet) to the top of the silhouette.</summary>
+        public const float PlayerFramingAbove = 1.75f;
+        public const float PlayerFramingBelow = 0.05f;
+        /// <summary>Metres from a lock point (chest) to the top of the target's silhouette.</summary>
+        public const float TargetFramingAbove = 1.2f;
+        /// <summary>Metres from a lock point down to the target's feet.</summary>
+        public const float TargetFramingBelow = 1.3f;
+        public const float CueFramingAbove = 1.0f;
+        public const float CueFramingBelow = 0f;
+        /// <summary>Time constant for approaching a new solved composition. The composer applies screen-position and distance
+        /// changes UNDAMPED (CinemachinePositionComposer: "Don't damp change to desired screen position"), so the smoothing has
+        /// to live here or every reframe is a pop.</summary>
+        public const float FramingSmoothSeconds = 0.22f;
+        /// <summary>Hard lock re-frames faster than the free camera: the lock press must read as an act (§7 lock framing).</summary>
+        public const float LockFramingSmoothSeconds = 0.10f;
+
         [SerializeField, Tooltip("One profile per CameraMode, indexed by the enum value.")]
         private CameraModeProfile[] profiles = CameraModeProfile.Defaults();
         [SerializeField] private CinemachineBrain brain;
@@ -36,7 +63,12 @@ namespace Bellwrought.Camera
         [SerializeField, Tooltip("Spec §11.1 pitch 48–56°.")] private float arenaPitchDegrees = 52f;
         [SerializeField, Tooltip("Settings: soft-lock strength > 0 (mouse/keyboard default).")] private bool softLockEnabled = true;
 
-        private struct LockTarget { public CombatantId Id; public Transform Point; }
+        private struct LockTarget
+        {
+            public CombatantId Id;
+            public Transform Point;
+            public float Radius, Above, Below;
+        }
         private struct CueAnchor { public string Id; public Transform Anchor; }
 
         private readonly List<LockTarget> _lockTargets = new List<LockTarget>(4);
@@ -55,9 +87,20 @@ namespace Bellwrought.Camera
         private string _pendingCueId;
         private float _pendingLead;
         private long _obscuredRun;
+        private Vector2 _composition;
+        private float _dolly;
+        private bool _framingSeeded;
+        private FramingSolution _lastFraming;
+        private bool _hasFraming;
 
         /// <summary>from, to, reason.</summary>
         public event Action<CameraMode, CameraMode, CameraModeReason> ModeChanged;
+        /// <summary>
+        /// Presentation boundary for the lock marker (critic cycle 1, defect 8 "no hard-lock marker anywhere"): target id, the
+        /// world transform the marker should sit on, and whether the lock is hard. Fires on engage, on a target switch while
+        /// locked, and on disengage (id None, point null, locked false).
+        /// </summary>
+        public event Action<CombatantId, Transform, bool> LockTargetChanged;
 
         public CameraMode Current => _mode;
         public CameraContext Context => context;
@@ -66,6 +109,23 @@ namespace Bellwrought.Camera
         public Transform PlayerRoot => _playerRoot;
         public CinemachineBrain Brain => brain;
         public CinemachineTargetGroup FramingGroup => framingGroup;
+        /// <summary>The hard-locked combatant, or None. Soft framing never reports a lock.</summary>
+        public CombatantId LockedTargetId => _hardLocked ? _lockedId : CombatantId.None;
+        /// <summary>The world point a lock marker should be drawn on, or null when no hard lock is live.</summary>
+        public Transform LockedTargetPoint
+        {
+            get
+            {
+                if (!_hardLocked || _lockedId.IsNone) return null;
+                LockTarget t;
+                return TryFindTarget(_lockedId, out t) ? t.Point : null;
+            }
+        }
+        /// <summary>The target the camera is currently framing (locked target, else the soft primary), or None.</summary>
+        public CombatantId FramedTargetId => _hardLocked && !_lockedId.IsNone ? _lockedId : _primaryId;
+        /// <summary>The last HUD-safe solution: composition, dolly, the predicted pose and the framed box in NDC.</summary>
+        public FramingSolution LastFraming => _lastFraming;
+        public bool HasFraming => _hasFraming;
         /// <summary>Dev occlusion metrics (SHARED_CONTRACTS §7): ticks the follow target was obscured, and the longest single run.</summary>
         public long ObscuredTicks { get; private set; }
         public long LongestObscuredRunTicks { get; private set; }
@@ -149,12 +209,31 @@ namespace Bellwrought.Camera
 
         public void RegisterLockTarget(CombatantId id, Transform lockPoint)
         {
+            RegisterLockTarget(id, lockPoint, TargetGroupRadius, TargetFramingAbove, TargetFramingBelow);
+        }
+
+        /// <summary>
+        /// Bosses/scene generators: the lock point plus the silhouette box the HUD-safe framing must keep readable —
+        /// <paramref name="radius"/> lateral half-width, <paramref name="above"/>/<paramref name="below"/> metres from the lock
+        /// point to the top and to the feet. Wrong numbers only cost framing margin; they can never move combat truth.
+        /// </summary>
+        public void RegisterLockTarget(CombatantId id, Transform lockPoint, float radius, float above, float below)
+        {
             if (lockPoint == null) return;
+            LockTarget t = new LockTarget
+            {
+                Id = id,
+                Point = lockPoint,
+                Radius = Mathf.Max(0.05f, radius),
+                Above = Mathf.Max(0f, above),
+                Below = Mathf.Max(0f, below)
+            };
             bool replaced = false;
             for (int i = 0; i < _lockTargets.Count; i++)
-                if (_lockTargets[i].Id == id) { _lockTargets[i] = new LockTarget { Id = id, Point = lockPoint }; replaced = true; break; }
-            if (!replaced) _lockTargets.Add(new LockTarget { Id = id, Point = lockPoint });
+                if (_lockTargets[i].Id == id) { _lockTargets[i] = t; replaced = true; break; }
+            if (!replaced) _lockTargets.Add(t);
             if (_primaryId.IsNone) _primaryId = id;
+            if (_hardLocked && _lockedId == id) RaiseLockTargetChanged();
             ReevaluateCombatMode();
         }
 
@@ -162,8 +241,25 @@ namespace Bellwrought.Camera
         {
             for (int i = _lockTargets.Count - 1; i >= 0; i--) if (_lockTargets[i].Id == id) _lockTargets.RemoveAt(i);
             if (_primaryId == id) _primaryId = _lockTargets.Count > 0 ? _lockTargets[0].Id : CombatantId.None;
+            bool wasLocked = _lockedId == id && _hardLocked;
             if (_lockedId == id) { _lockedId = CombatantId.None; _hardLocked = false; }
+            if (wasLocked) RaiseLockTargetChanged();
             ReevaluateCombatMode();
+        }
+
+        private bool TryFindTarget(CombatantId id, out LockTarget target)
+        {
+            for (int i = 0; i < _lockTargets.Count; i++)
+                if (_lockTargets[i].Id == id) { target = _lockTargets[i]; return true; }
+            target = default;
+            return false;
+        }
+
+        private void RaiseLockTargetChanged()
+        {
+            Action<CombatantId, Transform, bool> h = LockTargetChanged;
+            if (h == null) return;
+            h(LockedTargetId, LockedTargetPoint, _hardLocked);
         }
 
         /// <summary>Which registered target soft framing follows when not hard-locked (duo: the token holder).</summary>
@@ -279,12 +375,17 @@ namespace Bellwrought.Camera
             return CameraModeRules.CombatModeFor(_hardLocked, softActive);
         }
 
+        private bool TryCurrentTarget(out LockTarget target)
+        {
+            CombatantId id = FramedTargetId;
+            if (id.IsNone) { target = default; return false; }
+            return TryFindTarget(id, out target);
+        }
+
         private Transform CurrentTargetPoint()
         {
-            CombatantId id = _hardLocked && !_lockedId.IsNone ? _lockedId : _primaryId;
-            if (id.IsNone) return null;
-            for (int i = 0; i < _lockTargets.Count; i++) if (_lockTargets[i].Id == id) return _lockTargets[i].Point;
-            return null;
+            LockTarget t;
+            return TryCurrentTarget(out t) ? t.Point : null;
         }
 
         // ------------------------------------------------------------------ apply
@@ -312,20 +413,22 @@ namespace Bellwrought.Camera
             CinemachinePositionComposer composer;
             if (live.TryGetComponent(out composer))
             {
-                composer.CameraDistance = p.distance;
+                if (!_framingSeeded) { _composition = p.screenPosition; _dolly = p.distance; _framingSeeded = true; }
+                composer.CameraDistance = _dolly;
                 composer.Damping = p.damping;
-                composer.Composition.ScreenPosition = p.screenPosition;
+                composer.Composition.ScreenPosition = _composition;
                 composer.Composition.DeadZone.Enabled = p.deadZone.x > 0f || p.deadZone.y > 0f;
                 composer.Composition.DeadZone.Size = p.deadZone;
                 composer.Lookahead.Enabled = false;
                 composer.CenterOnActivate = true;
             }
 
-            Transform target = CurrentTargetPoint();
-            bool useGroup = framingGroup != null && _playerRoot != null && ((target != null && p.targetWeight > 0f) || _reframeAnchor != null);
+            LockTarget targetInfo;
+            bool hasTarget = TryCurrentTarget(out targetInfo) && targetInfo.Point != null;
+            bool useGroup = framingGroup != null && _playerRoot != null && ((hasTarget && p.targetWeight > 0f) || _reframeAnchor != null);
             if (useGroup)
             {
-                RebuildGroup(p, target);
+                RebuildGroup(p, hasTarget ? targetInfo.Point : null);
                 live.Target.TrackingTarget = framingGroup.transform;
             }
             else
@@ -334,17 +437,11 @@ namespace Bellwrought.Camera
             }
             live.Target.CustomLookAtTarget = false;
 
+            // Fix wave 2: CinemachineGroupFraming is retired. It framed a bounding sphere against a fraction of the screen with
+            // no knowledge of the HUD, which is exactly how the target ended up parked under the target bar (E5/E6). The
+            // HUD-safe solver in LateUpdate owns composition and dolly now; the component stays on the prefab but stays off.
             CinemachineGroupFraming framing;
-            if (live.TryGetComponent(out framing))
-            {
-                framing.enabled = useGroup && p.useGroupFraming;
-                framing.FramingMode = CinemachineGroupFraming.FramingModes.HorizontalAndVertical;
-                framing.FramingSize = p.framingSize;
-                framing.SizeAdjustment = CinemachineGroupFraming.SizeAdjustmentModes.DollyOnly; // constant FOV keeps px/m readable (A5)
-                framing.LateralAdjustment = CinemachineGroupFraming.LateralAdjustmentModes.ChangePosition;
-                framing.DollyRange = new Vector2(p.zoomMin - p.distance, p.zoomMax - p.distance);
-                framing.Damping = Mathf.Max(0.1f, p.damping.z);
-            }
+            if (live.TryGetComponent(out framing) && framing.enabled) framing.enabled = false;
 
             CinemachineDeoccluder deoccluder;
             if (live.TryGetComponent(out deoccluder)) deoccluder.enabled = p.collision;
@@ -362,6 +459,10 @@ namespace Bellwrought.Camera
 
         private void RebuildGroup(CameraModeProfile p, Transform target)
         {
+            // GroupAverage, not GroupCenter: targetWeight/playerWeight are documented as a weighted average and the framing
+            // solver predicts the tracked point from exactly those weights. Set here as well as in CameraRigBuilder so a prefab
+            // generated before this change is corrected at runtime without a regenerate.
+            framingGroup.PositionMode = CinemachineTargetGroup.PositionModes.GroupAverage;
             List<CinemachineTargetGroup.Target> list = framingGroup.Targets;
             list.Clear();
             list.Add(new CinemachineTargetGroup.Target { Object = _playerRoot, Weight = Mathf.Max(0.01f, p.playerWeight), Radius = PlayerGroupRadius });
@@ -421,6 +522,85 @@ namespace Bellwrought.Camera
             composer.TargetOffset = _playerRoot.InverseTransformDirection(world);
         }
 
+        /// <summary>
+        /// The HUD-safe reframe (defects 8/11). Runs after the render roots have been interpolated for this frame and before
+        /// the CinemachineBrain writes the camera in its own LateUpdate (execution order -1400 &lt; the brain's).
+        /// </summary>
+        private void LateUpdate()
+        {
+            UpdateFraming();
+        }
+
+        /// <summary>
+        /// Solves the composition for this frame and writes it into the live composer. Presentation only: nothing here reads or
+        /// writes combat state, and the solver never touches the FOV, so px/m stays constant (A5).
+        /// </summary>
+        public void UpdateFraming()
+        {
+            _hasFraming = false;
+            CinemachineCamera live = LiveCamera;
+            if (live == null || _playerRoot == null) return;
+            CinemachinePositionComposer composer;
+            if (!live.TryGetComponent(out composer)) return;
+
+            CameraModeProfile p = ProfileFor(_mode);
+            FramingRequest r;
+            if (!TryBuildFramingRequest(p, live, composer, out r)) return;
+
+            FramingSolution s = CameraFramingSolver.Solve(in r);
+            _lastFraming = s;
+            _hasFraming = true;
+
+            float tau = _mode == CameraMode.HardLockCombat ? LockFramingSmoothSeconds : FramingSmoothSeconds;
+            float k = tau <= 1e-4f ? 1f : 1f - Mathf.Exp(-Mathf.Max(0f, Time.deltaTime) / tau);
+            if (!_framingSeeded) { _composition = s.ScreenPosition; _dolly = s.Distance; _framingSeeded = true; k = 1f; }
+            _composition = Vector2.Lerp(_composition, s.ScreenPosition, k);
+            _dolly = Mathf.Lerp(_dolly, s.Distance, k);
+
+            composer.Composition.ScreenPosition = _composition;
+            composer.CameraDistance = _dolly;
+        }
+
+        private bool TryBuildFramingRequest(CameraModeProfile p, CinemachineCamera live, CinemachinePositionComposer composer, out FramingRequest r)
+        {
+            r = default;
+            Transform tracking = live.Target.TrackingTarget;
+            if (tracking == null) return false;
+            // The group publishes its weighted average in its own LateUpdate, which runs after this one (execution order -1400
+            // vs its default 0). DoUpdate is idempotent per frame, so pulling it forward costs nothing and removes a frame of
+            // lag between the actors moving and the framing that is solved for them.
+            if (framingGroup != null && tracking == framingGroup.transform) framingGroup.DoUpdate();
+
+            UnityEngine.Camera output = brain != null ? brain.OutputCamera : null;
+            float aspect = output != null && output.aspect > 0.01f ? output.aspect : CameraFrameMath.SafeAspect;
+
+            r.Rotation = live.transform.rotation;
+            r.FieldOfView = p.fieldOfView;
+            r.Aspect = aspect;
+            r.TrackingPoint = tracking.position + tracking.rotation * composer.TargetOffset;
+            r.PreferredScreenPosition = p.screenPosition;
+            r.PreferPairCentre = p.preferPairCentre;
+            r.Distance = p.distance;
+            r.MinDistance = Mathf.Min(p.zoomMin, p.distance);
+            r.MaxDistance = Mathf.Max(p.zoomMax, p.distance);
+            r.AllowDolly = p.allowDolly;
+            r.Player = new FramingSubject(_playerRoot.position, PlayerGroupRadius, PlayerFramingAbove, PlayerFramingBelow);
+
+            LockTarget t;
+            bool hasTarget = TryCurrentTarget(out t) && t.Point != null && p.targetWeight > 0f;
+            if (hasTarget) r.Target = new FramingSubject(t.Point.position, t.Radius, t.Above, t.Below);
+            r.HasTarget = hasTarget;
+
+            if (_reframeAnchor != null)
+            {
+                r.Cue = new FramingSubject(_reframeAnchor.position, CueGroupRadius, CueFramingAbove, CueFramingBelow);
+                r.HasCue = true;
+            }
+
+            r.Limits = p.hudSafe ? FramingLimits.Default : FramingLimits.Default.WithTopReserved(FramingLimits.Default.Side);
+            return true;
+        }
+
         private void UpdateOcclusionMetrics()
         {
             CinemachineCamera live = LiveCamera;
@@ -470,10 +650,14 @@ namespace Bellwrought.Camera
 
         private void OnLockChanged(LockChanged e)
         {
+            bool wasLocked = _hardLocked;
+            CombatantId wasId = _lockedId;
             _hardLocked = e.Locked;
             _lockedId = e.Locked ? e.Target : CombatantId.None;
             if (CameraModeRules.IsCombat(_mode) || _mode == CameraMode.PracticeReplay) RequestMode(BaseCombatMode(), CameraModeReason.LockChanged);
             else Apply(_mode); // sticky modes keep framing rules but follow the new target
+            // Publish after Apply so a marker drawn from this event sees the framing it will be composited against.
+            if (wasLocked != _hardLocked || wasId != _lockedId) RaiseLockTargetChanged();
         }
 
         private void OnPlayerStateChanged(PlayerStateChanged e)

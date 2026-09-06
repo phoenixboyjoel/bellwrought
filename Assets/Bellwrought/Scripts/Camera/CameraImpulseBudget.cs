@@ -10,9 +10,20 @@ namespace Bellwrought.Camera
         public static readonly float[] CategoryCaps = { 0.20f, 0.38f, 0.30f, 0.55f, 0.60f, 0.45f };
         /// <summary>No combination may exceed this normalized trauma (the Weapon Art cap).</summary>
         public const float HardCap = 0.60f;
-        /// <summary>Camera displacement at trauma 1.0, metres: at 17 m / 28° FOV the visible height is 8.5 m, so a full-budget
-        /// impulse moves the frame ≤ 0.7% of screen height (≈ 8 px at 1080p) and can never hide a 200 px character's pose.</summary>
-        public const float MaxDisplacementMetres = 0.10f;
+        /// <summary>
+        /// Camera displacement at trauma 1.0, metres. Fix wave 2 (critic cycle 1, E12 "the admitted camera impulse moves the
+        /// frame 0 px"): the old 0.10 m made even the design maximum sub-legible. At the spec pose (17 m, 28° vertical FOV) the
+        /// visible height is 2·17·tan14° = 8.476 m, so **1 m = 127.4 px at 1080p** and the player capsule (1.7 m) is 217 px tall.
+        /// The trauma budget below is unchanged; only this mapping moved, from 0.10 to 0.30 m:
+        ///   light 0.20 → 0.060 m → 7.6 px · perfect guard 0.30 → 0.090 m → 11.5 px · heavy 0.38 → 0.114 m → 14.5 px
+        ///   boss phase 0.45 → 0.135 m → 17.2 px · Break 0.55 → 0.165 m → 21.0 px · Weapon Art / HardCap 0.60 → 0.180 m → 22.9 px
+        /// The worst case is 2.1 % of screen height and 10.6 % of the character's height — legible as a kick, far too small to
+        /// hide a pose — and it stays inside the framing solver's HUD slop (FramingLimits.HudMarginFraction = 37.8 px), so a
+        /// full-cap impulse can never shove the target's top into the HUD band.
+        /// </summary>
+        public const float MaxDisplacementMetres = 0.30f;
+        /// <summary>Screen-height pixels per metre of camera displacement at the spec pose (17 m, 28° FOV, 1080 rows).</summary>
+        public const float SpecPixelsPerMetre = 127.4f;
         /// <summary>An admitted impulse counts against the budget for this many ticks (0.2 s) while it decays linearly.</summary>
         public const int DecayTicks = 12;
 

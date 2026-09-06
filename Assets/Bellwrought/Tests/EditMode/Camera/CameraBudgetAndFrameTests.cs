@@ -223,7 +223,13 @@ namespace Bellwrought.Tests.EditMode.Camera
             }
             Assert.AreEqual(0f, all[(int)CameraMode.Death].shakeBudgetScale, "no shake on the death beat");
             Assert.IsFalse(all[(int)CameraMode.BossTransition].uiVisible);
-            Assert.IsTrue(all[(int)CameraMode.HardLockCombat].useGroupFraming);
+            // Fix wave 2: useGroupFraming/framingSize are gone with CinemachineGroupFraming. A lock composes on the pair's
+            // centre and may dolly inside its zoom range; the free camera keeps the player's feet as its preference.
+            Assert.IsTrue(all[(int)CameraMode.HardLockCombat].preferPairCentre);
+            Assert.IsTrue(all[(int)CameraMode.HardLockCombat].allowDolly);
+            Assert.IsFalse(all[(int)CameraMode.FreeCombat].preferPairCentre);
+            for (int i = 0; i < all.Length; i++)
+                Assert.IsTrue(all[i].hudSafe || !CameraModeRules.IsCombat((CameraMode)i), "every combat mode reserves the HUD band");
         }
     }
 }

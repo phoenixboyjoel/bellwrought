@@ -1,5 +1,8 @@
 // Bellwrought.Camera — camera modes, their data profiles and the authority rules for changing them (spec §11.1–11.2;
 // SHARED_CONTRACTS §7). Every number is a starting value (A5 mid preset: yaw 45°, pitch 52°, 17 m, FOV 28°).
+// Fix wave 2 (critic cycle 1, defects 8/11): group framing is no longer CinemachineGroupFraming; every combat mode runs the
+// HUD-safe CameraFramingSolver, and a profile says whether the solver may dolly inside the zoom range and whether its
+// preference is the player's feet (free/soft) or the centre of the actor pair (lock, stagger, intro, transition, victory).
 using System;
 using UnityEngine;
 
@@ -29,9 +32,9 @@ namespace Bellwrought.Camera
     {
         public CameraMode mode;
         [Tooltip("Player-to-camera distance in metres (spec 15–19).")] public float distance = 17f;
-        [Tooltip("Zoom range the group framing may dolly within (per boss; Morrowfang 15.5–18.5).")] public float zoomMin = 15.5f;
+        [Tooltip("Zoom range the HUD-safe solver may dolly within when allowDolly is on (per boss; Morrowfang 15.5–18.5).")] public float zoomMin = 15.5f;
         public float zoomMax = 18.5f;
-        [Tooltip("Vertical field of view in degrees (spec 24–32).")] public float fieldOfView = 28f;
+        [Tooltip("Vertical field of view in degrees (spec 24–32). Never changed by framing: px/m stays readable (A5).")] public float fieldOfView = 28f;
         [Tooltip("Position composer damping in seconds per axis (camera-local x, y, z).")] public Vector3 damping = new Vector3(0.35f, 0.35f, 0.5f);
         [Tooltip("Soft aim lead as a fraction of screen width (spec: no more than 8%).")] public float aimLeadFraction = 0.05f;
         [Tooltip("Horizontal rotation allowance in degrees (0 = camera anchored to arena orientation).")] public float rotationAllowanceDegrees = 0f;
@@ -40,12 +43,13 @@ namespace Bellwrought.Camera
         [Tooltip("Multiplier on the impulse budget while this mode is live (0 disables shake).")] public float shakeBudgetScale = 1f;
         [Tooltip("Blend length into this mode, seconds.")] public float transitionSeconds = 0.6f;
         public bool uiVisible = true;
-        [Tooltip("Composer screen position: 0 = centre, +y is DOWN the screen; 0.05 puts the player ~45% from the bottom.")] public Vector2 screenPosition = new Vector2(0f, 0.05f);
+        [Tooltip("Preferred composition: 0 = centre, +y is DOWN the screen; 0.05 puts the player's feet ~45% from the bottom. The HUD-safe solver moves away from it only as far as the actors need.")] public Vector2 screenPosition = new Vector2(0f, 0.05f);
         [Tooltip("Composer dead zone (fraction of screen); small so micro-positioning never drifts the camera.")] public Vector2 deadZone = new Vector2(0.04f, 0.03f);
-        [Tooltip("Weight of the lock/boss target in the framing group (0 = follow the player only).")] public float targetWeight = 0f;
+        [Tooltip("Weight of the lock/primary target in the framing group's weighted average (0 = follow the player only; 1 = the pair's midpoint).")] public float targetWeight = 0f;
         [Tooltip("Weight of the player in the framing group.")] public float playerWeight = 1f;
-        [Tooltip("Enable group framing (dolly within the zoom range so player and target both stay readable).")] public bool useGroupFraming = false;
-        [Tooltip("Fraction of the screen the framed group should fill.")] public float framingSize = 0.7f;
+        [Tooltip("Let the HUD-safe solver dolly inside [zoomMin, zoomMax] when the pair cannot fit at the mode distance (lock framing rule, §7).")] public bool allowDolly = false;
+        [Tooltip("True: screenPosition is where the centre of the actor pair should sit (lock modes). False: where the player's feet should sit.")] public bool preferPairCentre = false;
+        [Tooltip("Reserve the HUD band at the top and keep the target's top below it (critic cycle 1, defect 8).")] public bool hudSafe = true;
 
         public CameraModeProfile Clone()
         {
@@ -65,26 +69,34 @@ namespace Bellwrought.Camera
                     break;
                 case CameraMode.ArenaIntro:
                     p.distance = 18.5f; p.damping = new Vector3(1.0f, 1.0f, 1.2f); p.aimLeadFraction = 0f;
-                    p.targetWeight = 1f; p.playerWeight = 0.4f; p.useGroupFraming = true; p.framingSize = 0.75f;
+                    p.targetWeight = 1f; p.playerWeight = 0.4f; p.allowDolly = true; p.preferPairCentre = true;
+                    p.screenPosition = new Vector2(0f, 0.02f);
                     p.transitionSeconds = 1.2f; p.uiVisible = false; p.shakeBudgetScale = 0.5f;
                     break;
                 case CameraMode.FreeCombat:
-                    p.targetWeight = 0.35f; // soft group framing keeps the boss visible when reasonably close
+                    // A light pull toward the boss; the solver keeps it readable regardless. allowDolly is on because at the
+                    // kit's widest separation (player −7.3 m, effigy +1.7 m) the pair does not fit between the top HUD band and
+                    // the bottom cluster at 17 m: without the dolly the player's feet are forced to row 983 of 1080.
+                    p.targetWeight = 0.2f; p.allowDolly = true;
                     break;
                 case CameraMode.SoftLockCombat:
-                    p.targetWeight = 0.45f;
+                    p.targetWeight = 0.35f; p.allowDolly = true;
                     break;
                 case CameraMode.HardLockCombat:
-                    p.targetWeight = 0.8f; p.useGroupFraming = true; p.framingSize = 0.7f;
-                    p.damping = new Vector3(0.3f, 0.3f, 0.45f); p.transitionSeconds = 0.4f;
+                    p.targetWeight = 1f; p.allowDolly = true; p.preferPairCentre = true; // the pair's midpoint, centred (§7 lock framing)
+                    p.zoomMax = 19f; // lock frames the whole pair, so it gets the full spec §11.1 distance range (15–19 m)
+                    p.screenPosition = new Vector2(0f, 0.04f);
+                    p.damping = new Vector3(0.3f, 0.3f, 0.45f); p.transitionSeconds = 0.35f;
                     break;
                 case CameraMode.BossTransition:
-                    p.distance = 18f; p.targetWeight = 1f; p.playerWeight = 0.3f; p.useGroupFraming = true; p.framingSize = 0.8f;
+                    p.distance = 18f; p.targetWeight = 1f; p.playerWeight = 0.3f; p.allowDolly = true; p.preferPairCentre = true;
+                    p.screenPosition = new Vector2(0f, 0.02f);
                     p.damping = new Vector3(0.8f, 0.8f, 1.0f); p.aimLeadFraction = 0f; p.transitionSeconds = 0.8f;
                     p.uiVisible = false; p.shakeBudgetScale = 0.75f;
                     break;
                 case CameraMode.StaggerFocus:
-                    p.distance = 15.8f; p.zoomMin = 15.5f; p.zoomMax = 17f; p.targetWeight = 0.9f; p.useGroupFraming = true; p.framingSize = 0.65f;
+                    p.distance = 15.8f; p.zoomMin = 15.5f; p.zoomMax = 17f; p.targetWeight = 0.9f; p.allowDolly = true; p.preferPairCentre = true;
+                    p.screenPosition = new Vector2(0f, 0.04f);
                     p.damping = new Vector3(0.25f, 0.25f, 0.35f); p.transitionSeconds = 0.35f;
                     break;
                 case CameraMode.Death:
@@ -92,7 +104,8 @@ namespace Bellwrought.Camera
                     p.transitionSeconds = 1.8f; p.uiVisible = false; p.shakeBudgetScale = 0f;
                     break;
                 case CameraMode.Victory:
-                    p.distance = 18.5f; p.targetWeight = 0.6f; p.useGroupFraming = true; p.framingSize = 0.75f;
+                    p.distance = 18.5f; p.targetWeight = 0.6f; p.allowDolly = true; p.preferPairCentre = true;
+                    p.screenPosition = new Vector2(0f, 0.02f);
                     p.damping = new Vector3(1.0f, 1.0f, 1.2f); p.aimLeadFraction = 0f; p.transitionSeconds = 1.5f; p.shakeBudgetScale = 0f;
                     break;
                 case CameraMode.PracticeReplay:
@@ -117,6 +130,8 @@ namespace Bellwrought.Camera
             if (aimLeadFraction < 0f || aimLeadFraction > 0.08f) { problem = mode + ": aim lead " + aimLeadFraction + " above 8% of width"; return false; }
             if (zoomMin > zoomMax || zoomMin < 14f || zoomMax > 22f) { problem = mode + ": zoom range " + zoomMin + "–" + zoomMax + " invalid"; return false; }
             if (rotationAllowanceDegrees < 0f || rotationAllowanceDegrees > 15f) { problem = mode + ": rotation allowance " + rotationAllowanceDegrees; return false; }
+            if (allowDolly && (distance < zoomMin || distance > zoomMax)) { problem = mode + ": distance " + distance + " outside its own zoom range " + zoomMin + "–" + zoomMax; return false; }
+            if (targetWeight < 0f || playerWeight <= 0f) { problem = mode + ": group weights must be ≥ 0 (target) and > 0 (player)"; return false; }
             problem = null;
             return true;
         }
