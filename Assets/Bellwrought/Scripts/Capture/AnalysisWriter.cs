@@ -1,9 +1,16 @@
 // Bellwrought.Capture — writes the "bellwrought.contact-analysis/1" document Tools/analyze/contact_analyzer.py validates
 // (A6 §2.3 schema; header keys/types, monotonic ticks, hitStop/visibleContact/flags shapes, summary.contactPass).
-// hitEvents are recorded at the OUTCOME tick (HitLanded/Guarded/PerfectGuarded = the resolver's decision) and
-// visibleContact at the HitContact tick with method "simContact"; the analyzer's |T_hit − T_vis| ≤ 1 rule therefore
-// measures the contact-to-outcome deferral (BALANCE graceTicks) until the render-socket probe replaces "simContact".
+// hitEvents are recorded at the OUTCOME tick (HitLanded/Guarded/PerfectGuarded = the resolver's decision).
+//
+// visibleContact (fix wave 2, critic defect 3): T_vis is a MEASUREMENT of the rendered frame, not an echo of the
+// simulation. The RenderSocketProbe reads the rendered weapon's wpn_base/wpn_mid/wpn_tip(/wpn_hook) world positions and
+// tests the swept weapon capsules against the target's hurtboxes; the first overlapping rendered frame is stamped with
+// method "renderSocket". Only when the rendered rig carries no sockets at all does the writer fall back to the
+// simulation's own HitContact tick, stamped "simContact" — and the analyzer REFUSES to PASS such a run, because
+// T_vis == T_hit by construction there (that is how a build with no weapon mesh scored "0 flags, contactPass true").
+// activeHitboxes carry the swept pose for the tick (previous → current), never the pose the window opened with.
 using System.Collections.Generic;
+using Bellwrought.Combat;
 using Bellwrought.Presentation;
 using UnityEngine;
 
@@ -15,7 +22,9 @@ namespace Bellwrought.Capture
         public static readonly string[] KnownFlags =
         {
             "CONTACT_LATE", "CONTACT_EARLY", "AUDIO_DRIFT", "VFX_DRIFT", "HITSTOP_DRIFT", "DOUBLE_HIT", "GHOST_HIT", "MISS_THROUGH", "BRANCH_SWITCH", "TRACK_ACTIVE",
+            "ZERO_DAMAGE_CONTACT", "EXPECTED_DAMAGE", "NO_RENDER_CONTACT",
         };
+        private static readonly string[] BandNames = { "blade", "shaft", "head", "haft" };
         private static readonly string[] PlayerStateNames = System.Enum.GetNames(typeof(PlayerState));
         private static readonly string[] BossStateNames = System.Enum.GetNames(typeof(BossState));
         private static readonly string[] SurfaceNames = { "flesh", "iron", "brass", "glass", "root", "bone", "wax", "stone", "cloth", "mud" };
@@ -29,6 +38,36 @@ namespace Bellwrought.Capture
             public CombatantId Target;
         }
 
+        /// <summary>
+        /// One rendered frame's answer to "did the weapon the player can see touch the target?". Built by the runner from
+        /// <see cref="RenderSocketProbe"/> so the writer stays a plain class an EditMode test can drive without a scene.
+        /// </summary>
+        public readonly struct RenderContact
+        {
+            public readonly bool HasSockets;
+            public readonly int SocketCount;
+            public readonly bool Detected;
+            public readonly AttackInstanceId Instance;
+            public readonly int AttackIdHash;
+            public readonly Vector3 Point;
+            public readonly ContactBand Band;
+            public readonly HurtZone Zone;
+            public readonly SurfaceFamily Surface;
+            public readonly int LinkIndex;
+            public readonly int HurtboxIndex;
+            public readonly float SubSample;
+
+            public RenderContact(bool hasSockets, int socketCount, bool detected, AttackInstanceId instance, int attackIdHash, Vector3 point,
+                ContactBand band, HurtZone zone, SurfaceFamily surface, int linkIndex, int hurtboxIndex, float subSample)
+            {
+                HasSockets = hasSockets; SocketCount = socketCount; Detected = detected; Instance = instance; AttackIdHash = attackIdHash;
+                Point = point; Band = band; Zone = zone; Surface = surface; LinkIndex = linkIndex; HurtboxIndex = hurtboxIndex; SubSample = subSample;
+            }
+
+            /// <summary>No rendered rig to measure (no probe, or the weapon FBX carries no sockets yet).</summary>
+            public static readonly RenderContact None = new RenderContact(false, 0, false, AttackInstanceId.None, 0, Vector3.zero, ContactBand.Blade, HurtZone.Body, SurfaceFamily.Flesh, -1, -1, 0f);
+        }
+
         private readonly JsonWriter _frames = new JsonWriter(64 * 1024);
         private readonly Dictionary<long, long> _contactTick = new Dictionary<long, long>(64);
         private readonly List<HitRecord> _hits = new List<HitRecord>(64);
@@ -37,7 +76,13 @@ namespace Bellwrought.Capture
         private readonly List<string> _frameFlags = new List<string>(4);
         private readonly CueStamp[] _stampBuffer = new CueStamp[64];
 
+        private readonly Dictionary<int, string> _attackNames = new Dictionary<int, string>(64);
+        private readonly Dictionary<long, long> _renderContactTick = new Dictionary<long, long>(64);
         private readonly string _buildHash, _profile, _unity, _scenario, _quality, _inputDevice, _startedUtc;
+        private string _weapon = "";
+        private long _renderSocketFrames;
+        private long _renderContactFrames;
+        private int _maxSocketCount;
         private readonly uint _seed;
         private readonly int _width, _height;
         private readonly string[] _cameras;
@@ -55,6 +100,38 @@ namespace Bellwrought.Capture
         public int HitsWithContact { get; private set; }
         public bool AudioProbeActive { get; private set; }
         public bool VfxProbeActive { get; private set; }
+        /// <summary>Rendered frames on which the weapon sockets resolved on the rendered rig.</summary>
+        public long RenderSocketFrames => _renderSocketFrames;
+        /// <summary>Rendered frames on which the rendered weapon actually overlapped a hurtbox.</summary>
+        public long RenderContactFrames => _renderContactFrames;
+        /// <summary>Highest socket count the probe ever resolved (3 for a blade/maul, 4 for the glaive).</summary>
+        public int MaxSocketCount => _maxSocketCount;
+        /// <summary>
+        /// "renderSocket" once any frame measured the rendered rig, else "simContact". The analyzer refuses to PASS a
+        /// simContact run: there T_vis is the simulation's own contact tick and the |T_hit − T_vis| rule proves nothing.
+        /// </summary>
+        public string ContactMethod => _renderSocketFrames > 0 ? MethodRenderSocket : MethodSimContact;
+        public const string MethodRenderSocket = "renderSocket";
+        public const string MethodSimContact = "simContact";
+
+        /// <summary>Weapon the scenario equipped (written into the header so the analyzer can look the kit up in the catalog).</summary>
+        public void SetWeapon(string weaponId)
+        {
+            _weapon = weaponId ?? "";
+        }
+
+        /// <summary>Registers an attack id hash → catalog id ("vigil.light1") so hitEvents carry the id the analyzer looks up.</summary>
+        public void RegisterAttackName(int idHash, string id)
+        {
+            if (idHash == 0 || string.IsNullOrEmpty(id)) return;
+            _attackNames[idHash] = id;
+        }
+
+        public string AttackNameOf(int idHash)
+        {
+            string name;
+            return _attackNames.TryGetValue(idHash, out name) ? name : "";
+        }
 
         public AnalysisWriter(string buildHash, string buildProfile, string unity, string scenario, uint seed, int width, int height, string[] cameras, string quality, string inputDevice, string startedUtc)
         {
@@ -89,7 +166,24 @@ namespace Bellwrought.Capture
         public void AppendFrame(EventLedger ledger, long tick, ICombatClock clock, ICombatant player, IPlayerObservable observable, ICombatant target,
             ScenarioInvariant[] invariants, PresentationCueLog audioLog, PresentationCueLog vfxLog)
         {
+            AppendFrame(ledger, tick, clock, player, observable, target, invariants, audioLog, vfxLog, RenderContact.None);
+        }
+
+        /// <summary>
+        /// Appends one frame, with <paramref name="render"/> carrying what the rendered rig measured on the frame that drew
+        /// this tick. When the probe has sockets, its first overlap per instance is the visible contact; otherwise the
+        /// simulation's HitContact is recorded as the fallback and the run cannot PASS.
+        /// </summary>
+        public void AppendFrame(EventLedger ledger, long tick, ICombatClock clock, ICombatant player, IPlayerObservable observable, ICombatant target,
+            ScenarioInvariant[] invariants, PresentationCueLog audioLog, PresentationCueLog vfxLog, RenderContact render)
+        {
             if (_finalized) return;
+            if (render.HasSockets)
+            {
+                _renderSocketFrames++;
+                if (render.SocketCount > _maxSocketCount) _maxSocketCount = render.SocketCount;
+            }
+            if (render.Detected) _renderContactFrames++;
             if (tick <= _lastTick) tick = _lastTick + 1; // the schema demands strictly increasing ticks; a repeated tick is itself reported by TickMonotonic
             _lastTick = tick;
             _frameFlags.Clear();
@@ -128,20 +222,30 @@ namespace Bellwrought.Capture
                 w.EndObject();
             }
 
-            if (ledger.ActiveHitboxes.Count > 0 && (eventful || ledger.HitboxOn.Count > 0))
+            // The swept sample for THIS tick when one exists, else the raw activation pose marked swept:false. Critic defect 3b:
+            // the old block always wrote the window's opening pose, identical across every tick of the window.
+            bool swept = ledger.SweptTick == tick && ledger.SweptHitboxes.Count > 0;
+            List<EventLedger.ActiveHitbox> shapes = swept ? ledger.SweptHitboxes : ledger.ActiveHitboxes;
+            if (shapes.Count > 0 && (eventful || ledger.HitboxOn.Count > 0))
             {
                 w.BeginArray("activeHitboxes");
-                for (int i = 0; i < ledger.ActiveHitboxes.Count; i++)
+                for (int i = 0; i < shapes.Count; i++)
                 {
-                    EventLedger.ActiveHitbox hb = ledger.ActiveHitboxes[i];
+                    EventLedger.ActiveHitbox hb = shapes[i];
                     w.BeginObject();
                     w.Property("owner", ledger.NameOf(hb.Owner));
                     w.Property("attackIdHash", hb.AttackIdHash);
+                    w.Property("attackId", AttackNameOf(hb.AttackIdHash));
                     w.Property("attackInstanceId", hb.Instance.Value);
                     w.Property("shape", "capsule");
                     w.Vector("a", hb.Shape.A);
                     w.Vector("b", hb.Shape.B);
                     w.Property("radius", hb.Shape.Radius);
+                    w.Property("swept", hb.Swept);
+                    w.Vector("prevA", hb.Previous.A);
+                    w.Vector("prevB", hb.Previous.B);
+                    w.Property("band", BandName(hb.Band));
+                    w.Property("link", hb.Link);
                     w.Property("activeWindowTick", tick - hb.SinceTick);
                     w.EndObject();
                 }
@@ -176,17 +280,17 @@ namespace Bellwrought.Capture
                 for (int i = 0; i < ledger.Landed.Count; i++)
                 {
                     HitLanded e = ledger.Landed[i];
-                    WriteHit(w, ledger, tick, e.Instance, e.Target, e.Point, e.Normal, SurfaceName(e.Surface), ZoneName(e.Zone), e.HealthDamage, e.BreakDamage, false, false);
+                    WriteHit(w, ledger, tick, e.Instance, e.Target, e.AttackIdHash, e.Point, e.Normal, SurfaceName(e.Surface), ZoneName(e.Zone), e.HealthDamage, e.BreakDamage, false, false, target);
                 }
                 for (int i = 0; i < ledger.Guards.Count; i++)
                 {
                     Guarded e = ledger.Guards[i];
-                    WriteHit(w, ledger, tick, e.Instance, e.Target, e.Point, Vector3.up, "guard", "guard", e.HealthDamage, 0f, true, false);
+                    WriteHit(w, ledger, tick, e.Instance, e.Target, ledger.AttackOf(e.Instance), e.Point, Vector3.up, "guard", "guard", e.HealthDamage, 0f, true, false, target);
                 }
                 for (int i = 0; i < ledger.Perfects.Count; i++)
                 {
                     PerfectGuarded e = ledger.Perfects[i];
-                    WriteHit(w, ledger, tick, e.Instance, e.Target, e.Point, Vector3.up, "guard", "guard", 0f, e.BreakDealt, true, true);
+                    WriteHit(w, ledger, tick, e.Instance, e.Target, ledger.AttackOf(e.Instance), e.Point, Vector3.up, "guard", "guard", 0f, e.BreakDealt, true, true, target);
                 }
                 w.EndArray();
             }
@@ -206,19 +310,48 @@ namespace Bellwrought.Capture
                 w.EndArray();
             }
 
-            // Contacts → visibleContact (first) + contact ticks for the latency table.
-            if (ledger.Contacts.Count > 0)
+            // visibleContact: the RENDERED measurement when the rig has sockets, otherwise the simulation's own contact tick
+            // as an explicitly-labelled fallback the analyzer will not PASS (critic defect 3).
+            CombatantId visTarget = target != null ? target.Id : ledger.TargetId;
+            if (render.HasSockets)
+            {
+                w.BeginObject("visibleContact");
+                w.Property("detected", render.Detected);
+                w.Property("method", MethodRenderSocket);
+                w.Property("socketCount", render.SocketCount);
+                if (render.Detected)
+                {
+                    w.Property("attackInstanceId", render.Instance.Value);
+                    w.Property("attackId", AttackNameOf(render.AttackIdHash));
+                    w.Property("target", ledger.NameOf(visTarget));
+                    w.Vector("point", render.Point);
+                    w.Property("band", BandName(render.Band));
+                    w.Property("zone", ZoneName(render.Zone));
+                    w.Property("surface", SurfaceName(render.Surface));
+                    w.Property("link", render.LinkIndex);
+                    w.Property("hurtbox", render.HurtboxIndex);
+                    w.Property("tickFraction", render.SubSample);
+                    long rkey = OneHitPerInstance.Key(render.Instance, visTarget);
+                    if (!_renderContactTick.ContainsKey(rkey)) _renderContactTick[rkey] = tick;
+                }
+                w.EndObject();
+            }
+            else if (ledger.Contacts.Count > 0)
             {
                 HitContact first = ledger.Contacts[0];
                 w.BeginObject("visibleContact");
                 w.Property("detected", true);
                 w.Property("attackInstanceId", first.Instance.Value);
                 w.Property("target", ledger.NameOf(first.Target));
-                w.Property("method", "simContact");
+                w.Property("method", MethodSimContact);
+                w.Property("socketCount", 0);
                 w.Vector("point", first.Point);
                 w.Property("surface", SurfaceName(first.Surface));
                 w.Property("tickFraction", first.TickFraction);
                 w.EndObject();
+            }
+            if (ledger.Contacts.Count > 0)
+            {
                 for (int i = 0; i < ledger.Contacts.Count; i++)
                 {
                     HitContact c = ledger.Contacts[i];
@@ -285,16 +418,29 @@ namespace Bellwrought.Capture
             _frameCount++;
         }
 
-        private void WriteHit(JsonWriter w, EventLedger ledger, long tick, AttackInstanceId instance, CombatantId target, Vector3 point, Vector3 normal,
-            string material, string zone, float health, float brk, bool guarded, bool perfect)
+        /// <summary>
+        /// One outcome row. Carries the facts the analyzer needs to recompute the expected damage from the catalog on its own
+        /// (attack id, contact band, charge fraction, the target's zone multipliers): the writer never states an expectation,
+        /// so the EXPECTED_DAMAGE check is an independent recomputation and not an echo of the resolver.
+        /// </summary>
+        private void WriteHit(JsonWriter w, EventLedger ledger, long tick, AttackInstanceId instance, CombatantId target, int attackIdHash, Vector3 point, Vector3 normal,
+            string material, string zone, float health, float brk, bool guarded, bool perfect, ICombatant targetCombatant)
         {
             long key = OneHitPerInstance.Key(instance, target);
             long contactTick;
             bool hasContact = _contactTick.TryGetValue(key, out contactTick);
+            long renderTick;
+            bool hasRender = _renderContactTick.TryGetValue(key, out renderTick);
             HitRecord rec = new HitRecord { OutcomeTick = tick, ContactTick = hasContact ? contactTick : -1, Instance = instance, Target = target };
             _hits.Add(rec);
+            if (attackIdHash == 0) attackIdHash = ledger.AttackOf(instance);
+            ContactBand band;
+            bool hasBand = ledger.TryGetContactBand(instance, target, out band);
             w.BeginObject();
             w.Property("attackInstanceId", instance.Value);
+            w.Property("attackIdHash", attackIdHash);
+            w.Property("attackId", AttackNameOf(attackIdHash));
+            w.Property("weapon", _weapon);
             w.Property("target", ledger.NameOf(target) + "/" + zone);
             w.Vector("surfacePoint", point);
             w.Vector("normal", normal);
@@ -303,6 +449,27 @@ namespace Bellwrought.Capture
             w.Property("breakDamage", brk);
             w.Property("guarded", guarded);
             w.Property("perfect", perfect);
+            if (hasBand) w.Property("band", BandName(band)); else w.PropertyNull("band");
+            w.Property("charge", ledger.ChargeOf(instance));
+            IDamageable damageable = targetCombatant as IDamageable;
+            HurtZone zoneEnum = ZoneFromName(zone);
+            ZoneMultipliers zm = damageable != null ? damageable.ZoneMultiplier(zoneEnum) : ZoneMultipliers.One;
+            w.Property("zoneHealthMultiplier", zm.Health);
+            w.Property("zoneBreakMultiplier", zm.Break);
+            IRecoveryStateProvider recovery = targetCombatant as IRecoveryStateProvider;
+            w.Property("targetInRecovery", recovery != null && recovery.IsInRecoveryOrStagger(tick));
+            if (hasRender)
+            {
+                w.Property("renderContactTick", renderTick);
+                w.Property("renderToOutcomeTicks", tick - renderTick);
+            }
+            else
+            {
+                w.PropertyNull("renderContactTick");
+                // Nothing the eye could see produced this hit. Only meaningful once the rig has sockets; without them every
+                // hit would trivially carry the flag and the analyzer already refuses to PASS the whole run.
+                if (_renderSocketFrames > 0) { _frameFlags.Add("NO_RENDER_CONTACT"); AddFlag("NO_RENDER_CONTACT"); }
+            }
             if (hasContact)
             {
                 w.Property("contactTick", contactTick);
@@ -382,11 +549,21 @@ namespace Bellwrought.Capture
             w.Property("inputDevice", _inputDevice);
             w.StringArray("cameras", _cameras);
             w.Property("startedUtc", _startedUtc);
-            w.Property("contactMethod", "simContact");
+            w.Property("contactMethod", ContactMethod);
+            w.Property("weapon", _weapon);
+            w.Property("renderSocketFrames", _renderSocketFrames);
+            w.Property("renderContactFrames", _renderContactFrames);
+            w.Property("socketCount", _maxSocketCount);
             w.EndObject();
             w.RawProperty("frames", "[" + _frames.ToString() + "]"); // Name + Raw would emit a second comma ("frames":,[...]) — caught by the offline schema test
             w.BeginObject("summary");
             w.Property("contactPass", ContactPass);
+            // contactPass stays "no flags were raised". Whether the run was MEASURED at all is a separate fact, reported here
+            // and enforced by Tools/analyze/contact_analyzer.py, which refuses to PASS a run whose method is simContact.
+            w.Property("contactMethod", ContactMethod);
+            w.Property("contactMeasured", _renderSocketFrames > 0);
+            w.Property("renderSocketFrames", _renderSocketFrames);
+            w.Property("renderContactFrames", _renderContactFrames);
             w.BeginObject("flags");
             for (int i = 0; i < KnownFlags.Length; i++) w.Property(KnownFlags[i], FlagCount(KnownFlags[i]));
             foreach (KeyValuePair<string, int> kv in _flags)
@@ -427,6 +604,18 @@ namespace Bellwrought.Capture
         {
             int i = (int)z;
             return i >= 0 && i < ZoneNames.Length ? ZoneNames[i] : "unknown";
+        }
+
+        private static HurtZone ZoneFromName(string name)
+        {
+            for (int i = 0; i < ZoneNames.Length; i++) if (string.Equals(ZoneNames[i], name, System.StringComparison.Ordinal)) return (HurtZone)i;
+            return HurtZone.Body;
+        }
+
+        private static string BandName(ContactBand b)
+        {
+            int i = (int)b;
+            return i >= 0 && i < BandNames.Length ? BandNames[i] : "unknown";
         }
     }
 }

@@ -119,7 +119,10 @@ namespace Bellwrought.Capture
             d.seed = seed;
             d.scene = CaptureStageScene;
             d.player.weapon = weapon;
-            d.player.toll = 100f; // the Weapon Art step needs a full Toll
+            // Fix wave 2 (critic defect 11): the kit used to START at the Toll cap, which made every Toll-gain rule in
+            // BALANCE §4 unobservable — the meter could not move, and the Art fired out of a ring that had never filled.
+            // Start empty and earn it: the light chain, the Break and the punish cluster pay for the Art at the end.
+            d.player.toll = 0f;
             d.boss.id = "practice_effigy";
             d.boss.aiFreeze = true;
             d.placement.player.arenaPos = "center";
@@ -128,7 +131,7 @@ namespace Bellwrought.Capture
             d.input.kind = "script";
             d.input.file = "fullkit";
             d.invariants = CommonInvariants;
-            d.durationTicks = ScriptedInputSource.FullKitDurationTicks();
+            d.durationTicks = ScriptedInputSource.FullKitDurationTicks(WeaponFromToken(weapon));
             d.capture.cameras = AllCameras;
             d.capture.contactAnalysis = true;
             return d;

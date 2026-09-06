@@ -53,7 +53,10 @@ namespace Bellwrought.Tests.EditMode.Core
             { Input, new[] { Contracts, CoreAsm, "Unity.InputSystem" } },
             { Camera, new[] { Contracts, CoreAsm, "Unity.Cinemachine" } },
             { Bosses, new[] { Contracts, CoreAsm, Combat } },
-            { Presentation, new[] { Contracts, CoreAsm, "UnityEngine.UI", "Unity.TextMeshPro" } },
+            // D-016 outline: a URP ScriptableRendererFeature cannot be written without the two URP runtime
+            // assemblies (fix wave 2, B6 shared-contract request; SHARED_CONTRACTS section 9 widened to match).
+            { Presentation, new[] { Contracts, CoreAsm, "UnityEngine.UI", "Unity.TextMeshPro",
+                                    "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime" } },
         };
 
         private static readonly string[] NonRuntime = { Diagnostics, Capture, EditorAsm };

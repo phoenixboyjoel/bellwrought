@@ -12,6 +12,10 @@ namespace Bellwrought.Presentation.Editor
         public const string HudPrefabPath = UiPrefabFolder + "/Hud.prefab";
         public const string WhiteSpritePath = UiPrefabFolder + "/hud_white.png";
         public const string GlyphTablePath = UiPrefabFolder + "/GlyphTable.asset";
+        /// <summary>Where HudSpriteFactory writes the authored HUD silhouettes (fix wave 2: no more white-square icons).</summary>
+        public const string UiSpriteFolder = UiPrefabFolder + "/Sprites";
+        /// <summary>TMP Essential Resources land here when they are imported; empty in a project that never imported them.</summary>
+        public const string TmpFontFolder = "Assets/TextMesh Pro/Resources/Fonts & Materials";
 
         public const string AudioFolder = "Assets/Bellwrought/Audio";
         public const string AudioGeneratedFolder = AudioFolder + "/Generated";
@@ -79,10 +83,26 @@ namespace Bellwrought.Presentation.Editor
             return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
         }
 
-        /// <summary>The built-in runtime font (TMP Essential Resources are not imported in this project; see the B6 report).</summary>
+        /// <summary>The built-in runtime font — the fallback used only when no TMP font asset exists.</summary>
         public static Font LegacyFont()
         {
             return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
+        /// <summary>
+        /// The first TMP font asset in the imported Essential Resources, or null when TMP was never imported. Looked up by
+        /// search rather than by a hard-coded path so a project that imports a different font set still binds.
+        /// </summary>
+        public static TMPro.TMP_FontAsset TmpFont()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:TMP_FontAsset", new[] { TmpFontFolder });
+            if (guids == null || guids.Length == 0) guids = AssetDatabase.FindAssets("t:TMP_FontAsset");
+            for (int i = 0; guids != null && i < guids.Length; i++)
+            {
+                TMPro.TMP_FontAsset f = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(AssetDatabase.GUIDToAssetPath(guids[i]));
+                if (f != null) return f;
+            }
+            return null;
         }
 
         /// <summary>Loads a shader by name or the first fallback that exists; null (with a warning through the context) when none.</summary>

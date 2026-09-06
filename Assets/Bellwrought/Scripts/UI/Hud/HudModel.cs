@@ -24,6 +24,7 @@ namespace Bellwrought.Presentation
         private float _playerMaxToll = DefaultMax;
         private float _targetMaxHealth = -1f;
         private float _targetBreakThreshold = -1f;
+        private int _poolsRevision = int.MinValue;
         private bool _disposed;
 
         // ---- player
@@ -53,6 +54,32 @@ namespace Bellwrought.Presentation
         public BossState TargetState { get; private set; } = BossState.Dormant;
         public bool TargetDead { get; private set; }
         public bool TargetInTransition { get; private set; }
+
+        // ---- riposte window (fix wave 2, critic defect 6): Break opens a punish window and the HUD has to say so for its
+        // whole length, not for the two frames the burst particles live. BreakOccurred carries the window length in
+        // seconds; BreakEnded closes it. Both are already on the bus - nothing here polls the boss.
+        public bool RiposteOpen { get; private set; }
+        public long RiposteOpenedTick { get; private set; } = -1;
+        public int RiposteWindowTicks { get; private set; }
+        /// <summary>Ticks left in the punish window at <paramref name="tick"/>, 0 when it is closed. Pure; the view calls it per frame.</summary>
+        public int RiposteTicksRemaining(long tick)
+        {
+            if (!RiposteOpen || RiposteOpenedTick < 0) return 0;
+            long left = RiposteOpenedTick + RiposteWindowTicks - tick;
+            return left > 0 ? (int)left : 0;
+        }
+        /// <summary>1 at the moment of the Break, 0 when the window has run out.</summary>
+        public float Riposte01(long tick)
+        {
+            if (!RiposteOpen || RiposteWindowTicks <= 0) return 0f;
+            return Clamp01(RiposteTicksRemaining(tick) / (float)RiposteWindowTicks);
+        }
+
+        // ---- hard lock (fix wave 2, critic defect 8): consumed from the LockChanged event, never polled off the camera.
+        // Presentation does not reference Bellwrought.Camera; LockChanged is the Contracts seam B3 publishes.
+        public bool HardLocked { get; private set; }
+        public CombatantId LockedTarget { get; private set; }
+        public LockChangeReason LockReason { get; private set; }
 
         /// <summary>Incremented on every state change; the view redraws only when it moves.</summary>
         public int Version { get; private set; }
@@ -85,6 +112,7 @@ namespace Bellwrought.Presentation
                 events.Subscribe<PhaseTransitionEnded>(OnPhaseEnded),
                 events.Subscribe<Died>(OnDied),
                 events.Subscribe<TelegraphStarted>(OnTelegraph),
+                events.Subscribe<LockChanged>(OnLockChanged),
             };
         }
 
@@ -105,6 +133,47 @@ namespace Bellwrought.Presentation
             if (maxHealth > 0f) _targetMaxHealth = maxHealth;
             if (breakThreshold > 0f) _targetBreakThreshold = breakThreshold;
             Version++;
+        }
+
+        /// <summary>
+        /// Reads the player's pools once, at bind (fix wave 2, critic defect 4). The HUD is otherwise event-only, so a
+        /// scenario that SEEDS pools - PlayerResources.SetPools, which does not publish - left the Toll ring reading 0
+        /// while the player actually held 100, and the Weapon Art fired out of an empty ring for 1316 ticks. Sampling on
+        /// bind is not polling: it happens once, and every later change still arrives as an event. Harmless when B2's
+        /// reset events land: the first event overwrites the sample with the same value.
+        /// </summary>
+        public bool SamplePools(IPlayerPoolsView pools)
+        {
+            if (pools == null) return false;
+            if (pools.MaxHealth > 0f) _playerMaxHealth = pools.MaxHealth;
+            if (pools.MaxStamina > 0f) _playerMaxStamina = pools.MaxStamina;
+            if (pools.MaxToll > 0f) _playerMaxToll = pools.MaxToll;
+            Health01 = Clamp01(pools.Health / _playerMaxHealth);
+            Stamina01 = Clamp01(pools.Stamina / _playerMaxStamina);
+            Toll01 = Clamp01(pools.Toll / _playerMaxToll);
+            TollThreshold = ThresholdOf(Toll01);
+            ArtReady = Toll01 >= 1f - 1e-4f;
+            Phials = pools.Phials;
+            _poolsRevision = pools.Revision;
+            Version++;
+            return true;
+        }
+
+        /// <summary>Re-samples only when the seed changed outside the event stream (a scenario reset). Cheap: one int compare.</summary>
+        public bool RefreshPools(IPlayerPoolsView pools)
+        {
+            if (pools == null || pools.Revision == _poolsRevision) return false;
+            return SamplePools(pools);
+        }
+
+        /// <summary>The Toll step the ring has crossed: 0 / 25 / 50 / 75 / 100.</summary>
+        public static int ThresholdOf(float toll01)
+        {
+            if (toll01 >= 1f - 1e-4f) return 100;
+            if (toll01 >= 0.75f) return 75;
+            if (toll01 >= 0.5f) return 50;
+            if (toll01 >= 0.25f) return 25;
+            return 0;
         }
 
         /// <summary>Lab / dev seam until a WeaponEquipped event exists (see report, shared-contract request).</summary>
@@ -240,6 +309,10 @@ namespace Bellwrought.Presentation
             TargetInBreak = true;
             TargetBreakRevealed = true;
             TargetBreak01 = 1f;
+            // The punish window the player is being invited into; the HUD holds this state for its whole length.
+            RiposteOpen = true;
+            RiposteOpenedTick = e.Tick;
+            RiposteWindowTicks = e.PunishSeconds > 0f ? Sim.TicksFromSeconds(e.PunishSeconds) : 0;
             Version++;
         }
 
@@ -248,6 +321,8 @@ namespace Bellwrought.Presentation
             if (!IsTarget(e.Boss)) return;
             TargetInBreak = false;
             TargetBreak01 = 0f;
+            RiposteOpen = false;
+            RiposteWindowTicks = 0;
             Version++;
         }
 
@@ -286,6 +361,16 @@ namespace Bellwrought.Presentation
         private void OnTelegraph(TelegraphStarted e)
         {
             AdoptTarget(e.Boss);
+        }
+
+        /// <summary>B3 publishes LockChanged when hard lock is toggled, switched, or dropped; the marker follows it.</summary>
+        private void OnLockChanged(LockChanged e)
+        {
+            if (HardLocked == e.Locked && LockedTarget == e.Target && LockReason == e.Reason) return;
+            HardLocked = e.Locked;
+            LockedTarget = e.Locked ? e.Target : CombatantId.None;
+            LockReason = e.Reason;
+            Version++;
         }
 
         private static float Clamp01(float v)

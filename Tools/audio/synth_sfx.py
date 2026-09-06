@@ -11,7 +11,9 @@ wood/root resonators (modal decays), glass modes, formant-noise vocalizations, h
 undeflectable pulse (58.6/62.5 Hz beat, A5) and the Toll bell partials (110/220/264/440). Filtering is FFT-based (no scipy).
 
 Deterministic: every file is rendered from numpy.random.default_rng(seed ^ fnv1a(cue id) ^ variant), so the same seed
-reproduces byte-identical WAVs on any machine with the same numpy. Output: 48 kHz, 16-bit PCM, mono, peak -6 dBFS, plus
+reproduces byte-identical WAVs on any machine with the same numpy. Output: 48 kHz, 16-bit PCM, mono, peak per cue
+(see the loudness ladder below - it used to be -6 dBFS for everything, which is why a light tap and a Weapon Art landed at
+the same loudness), plus
 manifest.json ("bellwrought.audio-manifest/1") that Scripts/UI/Editor/AudioLibraryGenerator.cs turns into AudioCueLibrary.asset.
 
 Exit 0 on success, 2 on usage errors.
@@ -50,6 +52,11 @@ class Cue:
     bus: str
     recipe: str
     variants: int = 2
+    # Peak the WAV is normalised to. Fix wave 2 (critic defect 7): every family used to land at PEAK_DBFS with gain
+    # offsets of only -3..+1 dB, so "a light tap and the Art land at nearly the same loudness". The ladder below spans
+    # ~20 dB from a menu move to a Weapon Art, and it lives in the WAV rather than in a runtime gain so the mix, the
+    # manifest and anything measuring the files all agree.
+    peak_dbfs: float = PEAK_DBFS
     gain_db: float = 0.0
     gain_jitter_db: float = 2.0
     pitch_jitter_semitones: float = 1.0
@@ -59,34 +66,71 @@ class Cue:
     params: dict = field(default_factory=dict)
 
 
+# The loudness ladder (peak dBFS in the file). Read top to bottom it is the game's priority order: a menu move is
+# 20 dB under a Weapon Art, a light contact body sits 11 dB under an Art body, and a swing whoosh always sits under
+# the contact it precedes. Bus gain and distance attenuation apply on top of these at runtime.
+PEAK_UI_QUIET = -24.0
+PEAK_UI = -20.0
+PEAK_MOVEMENT = -20.0     # dodge, guard enter/exit: present, never competing with a hit
+PEAK_SWING_MISS = -20.0
+PEAK_SWING_LIGHT = -18.0
+PEAK_SWING_HEAVY = -14.0
+PEAK_BODY_LIGHT = -15.0   # the contact layer, per weapon, by the attack's ImpulseCategory
+PEAK_BODY_HEAVY = -9.0
+PEAK_BODY_ART = -4.0
+PEAK_SURFACE = -16.0      # the surface colour under the body layer, never the whole impact on its own
+PEAK_GUARD = -12.0
+PEAK_PERFECT = -8.0
+PEAK_TOLL_STEP = -16.0
+PEAK_TOLL_FULL = -11.0
+PEAK_TELEGRAPH = -12.0
+PEAK_SIGNAL = -6.0        # undeflectable pulse: an accessibility signal, always audible
+PEAK_PLAYER_HURT = -11.0
+PEAK_MAJOR = -5.0         # guard break, death
+PEAK_BREAK = -4.0         # the loudest thing in the mix, once per Break
+
+
 def cue_table() -> list[Cue]:
     cues: list[Cue] = []
     for s in SURFACES:
-        cues.append(Cue(f"impact.{s}", "Impacts", "impact", variants=3, max_voices=4, params={"surface": s}))
+        cues.append(Cue(f"impact.{s}", "Impacts", "impact", variants=3, peak_dbfs=PEAK_SURFACE, max_voices=4, params={"surface": s}))
     for w in WEAPONS:
-        cues.append(Cue(f"weapon.{w}.swing_light", "Weapons", "swing", variants=3, gain_db=-3.0, params={"weapon": w, "heavy": False}))
-        cues.append(Cue(f"weapon.{w}.swing_heavy", "Weapons", "swing", variants=2, gain_db=-2.0, params={"weapon": w, "heavy": True}))
-        cues.append(Cue(f"weapon.{w}.miss", "Weapons", "swing", variants=2, gain_db=-5.0, params={"weapon": w, "heavy": False, "miss": True}))
-        cues.append(Cue(f"weapon.{w}.guard_impact", "Impacts", "guard_impact", variants=2, params={"weapon": w}))
-        cues.append(Cue(f"weapon.{w}.perfect_guard", "Impacts", "perfect_guard", variants=2, gain_db=1.0, pitch_jitter_semitones=0.3, params={"weapon": w}))
-        cues.append(Cue(f"weapon.{w}.utility", "Weapons", "utility", variants=2, gain_db=-2.0, params={"weapon": w}))
-        cues.append(Cue(f"weapon.{w}.art", "Weapons", "art", variants=1, gain_db=0.0, pitch_jitter_semitones=0.2, max_voices=1, cooldown_ticks=30, params={"weapon": w}))
-        cues.append(Cue(f"weapon.{w}.equip", "Player", "equip", variants=2, gain_db=-4.0, max_voices=1, cooldown_ticks=6, params={"weapon": w}))
+        cues.append(Cue(f"weapon.{w}.swing_light", "Weapons", "swing", variants=3, peak_dbfs=PEAK_SWING_LIGHT, gain_db=0.0, params={"weapon": w, "heavy": False}))
+        cues.append(Cue(f"weapon.{w}.swing_heavy", "Weapons", "swing", variants=2, peak_dbfs=PEAK_SWING_HEAVY, gain_db=0.0, params={"weapon": w, "heavy": True}))
+        cues.append(Cue(f"weapon.{w}.miss", "Weapons", "swing", variants=2, peak_dbfs=PEAK_SWING_MISS, gain_db=0.0, params={"weapon": w, "heavy": False, "miss": True}))
+        # Contact body family: what the weapon itself sounds like when it lands, one per ImpulseCategory the catalog
+        # uses (0 light, 1 heavy, 4 Art). The binder picks by category, never by InterruptClass - heavies are Medium,
+        # which is why every heavy landing used to play the LIGHT whoosh.
+        cues.append(Cue(f"weapon.{w}.body_light", "Impacts", "body", variants=3, peak_dbfs=PEAK_BODY_LIGHT, max_voices=4, params={"weapon": w, "weight": "light"}))
+        cues.append(Cue(f"weapon.{w}.body_heavy", "Impacts", "body", variants=3, peak_dbfs=PEAK_BODY_HEAVY, max_voices=3, params={"weapon": w, "weight": "heavy"}))
+        cues.append(Cue(f"weapon.{w}.body_art", "Impacts", "body", variants=2, peak_dbfs=PEAK_BODY_ART, max_voices=2, cooldown_ticks=8, params={"weapon": w, "weight": "art"}))
+        cues.append(Cue(f"weapon.{w}.guard_impact", "Impacts", "guard_impact", variants=2, peak_dbfs=PEAK_GUARD, params={"weapon": w}))
+        cues.append(Cue(f"weapon.{w}.perfect_guard", "Impacts", "perfect_guard", variants=2, peak_dbfs=PEAK_PERFECT, gain_db=0.0, pitch_jitter_semitones=0.3, params={"weapon": w}))
+        cues.append(Cue(f"weapon.{w}.utility", "Weapons", "utility", variants=2, peak_dbfs=PEAK_SWING_LIGHT, gain_db=0.0, params={"weapon": w}))
+        cues.append(Cue(f"weapon.{w}.art", "Weapons", "art", variants=1, peak_dbfs=PEAK_MAJOR, gain_db=0.0, pitch_jitter_semitones=0.2, max_voices=1, cooldown_ticks=30, params={"weapon": w}))
+        # Every later part / resolution of an Art gets its own cut, so the Answering Cut's deflect and timeout endings
+        # and the glaive's parts 2 and 3 are not silent (critic: "t981 ArtVigilTimeoutCut - none").
+        cues.append(Cue(f"weapon.{w}.art_cut", "Weapons", "art_cut", variants=2, peak_dbfs=PEAK_SWING_HEAVY, pitch_jitter_semitones=0.3, max_voices=2, cooldown_ticks=6, params={"weapon": w}))
+        cues.append(Cue(f"weapon.{w}.equip", "Player", "equip", variants=2, peak_dbfs=PEAK_MOVEMENT, gain_db=0.0, max_voices=1, cooldown_ticks=6, params={"weapon": w}))
     for level in (25, 50, 75, 100):
-        cues.append(Cue(f"toll.{level}", "Player", "toll", variants=1, gain_db=-3.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=30, params={"level": level}))
-    cues.append(Cue("player.hurt", "Player", "player_hurt", variants=3, gain_db=-2.0, max_voices=2, cooldown_ticks=4))
-    cues.append(Cue("player.dodge", "Player", "player_dodge", variants=2, gain_db=-6.0, max_voices=2, cooldown_ticks=6))
-    cues.append(Cue("player.guard_break", "Player", "player_guard_break", variants=1, gain_db=0.0, max_voices=1, cooldown_ticks=30))
-    cues.append(Cue("player.phial_start", "Player", "phial_start", variants=1, gain_db=-6.0, max_voices=1, cooldown_ticks=30))
-    cues.append(Cue("player.phial_apply", "Player", "phial_apply", variants=1, gain_db=-4.0, max_voices=1, cooldown_ticks=30))
-    cues.append(Cue("player.death", "Player", "player_death", variants=1, gain_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=120))
-    cues.append(Cue("break.burst", "Boss", "break_burst", variants=1, gain_db=1.0, pitch_jitter_semitones=0.3, max_voices=1, cooldown_ticks=60))
-    cues.append(Cue("audio.undeflectable_pulse", "Telegraphs", "undeflectable_pulse", variants=1, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=2, cooldown_ticks=6))
-    cues.append(Cue("telegraph.generic", "Telegraphs", "telegraph_generic", variants=2, gain_db=-2.0, pitch_jitter_semitones=0.5, max_voices=2, cooldown_ticks=6))
-    cues.append(Cue("ui.refuse", "UI", "ui_refuse", variants=1, gain_db=-8.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=3))
-    cues.append(Cue("ui.confirm", "UI", "ui_confirm", variants=1, gain_db=-8.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=3))
-    cues.append(Cue("ui.move", "UI", "ui_move", variants=1, gain_db=-12.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=2))
-    cues.append(Cue("ui.death_screen", "UI", "ui_death_screen", variants=1, gain_db=-2.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=120))
+        cues.append(Cue(f"toll.{level}", "Player", "toll", variants=1, peak_dbfs=PEAK_TOLL_FULL if level == 100 else PEAK_TOLL_STEP,
+                        gain_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=30, params={"level": level}))
+    cues.append(Cue("player.hurt", "Player", "player_hurt", variants=3, peak_dbfs=PEAK_PLAYER_HURT, gain_db=0.0, max_voices=2, cooldown_ticks=4))
+    cues.append(Cue("player.dodge", "Player", "player_dodge", variants=2, peak_dbfs=PEAK_MOVEMENT, gain_db=0.0, max_voices=2, cooldown_ticks=6))
+    cues.append(Cue("player.guard_enter", "Player", "guard_enter", variants=2, peak_dbfs=PEAK_MOVEMENT, max_voices=1, cooldown_ticks=6))
+    cues.append(Cue("player.guard_exit", "Player", "guard_exit", variants=2, peak_dbfs=PEAK_UI_QUIET, max_voices=1, cooldown_ticks=6))
+    cues.append(Cue("player.charge_ready", "Player", "charge_ready", variants=1, peak_dbfs=PEAK_MOVEMENT, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=20))
+    cues.append(Cue("player.guard_break", "Player", "player_guard_break", variants=1, peak_dbfs=PEAK_MAJOR, gain_db=0.0, max_voices=1, cooldown_ticks=30))
+    cues.append(Cue("player.phial_start", "Player", "phial_start", variants=1, peak_dbfs=PEAK_UI, gain_db=0.0, max_voices=1, cooldown_ticks=30))
+    cues.append(Cue("player.phial_apply", "Player", "phial_apply", variants=1, peak_dbfs=PEAK_MOVEMENT, gain_db=0.0, max_voices=1, cooldown_ticks=30))
+    cues.append(Cue("player.death", "Player", "player_death", variants=1, peak_dbfs=PEAK_MAJOR, gain_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=120))
+    cues.append(Cue("break.burst", "Boss", "break_burst", variants=1, peak_dbfs=PEAK_BREAK, gain_db=0.0, pitch_jitter_semitones=0.3, max_voices=1, cooldown_ticks=60))
+    cues.append(Cue("audio.undeflectable_pulse", "Telegraphs", "undeflectable_pulse", variants=1, peak_dbfs=PEAK_SIGNAL, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=2, cooldown_ticks=6))
+    cues.append(Cue("telegraph.generic", "Telegraphs", "telegraph_generic", variants=2, peak_dbfs=PEAK_TELEGRAPH, gain_db=0.0, pitch_jitter_semitones=0.5, max_voices=2, cooldown_ticks=6))
+    cues.append(Cue("ui.refuse", "UI", "ui_refuse", variants=1, peak_dbfs=PEAK_UI, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=3))
+    cues.append(Cue("ui.confirm", "UI", "ui_confirm", variants=1, peak_dbfs=PEAK_UI, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=3))
+    cues.append(Cue("ui.move", "UI", "ui_move", variants=1, peak_dbfs=PEAK_UI_QUIET, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=2))
+    cues.append(Cue("ui.death_screen", "UI", "ui_death_screen", variants=1, peak_dbfs=PEAK_MAJOR, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=120))
     return cues
 
 
@@ -370,6 +414,47 @@ def chain_grains(s: Synth, seconds: float, grains_per_s: float = 45.0) -> np.nda
 def render(cue: Cue, s: Synth) -> np.ndarray:
     p = cue.params
     r = cue.recipe
+    if r == "body":
+        # The weapon's own contact voice, before the surface colours it. Weight decides the tail, the low body and how
+        # much of the metal transient survives: a light tap is a short bright tick, an Art is a long low crack.
+        w = WEAPONS[p["weapon"]]
+        weight = p["weight"]
+        seconds = {"light": 0.16, "heavy": 0.34, "art": 0.62}[weight]
+        low = {"light": 0.35, "heavy": 0.9, "art": 1.4}[weight]
+        count = s.n(seconds)
+        f0 = w["f0"] * {"light": 1.0, "heavy": 0.72, "art": 0.55}[weight]
+        x = metal_transient(s, f0, {"light": 0.5, "heavy": 1.0, "art": 1.6}[weight], count) * 0.9
+        x = x + fit(thump(s, 190.0 * w["mass"], 52.0, 0.05 + 0.05 * low, count), count) * low
+        if weight != "light":
+            x = x + fit(bell(s, f0 * 0.5, damp=1.0 + low, cracked=weight == "art", count=count), count) * (0.35 * low)
+        if weight == "art":
+            x = x + fit(s.pink(count), count) * 0.12 * s.env_ad(count, 0.004, 0.16)
+        return s.sat(x, 1.2 + 0.3 * low)
+    if r == "art_cut":
+        # A single decisive cut: a fast bandpassed sweep with a bright tail. Used for every Art part after the first
+        # and for the Answering Cut's two resolutions.
+        w = WEAPONS[p["weapon"]]
+        count = s.n(0.36)
+        air = s.sweep_bandpass(s.noise(count), 900.0, 3600.0, 0.6)
+        x = air * s.env_ad(count, 0.006, 0.09)
+        x = x + fit(metal_transient(s, w["f0"] * 1.3, 0.7, count), count) * 0.6
+        return s.sat(x, 1.15)
+    if r == "guard_enter":
+        # Leather and a plate settling: the guard is up.
+        count = s.n(0.22)
+        x = cloth_swish(s, 0.16, 300.0, 1800.0)
+        x = fit(x, count) * 0.8 + fit(thump(s, 150.0, 70.0, 0.05, count), count) * 0.5
+        return x
+    if r == "guard_exit":
+        count = s.n(0.16)
+        return fit(cloth_swish(s, 0.12, 500.0, 2600.0), count) * 0.7
+    if r == "charge_ready":
+        # A rising two-note bloom that stops: the charge has reached full and holding longer buys nothing.
+        count = s.n(0.34)
+        x = s.sine(520.0, count) * s.env_swell(count, 0.10, 0.05, 0.16)
+        x = x + s.sine(780.0, count) * s.env_swell(count, 0.16, 0.04, 0.12) * 0.7
+        x = x + fit(metal_transient(s, 2400.0, 0.35, s.n(0.10)), count) * 0.25
+        return x
     if r == "impact":
         surface = p["surface"]
         count = s.n(0.45)
@@ -562,7 +647,7 @@ def main(argv: list[str]) -> int:
         for v in range(1, cue.variants + 1):
             seed = (args.seed ^ fnv1a(cue.id) ^ ((v * 0x9E3779B9) & 0xFFFFFFFF)) & 0xFFFFFFFF
             s = Synth(args.sample_rate, np.random.default_rng(seed))
-            samples = s.finish(render(cue, s))
+            samples = s.finish(render(cue, s), cue.peak_dbfs)
             name = file_name(cue.id, v)
             total_samples += write_wav(out_dir / name, samples, args.sample_rate)
             files.append(name)
@@ -572,6 +657,7 @@ def main(argv: list[str]) -> int:
                 "id": cue.id,
                 "bus": cue.bus,
                 "files": files,
+                "peakDbfs": cue.peak_dbfs,
                 "gainDb": cue.gain_db,
                 "gainJitterDb": cue.gain_jitter_db,
                 "pitchJitterSemitones": cue.pitch_jitter_semitones,
@@ -587,6 +673,7 @@ def main(argv: list[str]) -> int:
         "sampleRate": args.sample_rate,
         "bitDepth": 16,
         "peakDbfs": PEAK_DBFS,
+        "peakDbfsIsPerCue": True,
         "cues": manifest_cues,
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

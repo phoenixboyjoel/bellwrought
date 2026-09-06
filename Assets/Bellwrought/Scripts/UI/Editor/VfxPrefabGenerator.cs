@@ -54,8 +54,15 @@ namespace Bellwrought.Presentation.Editor
                 S(VfxKind.ChargedCue, 0.5f, PaleIron, 0, 0f, 0f, 0f, false, true, 0.4f, 0.9f, 0, 1, 3),
                 S(VfxKind.TelegraphRing, 0.6f, CueCore, 0, 0f, 0f, 0f, false, true, 0.8f, 1.6f, 0, 4, 12),
                 S(VfxKind.TelegraphBrokenRing, 0.6f, CueCore, 0, 0f, 0f, 0f, false, true, 0.8f, 1.6f, 3, 4, 12),
+                // Held on the broken boss for the whole punish window: a brass ring with three segments missing, the
+                // same broken-ring language as the undeflectable tell. Lifetime covers the longest window in BALANCE
+                // (2.4 s) plus slack; CombatVfxBinder ends it on BreakEnded.
+                S(VfxKind.BreakRing, 3.2f, Brass, 0, 0f, 0f, 0f, false, true, 1.05f, 1.25f, 3, 1, 2),
             };
         }
+
+        /// <summary>Height every ring line sits at so it never z-fights the arena floor (A5 §6.1 keeps FX above 0.05 m).</summary>
+        public const float RingClearanceMetres = 0.06f;
 
         private static Spec S(VfxKind kind, float life, Color tint, int burst, float speed, float size, float plife, bool flash, bool ring, float r0, float r1, int missing, int prewarm, int max)
         {
@@ -109,6 +116,9 @@ namespace Bellwrought.Presentation.Editor
                     {
                         GameObject ringGo = new GameObject("Ring");
                         ringGo.transform.SetParent(root.transform, false);
+                        // Critic defect (VFX): rings rendered as ~120 deg arcs because the line z-fought the floor top at
+                        // y = 0. Lift every ring clear of it; 0.06 m is the same clearance the burst systems already use.
+                        ringGo.transform.localPosition = new Vector3(0f, RingClearanceMetres, 0f);
                         LineRenderer line = ringGo.AddComponent<LineRenderer>();
                         line.useWorldSpace = false;
                         line.loop = true;

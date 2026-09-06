@@ -16,6 +16,11 @@ namespace Bellwrought.Presentation
         private CombatantId _playerId;
         private CombatantId _targetId;
         private Vector3 _lastTargetContact;
+        // The broken ring held on the boss for the whole riposte window (critic defect 6: the burst faded at the tick
+        // the 2.4 s window OPENED and nothing marked the boss as broken for the rest of it).
+        private VfxCue _breakRing;
+
+        public bool BreakRingHeld => _breakRing != null;
 
         public VfxPoolService Pools => pools;
 
@@ -33,6 +38,7 @@ namespace Bellwrought.Presentation
                 ev.Subscribe<PerfectGuarded>(OnPerfect),
                 ev.Subscribe<Dodged>(OnDodged),
                 ev.Subscribe<BreakOccurred>(OnBreak),
+                ev.Subscribe<BreakEnded>(OnBreakEnded),
                 ev.Subscribe<TollChanged>(OnToll),
                 ev.Subscribe<PhialEvent>(OnPhial),
                 ev.Subscribe<WeaponArtStarted>(OnArt),
@@ -96,14 +102,34 @@ namespace Bellwrought.Presentation
 
         private void OnDodged(Dodged e)
         {
-            if (!e.IFrame) return;
-            Vector3 pos;
-            if (TryPlayerPosition(out pos)) pools.Spawn(VfxKind.DodgeDust, pos, Vector3.up, 0.6f, e.Tick);
+            // Deliberately empty: the dust is spawned from PlayerState.Dodge, which fires on EVERY dodge. Dodged only
+            // fires when an incoming attack was beaten, and the practice effigy never attacks — which is why
+            // vfx_DodgeDust never appeared once in the VFX ledger of any of the three captures.
         }
 
         private void OnBreak(BreakOccurred e)
         {
-            pools.Spawn(VfxKind.BreakBurst, TargetPosition() + Vector3.up * 1.2f, Vector3.up, 1f, e.Tick);
+            Vector3 target = TargetPosition();
+            pools.Spawn(VfxKind.BreakBurst, target + Vector3.up * 1.2f, Vector3.up, 1f, e.Tick);
+            // ...and a ring that STAYS, marking the boss as broken until BreakEnded closes the punish window.
+            if (_breakRing != null) _breakRing.End();
+            _breakRing = pools.Spawn(VfxKind.BreakRing, target, Vector3.up, 1f, e.Tick);
+        }
+
+        private void OnBreakEnded(BreakEnded e)
+        {
+            if (_breakRing == null) return;
+            _breakRing.End();
+            _breakRing = null;
+        }
+
+        private void LateUpdate()
+        {
+            // Keep the held ring on the boss while it settles out of the stagger; drop the reference once the pool has
+            // recycled the cue (a new Break must not steal someone else's live effect).
+            if (_breakRing == null) return;
+            if (!_breakRing.IsPlaying) { _breakRing = null; return; }
+            _breakRing.transform.position = TargetPosition();
         }
 
         private void OnToll(TollChanged e)
@@ -128,9 +154,25 @@ namespace Bellwrought.Presentation
 
         private void OnPlayerState(PlayerStateChanged e)
         {
-            if (e.To != PlayerState.ChargeHold) return;
             Vector3 pos;
-            if (TryPlayerPosition(out pos)) pools.Spawn(VfxKind.ChargedCue, pos, Vector3.up, 1f, e.Tick);
+            switch (e.To)
+            {
+                case PlayerState.ChargeHold:
+                    if (TryPlayerPosition(out pos)) pools.Spawn(VfxKind.ChargedCue, pos, Vector3.up, 1f, e.Tick);
+                    break;
+                case PlayerState.Dodge:
+                    if (TryPlayerPosition(out pos)) pools.Spawn(VfxKind.DodgeDust, pos, Vector3.up, 0.8f, e.Tick);
+                    break;
+                case PlayerState.ArtMaulLand:
+                    // The Funeral Drop's landing ring and sparks were centred ~0.7 m south-east of the landed feet
+                    // because they were spawned from the last contact point. Spawn at the attacker's own root.
+                    if (TryPlayerPosition(out pos))
+                    {
+                        pools.Spawn(VfxKind.ContactHeavy, pos, Vector3.up, 1f, e.Tick);
+                        pools.Spawn(VfxKind.TelegraphRing, pos, Vector3.forward, 0.8f, e.Tick);
+                    }
+                    break;
+            }
         }
 
         private void OnTelegraph(TelegraphStarted e)

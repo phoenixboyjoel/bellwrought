@@ -15,6 +15,10 @@ namespace Bellwrought.Capture
         public const int TrajectorySamples = 300;
         public static readonly Color HurtboxColor = new Color(0.25f, 0.85f, 0.95f, 0.9f);
         public static readonly Color HitboxColor = new Color(0.95f, 0.25f, 0.20f, 0.95f);
+        /// <summary>Previous-tick pose of a swept shape (and the fallback colour for an unmeasured activation pose).</summary>
+        public static readonly Color HitboxPrevColor = new Color(0.60f, 0.16f, 0.13f, 0.75f);
+        /// <summary>The hull edges joining the previous pose to the current one.</summary>
+        public static readonly Color HitboxSweepColor = new Color(0.95f, 0.45f, 0.25f, 0.85f);
         public static readonly Color ContactColor = new Color(1f, 0.95f, 0.6f, 1f);
         public static readonly Color PlayerPathColor = new Color(0.85f, 0.80f, 0.70f, 0.9f);
         public static readonly Color TargetPathColor = new Color(0.78f, 0.62f, 0.30f, 0.9f);
@@ -94,10 +98,7 @@ namespace Bellwrought.Capture
             {
                 DrawHurtboxes(context.Player, tick, subTick);
                 DrawHurtboxes(context.Target, tick, subTick);
-                if (_ledger != null)
-                {
-                    for (int i = 0; i < _ledger.ActiveHitboxes.Count; i++) _lines.Capsule(_ledger.ActiveHitboxes[i].Shape, HitboxColor);
-                }
+                if (_ledger != null) DrawActiveShapes(tick);
                 if (tick - _lastContactTick <= 30) _lines.Cross(_lastContact, 0.15f, ContactColor);
             }
             if (_showPaths)
@@ -118,6 +119,29 @@ namespace Bellwrought.Capture
                     _lines.Arc(c, t.FacingYawDegrees, toDeg, 1.5f, TrackingColor, 8);
                 }
             }
+        }
+
+        /// <summary>
+        /// Draws the swept capsule for the current tick: the previous pose in a dimmer red, the current pose in full red, and
+        /// the four hull edges between them, so the frame shows the volume the detector tested rather than the pose the window
+        /// opened with (fix wave 2, critic defect 3b). Falls back to the activation pose, drawn in the dim colour and marked by
+        /// having no sweep edges, when nothing sampled this tick.
+        /// </summary>
+        private void DrawActiveShapes(long tick)
+        {
+            if (_ledger.SweptTick == tick && _ledger.SweptHitboxes.Count > 0)
+            {
+                for (int i = 0; i < _ledger.SweptHitboxes.Count; i++)
+                {
+                    EventLedger.ActiveHitbox hb = _ledger.SweptHitboxes[i];
+                    _lines.Capsule(hb.Previous, HitboxPrevColor);
+                    _lines.Capsule(hb.Shape, HitboxColor);
+                    _lines.Add(hb.Previous.A, hb.Shape.A, HitboxSweepColor);
+                    _lines.Add(hb.Previous.B, hb.Shape.B, HitboxSweepColor);
+                }
+                return;
+            }
+            for (int i = 0; i < _ledger.ActiveHitboxes.Count; i++) _lines.Capsule(_ledger.ActiveHitboxes[i].Shape, HitboxPrevColor);
         }
 
         private void DrawHurtboxes(ICombatant c, long tick, float subTick)

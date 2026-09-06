@@ -35,6 +35,10 @@ namespace Bellwrought.Capture
         [SerializeField] private MemoryRecorder memoryRecorder;
         [SerializeField] private CombatAudioBinder audioBinder;
         [SerializeField] private VfxPoolService vfxPools;
+        [SerializeField, Tooltip("Measures the rendered weapon against the target hurtboxes each frame (visibleContact.method = renderSocket).")]
+        private RenderSocketProbe renderProbe;
+        [SerializeField, Tooltip("Rendered player root the weapon sockets live under; handed to the render-socket probe.")]
+        private Transform playerVisualRoot;
         [SerializeField, Tooltip("The Lab player; scripted input, weapon and starting pools are applied through it (optional).")]
         private PlayerController player;
         [SerializeField, Tooltip("The Lab target; boss.aiFreeze in a scenario puts it in Idle (optional).")]
@@ -75,6 +79,14 @@ namespace Bellwrought.Capture
         private string _analysisPath = "";
         private string _recordPath = "";
         private readonly List<string> _notes = new List<string>();
+        private readonly TrackSampler _sampler = new TrackSampler();
+        private readonly List<AttackDefinition> _attackScratch = new List<AttackDefinition>(16);
+        private long _pendingTick = -1;
+        private bool _hasPending;
+        private bool _probeArmed;
+        private bool _hasPendingEquip;
+        private WeaponId _pendingEquip;
+        private AnalysisWriter.RenderContact _pendingRender = AnalysisWriter.RenderContact.None;
 
         public RunnerStatus Status => _status;
         public int ExitCode => _exitCode;
@@ -95,6 +107,9 @@ namespace Bellwrought.Capture
         public CaptureHitShapeOverlay Overlay => overlay;
         public TimelineInputSource Input => _input;
         public bool InputInjected => _inputInjected;
+        public RenderSocketProbe RenderProbe => renderProbe;
+        /// <summary>True while the render-socket probe is measuring (contact evidence is a measurement, not a sim echo).</summary>
+        public bool ProbeArmed => _probeArmed;
         public bool ExitOnFinish { get { return _exitOnFinish; } set { _exitOnFinish = value; } }
 
         private void Awake()
@@ -137,11 +152,20 @@ namespace Bellwrought.Capture
             if (kind == CaptureKind.None && def.capture != null && def.capture.contactAnalysis) kind = CaptureKind.Contact;
             string[] cameras = cli.Cameras.Length > 0 ? cli.Cameras : (def.capture != null ? def.capture.cameras : new string[0]);
             float exitAfter = cli.ExitAfterSeconds > 0f ? cli.ExitAfterSeconds : defaultExitAfterSeconds;
-            return Run(def, kind, cli.OutDir, cameras, exitAfter, cli.PerfJsonPath, cli.MemorySnapshotDir, cli.Seed, cli.HasSeed, cli.FlipFrames);
+            return Run(def, kind, cli.OutDir, cameras, exitAfter, cli.PerfJsonPath, cli.MemorySnapshotDir, cli.Seed, cli.HasSeed, cli.FlipFrames, cli.FlipReviewFrames);
         }
 
-        /// <summary>Starts a scenario. Returns false (with a warning) when the context has no driver.</summary>
+        /// <summary>Starts a scenario with the review-camera row order derived from the backend (the usual case).</summary>
         public bool Run(ScenarioDefinition def, CaptureKind kind, string outDir, string[] cameras, float exitAfterSeconds, string perfJsonPath, string memorySnapshotDir, uint seedOverride, bool hasSeed, int flipFrames)
+        {
+            return Run(def, kind, outDir, cameras, exitAfterSeconds, perfJsonPath, memorySnapshotDir, seedOverride, hasSeed, flipFrames, -1);
+        }
+
+        /// <summary>
+        /// Starts a scenario. Returns false (with a warning) when the context has no driver. <paramref name="flipFrames"/> and
+        /// <paramref name="flipReviewFrames"/> override the two capture paths independently — they need opposite row order.
+        /// </summary>
+        public bool Run(ScenarioDefinition def, CaptureKind kind, string outDir, string[] cameras, float exitAfterSeconds, string perfJsonPath, string memorySnapshotDir, uint seedOverride, bool hasSeed, int flipFrames, int flipReviewFrames)
         {
             if (_status == RunnerStatus.Running) { Debug.LogWarning("[QA] a scenario is already running"); return false; }
             if (def == null || context == null || !context.HasDriver) { Debug.LogWarning("[QA] runner needs a scenario and a PresentationContext with a SimulationDriver"); return false; }
@@ -162,6 +186,9 @@ namespace Bellwrought.Capture
             _exitCode = QaExit.Pass;
             _analysisPath = "";
             _recordPath = "";
+            _hasPending = false;
+            _pendingTick = -1;
+            _pendingRender = AnalysisWriter.RenderContact.None;
             _startedUtc = DateTime.UtcNow.ToString("o");
             _startedRealtime = Time.realtimeSinceStartupAsDouble;
 
@@ -182,6 +209,14 @@ namespace Bellwrought.Capture
             control.SetRate(1f);
 
             // Placement / boss seams (Contracts). Absent seams are noted, never fatal: the Lab may lack a boss framework.
+            // Critic defect 11 / F1-11: every player.log said "no IPracticeScenario wired: actors keep their scene placement",
+            // so every placement row in the catalog was ignored. The Lab's effigy is the practice scenario; adopt it when the
+            // scene binder did not (LabSceneRoot now wires it explicitly; this keeps a hand-built scene or a test working).
+            if (context.Practice == null && effigy != null)
+            {
+                IPracticeScenario fromEffigy = effigy.GetComponent<IPracticeScenario>();
+                if (fromEffigy != null) context.SetRuntimePractice(fromEffigy);
+            }
             IPracticeScenario practice = context.Practice;
             if (practice != null)
             {
@@ -216,7 +251,11 @@ namespace Bellwrought.Capture
                 if (context.Player == null && player.Combatant != null) context.SetRuntimePlayer(player.Combatant);
             }
             else _notes.Add("no built PlayerController wired: scripted input is not injected; live input only");
-            if (audioBinder != null) audioBinder.SetWeapon(ScenarioCatalog.WeaponFromToken(def.player != null ? def.player.weapon : ""), 0);
+            // The equip cue used to be played here, before the ledger and the analysis exist and before the clock has
+            // ticked, so it never appeared in any capture ("CombatAudioBinder.SetWeapon never called (no equip cue in
+            // any ledger)"). Defer it to the first tick, where it is on film like everything else.
+            _pendingEquip = ScenarioCatalog.WeaponFromToken(def.player != null ? def.player.weapon : "");
+            _hasPendingEquip = audioBinder != null;
 
             // Ledger, invariants, analysis.
             _ledger = new EventLedger(driver.Events, context.PlayerId, context.TargetId, context.TargetDisplayName);
@@ -234,12 +273,28 @@ namespace Bellwrought.Capture
                 string hash = string.IsNullOrEmpty(info.Commit) || info.Commit == "unknown" ? "unknown" : "git:" + info.Commit;
                 _analysis = new AnalysisWriter(hash, info.Profile, Application.unityVersion, def.name, _seed, Screen.width, Screen.height, _cameras,
                     QualityName(), def.input != null && def.input.kind == "record" ? "record" : "script", _startedUtc);
+                _analysis.SetWeapon(def.player != null ? (def.player.weapon ?? "") : "");
+                RegisterAttackNames(_analysis);
             }
+
+            // Render-socket probe: the contact evidence. Armed only for an analysed run; it measures every rendered frame and
+            // drives the analysis frame append, so what the analysis calls a visible contact is what the camera saw.
+            _probeArmed = false;
+            if (wantAnalysis && renderProbe != null && player != null)
+            {
+                Transform visual = playerVisualRoot != null ? playerVisualRoot : player.transform;
+                renderProbe.Bind(context, player, visual);
+                renderProbe.Arm(OnProbeMeasured);
+                _probeArmed = true;
+                if (!renderProbe.HasSockets)
+                    _notes.Add("render-socket probe found no wpn_* sockets under " + visual.name + ": visibleContact falls back to simContact and the analyzer will refuse to PASS this run");
+            }
+            else if (wantAnalysis) _notes.Add("no RenderSocketProbe wired: visibleContact falls back to simContact and the analyzer will refuse to PASS this run");
 
             // Frames.
             if (kind == CaptureKind.Contact && _cameras.Length > 0 && frameDumper != null)
             {
-                frameDumper.Configure(_outDir, _cameras, cameraSet, Screen.width, Screen.height, flipFrames);
+                frameDumper.Configure(_outDir, _cameras, cameraSet, Screen.width, Screen.height, flipFrames, flipReviewFrames);
                 if (overlay != null && cameraSet != null)
                 {
                     Camera cam;
@@ -303,6 +358,9 @@ namespace Bellwrought.Capture
         private void OnTick(long tick)
         {
             if (_status != RunnerStatus.Running) return;
+            // More than one tick in a rendered frame (Realtime modes): flush the older one now, unmeasured, so ticks are never
+            // merged. FixedStepCapture is one tick per frame, so this never fires during a contact capture.
+            if (_hasPending) FlushTick(AnalysisWriter.RenderContact.None);
             IBossEncounter encounter = context.Encounter;
             if (_def.forcedAttacks != null)
             {
@@ -312,17 +370,71 @@ namespace Bellwrought.Capture
                     _forcedIndex++;
                 }
             }
+            if (_hasPendingEquip)
+            {
+                _hasPendingEquip = false;
+                audioBinder.SetWeapon(_pendingEquip, tick);
+            }
             _invariantContext.Tick = tick;
             for (int i = 0; i < _invariants.Length; i++) _invariants[i].Check(_invariantContext);
+            // Sample the shapes the detector actually swept on THIS tick (sim truth, still inside the tick so the previous
+            // root pose is available) and hand them to the ledger, replacing the window-start pose it used to carry.
+            _sampler.Sample(context.Player, context.Target, tick);
+            _ledger.RefreshActiveShapes(_sampler, tick);
+            _pendingTick = tick;
+            _hasPending = true;
+            _pendingRender = AnalysisWriter.RenderContact.None;
+            _ticks++;
+            if (_def.durationTicks > 0 && tick >= _def.durationTicks) _finishRequested = true;
+        }
+
+        /// <summary>The probe measured the rendered frame: write the tick's analysis frame from what was actually rendered.</summary>
+        private void OnProbeMeasured(RenderSocketProbe probe)
+        {
+            if (_status != RunnerStatus.Running || !_hasPending) return;
+            FlushTick(probe.ToRenderContact());
+        }
+
+        /// <summary>Appends the analysis frame for the pending tick and closes it on the ledger. Idempotent per tick.</summary>
+        private void FlushTick(AnalysisWriter.RenderContact render)
+        {
+            if (!_hasPending) return;
+            long tick = _pendingTick;
+            _hasPending = false;
+            _pendingRender = render;
             if (_analysis != null)
             {
                 _analysis.AppendFrame(_ledger, tick, context.Clock, context.Player, context.PlayerObservable, context.Target, _invariants,
-                    audioBinder != null ? audioBinder.Log : null, vfxPools != null ? vfxPools.Log : null);
+                    audioBinder != null ? audioBinder.Log : null, vfxPools != null ? vfxPools.Log : null, render);
             }
             if (overlay != null) overlay.SampleTick(tick);
             _ledger.EndTick(tick);
-            _ticks++;
-            if (_def.durationTicks > 0 && tick >= _def.durationTicks) _finishRequested = true;
+        }
+
+        private void LateUpdate()
+        {
+            // Without an armed probe nothing else closes the tick; with one, the probe's own LateUpdate (order 900) runs after
+            // this one and closes it with a real measurement, so leave the pending tick alone here.
+            if (_status != RunnerStatus.Running || _probeArmed) return;
+            FlushTick(AnalysisWriter.RenderContact.None);
+        }
+
+        /// <summary>Teaches the analysis every attack id hash of the player's weapons so hitEvents carry the catalog id.</summary>
+        private void RegisterAttackNames(AnalysisWriter analysis)
+        {
+            if (analysis == null || player == null) return;
+            WeaponDefinition[] weapons = player.Weapons;
+            for (int i = 0; weapons != null && i < weapons.Length; i++)
+            {
+                if (weapons[i] == null) continue;
+                _attackScratch.Clear();
+                weapons[i].CollectAttacks(_attackScratch);
+                for (int a = 0; a < _attackScratch.Count; a++)
+                {
+                    AttackDefinition def = _attackScratch[a];
+                    if (def != null) analysis.RegisterAttackName(def.IdHash, def.Id);
+                }
+            }
         }
 
         private IEnumerator EndOfFrameLoop()
@@ -356,8 +468,11 @@ namespace Bellwrought.Capture
         public void Finish(int code)
         {
             if (_status != RunnerStatus.Running) return;
+            if (_hasPending) FlushTick(_probeArmed && renderProbe != null ? renderProbe.ToRenderContact() : AnalysisWriter.RenderContact.None);
             _status = RunnerStatus.Finished;
             Unsubscribe();
+            if (renderProbe != null) renderProbe.Disarm();
+            _probeArmed = false;
             if (_endOfFrame != null) { StopCoroutine(_endOfFrame); _endOfFrame = null; }
             string finishedUtc = DateTime.UtcNow.ToString("o");
             int frames = 0;
@@ -415,6 +530,18 @@ namespace Bellwrought.Capture
         {
             if (_subscribed && context != null && context.HasDriver) context.Driver.Clock.OnTick -= OnTick;
             _subscribed = false;
+        }
+
+        /// <summary>Generator / test wiring of the render-socket probe and the rendered player root it reads sockets from.</summary>
+        public void BindRenderProbe(RenderSocketProbe probe, Transform visualRoot)
+        {
+            renderProbe = probe;
+            if (visualRoot != null) playerVisualRoot = visualRoot;
+        }
+
+        public void SetPlayerVisualRoot(Transform visualRoot)
+        {
+            playerVisualRoot = visualRoot;
         }
 
         public void Bind(PresentationContext ctx, FrameDumper dumper, CaptureCameraSet cameras, CaptureHitShapeOverlay shapeOverlay, PerfRecorder perf, MemoryRecorder memory, CombatAudioBinder audio, VfxPoolService pools)

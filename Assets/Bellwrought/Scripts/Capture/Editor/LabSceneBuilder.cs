@@ -61,6 +61,19 @@ namespace Bellwrought.Capture.Editor
         public const string FloorMaterialPath = LabAssetFolder + "/lab_floor.mat";
         public const string RingMaterialPath = LabAssetFolder + "/lab_ring.mat";
         public const string WallMaterialPath = LabAssetFolder + "/lab_wall.mat";
+        public const string PillarMaterialPath = LabAssetFolder + "/lab_pillar.mat";
+
+        // ---- fix wave 2 (critic defect 9). The floor albedo was already "Y = 0.10", but the critics measured the LIT
+        // floor at Y 0.028-0.036 (0.010 in pillar shadow) — the black-floor trap A5 §1.2 exists to avoid, and the reason
+        // the player's dark boots and armour disappeared into it. Albedo is not lit value: with the previous rig the lit
+        // floor came out at roughly a third of albedo, so reaching the ~0.10 sRGB the spec asks for needs both a lighter
+        // floor and more ambient. These are the authored values; the capture is what confirms the resulting lit value.
+        public const float FloorAlbedo = 0.30f;        // predicted lit ≈ 0.10 at the rig below (was 0.10 → measured 0.03)
+        public const float RingAlbedo = 0.42f;         // ≥ 1.4:1 against the floor, still never a cue (A5 §3.3)
+        public const float WallAlbedo = 0.46f;
+        public const float PillarAlbedo = 0.38f;       // reads as a separate mass from the wall behind it
+        /// <summary>Shadow strength on the key light. 1.0 gave the "hard-edged black pillar-shadow polygons".</summary>
+        public const float KeyShadowStrength = 0.55f;
         public const string VolumeProfilePath = LabAssetFolder + "/LabVolumeProfile.asset";
         public const string PlayerPrefabPath = "Assets/Bellwrought/Prefabs/Player/TheUnfinished.prefab";
         public const string EffigyPrefabPath = "Assets/Bellwrought/Prefabs/Bosses/PracticeEffigy.prefab";
@@ -189,9 +202,11 @@ namespace Bellwrought.Capture.Editor
         private static void BuildArena(ContentContext ctx, string label)
         {
             GameObject arena = new GameObject("Arena");
-            Material floorMat = LabMaterial(ctx, FloorMaterialPath, new Color(0.10f, 0.095f, 0.09f), false);   // dark floor band, Y ≈ 0.10 ≤ 0.16 (D-016)
-            Material ringMat = LabMaterial(ctx, RingMaterialPath, new Color(0.16f, 0.155f, 0.15f), true);     // ≥ 1.4:1 vs floor, never a cue (A5 §3.3)
-            Material wallMat = LabMaterial(ctx, WallMaterialPath, new Color(0.42f, 0.40f, 0.38f), false);
+            // Authored, never a package default: every renderer this builder creates gets one of these four.
+            Material floorMat = LabMaterial(ctx, FloorMaterialPath, Warm(FloorAlbedo, 0.04f), false, 0.18f);
+            Material ringMat = LabMaterial(ctx, RingMaterialPath, Warm(RingAlbedo, 0.03f), true, 0f);
+            Material wallMat = LabMaterial(ctx, WallMaterialPath, Warm(WallAlbedo, 0.05f), false, 0.12f);
+            Material pillarMat = LabMaterial(ctx, PillarMaterialPath, Warm(PillarAlbedo, 0.06f), false, 0.22f);
             int solidLayer = LayerMask.NameToLayer(LayerNames.ArenaSolid);
             int lowLayer = LayerMask.NameToLayer(LayerNames.ArenaLow);
             if (solidLayer < 0) ctx.Warn(label + ": layer " + LayerNames.ArenaSolid + " is not defined in TagManager; arena geometry stays on Default (movement/melee wall queries see nothing)");
@@ -254,7 +269,7 @@ namespace Bellwrought.Capture.Editor
                 p.transform.localPosition = new Vector3(Mathf.Sin(a) * 9f, 1.5f, Mathf.Cos(a) * 9f);
                 p.transform.localScale = new Vector3(1f, 3f, 1f);
                 if (solidLayer >= 0) p.layer = solidLayer;
-                SetMaterial(p, wallMat);
+                SetMaterial(p, pillarMat);
                 GameObjectUtility.SetStaticEditorFlags(p, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }
         }
@@ -296,7 +311,13 @@ namespace Bellwrought.Capture.Editor
             if (mat != null) lr.sharedMaterial = mat;
         }
 
-        private static Material LabMaterial(ContentContext ctx, string path, Color color, bool unlit)
+        /// <summary>A neutral stone value warmed slightly, so the arena is one family rather than four greys.</summary>
+        private static Color Warm(float value, float warmth)
+        {
+            return new Color(value + warmth * 0.6f, value, value - warmth * 0.6f, 1f);
+        }
+
+        private static Material LabMaterial(ContentContext ctx, string path, Color color, bool unlit, float smoothness)
         {
             Shader shader = unlit
                 ? PresentationEditorPaths.FindShader(ctx, "Lab", "Universal Render Pipeline/Unlit", "Unlit/Color")
@@ -306,10 +327,11 @@ namespace Bellwrought.Capture.Editor
             if (m == null) return null;
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
             if (m.HasProperty("_Color")) m.SetColor("_Color", color);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.25f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            if (m.HasProperty("_SpecularHighlights")) m.SetFloat("_SpecularHighlights", 1f);
             EditorUtility.SetDirty(m);
-            if (created) ctx.Add(path, "lab material");
+            if (created) ctx.Add(path, "lab material (authored; no package default reaches this scene)");
             return m;
         }
 
@@ -324,12 +346,15 @@ namespace Bellwrought.Capture.Editor
         private static void BuildLighting(ContentContext ctx, string label)
         {
             GameObject lighting = new GameObject("Lighting");
-            Light key = DirectionalLight(lighting.transform, "Key", new Vector3(42f, 160f, 0f), Hex(0xFFE2B8), 1.4f, LightShadows.Soft);
-            DirectionalLight(lighting.transform, "Fill", new Vector3(30f, 45f, 0f), Hex(0x9DB4D6), 0.55f, LightShadows.None);
-            DirectionalLight(lighting.transform, "Rim", new Vector3(20f, 340f, 0f), Hex(0xE8F0FF), 0.8f, LightShadows.None);
+            // Softer key shadows (the pillars threw hard-edged black polygons across the floor in every frame) and more
+            // fill + ambient, so the shadowed floor no longer measures 0.010 and dark masses keep a value separation.
+            Light key = DirectionalLight(lighting.transform, "Key", new Vector3(42f, 160f, 0f), Hex(0xFFE2B8), 1.25f, LightShadows.Soft);
+            key.shadowStrength = KeyShadowStrength;
+            DirectionalLight(lighting.transform, "Fill", new Vector3(30f, 45f, 0f), Hex(0x9DB4D6), 0.80f, LightShadows.None);
+            DirectionalLight(lighting.transform, "Rim", new Vector3(20f, 340f, 0f), Hex(0xE8F0FF), 0.9f, LightShadows.None);
             RenderSettings.sun = key;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.17f, 0.18f, 0.21f, 1f);
+            RenderSettings.ambientLight = new Color(0.26f, 0.27f, 0.30f, 1f);
             RenderSettings.skybox = null;
             RenderSettings.fog = false;
 

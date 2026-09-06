@@ -193,7 +193,12 @@ Presentation drives the Animator from the bus and never references Player.
 | `Bellwrought.Input` | Scripts/Input | Contracts, Core, Unity.InputSystem | source, rebinding, glyphs, device switching |
 | `Bellwrought.Camera` | Scripts/Camera | Contracts, Core, Unity.Cinemachine | modes, `ICameraFrame(Query)`, impulse budget |
 | `Bellwrought.Bosses` | Scripts/Bosses | Contracts, Core, Combat | framework; per-boss code under `Assets/Bellwrought/Bosses/<BossId>/` in the same assembly or `Bellwrought.Bosses.<BossId>` referencing it |
-| `Bellwrought.Presentation` | Scripts/UI, Audio, VFX, Accessibility, Hub | Contracts, Core, UnityEngine.UI, Unity.TextMeshPro | animation drivers, HUD (uGUI + TMP), audio routing, VFX pools, hub |
+| `Bellwrought.Presentation` | Scripts/UI, Audio, VFX, Accessibility, Hub | Contracts, Core, UnityEngine.UI, Unity.TextMeshPro, Unity.RenderPipelines.Core.Runtime, Unity.RenderPipelines.Universal.Runtime | animation drivers, HUD (uGUI + TMP), audio routing, VFX pools, hub, the D-016 outline renderer feature |
+
+**Section 9 addendum (2026-09-06, fix wave 2).** `Bellwrought.Presentation` may reference
+`Unity.RenderPipelines.Core.Runtime` and `Unity.RenderPipelines.Universal.Runtime`. Rationale: D-016's outline is a URP
+`ScriptableRendererFeature` and cannot be written without them. This does not open Presentation to gameplay
+assemblies: the rest of the row is unchanged, and Presentation still never references Player, Combat or Bosses.
 | `Bellwrought.Diagnostics` | Scripts/Diagnostics | all runtime | `defineConstraints: ["BELLWROUGHT_DEV"]`: F1 overlay, F2 capture menu, F8 Frame Lab, forced attacks, `DevLog` |
 | `Bellwrought.Capture` | Scripts/Capture | all runtime | `defineConstraints: ["BELLWROUGHT_QA"]`: `ScenarioRunner`, invariants, analysis writer, `PerfRecorder`, memory snapshots, `RecordedInputSource`, `ICombatClockControl` |
 | `Bellwrought.Editor` | Scripts/Editor | all runtime + UnityEditor + UnityEngine.UI + Unity.InputSystem | `HitShapeBaker`, validators, `BuildCommands`, `ContentCommands`, `ContentGenerators`, `BuildProfileGenerator`, `BootstrapSceneGenerator`, import postprocessors |

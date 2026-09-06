@@ -10,8 +10,10 @@ namespace Bellwrought.Capture
 
     public sealed class QaCommandLine
     {
-        /// <summary>Extension beyond Sim.cs (documented in the B6 report): "-bw-flip-frames 0|1" overrides the readback row order.</summary>
+        /// <summary>Extension beyond Sim.cs (documented in the B6 report): "-bw-flip-frames 0|1" overrides the readback row order of the gameplay (ScreenCapture) path.</summary>
         public const string FlipFramesSwitch = "-bw-flip-frames";
+        /// <summary>"-bw-flip-review-frames 0|1" overrides the review-camera (RenderTexture) path independently: the two paths are opposites (FrameDumper header).</summary>
+        public const string FlipReviewFramesSwitch = "-bw-flip-review-frames";
         public const string DefaultCameras = "gameplay";
 
         public string Scenario = "";
@@ -24,8 +26,10 @@ namespace Bellwrought.Capture
         public float ExitAfterSeconds;
         public string PerfJsonPath = "";
         public string MemorySnapshotDir = "";
-        /// <summary>-1 = decide from SystemInfo.graphicsUVStartsAtTop; 0/1 forced.</summary>
+        /// <summary>Gameplay (ScreenCapture) path row order: -1 = decide from SystemInfo.graphicsUVStartsAtTop; 0/1 forced.</summary>
         public int FlipFrames = -1;
+        /// <summary>Review-camera (RenderTexture) path row order: -1 = decide (the negation of the screen path); 0/1 forced.</summary>
+        public int FlipReviewFrames = -1;
         public string[] Unknown = new string[0];
 
         public bool IsScenarioRun => !string.IsNullOrEmpty(Scenario);
@@ -65,6 +69,7 @@ namespace Bellwrought.Capture
                 else if (Is(a, PlayerCli.PerfJson)) { cli.PerfJsonPath = value ?? ""; i++; }
                 else if (Is(a, PlayerCli.MemorySnapshotDir)) { cli.MemorySnapshotDir = value ?? ""; i++; }
                 else if (Is(a, FlipFramesSwitch)) { cli.FlipFrames = value == "1" ? 1 : (value == "0" ? 0 : -1); i++; }
+                else if (Is(a, FlipReviewFramesSwitch)) { cli.FlipReviewFrames = value == "1" ? 1 : (value == "0" ? 0 : -1); i++; }
                 else unknown.Add(a);
             }
             cli.Unknown = unknown.ToArray();

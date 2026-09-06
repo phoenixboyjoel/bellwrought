@@ -250,33 +250,129 @@ namespace Bellwrought.Capture
         public const long DefaultStartTick = 60;
         private const int PressLength = 3;
 
-        /// <summary>Every move in catalog order with 60-tick gaps (A6 §3.2): lights, chain, heavy, charged, dodge, dodge attack, guard, utility, art, phial, lock.</summary>
+        // ---- movement maths (BALANCE §1: base move speed 4.65 m/s, accel 34 m/s², decel 46 m/s², at 60 Hz).
+        // The kit needs to stand at a chosen distance before each cluster, and the only lever a scripted input source
+        // has is "hold the stick for N ticks". These constants convert metres to ticks; the capture is what confirms
+        // the player actually arrived, and ScenarioInvariants/the analyzer's band column is what proves the band.
+        public const float BaseMoveSpeed = 4.65f;
+        public const float MoveAccel = 34f;
+        public const float MoveDecel = 46f;
+
+        /// <summary>
+        /// Ticks of held stick needed to travel <paramref name="metres"/>: a ramp up, a cruise, and a ramp down. Returns at
+        /// least 1 so a tiny correction still emits a row.
+        /// </summary>
+        public static int TicksForMetres(float metres, float speedMultiplier)
+        {
+            float v = BaseMoveSpeed * (speedMultiplier > 0f ? speedMultiplier : 1f);
+            float rampMetres = 0.5f * v * v / MoveAccel + 0.5f * v * v / MoveDecel;
+            float rampSeconds = v / MoveAccel + v / MoveDecel;
+            float m = metres < 0f ? -metres : metres;
+            float seconds = m <= rampMetres ? Mathf.Sqrt(2f * m / MoveAccel) * 2f : rampSeconds + (m - rampMetres) / v;
+            int ticks = Mathf.RoundToInt(seconds * Sim.TickHz);
+            return ticks < 1 ? 1 : ticks;
+        }
+
+        /// <summary>
+        /// Distance from the player root to the effigy centre at which each weapon's DAMAGING band reaches the target
+        /// (WEAPON_MATRIX / attacks.json chain bands; the effigy body capsule has radius 0.5).
+        ///   vigil  blade  0.15–1.35 m   → 1.55 m puts the mid-blade on the body surface
+        ///   maul   head   1.05–1.55 m   → 1.75 m puts the HEAD, not the zero-scale haft, on the surface
+        ///   glaive blade  1.85–2.25 m   → 2.10 m, the band the critics never saw because the kit stood at ≤ 0.98 m
+        /// </summary>
+        public static float StandoffMetres(WeaponId weapon)
+        {
+            switch (weapon)
+            {
+                case WeaponId.GraveMaul: return 1.75f;
+                case WeaponId.ThornGlaive: return 2.10f;
+                default: return 1.55f;
+            }
+        }
+
+        public static float MoveSpeedMultiplierOf(WeaponId weapon)
+        {
+            switch (weapon)
+            {
+                case WeaponId.GraveMaul: return 0.96f;
+                case WeaponId.ThornGlaive: return 1.03f;
+                default: return 1f;
+            }
+        }
+
+        /// <summary>Where the CaptureStage puts the two actors (both "center"; the effigy stands 1.7 m north).</summary>
+        public const float EffigySeparationMetres = 1.7f;
+
+        /// <summary>
+        /// Every move in catalog order (A6 §3.2), rebuilt for fix wave 2 (critic defect 11 / F1-11). What changed:
+        ///   * the kit starts at Toll 0 and EARNS Toll through the chain, so the Toll rules are on film; the Art row is
+        ///     the last thing in the script, by which time the account is full (ScenarioCatalog seeds toll 0 now);
+        ///   * an approach / re-centre row runs before EVERY attack cluster, so nothing is pressed from 5.5–7.3 m away
+        ///     (the vigil and glaive dodge attack, utility and Art produced no hit event at all last cycle);
+        ///   * the standoff is per weapon, so the glaive lands on its blade band (2.0–2.2 m) instead of always on the
+        ///     shaft at ×0.8, and the maul presents its HEAD rather than its zero-damage haft;
+        ///   * a punish row sits INSIDE the riposte window instead of the kit dodging away from its own Break.
+        /// </summary>
         public static ScriptedInputSource FullKit(int gapTicks = DefaultGapTicks, long startTick = DefaultStartTick)
         {
+            return FullKit(WeaponId.VigilBlade, gapTicks, startTick);
+        }
+
+        public static ScriptedInputSource FullKit(WeaponId weapon, int gapTicks = DefaultGapTicks, long startTick = DefaultStartTick)
+        {
             ScriptedInputSource s = new ScriptedInputSource();
-            Vector3 aim = Vector3.forward; // the effigy stands north of the player in CaptureStage
+            Vector3 aim = Vector3.forward;            // the effigy stands north of the player in CaptureStage
+            float speed = MoveSpeedMultiplierOf(weapon);
+            float standoff = StandoffMetres(weapon);
             long t = startTick;
             s.Held(0, Vector3.zero, aim);
-            t = s.Press(t, PlayerAction.Light, aim) + gapTicks;                       // light 1
-            t = s.Press(t, PlayerAction.Light, aim); t = s.Press(t + 20, PlayerAction.Light, aim) + gapTicks;   // light 1 → 2
-            t = s.Press(t, PlayerAction.Light, aim); t = s.Press(t + 20, PlayerAction.Light, aim); t = s.Press(t + 22, PlayerAction.Light, aim) + gapTicks; // full chain
-            t = s.Press(t, PlayerAction.Heavy, aim) + gapTicks + 30;                  // heavy
-            t = s.Hold(t, PlayerAction.Heavy, 100, aim, false, true) + gapTicks + 40; // charged (hold ≥ 1.0 s)
-            t = s.Press(t, PlayerAction.Dodge, aim) + gapTicks;                        // dodge
-            t = s.Press(t, PlayerAction.Dodge, aim); t = s.Press(t + 26, PlayerAction.Light, aim) + gapTicks; // dodge attack
-            t = s.Hold(t, PlayerAction.Guard, 30, aim, true, false) + gapTicks;        // guard hold / release
-            t = s.Press(t, PlayerAction.Utility, aim) + gapTicks;                      // utility
-            t = s.Press(t, PlayerAction.WeaponArt, aim) + gapTicks + 60;               // Weapon Art (Toll 100 set by the scenario)
-            t = s.Press(t, PlayerAction.Phial, aim) + gapTicks + 30;                   // phial
-            t = s.Press(t, PlayerAction.HardLock, aim) + gapTicks;                     // lock on
-            t = s.Press(t, PlayerAction.HardLock, aim) + gapTicks;                     // lock off
+
+            // Take the starting separation to this weapon's standoff before the first swing.
+            t = s.Approach(t, EffigySeparationMetres, standoff, speed, aim) + 12;
+
+            t = s.Press(t, PlayerAction.Light, aim) + gapTicks;                                                   // light 1
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.Light, aim); t = s.Press(t + 20, PlayerAction.Light, aim) + gapTicks;      // light 1 → 2
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.Light, aim); t = s.Press(t + 20, PlayerAction.Light, aim); t = s.Press(t + 24, PlayerAction.Light, aim) + gapTicks; // full chain
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.Heavy, aim) + gapTicks + 30;                                              // heavy
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Hold(t, PlayerAction.Heavy, 100, aim, false, true) + gapTicks + 40;                             // charged (hold ≥ 1.0 s)
+
+            // The charged hit is what Breaks the effigy. Stay in and PUNISH inside the 2.4 s riposte window instead of
+            // dodging out of it: two lights and a heavy land well inside 144 ticks.
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.Light, aim) + 26;                                                          // punish 1 (riposte window)
+            t = s.Press(t, PlayerAction.Light, aim) + 26;                                                          // punish 2
+            t = s.Press(t, PlayerAction.Heavy, aim) + gapTicks + 20;                                               // punish 3
+
+            // Defensive cluster. Each row returns to the standoff first so the follow-up still reaches.
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.Dodge, aim) + gapTicks;                                                    // dodge
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.Dodge, aim); t = s.Press(t + 26, PlayerAction.Light, aim) + gapTicks;       // dodge attack
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Hold(t, PlayerAction.Guard, 30, aim, true, false) + gapTicks;                                     // guard hold / release
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.Utility, aim) + gapTicks;                                                   // utility
+            t = s.Recentre(t, standoff, speed, aim);
+            t = s.Press(t, PlayerAction.WeaponArt, aim) + gapTicks + 90;                                            // Weapon Art (Toll earned above)
+            t = s.Press(t, PlayerAction.Phial, aim) + gapTicks + 30;                                                // phial
+            t = s.Press(t, PlayerAction.HardLock, aim) + gapTicks;                                                  // lock on
+            t = s.Press(t, PlayerAction.HardLock, aim) + gapTicks;                                                  // lock off
             s.SortTimeline();
             return s;
         }
 
         public static int FullKitDurationTicks()
         {
-            ScriptedInputSource s = FullKit();
+            return FullKitDurationTicks(WeaponId.VigilBlade);
+        }
+
+        public static int FullKitDurationTicks(WeaponId weapon)
+        {
+            ScriptedInputSource s = FullKit(weapon);
             return (int)(s.LastTick + DefaultGapTicks * 2);
         }
 
@@ -302,13 +398,42 @@ namespace Bellwrought.Capture
         public static ScriptedInputSource ForScenario(ScenarioDefinition def)
         {
             string file = def != null && def.input != null ? def.input.file : "";
+            WeaponId weapon = ScenarioCatalog.WeaponFromToken(def != null && def.player != null ? def.player.weapon : "");
             switch (file)
             {
-                case "fullkit": return FullKit();
+                case "fullkit": return FullKit(weapon);
                 case "loop": return Loop(def.durationTicks);
                 default: return Idle();
             }
         }
+
+        /// <summary>
+        /// Walks from <paramref name="fromMetres"/> to <paramref name="toMetres"/> of separation and stops. Forward is +Z
+        /// (toward the effigy); a negative delta backs off. Returns the tick the movement ends on.
+        /// </summary>
+        private long Approach(long tick, float fromMetres, float toMetres, float speedMultiplier, Vector3 aim)
+        {
+            float delta = fromMetres - toMetres;                 // positive = close the gap
+            if (delta > -0.02f && delta < 0.02f) return tick;
+            int ticks = TicksForMetres(delta, speedMultiplier);
+            Vector3 move = delta > 0f ? Vector3.forward : Vector3.back;
+            Add(tick, PlayerAction.Interact, InputPhase.Held, move, aim, false, false, true);
+            Add(tick + ticks, PlayerAction.Interact, InputPhase.Held, Vector3.zero, aim, false, false, true);
+            return tick + ticks;
+        }
+
+        /// <summary>
+        /// Returns to the weapon's standoff before an attack cluster. The kit drifts forward on every attack (each has a
+        /// small forward motion) and backwards on every dodge, which is how the last capture ended up pressing its Art
+        /// from 7 m away; assume the worst case of a dodge's travel and walk it back in.
+        /// </summary>
+        private long Recentre(long tick, float standoffMetres, float speedMultiplier, Vector3 aim)
+        {
+            return Approach(tick, standoffMetres + RecentreDriftMetres, standoffMetres, speedMultiplier, aim) + 6;
+        }
+
+        /// <summary>Drift the kit is assumed to have accumulated since the last re-centre (one dodge is 3.35 m x weapon).</summary>
+        public const float RecentreDriftMetres = 0.45f;
 
         private void Held(long tick, Vector3 move, Vector3 aim)
         {

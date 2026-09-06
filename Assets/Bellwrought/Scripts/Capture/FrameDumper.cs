@@ -2,6 +2,15 @@
 // (A6 §2.1 option A; Tools\_capture_common.ps1 assembles them with ffmpeg -start_number 0). The gameplay view is read
 // through ScreenCapture.CaptureScreenshotIntoRenderTexture at end of frame (HUD included); review cameras render into
 // their own RenderTextures every frame; AsyncGPUReadback requests are tagged with the frame index and encoded when done.
+//
+// Row order (fix wave 2, critic defect 3d): the two capture paths hand AsyncGPUReadback OPPOSITE row order, so one global
+// flip cannot make both upright — it makes one upright and the other upside down. Proven, not assumed, from the
+// 2026-09-05 f1fe8cc capture (D3D12, SystemInfo.graphicsUVStartsAtTop = true, the run used a single _flip = true):
+//   Q:\PFS-Media\artifacts\BELLW\critics\cycle1\c1\frames\vigil_gameplay_f075.png — ScreenCapture path, UPRIGHT
+//   Q:\PFS-Media\artifacts\BELLW\critics\cycle1\c1\frames\vigil_side_f075.png     — camera-RT path, SAME frame, INVERTED
+// (the critics' side/front34/root/hitbox sheets are inverted the same way). So on this backend the ScreenCapture path
+// wants flip = graphicsUVStartsAtTop and the camera-RT path wants its negation; see FlipForSource. Only the D3D12 branch
+// is observed — a different backend is corrected with -bw-flip-frames / -bw-flip-review-frames without a code change.
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -27,11 +36,15 @@ namespace Bellwrought.Capture
         private RenderTexture[] _targets = new RenderTexture[0];
         private string[] _dirs = new string[0];
         private readonly List<Pending> _pending = new List<Pending>(16);
+        private bool[] _flips = new bool[0];
         private byte[] _flipBuffer;
         private Texture2D _syncTexture;
         private int _width = 1920, _height = 1080;
         private int _frameIndex;
-        private bool _flip;
+        private bool _flipScreen;
+        private bool _flipReview;
+        private int _flipOverrideScreen = -1;
+        private int _flipOverrideReview = -1;
         private bool _active;
         private bool _async;
         private long _written;
@@ -43,18 +56,49 @@ namespace Bellwrought.Capture
         public long FramesFailed => _failed;
         public int PendingCount => _pending.Count;
         public bool UsesAsyncReadback => _async;
-        public bool FlipsRows => _flip;
+        /// <summary>Row flip applied to the gameplay (ScreenCapture) path.</summary>
+        public bool FlipsScreenRows => _flipScreen;
+        /// <summary>Row flip applied to every review camera (RenderTexture) path — the negation of the screen path on D3D12.</summary>
+        public bool FlipsReviewRows => _flipReview;
         public string OutDir => _outDir;
+        public int CameraCount => _cameraNames.Length;
+        public string CameraName(int i) => _cameraNames[i];
+        /// <summary>Flip actually applied to camera <paramref name="i"/>; per source, never one flag for both paths.</summary>
+        public bool FlipsRowsFor(int i) => i >= 0 && i < _flips.Length && _flips[i];
+
+        /// <summary>
+        /// The row order each capture path needs so its PNG comes out upright. The ScreenCapture path and the camera
+        /// RenderTexture path are opposites: see the file header for the two frames that prove it. Pure so an EditMode
+        /// test can assert the two paths never agree.
+        /// </summary>
+        public static bool FlipForSource(bool screenCapturePath, bool uvStartsAtTop)
+        {
+            return screenCapturePath ? uvStartsAtTop : !uvStartsAtTop;
+        }
 
         /// <summary>Prepares directories and render targets. Unknown camera names are skipped with a warning.</summary>
         public void Configure(string outDir, string[] cameraNames, CaptureCameraSet cameraSet, int width, int height, int flipOverride)
+        {
+            Configure(outDir, cameraNames, cameraSet, width, height, flipOverride, -1);
+        }
+
+        /// <summary>
+        /// Prepares directories and render targets. Unknown camera names are skipped with a warning.
+        /// <paramref name="flipOverrideScreen"/> / <paramref name="flipOverrideReview"/> are -1 (derive from the backend),
+        /// 0 (never flip) or 1 (always flip) and are independent: -bw-flip-frames and -bw-flip-review-frames.
+        /// </summary>
+        public void Configure(string outDir, string[] cameraNames, CaptureCameraSet cameraSet, int width, int height, int flipOverrideScreen, int flipOverrideReview)
         {
             Release();
             _outDir = outDir ?? "";
             _width = width > 0 ? width : Screen.width;
             _height = height > 0 ? height : Screen.height;
             _async = SystemInfo.supportsAsyncGPUReadback;
-            _flip = flipOverride < 0 ? SystemInfo.graphicsUVStartsAtTop : flipOverride == 1;
+            _flipOverrideScreen = flipOverrideScreen;
+            _flipOverrideReview = flipOverrideReview;
+            bool top = SystemInfo.graphicsUVStartsAtTop;
+            _flipScreen = flipOverrideScreen < 0 ? FlipForSource(true, top) : flipOverrideScreen == 1;
+            _flipReview = flipOverrideReview < 0 ? FlipForSource(false, top) : flipOverrideReview == 1;
             List<string> names = new List<string>();
             List<Camera> cams = new List<Camera>();
             if (cameraNames != null)
@@ -72,8 +116,10 @@ namespace Bellwrought.Capture
             _cameras = cams.ToArray();
             _targets = new RenderTexture[_cameraNames.Length];
             _dirs = new string[_cameraNames.Length];
+            _flips = new bool[_cameraNames.Length];
             for (int i = 0; i < _cameraNames.Length; i++)
             {
+                _flips[i] = _cameras[i] == null ? _flipScreen : _flipReview;
                 RenderTexture rt = new RenderTexture(_width, _height, 24, RenderTextureFormat.ARGB32);
                 rt.name = "capture_" + _cameraNames[i];
                 rt.Create();
@@ -138,11 +184,13 @@ namespace Bellwrought.Capture
             }
         }
 
+        // Only the AsyncGPUReadback path needs the manual flip; WriteSync goes through Texture2D.ReadPixels + EncodeToPNG,
+        // which Unity already delivers in image order for either kind of RenderTexture.
         private void WriteFrame(Unity.Collections.NativeArray<byte> data, int cameraIndex, int frameIndex)
         {
             int rowBytes = _width * 4;
             if (data.Length < rowBytes * _height) { _failed++; return; }
-            if (_flip)
+            if (cameraIndex >= 0 && cameraIndex < _flips.Length && _flips[cameraIndex])
             {
                 for (int y = 0; y < _height; y++)
                 {
@@ -183,7 +231,8 @@ namespace Bellwrought.Capture
         public int CaptureSingleTo(string dir, string stem, CaptureCameraSet cameraSet, string[] cameraNames)
         {
             string previousOut = _outDir;
-            Configure(dir, cameraNames, cameraSet, _width, _height, _flip ? 1 : 0);
+            int overrideScreen = _flipOverrideScreen, overrideReview = _flipOverrideReview;
+            Configure(dir, cameraNames, cameraSet, _width, _height, overrideScreen, overrideReview);
             CaptureFrame();
             Poll(true);
             int n = 0;
@@ -213,6 +262,7 @@ namespace Bellwrought.Capture
             _cameras = new Camera[0];
             _cameraNames = new string[0];
             _dirs = new string[0];
+            _flips = new bool[0];
             _active = false;
         }
 

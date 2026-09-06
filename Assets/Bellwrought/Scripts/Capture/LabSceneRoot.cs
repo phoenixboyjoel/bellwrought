@@ -38,6 +38,8 @@ namespace Bellwrought.Capture
         [SerializeField] private CameraRigRoot cameraRig;
         [SerializeField] private AudioRouter audioRouter;
         [SerializeField] private ScenarioRunner runner;
+        [SerializeField, Tooltip("Measures the rendered weapon against the target hurtboxes for the contact evidence.")]
+        private RenderSocketProbe renderProbe;
         [SerializeField, Tooltip("Behaviour the effigy adopts when no scenario is running (the runner overrides it per scenario).")]
         private EffigyBehaviour effigyBehaviour = EffigyBehaviour.TelegraphedSwing;
         [SerializeField, Tooltip("Create a SimulationDriver when Bootstrap (GameFlow) is not loaded, so the scene runs on its own.")]
@@ -86,6 +88,16 @@ namespace Bellwrought.Capture
             {
                 context.SetDriver(_driver);
                 if (cameraRig != null && cameraRig.OutputCamera != null) context.SetGameplayCamera(cameraRig.OutputCamera);
+                // Critic defect 11: without this every scenario logged "no IPracticeScenario wired" and every placement row
+                // in ScenarioCatalog was silently dropped — the kits only looked right because the scene placement matched.
+                // Resolved by component lookup, not a cast, so it binds whether B5 puts IPracticeScenario on PracticeEffigy
+                // itself or on a sibling component of the effigy object.
+                if (context.Practice == null && effigy != null)
+                {
+                    IPracticeScenario scenario = effigy.GetComponent<IPracticeScenario>();
+                    if (scenario != null) context.SetRuntimePractice(scenario);
+                    else Warn("nothing on the effigy implements IPracticeScenario: scenario placement rows are ignored (B5 seam)");
+                }
             }
             else Warn("no PresentationContext wired");
 
@@ -129,6 +141,14 @@ namespace Bellwrought.Capture
             else Warn("no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)");
 
             if (audioRouter != null && cameraRig != null && cameraRig.OutputCamera != null) audioRouter.SetListener(cameraRig.OutputCamera.transform);
+
+            if (runner != null)
+            {
+                runner.SetPlayerVisualRoot(playerVisualRoot);
+                if (renderProbe != null) runner.BindRenderProbe(renderProbe, playerVisualRoot);
+                else Warn("no RenderSocketProbe wired: contact evidence falls back to simContact and the analyzer refuses to PASS");
+            }
+            if (renderProbe != null && context != null && player != null) renderProbe.Bind(context, player, playerVisualRoot != null ? playerVisualRoot : player.transform);
         }
 
         private bool TryWireLate()
@@ -167,6 +187,15 @@ namespace Bellwrought.Capture
         {
             _warnings++;
             Debug.LogWarning(Tag + " " + message);
+        }
+
+        /// <summary>Generator wiring (Editor) including the render-socket probe. Every reference may be null; the root warns at runtime instead of failing.</summary>
+        public void Configure(PresentationContext ctx, CombatWorld world, CombatRulesDefinition combatRules, PlayerController playerController, Transform visualRoot,
+            PracticeEffigy practiceEffigy, Transform lockPoint, InputRig input, CameraRigRoot camera, AudioRouter router, ScenarioRunner scenarioRunner, float floor,
+            RenderSocketProbe probe)
+        {
+            renderProbe = probe;
+            Configure(ctx, world, combatRules, playerController, visualRoot, practiceEffigy, lockPoint, input, camera, router, scenarioRunner, floor);
         }
 
         /// <summary>Generator wiring (Editor). Every reference may be null; the root warns at runtime instead of failing.</summary>

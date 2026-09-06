@@ -34,6 +34,22 @@ namespace Bellwrought.Presentation
         [SerializeField] private Color tollColor = new Color(0.56f, 0.23f, 0.16f, 1f);
         [SerializeField] private Color tollFullColor = new Color(0.85f, 0.80f, 0.70f, 1f);
 
+        [Header("Toll readout")]
+        [SerializeField, Tooltip("Numeric Toll shown inside the ring so 0/25/50/75/100 are unambiguous, not judged from an arc.")]
+        private HudText tollValue;
+
+        [Header("Hard lock")]
+        [SerializeField, Tooltip("Shown while LockChanged says hard lock is held; never polled off the camera.")]
+        private Image lockMarker;
+
+        [Header("Riposte window")]
+        [SerializeField, Tooltip("Root shown for the whole punish window opened by BreakOccurred.")]
+        private GameObject ripostePanel;
+        [SerializeField, Tooltip("Drains from 1 to 0 across the punish window so the player can see it closing.")]
+        private Image riposteFill;
+        [SerializeField] private HudText riposteLabel;
+        [SerializeField] private Color riposteColor = new Color(0.95f, 0.90f, 0.75f, 1f);
+
         [Header("Target (top-centre)")]
         [SerializeField] private GameObject targetPanel;
         [SerializeField] private HudText targetName;
@@ -45,7 +61,10 @@ namespace Bellwrought.Presentation
         [SerializeField] private Color breakActiveColor = new Color(0.95f, 0.90f, 0.75f, 1f);
 
         private HudModel _model;
+        private IPlayerPoolsView _pools;
         private int _lastVersion = int.MinValue;
+        private int _lastTollThreshold = -1;
+        private bool _riposteVisible;
         private WeaponId _lastWeapon = WeaponId.None;
         private long _weaponLabelUntilTick = -1;
         private bool _weaponLabelVisible;
@@ -84,6 +103,9 @@ namespace Bellwrought.Presentation
                 _weaponLabelVisible = false;
                 if (weaponLabel != null) weaponLabel.SetVisible(false);
             }
+            // A seeded pool (scenario reset) changes outside the event stream; one int compare per frame catches it.
+            if (_pools != null && _model.RefreshPools(_pools)) { _lastVersion = _model.Version; Refresh(tick); }
+            RefreshRiposte(tick);
         }
 
         private bool TryBind()
@@ -92,6 +114,10 @@ namespace Bellwrought.Presentation
             _model = new HudModel(context.Events, context.PlayerId, context.TargetId, context.TargetDisplayName);
             IDamageable player = context.PlayerDamageable;
             if (player != null) _model.SetPlayerMaxima(player.MaxHealth, HudModel.DefaultMax, HudModel.DefaultMax);
+            // Critic defect 4: the pools the scenario seeded are already set when the HUD binds and nothing republishes
+            // them, so read them once here. Every later change still arrives as an event.
+            _pools = context.PlayerPools;
+            _model.SamplePools(_pools);
             IDamageable target = context.TargetDamageable;
             IBreakable breakable = context.TargetBreakable;
             if (target != null) _model.SetTarget(target.Id, context.TargetDisplayName, target.MaxHealth, breakable != null ? breakable.BreakThreshold : -1f);
@@ -134,6 +160,18 @@ namespace Bellwrought.Presentation
 
             SetFill(tollRing, m.Toll01);
             if (tollRing != null) tollRing.color = m.ArtReady ? tollFullColor : tollColor;
+            if (tollValue != null)
+            {
+                int step = m.TollThreshold;
+                if (step != _lastTollThreshold || m.Toll01 <= 0f)
+                {
+                    _lastTollThreshold = step;
+                }
+                tollValue.SetText(Mathf.RoundToInt(m.Toll01 * 100f).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                tollValue.SetColor(m.ArtReady ? tollFullColor : tollColor);
+                tollValue.SetVisible(!m.ArtReady);   // at 100 the Art glyph owns the middle of the ring
+            }
+            if (lockMarker != null) lockMarker.enabled = m.HardLocked;
             for (int i = 0; i < tollNotches.Length; i++)
             {
                 if (tollNotches[i] == null) continue;
@@ -156,6 +194,28 @@ namespace Bellwrought.Presentation
             }
         }
 
+        /// <summary>
+        /// The punish window state (critic defect 6): held for the whole window BreakOccurred opened, not for the two
+        /// frames the burst particles live. Driven by the model's event-sourced tick maths, so it costs one compare when
+        /// no window is open.
+        /// </summary>
+        private void RefreshRiposte(long tick)
+        {
+            HudModel m = _model;
+            bool open = m != null && m.RiposteOpen && m.RiposteTicksRemaining(tick) > 0;
+            if (open != _riposteVisible)
+            {
+                _riposteVisible = open;
+                if (ripostePanel != null && ripostePanel.activeSelf != open) ripostePanel.SetActive(open);
+                if (riposteLabel != null)
+                {
+                    riposteLabel.SetText(open ? "RIPOSTE" : "");
+                    riposteLabel.SetColor(riposteColor);
+                }
+            }
+            if (open) SetFill(riposteFill, m.Riposte01(tick));
+        }
+
         private static void SetFill(Image image, float value)
         {
             if (image == null) return;
@@ -176,6 +236,7 @@ namespace Bellwrought.Presentation
             Image toll, Image[] notches, Image art, Image guardBreak, GameObject targetRoot, HudText name, Image targetHealth,
             GameObject breakRoot, Image targetBreak, Image[] phases)
         {
+            BindExtras(null, null, null, null, null);
             context = ctx;
             healthFill = health;
             staminaFill = stamina;
@@ -193,6 +254,16 @@ namespace Bellwrought.Presentation
             targetBreakPanel = breakRoot;
             targetBreakFill = targetBreak;
             phaseNotches = phases ?? new Image[0];
+        }
+
+        /// <summary>Generator wiring for the fix-wave-2 widgets (Toll readout, lock marker, riposte window).</summary>
+        public void BindExtras(HudText tollReadout, Image lockIndicator, GameObject riposteRoot, Image riposteBar, HudText riposteText)
+        {
+            tollValue = tollReadout;
+            lockMarker = lockIndicator;
+            ripostePanel = riposteRoot;
+            riposteFill = riposteBar;
+            riposteLabel = riposteText;
         }
     }
 }

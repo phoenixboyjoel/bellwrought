@@ -15,15 +15,17 @@ namespace Bellwrought.Presentation
         ChargedCue = 9,
         TelegraphRing = 10,
         TelegraphBrokenRing = 11,
+        /// <summary>Held on the broken boss for the WHOLE riposte window (fix wave 2, critic defect 6), not a burst.</summary>
+        BreakRing = 12,
     }
 
     public static class VfxKinds
     {
-        public const int Count = 12;
+        public const int Count = 13;
         public static readonly string[] Names =
         {
             "ContactLight", "ContactHeavy", "GuardImpact", "PerfectGuardRing", "BreakBurst", "TollThreshold",
-            "DodgeDust", "PhialHeal", "ArtCue", "ChargedCue", "TelegraphRing", "TelegraphBrokenRing",
+            "DodgeDust", "PhialHeal", "ArtCue", "ChargedCue", "TelegraphRing", "TelegraphBrokenRing", "BreakRing",
         };
 
         public static string Name(VfxKind kind)

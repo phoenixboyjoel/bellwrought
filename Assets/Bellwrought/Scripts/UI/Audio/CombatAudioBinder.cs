@@ -1,5 +1,20 @@
 // Bellwrought.Presentation — maps presentation events to audio cues (A3 §12.4 / SHARED_CONTRACTS §6: contact cues key on
 // HitContact, outcome cues on HitLanded/Guarded/PerfectGuarded). Cue ids are static strings so no event allocates.
+//
+// Fix wave 2 (critic defect 7). What the ledger used to show and what it shows now:
+//   * "t75 swing_light (state), swing_light + impact.iron (landed)" — the swing whoosh RE-FIRED at contact, so every
+//     landed hit played its whoosh twice. HitLanded now plays a per-weapon CONTACT BODY, never a swing.
+//   * Every heavy landing played the LIGHT whoosh (t354 vigil, t366 maul, t355 glaive) because the branch tested
+//     InterruptClass >= Heavy while heavies are Medium. The body family is chosen by the attack's ImpulseCategory
+//     (0 light / 1 heavy / 4 Art — the only three the catalog uses), which is what the weight actually is.
+//   * Zero-damage contacts "sounded like full hits". A hit that applied no health and no Break is silent here.
+//   * Dodge, guard enter/exit, charge-ready, the Art cuts and equip were silent; Toll cues never fired. All present.
+//
+// ImpulseCategory reaches presentation on CameraImpulseRequested, which the resolver publishes immediately AFTER the
+// HitLanded it belongs to. Rather than guess the weight from InterruptClass again, the landed hit is parked for the rest
+// of the frame and emitted once the category is known (or at the end of the frame with the light body if no impulse
+// followed, which is what a hit with zero admitted impulse is). The cue is stamped with the hit's own tick either way,
+// so the ledger and the analyzer see no drift — see the shared-contract request for putting the category on HitLanded.
 using System;
 using Bellwrought.Core;
 using UnityEngine;
@@ -15,6 +30,11 @@ namespace Bellwrought.Presentation
             "impact.flesh", "impact.iron", "impact.brass", "impact.glass", "impact.root", "impact.bone", "impact.wax", "impact.stone", "impact.cloth", "impact.mud",
         };
         public static readonly string[] SwingLightByWeapon = { "weapon.vigil.swing_light", "weapon.vigil.swing_light", "weapon.maul.swing_light", "weapon.glaive.swing_light" };
+        /// <summary>The contact body, indexed by WeaponId. What the weapon sounds like when it lands, before the surface colours it.</summary>
+        public static readonly string[] BodyLightByWeapon = { "weapon.vigil.body_light", "weapon.vigil.body_light", "weapon.maul.body_light", "weapon.glaive.body_light" };
+        public static readonly string[] BodyHeavyByWeapon = { "weapon.vigil.body_heavy", "weapon.vigil.body_heavy", "weapon.maul.body_heavy", "weapon.glaive.body_heavy" };
+        public static readonly string[] BodyArtByWeapon = { "weapon.vigil.body_art", "weapon.vigil.body_art", "weapon.maul.body_art", "weapon.glaive.body_art" };
+        public static readonly string[] ArtCutByWeapon = { "weapon.vigil.art_cut", "weapon.vigil.art_cut", "weapon.maul.art_cut", "weapon.glaive.art_cut" };
         public static readonly string[] SwingHeavyByWeapon = { "weapon.vigil.swing_heavy", "weapon.vigil.swing_heavy", "weapon.maul.swing_heavy", "weapon.glaive.swing_heavy" };
         public static readonly string[] MissByWeapon = { "weapon.vigil.miss", "weapon.vigil.miss", "weapon.maul.miss", "weapon.glaive.miss" };
         public static readonly string[] GuardImpactByWeapon = { "weapon.vigil.guard_impact", "weapon.vigil.guard_impact", "weapon.maul.guard_impact", "weapon.glaive.guard_impact" };
@@ -25,6 +45,9 @@ namespace Bellwrought.Presentation
         public static readonly string[] TollByThreshold = { "toll.25", "toll.50", "toll.75", "toll.100" };
         public const string PlayerHurt = "player.hurt";
         public const string PlayerDodge = "player.dodge";
+        public const string PlayerGuardEnter = "player.guard_enter";
+        public const string PlayerGuardExit = "player.guard_exit";
+        public const string PlayerChargeReady = "player.charge_ready";
         public const string PlayerGuardBreak = "player.guard_break";
         public const string PlayerPhialStart = "player.phial_start";
         public const string PlayerPhialApply = "player.phial_apply";
@@ -41,8 +64,18 @@ namespace Bellwrought.Presentation
         [SerializeField] private AudioRouter router;
         [SerializeField] private WeaponId initialWeapon = WeaponId.VigilBlade;
 
+        /// <summary>Impulse categories the attack catalog uses (Docs/ATTACK_CATALOG.md via Data/Weapons/attacks.json).</summary>
+        public const byte CategoryLight = 0;
+        public const byte CategoryHeavy = 1;
+        public const byte CategoryArt = 4;
+
         private readonly PresentationCueLog _log = new PresentationCueLog(512);
         private IDisposable[] _subs;
+        // One parked landed-hit per frame; a second hit in the same frame emits the first immediately (see OnLanded).
+        private bool _hasPendingBody;
+        private long _pendingBodyTick;
+        private Vector3 _pendingBodyPoint;
+        private bool _pendingBodyResolved;
         private WeaponId _weapon;
         private CombatantId _playerId;
         private CombatantId _targetId;
@@ -61,6 +94,8 @@ namespace Bellwrought.Presentation
             {
                 ev.Subscribe<HitContact>(OnContact),
                 ev.Subscribe<HitLanded>(OnLanded),
+                ev.Subscribe<CameraImpulseRequested>(OnImpulse),
+                ev.Subscribe<WeaponArtResolved>(OnArtResolved),
                 ev.Subscribe<Guarded>(OnGuarded),
                 ev.Subscribe<PerfectGuarded>(OnPerfect),
                 ev.Subscribe<GuardBroken>(OnGuardBroken),
@@ -120,6 +155,8 @@ namespace Bellwrought.Presentation
 
         private void OnContact(HitContact e)
         {
+            // The surface layer only: what the thing being struck is made of. The weapon's own weight arrives on
+            // HitLanded as the body cue, and only if the hit actually did something.
             int s = (int)e.Surface;
             string cue = s >= 0 && s < ImpactBySurface.Length ? ImpactBySurface[s] : ImpactBySurface[0];
             float intensity = e.Band == ContactBand.Blade || e.Band == ContactBand.Head ? 1f : 0.6f;
@@ -133,9 +170,44 @@ namespace Bellwrought.Presentation
                 Play(PlayerHurt, e.Point, e.Severity >= InterruptClass.Heavy ? 1f : 0.7f, e.Tick, true);
                 return;
             }
-            // Player hit the target: body/heaviness layer by severity.
-            float intensity = e.Severity == InterruptClass.Light ? 0.6f : 1f;
-            Play(e.Severity >= InterruptClass.Heavy ? SwingHeavyByWeapon[WeaponIndex(_weapon)] : SwingLightByWeapon[WeaponIndex(_weapon)], e.Point, intensity, e.Tick, true);
+            // A contact that applied nothing is not a hit and must not sound like one (critic defect 7 / defect 2: the
+            // maul's haft taps played impact.stone + a whoosh + hit-stop for 0 damage five times in one capture).
+            if (e.HealthDamage <= 0f && e.BreakDamage <= 0f) return;
+            if (_hasPendingBody) FlushPendingBody(CategoryLight);   // two hits in one frame: the older one takes the light body
+            _hasPendingBody = true;
+            _pendingBodyTick = e.Tick;
+            _pendingBodyPoint = e.Point;
+            _pendingBodyResolved = false;
+        }
+
+        /// <summary>
+        /// The resolver publishes this right after the HitLanded it belongs to, carrying the attack's ImpulseCategory.
+        /// That is the weight of the blow — InterruptClass is not (every heavy in the catalog is Medium).
+        /// </summary>
+        private void OnImpulse(CameraImpulseRequested e)
+        {
+            if (!_hasPendingBody || _pendingBodyResolved || e.Tick != _pendingBodyTick) return;
+            FlushPendingBody(e.Category);
+        }
+
+        private void LateUpdate()
+        {
+            // Nothing followed the hit this frame (zero admitted impulse): it was a light contact.
+            if (_hasPendingBody) FlushPendingBody(CategoryLight);
+        }
+
+        private void FlushPendingBody(byte category)
+        {
+            if (!_hasPendingBody) return;
+            _hasPendingBody = false;
+            _pendingBodyResolved = true;
+            int w = WeaponIndex(_weapon);
+            string cue;
+            float intensity;
+            if (category >= CategoryArt) { cue = BodyArtByWeapon[w]; intensity = 1f; }
+            else if (category == CategoryHeavy) { cue = BodyHeavyByWeapon[w]; intensity = 0.9f; }
+            else { cue = BodyLightByWeapon[w]; intensity = 0.7f; }
+            Play(cue, _pendingBodyPoint, intensity, _pendingBodyTick, true);
         }
 
         private void OnGuarded(Guarded e)
@@ -157,8 +229,17 @@ namespace Bellwrought.Presentation
 
         private void OnDodged(Dodged e)
         {
-            if (!e.IFrame) return;
-            Play(PlayerDodge, Vector3.zero, 0.8f, e.Tick, false);
+            // Deliberately silent. The dodge itself is cued from PlayerState.Dodge, which fires on EVERY dodge - Dodged
+            // only fires when an incoming attack was beaten, and the practice effigy never attacks, which is why the
+            // dodge was silent in all three captures. Cueing here as well would put two cues on one tick, which is the
+            // doubled-whoosh mistake this pass exists to remove. The clean dodge's own reward is the Toll window it
+            // opens, and that arrives as TollChanged.
+        }
+
+        /// <summary>Every Art part after the first, and the Answering Cut's two resolutions, get their own cut.</summary>
+        private void OnArtResolved(WeaponArtResolved e)
+        {
+            Play(ArtCutByWeapon[WeaponIndex(e.Weapon)], Vector3.zero, 1f, e.Tick, false);
         }
 
         private void OnBreak(BreakOccurred e)
@@ -196,6 +277,32 @@ namespace Bellwrought.Presentation
                 case PlayerState.Utility:
                     Play(UtilityByWeapon[WeaponIndex(_weapon)], pos, 0.8f, e.Tick, true);
                     break;
+                case PlayerState.Dodge:
+                    Play(PlayerDodge, pos, 0.9f, e.Tick, true);
+                    break;
+                case PlayerState.GuardEnter:
+                    Play(PlayerGuardEnter, pos, 0.8f, e.Tick, true);
+                    break;
+                case PlayerState.GuardExit:
+                    Play(PlayerGuardExit, pos, 0.7f, e.Tick, true);
+                    break;
+                case PlayerState.ChargeHold:
+                    // The charge is being held: the bloom says "full, holding longer buys nothing" (t437/447/435 had
+                    // the ChargedCue VFX and no audio at all).
+                    Play(PlayerChargeReady, pos, 0.9f, e.Tick, true);
+                    break;
+                case PlayerState.ArtVigilStance:
+                case PlayerState.ArtMaulLeap:
+                case PlayerState.ArtGlaivePart1:
+                    Play(ArtByWeapon[WeaponIndex(_weapon)], pos, 1f, e.Tick, true);
+                    break;
+                case PlayerState.ArtVigilDeflectCut:
+                case PlayerState.ArtVigilTimeoutCut:
+                case PlayerState.ArtMaulLand:
+                case PlayerState.ArtGlaivePart2:
+                case PlayerState.ArtGlaivePart3:
+                    Play(ArtCutByWeapon[WeaponIndex(_weapon)], pos, 1f, e.Tick, true);
+                    break;
                 case PlayerState.Death:
                     router.TransitionTo(AudioSnapshotId.PlayerDeath);
                     break;
@@ -211,7 +318,8 @@ namespace Bellwrought.Presentation
         private void OnArt(WeaponArtStarted e)
         {
             _weapon = e.Weapon;
-            if (e.Part <= 1) Play(ArtByWeapon[WeaponIndex(e.Weapon)], Vector3.zero, 1f, e.Tick, false);
+            // Part 1 is the Art itself; every later part is a cut. Nothing is silent any more.
+            Play(e.Part <= 1 ? ArtByWeapon[WeaponIndex(e.Weapon)] : ArtCutByWeapon[WeaponIndex(e.Weapon)], Vector3.zero, 1f, e.Tick, false);
         }
 
         private void OnTelegraph(TelegraphStarted e)

@@ -49,6 +49,8 @@ namespace Bellwrought.Presentation
         public ICombatant Player => PlayerObject as ICombatant;
         public IPlayerObservable PlayerObservable => PlayerObject as IPlayerObservable;
         public IDamageable PlayerDamageable => PlayerObject as IDamageable;
+        /// <summary>Read-only pool snapshot for the HUD's bind-time sample (fix wave 2, critic defect 4); null when the player does not expose one.</summary>
+        public IPlayerPoolsView PlayerPools => PlayerObject as IPlayerPoolsView;
         public ICombatant Target => TargetObject as ICombatant;
         public IDamageable TargetDamageable => TargetObject as IDamageable;
         public IBreakable TargetBreakable => TargetObject as IBreakable;

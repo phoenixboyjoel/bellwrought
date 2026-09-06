@@ -106,6 +106,16 @@ namespace Bellwrought.Presentation
             if (ring != null) BuildRing(ringStartRadius);
         }
 
+        /// <summary>
+        /// Ends a held cue now (the riposte window closed). The next Step releases it through the normal path, so the
+        /// particle systems still finish their live particles instead of popping out.
+        /// </summary>
+        public void End()
+        {
+            if (!_playing) return;
+            _age = lifetimeSeconds;
+        }
+
         /// <summary>Advances the effect; returns true once it has finished and can be released.</summary>
         public bool Advance(float deltaSeconds)
         {
