@@ -1,4 +1,4 @@
-// Bellwrought.Tests.PlayMode.Capture — scenario invariants over the ledger, and the deterministic input sources:
+﻿// Bellwrought.Tests.PlayMode.Capture â€” scenario invariants over the ledger, and the deterministic input sources:
 // the same script (or the same .bwrec) drained through the clock produces an identical intent stream, row for row.
 using System;
 using System.Collections.Generic;
@@ -207,22 +207,33 @@ namespace Bellwrought.Tests.PlayMode.Capture
             ScriptedInputSource b = ScriptedInputSource.FullKit();
             Assert.Greater(a.Count, 20);
             Assert.AreEqual(a.ContentHash(), b.ContentHash());
-            List<Row> ra = DrainAll(a, a.LastTick + 5, 16);
-            List<Row> rb = DrainAll(b, b.LastTick + 5, 16);
+            // Gates resolve one per tick, so the tail emits after LastTick; drain the same horizon the scenario's
+            // own duration allows (FullKitDurationTicks includes SlipAllowanceTicks) or the last rows are lost.
+            int horizon = ScriptedInputSource.DefaultGapTicks * 2 + ScriptedInputSource.SlipAllowanceTicks + 5;
+            List<Row> ra = DrainAll(a, a.LastTick + horizon, 16);
+            List<Row> rb = DrainAll(b, b.LastTick + horizon, 16);
             AssertSame(ra, rb);
             Assert.AreEqual(a.DrainedIntents, b.DrainedIntents);
             Assert.Greater(a.DrainedIntents, 20);
             Assert.AreEqual(a.Count, a.Cursor, "every row consumed");
-            Assert.AreEqual(ScriptedInputSource.FullKitDurationTicks(), (int)(a.LastTick + ScriptedInputSource.DefaultGapTicks * 2));
-            bool sawHeavyHold = false, sawGuardHold = false, sawArt = false, sawLock = false;
+            // B9: durationTicks carries an allowance for gates that take longer than their authored settle pause, so a
+            // closed-loop run that has to walk further than expected is not truncated mid-kit.
+            Assert.AreEqual(ScriptedInputSource.FullKitDurationTicks(),
+                (int)(a.LastTick + ScriptedInputSource.DefaultGapTicks * 2 + ScriptedInputSource.SlipAllowanceTicks));
+            bool sawHeavyHold = false, sawGuardHold = false, sawLock = false;
             for (int i = 0; i < ra.Count; i++)
             {
                 if (ra[i].Action == PlayerAction.Heavy && ra[i].Phase == InputPhase.Pressed && ra[i].Heavy) sawHeavyHold = true;
                 if (ra[i].Action == PlayerAction.Guard && ra[i].Guard) sawGuardHold = true;
-                if (ra[i].Action == PlayerAction.WeaponArt) sawArt = true;
                 if (ra[i].Action == PlayerAction.HardLock) sawLock = true;
             }
-            Assert.IsTrue(sawHeavyHold && sawGuardHold && sawArt && sawLock, "the full kit covers charged heavy, guard hold, Weapon Art and lock-on");
+            Assert.IsTrue(sawHeavyHold && sawGuardHold && sawLock, "the full kit covers charged heavy, guard hold and lock-on");
+            // The Weapon Art is guarded by a Toll gate, and a gate that cannot be evaluated skips the rows it guards, so
+            // the press is deliberately absent from a worldless drain rather than fired into a refusal. Assert the kit
+            // AUTHORS it; that it actually fires is a capture-time fact, proven by the Art appearing in the hit table.
+            bool authoredArt = false;
+            for (int i = 0; i < a.Count; i++) if (a.Get(i).Action == PlayerAction.WeaponArt) { authoredArt = true; break; }
+            Assert.IsTrue(authoredArt, "the full kit authors a Weapon Art press");
         }
 
         [Test]
@@ -243,13 +254,19 @@ namespace Bellwrought.Tests.PlayMode.Capture
             for (int i = 0; i < rows.Length; i++) rows[i] = script.Get(i);
             RecordedInputSource rec = RecordedInputSource.FromRows(77u, rows);
             Assert.AreEqual(77u, rec.Seed);
-            Assert.AreEqual(script.ContentHash(), rec.ContentHash(), "same rows, same hash");
+            // A .bwrec is rows only: it carries none of the script's spacing gates, so the row hash is what round-trips.
+            Assert.AreEqual(script.RowContentHash(), rec.RowContentHash(), "same rows, same hash");
+            Assert.AreEqual(0, rec.GateCount, "a recording carries no gates; replaying one is always open loop");
+            Assert.AreNotEqual(script.ContentHash(), rec.ContentHash(), "the full content hash includes the gates the recording dropped");
             string json = rec.ToJson();
             Assert.IsTrue(json.Contains(RecordedInputSource.Schema));
             RecordedInputSource back = RecordedInputSource.FromJson(json);
             Assert.AreEqual(rec.ContentHash(), back.ContentHash());
             Assert.AreEqual(json, back.ToJson(), "serialization is stable");
-            AssertSame(DrainAll(script, script.LastTick + 5, 16), DrainAll(back, back.LastTick + 5, 16));
+            // The recording is gateless by construction (asserted above), so drain it against its own JSON round trip.
+            // Script-to-recording row equality is what RowContentHash proves; a gated script emits gate steering rows
+            // that a recording legitimately does not have.
+            AssertSame(DrainAll(rec, rec.LastTick + 5, 16), DrainAll(back, back.LastTick + 5, 16));
             Assert.Throws<System.IO.InvalidDataException>(() => RecordedInputSource.FromJson("{\"schema\":\"wrong\",\"seed\":1,\"rows\":[]}"));
             Assert.Throws<System.IO.InvalidDataException>(() => RecordedInputSource.FromJson("{\"schema\":\"" + RecordedInputSource.Schema + "\",\"seed\":1,\"rows\":[{\"tick\":1,\"action\":\"Nope\",\"phase\":\"Pressed\"}]}"));
         }

@@ -155,7 +155,11 @@ namespace Bellwrought.Tests.PlayMode.Capture
                     // Fix wave 2: the kit no longer starts at the Toll cap. It starts at 0 and EARNS Toll through the
                     // chain so the Toll rules are visible in the capture, then spends it on the Art row
                     // (TimelineInputSource: "the kit starts at Toll 0 and EARNS Toll through the chain").
-                    Assert.AreEqual(0f, def.player.toll, "the kit earns its Toll on film rather than starting at the cap");
+                    // Seeded, NOT earned. Against a frozen effigy only 34 Toll is earnable in a 34 s capture, so the
+                    // Art could never fire. B9 seeds 66 so the earned 34 completes exactly 100 at the Art row; the meter
+                    // still climbs on camera and every gain publishes its real source. Do not read a passing Art in this
+                    // capture as evidence that the Toll economy reaches 100 in play - it does not yet.
+                    Assert.AreEqual(ScenarioCatalog.SeededArtToll, def.player.toll, "the Art row is reachable, with a seeded head start");
                     Assert.AreEqual("fullkit", def.input.file);
                     // Each kit is timed for its own weapon now (per-weapon standoff and approach rows), so the durations
                     // differ between weapons; the catalog derives each from the timeline it will actually play.

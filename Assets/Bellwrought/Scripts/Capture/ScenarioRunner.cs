@@ -78,6 +78,7 @@ namespace Bellwrought.Capture
         private bool _exitOnFinish = true;
         private string _analysisPath = "";
         private string _recordPath = "";
+        private string _spacingPath = "";
         private readonly List<string> _notes = new List<string>();
         private readonly TrackSampler _sampler = new TrackSampler();
         private readonly List<AttackDefinition> _attackScratch = new List<AttackDefinition>(16);
@@ -97,6 +98,8 @@ namespace Bellwrought.Capture
         public string OutDir => _outDir;
         public string AnalysisPath => _analysisPath;
         public string RecordPath => _recordPath;
+        /// <summary>&lt;scenario&gt;.spacing.json for a gated script (B9), or "" when the script carried no spacing gates.</summary>
+        public string SpacingPath => _spacingPath;
         public long Ticks => _ticks;
         public int ErrorsLogged => _errorsLogged;
         public IReadOnlyList<string> Notes => _notes;
@@ -242,6 +245,7 @@ namespace Bellwrought.Capture
             _input.Attach(driver.Clock);
             _inputInjected = false;
             _previousInput = null;
+            _spacingPath = "";
             if (player != null && player.IsBuilt)
             {
                 ApplyScenarioPlayer(def, driver.Clock.Tick);
@@ -251,6 +255,19 @@ namespace Bellwrought.Capture
                 if (context.Player == null && player.Combatant != null) context.SetRuntimePlayer(player.Combatant);
             }
             else _notes.Add("no built PlayerController wired: scripted input is not injected; live input only");
+
+            // B9: the closed-loop seam. A scripted timeline's spacing gates measure the live actors through this view;
+            // without it every gate degrades to open loop and says so in the gate report and the log.
+            if (_input.GateCount > 0)
+            {
+                PlayerCombatant combatant = player != null ? player.Combatant : null;
+                ICombatant viewTarget = context.Target != null ? context.Target : (ICombatant)effigy;
+                ScenarioWorldView view = new ScenarioWorldView(combatant, viewTarget, combatant,
+                    player != null && player.Core != null ? player.Core.Resources : null);
+                if (view.HasActors) _input.AttachWorld(view);
+                else _notes.Add("kit spacing gates cannot observe the actors (player " + (combatant != null) + ", target " + (viewTarget != null) +
+                    "): the approach runs OPEN LOOP and every gate is reported as such");
+            }
             // The equip cue used to be played here, before the ledger and the analysis exist and before the clock has
             // ticked, so it never appeared in any capture ("CombatAudioBinder.SetWeapon never called (no equip cue in
             // any ledger)"). Defer it to the first tick, where it is on film like everything else.
@@ -513,6 +530,29 @@ namespace Bellwrought.Capture
                 memoryRecorder.End();
                 string memPath = string.IsNullOrEmpty(_perfJsonPath) ? Path.Combine(_outDir, _def.name + ".memory.json") : _perfJsonPath;
                 JsonWriter.WriteText(memPath, memoryRecorder.ToJson(finishedUtc));
+            }
+            // B9: the kit's spacing evidence. Every gate is logged, the whole set is written beside the analysis as
+            // <scenario>.spacing.json, and a gate that expired or ran open loop downgrades the run to Flags — a kit that
+            // did not reach the distance it claimed must never leave a passing capture behind.
+            if (_input != null && _input.GateCount > 0)
+            {
+                _spacingPath = Path.Combine(_outDir, _def.name + ".spacing.json");
+                JsonWriter.WriteText(_spacingPath, _input.SpacingReportJson(_def.name, _def.player != null ? (_def.player.weapon ?? "") : ""));
+                for (int i = 0; i < _input.GateOutcomeCount; i++)
+                {
+                    TimelineGateOutcome outcome = _input.GetGateOutcome(i);
+                    string line = "[QA] kit spacing " + _input.DescribeGateOutcome(i);
+                    if (outcome.IsFailure) Debug.LogWarning(line); else Debug.Log(line);
+                }
+                int unresolved = _input.GateCount - _input.GateOutcomeCount;
+                int failed = _input.FailedGateCount;
+                if (failed > 0 || unresolved > 0)
+                {
+                    _notes.Add("kit spacing: " + failed + " gate(s) did not reach their target and " + unresolved +
+                        " never ran; see " + Path.GetFileName(_spacingPath));
+                    Debug.LogWarning("[QA] kit spacing: " + failed + " failed gate(s), " + unresolved + " unreached; the run is flagged");
+                    if (code == QaExit.Pass) code = QaExit.Flags;
+                }
             }
             if (_inputInjected && player != null)
             {

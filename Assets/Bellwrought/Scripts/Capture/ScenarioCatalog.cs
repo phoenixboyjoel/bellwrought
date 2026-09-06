@@ -32,6 +32,25 @@ namespace Bellwrought.Capture
 
         public static readonly string[] AllCameras = { "gameplay", "side", "front34", "hitbox", "root" };
 
+        /// <summary>
+        /// Toll the three player-*-full-kit scenarios START with. THIS IS SEEDED, NOT EARNED, and the capture is not
+        /// evidence that the Toll economy reaches 100 on its own.
+        ///
+        /// Against a frozen Practice Effigy the only Toll rules that can fire are BALANCE §4's "full light chain without
+        /// damage" (+8), "causing Break" (+20) and "attack ≤1.0 s after a clean dodge" (+6): perfect guard and close call
+        /// need an effigy that attacks, and the kit performs one of each of the other three. That is 34 points, which is
+        /// what cycle 2 measured (vigil 28 = 8 + 20, maul 20 = Break only, glaive 8 = chain only — the missing rules are
+        /// exactly the ones whose attacks did not connect). Earning 100 honestly would need roughly nine more clean
+        /// light chains, each with a stamina wait of 1.5–2.5 s, which would add 35–45 s to a ~25 s move-list capture and
+        /// turn it into a Toll farm.
+        ///
+        /// 66 is chosen so that 66 + 8 + 20 + 6 lands exactly on the 100 cap: every gain still publishes a TollChanged
+        /// with its real source, the meter is visibly climbing on film, and the Art is affordable at the end. The Art row
+        /// additionally carries a Toll GATE (TimelineGateKind.Toll): if the meter is short the press is dropped and the
+        /// run is flagged, so a seeded meter can never be mistaken for a fired Art that was not paid for.
+        /// </summary>
+        public const float SeededArtToll = 66f;
+
         public static bool IsKnown(string name)
         {
             return Array.IndexOf(Names, name) >= 0;
@@ -119,10 +138,11 @@ namespace Bellwrought.Capture
             d.seed = seed;
             d.scene = CaptureStageScene;
             d.player.weapon = weapon;
-            // Fix wave 2 (critic defect 11): the kit used to START at the Toll cap, which made every Toll-gain rule in
-            // BALANCE §4 unobservable — the meter could not move, and the Art fired out of a ring that had never filled.
-            // Start empty and earn it: the light chain, the Break and the punish cluster pay for the Art at the end.
-            d.player.toll = 0f;
+            // Fix wave 2 (critic defect 11) started the kit at Toll 0 so the gain rules were observable; the three runs
+            // then ended at 28 / 20 / 8 against a cost of 100 and pressed the Art anyway, which only produced a refusal
+            // sound. Fix wave 3 (B9) seeds the meter to SeededArtToll instead — read that constant before quoting the
+            // Art in any capture: it is seeded, and the earned part is at most 34.
+            d.player.toll = SeededArtToll;
             d.boss.id = "practice_effigy";
             d.boss.aiFreeze = true;
             d.placement.player.arenaPos = "center";
