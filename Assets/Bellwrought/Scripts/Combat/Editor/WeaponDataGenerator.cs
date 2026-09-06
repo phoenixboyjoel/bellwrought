@@ -17,13 +17,16 @@ namespace Bellwrought.Combat.Editor
         public const string JsonAssetPath = DataRoot + "/attacks.json";
         public const string PlayerArtRoot = "Assets/Bellwrought/Art/Generated/Player";
 
-        private sealed class ClipInfo
+        /// <summary>One imported AnimationClip, by normalized name. Public because HitShapeBaker samples the same clips.</summary>
+        public sealed class ClipInfo
         {
             public string Name;
             public float Length;
             public float FrameRate;
             public int CurveCount;
             public string Path;
+            /// <summary>The clip itself; HitShapeBaker samples it on the rig (F1-08).</summary>
+            public AnimationClip Clip;
         }
 
         [ContentGenerator(100, Name = "WeaponData")]
@@ -67,7 +70,10 @@ namespace Bellwrought.Combat.Editor
                     unbound++;
                 }
             }
-            int synthesized = CatalogLoader.SynthesizeMissingTracks(cat);
+            // F1-08 / R-027: hit shapes are BAKED from the rendered weapon's socket motion, so the swept capsule is the
+            // blade the player sees. Only what cannot be baked falls back to the arc-swept placeholder, and every
+            // fallback is named below rather than hidden in a count.
+            HitShapeBaker.Report bake = HitShapeBaker.BakeAll(cat, clips, ctx);
             AttackValidator.ValidateCatalog(cat, problems);
             for (int i = 0; i < problems.Count; i++) ctx.Error("WeaponData: " + problems[i]);
 
@@ -82,8 +88,14 @@ namespace Bellwrought.Combat.Editor
 
             if (clips.Count == 0) ctx.Warn("WeaponData: no AnimationClips under " + PlayerArtRoot + " (B4 art not imported yet); clip lengths keep the authored recoveryEnd");
             else if (unbound > 0) ctx.Warn("WeaponData: " + unbound + " attack(s) have no imported clip by name (" + bound + " bound)");
-            if (synthesized > 0) ctx.Warn("WeaponData: " + synthesized + " attack track(s) are synthesized placeholders (HitShapeSource.Synthesized); HitShapeBaker output replaces them");
-            Debug.Log("[Content] WeaponData: " + cat.Attacks.Count + " attacks, " + cat.Weapons.Count + " weapons, " + created.Count + " new asset(s), " + bound + " clip(s) bound, " + problems.Count + " problem(s)");
+            for (int i = 0; i < bake.Fallbacks.Count; i++)
+                ctx.Warn("WeaponData: hit shapes NOT baked, synthesized placeholder kept — " + bake.Fallbacks[i]);
+            for (int i = 0; i < bake.ContactNotes.Count; i++)
+                ctx.Warn("WeaponData: contact-tick cross-check — " + bake.ContactNotes[i]);
+            Debug.Log("[Content] WeaponData: " + cat.Attacks.Count + " attacks, " + cat.Weapons.Count + " weapons, " + created.Count + " new asset(s), "
+                + bound + " clip(s) bound, " + problems.Count + " problem(s); hit shapes " + bake.Baked + " baked, "
+                + bake.Fallback + " synthesized fallback(s), " + bake.NoShapes + " with no hitting capsules, max socket error "
+                + bake.MaxSocketError.ToString("0.######") + " m");
         }
 
         private static ScriptableObject LoadOrCreate(Type type, string key, List<string> created, ContentContext ctx)
@@ -137,6 +149,7 @@ namespace Bellwrought.Combat.Editor
                         FrameRate = clip.frameRate,
                         CurveCount = AnimationUtility.GetCurveBindings(clip).Length,
                         Path = path,
+                        Clip = clip,
                     };
                     if (result.ContainsKey(name)) ctx.Warn("WeaponData: duplicate clip name '" + name + "' (" + path + " and " + result[name].Path + ")");
                     result[name] = info;
