@@ -9,9 +9,9 @@ Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
 | agent | scope | status | landed as |
 |---|---|---|---|
 | B2 | Combat/Player: zero-band pass-through, animator default state, weapon attach, buffer, stamina, per-weapon impact | **reported, verified, committed** | `4d33f30` |
-| B3 | Camera: HUD-safe framing, lock event + reframe, impulse | running (first job: restore `Bellwrought.Camera` compilation) | — |
+| B3 | Camera: HUD-safe framing, lock event + reframe, impulse | **reported, verified, committed** | `5a0fade` |
 | B4 | Blender: attack entry poses, weapon value read, mantle | running | — |
-| B5 | Effigy: break payoff, refill, placement, hurtboxes, materials | running | — |
+| B5 | Effigy: break payoff, refill, placement, hurtboxes, materials | **reported, verified, committed** | `7c77b73` |
 | B6 | Presentation/Capture: contact probe, HUD/Toll, audio, scenarios, materials | running | — |
 
 ## Root fixes made for the wave
@@ -35,6 +35,32 @@ Defect numbering is `Docs/CRITIC_CYCLES.md` Cycle 1.
   `Bellwrought.Core` (the GameFlow warnings, now fixed) and `Bellwrought.Presentation.Editor` (B6 mid-edit:
   `HudPrefabGenerator` referencing `PresentationEditorPaths.TmpFont`/`TmpFontFolder`/`UiSpriteFolder`, which B6 had not
   added yet). Neither is B2's.
+
+## Integration hazards found while landing the wave
+
+- **B5's hurtbox array and B2's expected-damage table are hard-coded against each other.** B2 built a 27-row
+  (attack x weapon x band) damage table from an offline replica; B5 then re-authored the effigy hurtboxes so the leg
+  plinth stops catching low swings (4-9 contacts down to exactly 1 across 30 kit attacks at 5 spacings). B5 reports
+  the two agree, but nothing has executed: **the EditMode suite is what settles it**, and if they disagree the fix is
+  to re-derive B2's table from B5's shipped array, not to loosen the assertion.
+- **Both of B5's generated artefacts on disk are still the cycle-1 versions** (definition asset with the 4 s refill and
+  leg-first hurtboxes; prefab with six renderers on the URP package default `Lit.mat`, so gate 28.2 still fails as the
+  tree stands). Nothing B5 wrote is real until content regeneration runs.
+- **B3 changed serialized fields on `CameraModeProfile`.** The camera rig generator must run before any capture, and
+  `hudSafe` should read 1 on the combat modes afterwards.
+- **B4 left `Tools/blender/player/unfinished_anim.py` referencing an undefined `ENTERED_TWO_HANDED` at line 657**
+  (static analysis, while the agent was still running). Re-check when B4 reports; an art rebuild would hit it.
+
+## B3's asks on other agents (root to land or confirm)
+
+4. **B3 -> B6:** `AccessibilityService.cameraShakePercent` / `reducedMotion` are never wired into
+   `CameraImpulseService`; the setters exist and nothing calls them, so those accessibility settings currently do
+   nothing. This matters more now the shake amplitude is 3x larger.
+5. **B3 -> B6:** log the camera's actual offset, composition and target row per frame in `AnalysisWriter`, so the
+   "0 px of camera motion" finding can be falsified from a capture rather than argued.
+6. **B3 -> B6:** draw the hard-lock marker from the new `LockTargetChanged` event.
+7. **B3 -> B5/Wave C:** bosses taller than ~2.5 m must use the new 5-argument `RegisterLockTarget` overload so the
+   framing solver gets a real silhouette box. Not needed for the effigy.
 
 ## Cross-agent requests outstanding (root must land or confirm)
 
