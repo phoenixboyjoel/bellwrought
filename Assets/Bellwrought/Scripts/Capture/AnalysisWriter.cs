@@ -423,6 +423,23 @@ namespace Bellwrought.Capture
         /// (attack id, contact band, charge fraction, the target's zone multipliers): the writer never states an expectation,
         /// so the EXPECTED_DAMAGE check is an independent recomputation and not an echo of the resolver.
         /// </summary>
+        /// <summary>
+        /// A hit with no measured render contact anywhere in the run: the simulation registered damage the rendered weapon
+        /// never reached. Evaluated at close because a tick's measurement lands after that tick's hit is serialized.
+        /// Silent when the rig carried no sockets at all - then every hit would trivially qualify and the analyzer already
+        /// refuses to PASS the run on its contact method.
+        /// </summary>
+        private void FlagHitsWithoutRenderContact()
+        {
+            if (_renderSocketFrames <= 0) return;
+            for (int i = 0; i < _hits.Count; i++)
+            {
+                HitRecord rec = _hits[i];
+                long key = OneHitPerInstance.Key(rec.Instance, rec.Target);
+                if (!_renderContactTick.ContainsKey(key)) AddFlag("NO_RENDER_CONTACT");
+            }
+        }
+
         private void WriteHit(JsonWriter w, EventLedger ledger, long tick, AttackInstanceId instance, CombatantId target, int attackIdHash, Vector3 point, Vector3 normal,
             string material, string zone, float health, float brk, bool guarded, bool perfect, ICombatant targetCombatant)
         {
@@ -466,9 +483,9 @@ namespace Bellwrought.Capture
             else
             {
                 w.PropertyNull("renderContactTick");
-                // Nothing the eye could see produced this hit. Only meaningful once the rig has sockets; without them every
-                // hit would trivially carry the flag and the analyzer already refuses to PASS the whole run.
-                if (_renderSocketFrames > 0) { _frameFlags.Add("NO_RENDER_CONTACT"); AddFlag("NO_RENDER_CONTACT"); }
+                // Deliberately NOT flagged here. The probe measures the rendered pose for tick N in LateUpdate, after this
+                // hit has already been serialized, so "missing" at this instant usually just means "not measured yet".
+                // NO_RENDER_CONTACT is decided in FlagHitsWithoutRenderContact() at close, once every measurement is in.
             }
             if (hasContact)
             {
@@ -556,6 +573,7 @@ namespace Bellwrought.Capture
             w.Property("socketCount", _maxSocketCount);
             w.EndObject();
             w.RawProperty("frames", "[" + _frames.ToString() + "]"); // Name + Raw would emit a second comma ("frames":,[...]) — caught by the offline schema test
+            FlagHitsWithoutRenderContact();
             w.BeginObject("summary");
             w.Property("contactPass", ContactPass);
             // contactPass stays "no flags were raised". Whether the run was MEASURED at all is a separate fact, reported here
