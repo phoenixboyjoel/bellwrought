@@ -12,7 +12,9 @@ Timing is never invented: attack beats come from bw_clips (ATTACK_CATALOG ticks 
     contact-start pose, a 2-tick held contact frame, LINEAR sweep to contact end, an overshoot,
     then an eased recovery back to the stance at the last tick. Four beats (spec s11.8), no blur,
     no shake, nothing hidden.
-The mantle is a baked secondary pass (chest velocity, 2-tick lag per link, damped).
+The mantle is a baked secondary pass: the anchor's world velocity (travel + gait bob) sets a target
+deflection, a spring-damper follower gives it lag/overshoot/settle, then 2 ticks of extra lag per link
+down the chain (D-016 rejects runtime cloth chains; secondary motion is baked).
 """
 
 import math
@@ -233,17 +235,43 @@ class Poser:
             fc.update()
 
     # -- secondary motion + analysis -----------------------------------------------------------
-    def _chest_positions(self):
+    def _anchor_positions(self):
+        """World path of the mantle's anchor (the head of Mantle_01) with the mantle still at rest, so the
+        driving signal carries the chest's ROTATION and the gait bob, not just the chest origin's travel."""
         scene = bpy.context.scene
-        pb = self.arm.pose.bones["Chest"]
+        pb = self.arm.pose.bones["Mantle_01"]
         out = []
         for f in range(0, self.ticks + 1):
             scene.frame_set(f)
             out.append((self.arm.matrix_world @ pb.matrix).translation.copy())
         return out
 
-    def _bake_mantle(self, virtual_velocity=None, k=700.0, lag=2, damp=0.82, max_deg=72.0):
-        pos = self._chest_positions()
+    @staticmethod
+    def _follow(target, loop, stiff=0.22, drag=0.34, passes=4):
+        """Second-order (spring-damper) follower over a frame sequence: the mantle chases `target` with
+        lag, overshoots it and settles (|lambda| 0.81/frame, period ~13 frames = 0.22 s at 60 Hz). This is
+        what turns the deflection into secondary MOTION - the first pass keyed the instantaneous velocity,
+        so a run (constant velocity) pinned the mantle at a fixed streaming angle and it read as a rigid
+        slab (measured 2026-09-06: run_loop mantle tip 0.343 m of travel over 37 frames, 6.4 deg of range).
+        Loops are integrated over the true period (n-1 frames, since frame n-1 repeats frame 0) for as many
+        passes as it takes the transient to die, so the result is periodic without a seam fix-up."""
+        n = len(target)
+        if n < 2:
+            return list(target)
+        period = (n - 1) if loop else n
+        out = [0.0] * n
+        p, v = target[0], 0.0
+        for _r in range(passes if loop else 1):
+            for f in range(period):
+                v += stiff * (target[f] - p) - drag * v
+                p += v
+                out[f] = p
+        if loop:
+            out[n - 1] = out[0]
+        return out
+
+    def _bake_mantle(self, virtual_velocity=None, k=480.0, lag=2, damp=0.82, max_deg=64.0, bob=1800.0):
+        pos = self._anchor_positions()
         n = self.ticks + 1
         vel = []
         for f in range(n):
@@ -254,15 +282,17 @@ class Poser:
             if virtual_velocity is not None:
                 v = v + Vector(virtual_velocity)
             vel.append(v)
-        # per-frame world deflection angles (about X: back/forward, about Y: sideways) with idle sway
-        ax = []
-        ay = []
+        # per-frame target deflection (about X: back/forward, about Y: sideways). The gait's vertical bob
+        # feeds the fore/aft target (a hem kicks out when the body drops and settles when it rises), which is
+        # what puts the walk/run cycle into the cloth; the follower below supplies lag, overshoot and settle.
+        tx, ty = [], []
         for f in range(n):
             sway = 3.0 * math.sin(2 * math.pi * f / max(1, (n - 1))) if self.loop else 0.0
-            ax.append(max(-max_deg, min(max_deg, -k * vel[f].y + sway)))
-            ay.append(max(-max_deg, min(max_deg, k * vel[f].x)))
+            tx.append(max(-max_deg, min(max_deg, -k * vel[f].y - bob * vel[f].z + sway)))
+            ty.append(max(-max_deg, min(max_deg, k * vel[f].x)))
+        ax = self._follow(tx, self.loop)
+        ay = self._follow(ty, self.loop)
         frames = sorted(set(list(range(0, self.ticks + 1, 2)) + [self.ticks]))
-        prev_link = None
         for i, bone in enumerate(MANTLE):
             for f in frames:
                 src = f - lag * i
@@ -280,7 +310,6 @@ class Poser:
                 r = Matrix.Rotation(D(dx), 3, "X") @ Matrix.Rotation(D(dy), 3, "Y")
                 bpy.context.scene.frame_set(f)
                 self._key_world_rot(bone, f, r)
-            prev_link = bone
         for fc in bw_actions.iter_fcurves(self.act, self.slot):
             if 'pose.bones["Mantle_' in fc.data_path:
                 for kp in fc.keyframe_points:
@@ -357,8 +386,11 @@ def apply_pose(k, st, root=None, chest=None, pelvis=None, head=None, spine1=None
     if hl is not None and g is None:
         k.hand("L", hl[0], hl[1], hl[2] if len(hl) > 2 else 0.0)
     elif g is not None:
-        # keep the free target parked near the grip so influence blends never fling the hand
-        k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * 0.35, hr[1], 0.0)
+        # Park the free target exactly ON the grip bone (SECOND_GRIP metres down the blade from the right
+        # wrist) so switching the constraint influence does not move the hand. It used to park at a flat
+        # 0.35 m, which is 0.21 m past the Vigil grip and 0.35 m short of the Glaive's - every influence
+        # switch snapped the left hand that far (fix wave 2, defect 5).
+        k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * SECOND_GRIP[g], hr[1], 0.0)
     fl = foot_l or st["foot_l"]
     fr = foot_r or st["foot_r"]
     k.foot("L", fl[0], fl[1], fl[2])
@@ -507,6 +539,10 @@ def arch_crook_cast():
 
 # ---- attack table: attackId -> (archetype, options) --------------------------------------------
 # options: lunge (m forward), step (rear foot steps with the lunge), two_hand (Vigil only), dip (root z)
+# Attacks the player does NOT trigger from idle: the Vigil Art cuts fire out of the two-handed Art stance,
+# so their frame 0 keeps the weapon grip (see attack_clip). Everything else opens from the idle pose.
+ENTERED_TWO_HANDED = frozenset({"vigil.art.deflectcut", "vigil.art.timeoutcut"})
+
 ATTACK_CHOREO = {
     "vigil.light1": (arch_diag_cut, dict(lunge=0.20, dip=-0.02)),
     "vigil.light2": (arch_return_cut, dict(lunge=0.18, dip=-0.02)),
@@ -610,13 +646,19 @@ def attack_clip(pz, row, log, name=None):
             hl = b.get("hand_l") or (Vector((0.28, -0.14, 1.02)), Vector((0.3, -0.9, -0.3)), 0.0)
             k.hand("L", hl[0], hl[1], hl[2])
         else:
-            k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * 0.35, hr[1], 0.0)
+            k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * SECOND_GRIP[grip], hr[1], 0.0)
         feet(k, t)
         pz.key(k)
 
-    # 0: stance
+    # Frame 0 is the clip's ENTRY pose. For everything the player triggers from idle/locomotion it keeps the
+    # STANCE's own grip rather than the attack's, so a runtime cross-fade has nothing to absorb: the only
+    # clips this changes are the two-handed Vigil attacks (heavy, heavy_charged, light_03), whose frame 0
+    # used to snap the left hand onto the hilt 47.8 deg away from the idle pose - the second hand now travels
+    # onto the grip across the wind-up instead (fix wave 2, defect 5, measured on the exported FBX).
+    # ENTERED_TWO_HANDED lists the clips that are NOT entered from idle (the Vigil Art cuts follow the
+    # two-handed Art stance), which keep their own grip at frame 0.
     k = Key(0, "BEZIER", "EASE_IN")
-    apply_pose(k, st, root=root_at(0), grip=grip)
+    apply_pose(k, st, root=root_at(0), **({"grip": grip} if row["attackId"] in ENTERED_TWO_HANDED else {}))
     pz.key(k)
     ant_reach = max(1, windup - 3)
     beat(ant_reach, arch["ant"], "BEZIER", "AUTO")

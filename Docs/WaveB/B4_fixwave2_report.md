@@ -1,0 +1,253 @@
+# B4 — Player and Weapon Blender Artist, fix wave 2 (critic cycle 1) report
+
+Agent: B4. Dates: 2026-09-05 (measurement) / 2026-09-06 (fixes). Repo: `C:\PFS\projects\bellwrought`.
+Written incrementally (WAVE_B_RULES §5). Scope: CRITIC_CYCLES Cycle 1 defects 5 (P1 idle sway / attack pop —
+art half) and 9 (P2 weapon read, mantle slab — art half).
+
+```
+Result: COMPLETE
+
+Work completed:
+- Defect 5, sway: NOT AN ART DEFECT. The ~60 deg "idle sway" the critics filmed is `unfinished_death`
+  playing as the animator's default state (a `PlayerPrefabGenerator.BuildController` bug, routed to B2).
+  Measured in both the .blend and the re-imported FBX: `unfinished_vigil_idle_loop` spine tilt varies
+  1.39 deg (3.82-5.21) and the pelvis 8 mm over the whole 121-frame loop; `unfinished_death` from the same
+  FBX goes 0.25 deg @f21 -> 29.7 @f41 -> 70.0 @f61 -> 111.7 @f121 with root z -0.30 at the kneel and -0.88
+  prone. The idle clips are fine and were not changed.
+- Defect 5, attack entry poses: FIXED and verified on the exported FBX. Every attack the player triggers
+  from idle/locomotion now opens within 0.36 deg of the idle pose (25 clips: light_01/02/03, heavy,
+  utility, dodge_attack, guard_enter, guard_counter x 3 weapons). Three two-handed Vigil clips used to snap
+  the left hand onto the hilt 47.83 deg away at tick 0; the second hand now travels onto the grip across
+  the wind-up. The free left-hand IK target is also parked on the real grip bone (SECOND_GRIP metres) instead
+  of a flat 0.35 m, so no constraint switch moves the hand any more.
+- Defect 9, weapon read: each weapon now owns a value band, measured from the gameplay camera (yaw 45,
+  pitch 52, fov 28, 128 px/m = the D-016 mid-camera density at 1080p). Vigil = dark blade + a 0.045 m bright
+  edge land (weapon p10 0.063-0.129, p90 0.381-0.754). Grave Maul = mid-value tapered wedge head, 0.31 m
+  blunt block tapering to a 0.11 m peen across 0.44 m (a 0.20 m silhouette step, D-016 minimum 0.12 m),
+  median 0.171-0.287. Thorn Glaive = dark shaft + pale crescent, inverted from the Vigil (p10 0.034-0.068,
+  p90 up to 1.000). All three sit clear of the pale bone/cloth (0.68-0.92) and the dark iron limbs
+  (0.081-0.112). Weapon iron dropped from metallic 0.75 to 0.25 so the painted bands actually carry.
+- Defect 9, mantle: no longer a rigid pale slab. Value: its own mid-value atlas cell (albedo Y ~0.10) with a
+  dark collar line at the shoulder and a dark stitch + pale hem band at the bottom, so it stops sharing the
+  bone mask's value - rendered median fell from 0.088-0.982 to 0.086-0.370 (bone 0.747-0.825). Shape: a
+  0.035 m outward fold in the section plus two ragged hem tails. Motion: the mantle bake now drives a
+  spring-damper follower from the anchor's world velocity including the gait bob, so locomotion has real
+  secondary motion instead of a saturated constant streaming angle - run_loop hem travel 0.343 -> 0.606 m
+  with the Mantle_01 range going 6.4 -> 35.5 deg, walk_n 7.4 -> 20.5 deg, idle unchanged at 8.5 deg.
+- clips.json is byte-identical (sha256 2fb0265f711562abf3dab12f52e6358573b2c3e7c0644dd7e2473203a1c0c089):
+  no clip name, tick length or metadata moved, so B2's data is untouched.
+- `Tools/blender/render_weapon_read.py` (new): the gameplay-angle read sheet + value probe used above. Two
+  bugs in the inherited draft fixed (the ID pass lost every polygon's material assignment to
+  `materials.clear()`, so the whole body fell into the "iron" bucket and bone/cloth measured 0 px) and its
+  Pyright unused-locals cleaned (0 unused-variable diagnostics; only the unavoidable unresolved-`bpy` errors
+  every pipeline script has).
+
+Files changed:
+- Tools/blender/render_weapon_read.py                      new
+- Tools/blender/bw_pipeline/bw_mesh.py                     modified  (strip(profile=...) optional section)
+- Tools/blender/player/unfinished_body.py                  modified  (mantle cell, fold, hem tails, bands)
+- Tools/blender/player/unfinished_anim.py                  modified  (mantle follower, grip park, entry pose)
+- Tools/blender/weapons/build_weapons.py                   modified  (three weapon value bands, maul wedge)
+- Assets/Bellwrought/Art/Generated/Player/unfinished/sk_unfinished.fbx                  regenerated
+- Assets/Bellwrought/Art/Generated/Player/unfinished/sk_unfinished.fbx.export.json      regenerated
+- Assets/Bellwrought/Art/Generated/Player/unfinished/t_unfinished_bc.png                regenerated
+- Assets/Bellwrought/Art/Generated/Player/clips.json                                    regenerated (byte-identical)
+- Assets/Bellwrought/Art/Generated/Weapons/vigil_blade/{sk_vigil_blade.fbx,.export.json,t_vigil_blade_bc.png}   regenerated
+- Assets/Bellwrought/Art/Generated/Weapons/grave_maul/{sk_grave_maul.fbx,.export.json,t_grave_maul_bc.png}      regenerated
+- Assets/Bellwrought/Art/Generated/Weapons/thorn_glaive/{sk_thorn_glaive.fbx,.export.json,t_thorn_glaive_bc.png} regenerated
+- Docs/ASSET_MANIFEST.json                                 regenerated by Tools\rebuild_art.ps1 (tool-owned)
+- Docs/WaveB/B4_fixwave2_report.md                         this file
+- Logs/rebuild_art_20260906-*.{log,json,txt}, Logs/validate_art_20260906-*/            tool logs
+- Q:\PFS-Media\source\characters\bellwrought_unfinished\bellwrought_unfinished.blend    regenerated
+- Q:\PFS-Media\source\weapons\bellwrought_{vigil_blade,grave_maul,thorn_glaive}\*.blend regenerated
+- Q:\PFS-Media\artifacts\BELLW\previews\{unfinished,vigil_blade,grave_maul,thorn_glaive}\  regenerated
+- Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2\                                   new (evidence)
+No `.meta` file was touched; no C#, scene, prefab or Docs file other than the manifest (tool-written) and
+this report.
+
+Commands run:
+- `$B = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"` (from Tools\local.config.json);
+  `$S` = the session scratchpad. Every Blender call is `--background --factory-startup`.
+1. `$B --background --factory-startup <unfinished.blend> --python Tools\blender\render_weapon_read.py -- --out Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2 --weapons-dir Q:\PFS-Media\source\weapons --tag before --size 512 --field 4.0` — exit 0 (before sheet + probe)
+2. `$B ... <unfinished.blend> --python $S\measure_mantle.py -- --json $S\mantle_before.json` — exit 0 (mantle + .blend-side entry poses)
+3. `$B ... --python Tools\blender\weapons\build_weapons.py -- --out Q:\PFS-Media\source\weapons --version 0.1.0` — exit 0 (x3 tuning rounds)
+4. `$B ... --python Tools\blender\player\build_unfinished.py -- --out Q:\PFS-Media\source\characters --version 0.1.0 --report $S\unfinished_build_*.json` — exit 0 (x4; 48-62 s each)
+5. `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\rebuild_art.ps1` — exit 0 (x3; 4/4 OK each)
+6. `powershell -NoProfile -ExecutionPolicy Bypass -File Tools\validate_art.ps1 -Strict` — exit 0 (x2; 16 validators OK, 0 warnings)
+7. `$B ... --python $S\fbx_curves.py -- --fbx Assets\...\Player\unfinished\sk_unfinished.fbx --json $S\fbx_{pregrip,final}.json` — exit 0 (entry poses + mantle read off the exported FBX's F-curves)
+8. `$B ... <unfinished.blend> --python Tools\blender\render_weapon_read.py -- ... --tag after ...` — exit 0 (after sheet + probe)
+9. `$B ... <unfinished.blend> --python Tools\blender\render_previews.py -- --out Q:\...\fixwave2\loco --attach-weapons Q:\PFS-Media\source\weapons --default-weapon vigil --clips run_loop,walk_n_loop,idle_loop,vigil_light_01 --strip-views gameplay --strip-size 320 --no-views` — exit 0
+10. `python -m py_compile Tools\blender\{render_weapon_read,bw_pipeline\bw_mesh,player\unfinished_anim,player\unfinished_body,weapons\build_weapons}.py` — OK
+11. `pyright --outputjson <each edited file>` — 0 unused-variable diagnostics; error counts same or lower than HEAD
+    (unfinished_anim 28->27, unfinished_body 4->1, build_weapons 4->2, bw_mesh 8->8, render_weapon_read 2 new-file)
+
+Evidence:
+- `Logs\validate_art_20260906-023558.log` + `Logs\validate_art_20260906-023558\validation.json`
+  (`strict true, sources 4, errors 0, warnings 0`; the earlier run at `-022936` is identical) — 16/16
+  `OK`, `PASS exit 0 art validated: 4 source(s), 0 warning(s)` under `-Strict`. Proves scene/rig/action/export
+  validators and the stale-export hash gate are green on the shipped sources.
+- `Logs\rebuild_art_20260906-022846.log` (+ `_20260906-022846.json`) — `OK characters/unfinished`,
+  `OK weapons/grave_maul`, `OK weapons/thorn_glaive`, `OK weapons/vigil_blade`, `PASS exit 0`,
+  `source validation passed (11/12 checks)` per subject, `root motion stripped on 40/94 action(s)`,
+  `clips.json 94 clip(s)`. Proves the four FBX, textures, sidecars and previews were all regenerated.
+- `Assets\Bellwrought\Art\Generated\Player\clips.json` sha256
+  `2fb0265f711562abf3dab12f52e6358573b2c3e7c0644dd7e2473203a1c0c089` — identical before and after every
+  rebuild. Proves B2's clip names and tick lengths did not move.
+- BEFORE sheet (gameplay camera, 52 deg pitch, 3x6 tiles = 3 weapons x {idle f0, light_01 wind-up, light_01
+  contact, heavy wind-up, heavy contact, run T/4}):
+  `Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2\cap_unfinished_weaponread_before.png`
+  (+ `_before_id.png` ID pass, `weaponread_before.json` numbers, per-tile PNGs under `_frames\`).
+- AFTER sheet, same 18 beats: `...\fixwave2\cap_unfinished_weaponread_after.png` (+ `_after_id.png`,
+  `weaponread_after.json`). `cap_unfinished_weaponread_after1*.png` is the intermediate tuning pass (weapon
+  values landed too bright) kept for the record.
+- Locomotion strips from the gameplay camera, 7 beats each:
+  `...\fixwave2\loco\cap_unfinished_clip_{run_loop,walk_n_loop,idle_loop,vigil_light_01}.png` and
+  `cap_unfinished_clips_index.png`. Proves the mantle now swings across the gait and stays still at idle.
+- Wrapper preview sheets refreshed on Q: `Q:\PFS-Media\artifacts\BELLW\previews\<subject>\cap_<subject>_sheet.png`
+  for unfinished, vigil_blade, grave_maul, thorn_glaive (5 views x 4 poses each).
+- Measured linear luminance from the gameplay camera (mean over the 18 tiles' min-max, from the two
+  `weaponread_*.json`):
+
+  | group | before p10 / median / p90 | after p10 / median / p90 |
+  |---|---|---|
+  | vigil weapon  | 0.042-0.108 / 0.080-0.296 / 0.260-0.415 | 0.063-0.129 / 0.203-0.381 / 0.381-0.754 |
+  | maul weapon   | 0.040-0.060 / 0.064-0.120 / 0.190-0.318 | 0.059-0.097 / 0.171-0.287 / 0.291-0.543 |
+  | glaive weapon | 0.042-0.054 / 0.071-0.189 / 0.159-1.000 | 0.034-0.068 / 0.109-0.338 / 0.241-1.000 |
+  | mantle        | — / 0.088-0.982 / 0.277-1.000           | — / 0.086-0.370 / 0.112-0.545 |
+  | bone (mean)   | 0.750-0.826                             | 0.747-0.825 (unchanged) |
+  | cloth (mean)  | 0.677-0.920                             | 0.679-0.920 (unchanged) |
+  | iron (mean)   | 0.084-0.111                             | 0.081-0.112 (unchanged) |
+  | floor (mean)  | 0.225-0.228                             | 0.226-0.229 (unchanged) |
+
+  Before, all three weapons lived inside the dark-iron band (median 0.064-0.296 vs iron 0.084-0.111) and the
+  mantle reached the bone band (median up to 0.982). After, each weapon has a distinct signature and the
+  mantle sits between the two player bands.
+- Entry poses measured on the EXPORTED FBX (`$S\fbx_pregrip.json` -> `$S\fbx_final.json`), reading each
+  action's baked local bone F-curves — the same local TRS Unity cross-fades:
+
+  | clip | f0 vs idle, before | after | worst step in first 12 frames |
+  |---|---|---|---|
+  | unfinished_vigil_heavy         | 47.83 deg (Hand_L) | 0.36 deg | 46.67 -> 20.73 deg |
+  | unfinished_vigil_heavy_charged | 47.83 deg (Hand_L) | 0.36 deg | 150.91 (unchanged, see risk 2) |
+  | unfinished_vigil_light_03      | 47.83 deg (Hand_L) | 0.36 deg | 169.65 (unchanged, see risk 2) |
+  | all other idle-entered openers | 0.36 deg           | 0.36 deg | — |
+
+  `idle-entered openers max f0 delta = 0.36 deg over 25 clips`. The residual 0.36 deg is one frame of the
+  baked mantle secondary pass on Mantle_02, not a body pose.
+- Mantle secondary motion, .blend-side world measurement of the Mantle_04 hem tip (`$S\mantle_before.json`
+  -> `$S\mantle_after1.json`), tip travel over the clip / Mantle_01 angular range:
+
+  | clip | before | after |
+  |---|---|---|
+  | idle_loop      | 0.138 m / 8.1 deg  | 0.145 m / 8.5 deg (deliberately unchanged) |
+  | walk_n_loop    | 0.271 m / 7.4 deg  | 0.382 m / 20.5 deg |
+  | walk_e_loop    | 0.336 m / 9.5 deg  | 0.439 m / 21.2 deg |
+  | run_loop       | 0.343 m / 6.4 deg  | 0.606 m / 35.5 deg |
+  | vigil_light_01 | 1.813 m / 48.0 deg | 1.730 m / 48.9 deg |
+  | vigil_heavy    | 2.014 m / 88.0 deg | 2.158 m / 93.3 deg |
+
+  And confirmed to survive the FBX round trip — per-link local rotation spread against frame 0 in
+  `sk_unfinished.fbx`: idle_loop 3.54/1.05/0.78/0.57 deg, walk_n 14.27/7.79/4.40/4.71, run_loop
+  34.14/12.69/15.90/15.42, vigil_light_01 48.24/41.22/33.80/27.72, dodge_fwd 80.56/41.77/34.26/28.09
+  (Mantle_01..04). The falling magnitudes down the chain are the per-link lag.
+- Mesh budget: body 1212 -> 1246 verts / 2200 -> 2248 tris, 48 -> 50 parts, still 4 materials and 9 atlas
+  cells of 16. Weapons unchanged at 308/288/307 verts. Maul reach 1.575 m (was 1.578; contract 1.55) and its
+  head no longer overhangs the Head capsule: lateral extent 0.60 -> 0.4547 m, |x| <= 0.227 vs the 0.22 m
+  capsule radius.
+
+Remaining risks:
+1. Everything above is measured in Blender EEVEE previews with a neutral 3-point rig and a 0.12-linear
+   preview floor, NOT in the Unity URP arena with the D-016 full-screen outline pass, its lights or its
+   tonemapping. The value RATIOS (weapon vs bone vs iron vs floor) should transfer; the absolute luminances
+   will not. Root should re-shoot the same 18 beats in-engine before Cycle 2 scoring.
+2. NEW FINDING, not fixed (out of the brief's scope, needs a decision): the charged releases enter from the
+   charge hold, not from idle, and they pop. `unfinished_{vigil,maul,glaive}_heavy_charged` start at the idle
+   pose and then snap to the wound-up pose in ~4 frames (largest single-frame Hand_R step 150.91 / 170.06 /
+   96.60 deg), while `*_charged_hold_loop` sits 208.96 / 185.40 / 76.53 deg from idle. The fix is cheap and I
+   verified the pieces line up: `ATTACK_CHOREO["<w>.charged"]` uses exactly the archetype `charged_hold()`
+   holds (`arch_overhead(deep=True)`, `arch_thrust()` for glaive), so keying frame 0 of a charged release at
+   its own `arch["ant"]` beat instead of the stance would match the hold to within a ~0.05 m root offset. I
+   did not do it because the brief says attack clips should open from the IDLE pose and this deliberately
+   makes three of them open from the hold pose instead.
+3. Large in-clip single-frame steps remain on Hand_R during the authored "snap" beats (vigil_light_03 169.65
+   deg @f9, maul_light_03 135.07 @f25, maul_heavy 123.10 @f44, vigil_heavy 142.15 @f19). Since Hand_R carries
+   the weapon socket these are one-frame weapon flips. They are inside the choreography, not the entry, and
+   changing them means re-timing beats against ATTACK_CATALOG ticks — deliberately left for a later pass.
+4. The mantle still reads as a stiff banner rather than cloth. Its 0.035 m fold and the two 0.06-0.07 m hem
+   tails are below the 0.04 m D-016 detail floor at 128 px/m and do not register from the gameplay camera;
+   only the value band and the gross swing do. A real improvement needs more segments across the width
+   (currently one 6-point section), which is a bigger mesh/skinning change.
+5. The maul's read collapses at the light-attack beats where the head is edge-on (median 0.171-0.175 vs
+   0.287 broadside), and its brass bell fragments — the piece of identity that says "bound bell metal" — are
+   invisible at gameplay scale. Same for the glaive blade edge-on (p90 0.241 at the light beats vs 1.000 at
+   idle): the pale read only works when the flat faces the camera.
+6. The vigil's bright edge land is 0.045 m — exactly at the D-016 floor. Held edge-on it collapses to a dark
+   sliver with a 1-2 px highlight. It is the best of the three reads broadside and the weakest edge-on.
+7. The critics' phrase "weapon and shoulder cloth share the bone value" is now false for the weapons, but
+   the player's own cloth and bone families still measure identically (cloth 0.679-0.920 vs bone 0.747-0.825).
+   The left mitt, shoulder wrap and bell mask remain one pale mass. Out of the stated scope; flagging it
+   because Cycle 2 will likely still see it.
+8. Weapon iron went metallic 0.75 -> 0.25 and brass 0.9 -> 0.6. That is a look-dev decision made on preview
+   renders; if root's URP setup relies on metallic response for the arena's specular story, it should be
+   re-judged in-engine.
+9. `Docs/ASSET_MANIFEST.json` is under `Docs/`, which WAVE_B_RULES §1 marks read-only, but it is written by
+   `Tools\rebuild_art.ps1` itself (`--manifest Docs\ASSET_MANIFEST.json`) on every export, as in Wave A. I did
+   not hand-edit it.
+10. `Tools/blender/bw_pipeline/bw_mesh.py` is a library module shared with B5 (SHARED_CONTRACTS §15 assigns
+    `Tools/blender/**` to B4 "by agreement with B5"). The change is purely additive — `strip()` gained an
+    optional `profile=` keyword; omitting it reproduces the old rectangular section exactly — so no B5 call
+    site changes behaviour, but B5 should be told.
+
+Shared-contract change requested:
+1. `Docs/DECISIONS.md` D-016, value bands. Please add a third band so the weapon read is contractual rather
+   than my judgement call. Exact text to append to the D-016 "Value bands" sentence:
+   "…player pale masses Y 0.55–0.62, dark masses Y 0.01–0.09; **held weapons take the third band and must
+   not sit inside either player band: a weapon reads either as a dark mass carrying a bright edge land of at
+   least 0.04 m (Vigil, Glaive) or as one mid mass at Y 0.15–0.30 (Maul), measured as linear luminance from
+   the gameplay camera at 127 px per m**; hostile cue core ≥ 0.75 / edge ≤ 0.02; …"
+   Without this, "mid value" for the Grave Maul head technically falls outside every band D-016 names.
+2. `Docs/CRITIC_CYCLES.md` Cycle 1, defect 5. Please reword so the rescore does not re-file the art:
+   "**P1 — The animator's default state is `unfinished_death`, so the player collapses to prone over 2 s with
+   no input (B2, `PlayerPrefabGenerator.BuildController`); attacks then pop out with no blend (B2 cross-fade).**
+   The idle clips themselves are correct (B4 measured 1.39 deg of spine tilt and 8 mm of pelvis travel over the
+   full 121-frame loop, in both the .blend and the exported FBX)."
+```
+
+---
+
+## Status log
+- Read: WAVE_B_RULES, CRITIC_CYCLES (Cycle 1), critic_1/2/3 (idle, sway, blade, cloth, mantle, value, silhouette,
+  anticipation), D-016, A5 §2.1/§4.2, my B4 report, `Tools/blender/**`, B2's `PlayerAnimatorDriver.cs` and
+  `PlayerPrefabGenerator.cs` (read-only), `sk_unfinished.fbx.meta` (read-only), critic frames c1 sheets, c2 zoom, c3 zoom.
+- P1 measurement (scratch `measure_idle.py`, samples Head/Pelvis/Chest world positions per frame):
+  - source `.blend`, `unfinished_vigil_idle_loop`: spine tilt 3.82–5.21 deg (delta 1.39), pelvis z delta 0.008 m, head z delta 0.009 m.
+  - exported `sk_unfinished.fbx` re-imported into a fresh Blender session, same clip: identical numbers (tilt delta 1.39, pelvis 0.008 m).
+    `unfinished_idle_loop` (shared idle): identical.
+  - `unfinished_death` from the same FBX: tilt 0.25 deg @f21, 12.4 @f31, 29.7 @f41, 49.7 @f51, 70.0 @f61, 111.7 @f121; root z
+    -0.30 @f31 (kneel, right foot stepped forward = the "lunge"), -0.88 @f121 (prone). This is the profile the critics filmed
+    (upright f0–22, nearly prone f44–55, side f30 = kneeling lean).
+  - Cause (outside B4's folders): `PlayerPrefabGenerator.BuildController` adds one state per imported clip in asset order
+    (`unfinished_death` is first: clips sort alphabetically in the FBX and in clips.json) and only searches for the idle state
+    when `sm.defaultState == null` — Unity's `AnimatorStateMachine.AddState` makes the first added state the default, so that
+    branch never runs and the controller's default state is `unfinished_death`. `PlayerAnimatorDriver.OnLocomotion` returns
+    early while `moving == _locomotionMoving` (both false at start) and `OnStateEntered(Locomotion)` only fires on a state
+    change, so at rest the animator plays the death clip (2 s to prone) until the first attack; after the first attack ends
+    the idle is cross-faded in (glaive sheet f88–121 is upright and still). **Routed to B2; not fixed here.**
+
+### 2026-09-06 session (fixes)
+- Verified the predecessor's on-disk edits, then completed them:
+  - `bw_mesh.strip(profile=...)` — additive optional section, no behaviour change when omitted. Kept.
+  - `unfinished_body` mantle fold + tails + `mantle` cell — kept; values retuned twice (albedo Y 0.18 -> 0.13 -> 0.10)
+    against the measured render, and a dark collar band added at the shoulder.
+  - `render_weapon_read.py` — kept; two real bugs fixed (`materials.clear()` resets every polygon's
+    `material_index`, so the ID pass mis-bucketed the whole body into "iron" and reported bone/cloth as 0 px)
+    and the Pyright unused locals removed.
+- Weapon read, three iterations measured from the gameplay camera each time: pass 1 overshot (vigil median
+  0.39-0.50 = a pale blade, maul p90 0.88 = inside the bone band), pass 2 landed the values in the table above.
+- Attack entry poses: the .blend-side check was misleading — the arms and legs are IK-driven there, so
+  `matrix_basis` on the deform bones is identity and every attack measured 0.00 deg. Reading the EXPORTED
+  FBX's baked F-curves instead exposed the real 47.83 deg left-hand snap on the two-handed Vigil clips.
+  Both measurement scripts (`fbx_curves.py`, `measure_mantle.py`) live in the session scratchpad, not the repo.
+- `unfinished_vigil_art_deflect_cut` was briefly caught by the entry-pose change and got worse (its first-12
+  step went 63.00 -> 99.57 deg) because it follows the two-handed Art stance, not idle. Exempted via
+  `ENTERED_TWO_HANDED` and re-measured back to its original behaviour.

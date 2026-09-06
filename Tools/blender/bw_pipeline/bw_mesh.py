@@ -483,12 +483,14 @@ class PartBuilder:
         return out
 
     def strip(self, points, width, thickness, bone, mat, cell, widths=None, smooth=False, up=Vector((0, 0, 1)), ring_bones=None,
-              width_dir=None):
+              width_dir=None, profile=None):
         """Ribbon (rectangular sweep) along a polyline: cloth strips, sashes, mantle segments.
         ring_bones: per-point bone names (see sweep) for a ribbon that bends over a bone chain.
         width_dir: optional world direction the ribbon's WIDTH should follow (projected perpendicular to the
         path). Without it the frame comes from to_track_quat('Z','Y'), whose up-hint degenerates for a
-        near-vertical path and can roll the ribbon 90 deg about the path (seen on the mantle, 2026-09-05)."""
+        near-vertical path and can roll the ribbon 90 deg about the path (seen on the mantle, 2026-09-05).
+        profile: optional closed 2D section [(x_width, y_thickness)] replacing the rectangle (B4 fix wave 2: a
+        folded mantle section); its x extent should be +-width/2 so `widths` scale it correctly."""
         frames = []
         pts = [Vector(p) for p in points]
         wd = Vector(width_dir).normalized() if width_dir is not None else None
@@ -510,7 +512,7 @@ class PartBuilder:
                 m = Matrix.Translation(p) @ q.to_matrix().to_4x4()
             frames.append(m)
         half_w, half_t = width / 2.0, thickness / 2.0
-        prof = [(-half_w, -half_t), (half_w, -half_t), (half_w, half_t), (-half_w, half_t)]
+        prof = list(profile) if profile is not None else [(-half_w, -half_t), (half_w, -half_t), (half_w, half_t), (-half_w, half_t)]
         scales = [(w / width, 1.0) for w in widths] if widths else None
         return self.sweep(prof, frames, bone, mat, cell, scales=scales, smooth=smooth, ring_bones=ring_bones,
                           cap_start=False, cap_end=False)

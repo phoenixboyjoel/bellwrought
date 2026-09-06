@@ -31,7 +31,12 @@ PAL = {
     "ember": hex_rgb("#8E3A2A"), "wood": hex_rgb("#3A2A1E"), "wood_hi": hex_rgb("#5A4330"),
     "stone": hex_rgb("#232326"), "stone_hi": hex_rgb("#3B3B41"), "grip": hex_rgb("#2A2622"),
 }
-FAMILY_SURFACE = {"iron": (0.55, 0.75), "brass": (0.45, 0.9), "cloth": (0.85, 0.0), "wax": (0.5, 0.0),
+# fix wave 2 (defect 9): weapon iron dropped from metallic 0.75 -> 0.25. At 0.75 the painted value bands are
+# almost entirely specular, so under the arena's few lights every blade collapsed to one dark grey and the
+# authored edge highlight never appeared (measured: vigil weapon meanY 0.124-0.287 vs iron limbs 0.09-0.11,
+# Q:\PFS-Media\artifacts\BELLW\art-previews\fixwave2\weaponread_before.json). D-016 asks for painted value
+# bands, not physical metal, so the diffuse term has to carry the read.
+FAMILY_SURFACE = {"iron": (0.45, 0.25), "brass": (0.45, 0.6), "cloth": (0.85, 0.0), "wax": (0.5, 0.0),
                   "wood": (0.75, 0.0), "stone": (0.8, 0.0), "bone": (0.6, 0.0)}
 
 # Capsule chain per A3 s5.1 / SHARED_CONTRACTS s13 (metres along -Y from the grip; radius; band)
@@ -80,8 +85,14 @@ def wedge_profile(width, thick, edge_side=-1):
 
 def build_vigil(pm):
     R = "Root"
-    pm.style("iron_blade", base=PAL["iron"], light=PAL["iron_hi"], shadow=scale_rgb(PAL["iron"], 0.6), grad="u", steps=3, noise=0.10,
-             stripes=[(0.0, 0.06, scale_rgb(PAL["iron_hi"], 1.15)), (0.94, 1.0, scale_rgb(PAL["iron_hi"], 1.15))])
+    # fix wave 2 (defect 9): DARK blade body + a BRIGHT EDGE LAND. u runs around the wedge section
+    # (5 points -> faces at u 0-.2, .2-.4, .4-.6, .6-.8, .8-1.0); face 0 and face 4 are the two bevels that
+    # meet at the cutting edge, so a stripe over the whole of each paints a 0.045 m bright land along the
+    # edge (>= the 0.04 m D-016 texture floor at 127 px/m) while the spine faces stay dark. The old 0.06-wide
+    # stripe was 0.007 m of blade and disappeared at gameplay scale.
+    pm.style("iron_blade", base=hex_rgb("#1E222A"), light=scale_rgb(PAL["iron"], 0.85), shadow=PAL["soot"], grad="u", steps=3, noise=0.09,
+             stripes=[(0.0, 0.20, scale_rgb(PAL["iron_hi"], 1.28)), (0.80, 1.0, scale_rgb(PAL["iron_hi"], 1.28)),
+                      (0.20, 0.26, scale_rgb(PAL["iron_hi"], 0.80)), (0.74, 0.80, scale_rgb(PAL["iron_hi"], 0.80))])
     pm.style("iron_dark", base=scale_rgb(PAL["iron"], 0.75), light=PAL["iron"], shadow=PAL["soot"], noise=0.08)
     pm.style("brass", base=PAL["brass"], light=PAL["brass_hi"], shadow=scale_rgb(PAL["brass"], 0.6), noise=0.12, steps=3)
     pm.style("grip", base=PAL["grip"], light=scale_rgb(PAL["grip"], 1.5), shadow=PAL["soot"], noise=0.05,
@@ -127,8 +138,11 @@ def build_maul(pm):
     R = "Root"
     pm.style("wood", base=PAL["wood"], light=PAL["wood_hi"], shadow=PAL["soot"], grad="u", noise=0.12, steps=4,
              stripes=[(0.30, 0.34, scale_rgb(PAL["wood_hi"], 1.1)), (0.68, 0.71, scale_rgb(PAL["wood_hi"], 1.1))])
-    pm.style("stone", base=hex_rgb("#1E1E22"), light=hex_rgb("#33333A"), shadow=hex_rgb("#0E0E10"), noise=0.16, steps=3, speckle=0.8,
-             warmcool=0.04)
+    # fix wave 2 (defect 9): the head is the maul's whole read, so it takes the MID value band - clear of the
+    # pale bone/cloth (rendered Y ~0.78) and of the dark iron limbs and dark floor (Y ~0.10 / <=0.16 D-016).
+    # Hue stays in the A5 palette (a desaturated warm grey between cloth_sh and stone_hi), speckled bell-metal.
+    pm.style("stone", base=scale_rgb(hex_rgb("#9E9377"), 0.66), light=scale_rgb(hex_rgb("#9E9377"), 0.86),
+             shadow=hex_rgb("#332F29"), noise=0.15, steps=3, speckle=0.8, warmcool=0.05)
     pm.style("brass", base=PAL["brass"], light=PAL["brass_hi"], shadow=scale_rgb(PAL["brass"], 0.55), noise=0.12)
     pm.style("wax", base=PAL["wax"], light=scale_rgb(PAL["wax"], 1.1), shadow=scale_rgb(PAL["wax"], 0.8), noise=0.06, steps=2)
     pm.style("iron_dark", base=scale_rgb(PAL["iron"], 0.75), light=PAL["iron"], shadow=PAL["soot"], noise=0.08)
@@ -141,32 +155,42 @@ def build_maul(pm):
         pm.tube((0, y + 0.025, 0), (0, y - 0.025, 0), 0.041, 0.041, R, "wax", "wax", segments=8)
     # iron collar where the haft enters the head
     pm.tube((0, -1.21, 0), (0, -1.27, 0), 0.052, 0.048, R, "iron", "iron_dark", segments=8)
-    # asymmetric black stone head: one irregular monolith swept across X, small end on -X (bound bell
-    # fragments), big striking mass on +X; chiselled facets from the 8-point section
+    # asymmetric stone head: one irregular monolith swept across X. Fix wave 2 (defect 9) turns it into a
+    # WEDGE - the section keeps growing all the way across, so the -X end is a 0.11 m thin peen and the +X
+    # end a 0.31 m blunt block (a 0.20 m silhouette step over 0.44 m, well past the 0.12 m D-016 minimum) and
+    # the footprint from the elevated camera is a trapezoid, not a rectangle. The sweep now stops at |x| 0.22
+    # = the Head capsule radius (it used to overhang to 0.29 with no hitbox behind it).
     section = [(-0.15, -0.08), (-0.12, 0.11), (0.0, 0.145), (0.13, 0.12), (0.165, -0.02), (0.12, -0.125), (-0.02, -0.145), (-0.13, -0.13)]
-    xs = [-0.19, -0.12, -0.02, 0.10, 0.21, 0.29]
-    scl = [(0.72, 0.72), (0.86, 0.9), (1.0, 1.0), (1.04, 1.05), (1.08, 1.0), (0.92, 0.86)]
+    xs = [-0.22, -0.15, -0.05, 0.06, 0.15, 0.22]
+    scl = [(0.42, 0.38), (0.56, 0.52), (0.76, 0.74), (0.95, 0.94), (1.06, 1.05), (1.00, 0.96)]
     frames = []
     for x in xs:
         frames.append(Matrix.Translation((x, -1.40, 0.0)) @ Matrix.Rotation(math.pi / 2.0, 4, "Y") @ Matrix.Rotation(-math.pi / 2.0, 4, "Z"))
     pm.sweep(section, frames, R, "stone", "stone", scales=scl, smooth=False)
-    # bronze bell fragments bound onto the top of the small end (visible from the elevated camera)
-    for (x, y, z, tilt, h) in ((-0.13, -1.33, 0.12, 0.35, 0.13), (-0.09, -1.45, 0.14, -0.2, 0.15), (-0.16, -1.47, 0.09, 0.6, 0.10)):
+    # bronze bell fragments bound onto the thin peen end (the cluster that makes the -X end read as spiky
+    # against the blunt +X block); dropped onto the tapered top so nothing floats
+    for (x, y, z, tilt, h) in ((-0.15, -1.34, 0.075, 0.35, 0.13), (-0.11, -1.44, 0.085, -0.2, 0.15), (-0.19, -1.46, 0.055, 0.6, 0.10)):
         rot = Matrix.Rotation(tilt, 4, "Y") @ Matrix.Rotation(0.3, 4, "X")
         pm.box((x, y, z), (0.035, 0.09, h), R, "brass", "brass", rot=rot, bevel=0.006)
-    pm.box((-0.16, -1.40, -0.16), (0.10, 0.20, 0.03), R, "brass", "brass", bevel=0.004)          # bell rim shard underneath
-    # two iron binding straps around the monolith
-    pm.box((-0.06, -1.40, 0.0), (0.03, 0.335, 0.31), R, "iron", "iron_dark", bevel=0.004)
-    pm.box((0.16, -1.40, 0.0), (0.03, 0.355, 0.33), R, "iron", "iron_dark", bevel=0.004)
+    pm.box((-0.17, -1.40, -0.085), (0.10, 0.18, 0.03), R, "brass", "brass", bevel=0.004)         # bell rim shard underneath
+    # two iron binding straps, sized to the wedge they wrap (short over the peen, tall over the block)
+    pm.box((-0.09, -1.40, 0.0), (0.03, 0.235, 0.19), R, "iron", "iron_dark", bevel=0.004)
+    pm.box((0.13, -1.40, 0.0), (0.03, 0.350, 0.32), R, "iron", "iron_dark", bevel=0.004)
 
 
 # ---- Thorn Glaive ---------------------------------------------------------------------------------
 
 def build_glaive(pm):
     R = "Root"
-    pm.style("wood", base=PAL["wood"], light=PAL["wood_hi"], shadow=PAL["soot"], grad="u", noise=0.12, steps=4)
-    pm.style("iron_blade", base=PAL["iron"], light=PAL["iron_hi"], shadow=scale_rgb(PAL["iron"], 0.6), grad="u", steps=3, noise=0.10,
-             stripes=[(0.0, 0.07, scale_rgb(PAL["iron_hi"], 1.15)), (0.93, 1.0, scale_rgb(PAL["iron_hi"], 1.15))])
+    # fix wave 2 (defect 9): the glaive's read is a PALE blade on a DARK shaft (inverted from the vigil, so the
+    # three kits never share a value story). The shaft loses its warm mid highlight ...
+    pm.style("wood", base=scale_rgb(PAL["wood"], 0.72), light=scale_rgb(PAL["wood_hi"], 0.72), shadow=PAL["soot"], grad="u",
+             noise=0.10, steps=4)
+    # ... and the crescent goes pale, with the spine faces (u 0.4-0.6 of the wedge section) kept dark so the
+    # blade still has a back line instead of reading as one white blob.
+    pm.style("iron_blade", base=scale_rgb(PAL["iron_hi"], 1.32), light=scale_rgb(PAL["iron_hi"], 1.62), shadow=PAL["iron"],
+             grad="u", steps=3, noise=0.09,
+             stripes=[(0.34, 0.66, scale_rgb(PAL["iron"], 0.55)), (0.26, 0.34, PAL["iron"]), (0.66, 0.74, PAL["iron"])])
     pm.style("iron_dark", base=scale_rgb(PAL["iron"], 0.75), light=PAL["iron"], shadow=PAL["soot"], noise=0.08)
     pm.style("grip", base=PAL["grip"], light=scale_rgb(PAL["grip"], 1.5), shadow=PAL["soot"], noise=0.05,
              bands=[(0.2, 0.26, PAL["soot"]), (0.5, 0.56, PAL["soot"]), (0.8, 0.86, PAL["soot"])])

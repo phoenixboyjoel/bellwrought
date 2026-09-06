@@ -38,6 +38,13 @@ def styles(pm):
     # band (v 0..0.06) darkens the broken lower edge
     pm.style("bone_mask", base=PAL["bone"], light=scale_rgb(PAL["bone"], 1.08), shadow=PAL["bone_sh"], noise=0.08, steps=3,
              patches=[(0.62, 0.88, 0.50, 0.56, PAL["soot"]), (0.0, 1.0, 0.0, 0.06, PAL["bone_sh"])])
+    # mantle outer face (fix wave 2, defect 9): a MID-value warm cloth band (albedo Y ~0.10) so it separates from the
+    # bone mask / shoulder wrap (Y ~0.59) and from the iron (Y ~0.03); v runs shoulder -> hem. Two edges keep it off
+    # the head: a dark collar line (v 0-0.08 ~ 0.048 m) where it meets the pale shoulder wrap, and a dark stitch line
+    # (0.042 m) above a pale hem band (0.06 m) at the bottom - both over the 0.04 m D-016 texture floor.
+    pm.style("mantle", base=hex_rgb("#5E5849"), light=hex_rgb("#786F5C"), shadow=hex_rgb("#403B31"), grad="v", flip=True, steps=3,
+             noise=0.10, warmcool=0.04,
+             bands=[(0.0, 0.08, hex_rgb("#2E2A24")), (0.83, 0.90, hex_rgb("#3A342C")), (0.90, 1.0, PAL["cloth"])])
 
 
 def _tube_bone(pm, p0, p1, r0, r1, bone, mat, cell, seg=8, sx=1.0, sy=1.0, smooth=True):
@@ -116,10 +123,12 @@ def build_body(pm):
         hc = wr + Vv(0, -0.10, -0.01)
         pm.box(hc, (0.105, 0.21, 0.075), "Hand_%s" % side, fam, "cloth" if side == "L" else "iron_dark", bevel=0.018)
         pm.box(wr + Vv(0, -0.14, 0.03), (0.09, 0.08, 0.03), "Hand_%s" % side, fam, "cloth_wrap" if side == "L" else "iron_arm", bevel=0.008)
-    # ---- mantle: ONE continuous cloth ribbon over the four Mantle bones (rings weighted per bone so it
-    # bends at the joints instead of hanging as slabs, A5 s8 cloth rule); ember lining on the body side
+    # ---- mantle (fix wave 2, defect 9): ONE continuous ribbon over the four Mantle bones (rings weighted per bone so it
+    # bends at the joints, A5 s8 cloth rule) with a shallow OUTWARD fold (6-point section, 0.035 m deep: the two outer
+    # half-faces take different light, so it stops reading as one flat plate), the outer face on its own mid-value cell
+    # ("mantle"), ember lining on the body side, and two ragged tails (0.06-0.07 m wide, 0.10-0.13 m long) breaking the hem.
     chain = [Vv(0.20, 0.09, 1.50), Vv(0.20, 0.15, 1.36), Vv(0.19, 0.19, 1.22), Vv(0.18, 0.22, 1.08), Vv(0.17, 0.24, 0.94)]
-    widths = [0.27, 0.27, 0.26, 0.25, 0.23, 0.21, 0.19, 0.17, 0.15]
+    widths = [0.28, 0.28, 0.27, 0.26, 0.24, 0.22, 0.20, 0.18, 0.16]
     back = Vv(0.0, 0.05, 0.0)   # sits clear of the shoulder wrap
     points, bones = [], []
     for i in range(4):
@@ -128,9 +137,16 @@ def build_body(pm):
         bones += ["Mantle_%02d" % (i + 1)] * 2
     points.append(chain[4] + back)
     bones.append("Mantle_04")
-    verts, faces = pm.strip(points, 0.27, 0.024, "Mantle_01", "cloth", "cloth", widths=widths, ring_bones=bones,
-                            width_dir=(1.0, 0.0, 0.0))   # width across the back; the wide faces then face +/-Y
+    hw, t, d = 0.14, 0.022, 0.035
+    # local +Y of the strip frame points toward the body (-Y world) for this path; the fold bulges away from it (-Y local)
+    fold = [(-hw, -d * 0.2), (0.0, -d), (hw, -d * 0.2), (hw, t - d * 0.2), (0.0, t - d * 0.55), (-hw, t - d * 0.2)]
+    verts, faces = pm.strip(points, 0.28, t, "Mantle_01", "cloth", "mantle", widths=widths, ring_bones=bones,
+                            width_dir=(1.0, 0.0, 0.0), profile=fold)   # width across the back; the wide faces then face +/-Y
     pm.recell(faces, "ember", predicate=lambda f: f.normal.y < -0.3)   # body-facing side only = inner lining
+    hem = chain[4] + back
+    for (dx, L, w) in ((-0.07, 0.13, 0.07), (0.05, 0.10, 0.06)):
+        pm.strip([hem + Vv(dx, 0.0, 0.0), hem + Vv(dx * 1.2, 0.02, -L)], w, 0.012, "Mantle_04", "cloth", "mantle",
+                 widths=[w, w * 0.7], width_dir=(1.0, 0.0, 0.0))
     return pm
 
 
