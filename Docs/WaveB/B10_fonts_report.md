@@ -89,6 +89,12 @@ already match is skipped. Verified by running the generator a second time: it re
 both faces and the `.asset` **and `.meta` files were byte-identical**, so repeated
 `regenerate_unity_content.ps1` runs produce no diff and the GUIDs the HUD prefab references stay put.
 
+One caveat, measured rather than assumed: each font asset grew by exactly 14 bytes between its first
+write and its first re-import, because TMP fills in the lazily-computed face metrics (`m_CapLine`,
+`m_MeanLine`) the first time it reads a font asset back. That is a one-time settle, not per-run churn —
+a subsequent `-Only HudPrefab` run left both font assets and `Hud.prefab` byte-identical. The files
+committed here are the settled ones.
+
 ## 3. HUD wiring
 
 `HudPrefabGenerator` now resolves two faces (`PresentationEditorPaths.DisplayFont()` / `BodyFont()`,
@@ -205,7 +211,7 @@ powershell -File Tools\compile_offline.ps1 -Assembly Bellwrought.Presentation.Ed
 powershell -File Tools\compile_offline.ps1 -Assembly Bellwrought.Tests.EditMode.Presentation -OutDir C:\PFS\projects\bellwrought\Logs\offline\b10 -WarnAsError — exit 0
 powershell -File Tools\compile_offline.ps1 -Assembly All -OutDir C:\PFS\projects\bellwrought\Logs\offline\b10 -WarnAsError — exit 0, 33 assemblies, 0 errors, 0 warnings
 powershell -File Tools\regenerate_unity_content.ps1 -Only FontAssets  — exit 0 (twice: build, then idempotence re-run)
-powershell -File Tools\regenerate_unity_content.ps1 -Only HudPrefab   — exit 0
+powershell -File Tools\regenerate_unity_content.ps1 -Only HudPrefab   — exit 0 (twice: build, then idempotence re-run)
 python inspect_hud.py / check_test_assumptions.py / dump_atlas.py (scratchpad readers) — exit 0
 
 Evidence: see §5.
@@ -214,10 +220,11 @@ Remaining risks:
 1. I did not run NUnit. The five new tests compile and every fact they assert was verified directly off
    the serialized assets and prefab (30/30 offline checks), but the suite has not been executed. Root
    should run run_editmode_tests.ps1 -Filter HudLayoutAndTollTests.
-2. I ran Unity three times (regenerate -Only FontAssets twice, -Only HudPrefab once) under the explicit
-   allowance in this task. -Only runs a single named generator, so no other agent's generated content was
-   touched; Hud.prefab was rewritten because that is where the fonts had to land. WAVE_B_RULES §2 otherwise
-   forbids running Unity, so this is called out rather than buried.
+2. I ran Unity four times (regenerate -Only FontAssets twice, -Only HudPrefab twice) under the explicit
+   allowance in this task; the second run of each was the idempotence check. -Only runs a single named
+   generator, so no other agent's generated content was touched; Hud.prefab was rewritten because that is
+   where the fonts had to land. WAVE_B_RULES §2 otherwise forbids running Unity, so this is called out
+   rather than buried. Unity was not running when I started (no Temp/UnityLockfile, no Unity.exe process).
 3. The licences travel with the repository, not yet with the build. There is no Credits screen and no
    Third Party Notices.md, so an unreferenced OFL.txt under Assets/ is not copied into a player build.
    SHARED_CONTRACTS §13 and D-015 both require the notice to ship. A release built today would be out of
