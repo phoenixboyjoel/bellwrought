@@ -38,6 +38,7 @@ namespace Bellwrought.Tests.EditMode.Core
         private const string Camera = "Bellwrought.Camera";
         private const string Bosses = "Bellwrought.Bosses";
         private const string Presentation = "Bellwrought.Presentation";
+        private const string Hub = "Bellwrought.Hub";
         private const string Diagnostics = "Bellwrought.Diagnostics";
         private const string Capture = "Bellwrought.Capture";
         private const string EditorAsm = "Bellwrought.Editor";
@@ -55,6 +56,10 @@ namespace Bellwrought.Tests.EditMode.Core
             { Bosses, new[] { Contracts, CoreAsm, Combat } },
             // D-016 outline: a URP ScriptableRendererFeature cannot be written without the two URP runtime
             // assemblies (fix wave 2, B6 shared-contract request; SHARED_CONTRACTS section 9 widened to match).
+            // The Unrung Cloister (Fencepost 2). A composition layer: it assembles the player, the bosses, the camera
+            // and the HUD into one walkable space, so it may reference them. Nothing references Hub in return.
+            { Hub, new[] { Contracts, CoreAsm, Combat, Player, Bosses, Input, Camera, Presentation,
+                           "Unity.InputSystem", "Unity.Cinemachine", "Unity.TextMeshPro", "UnityEngine.UI" } },
             { Presentation, new[] { Contracts, CoreAsm, "UnityEngine.UI", "Unity.TextMeshPro",
                                     "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime" } },
         };

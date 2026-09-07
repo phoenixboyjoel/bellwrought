@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ff9fb050be497342933e5c473f1b10b, type: 3}
+  m_Name: p1_collar_toll
+  m_EditorClassIdentifier: Bellwrought.Bosses::Bellwrought.Bosses.BranchDefinition
+  branchId: morrowfang.p1.collar_toll
+  antiRepeatGroup: toll
+  tags: 400
+  punish: 3
+  distanceMin: 3.5
+  distanceMax: 12
+  angleHalfWidthDegrees: 180
+  cooldownSeconds: 7
+  baseWeight: 20
+  noConsecutive: 0
+  forbiddenPredecessors: []
+  forbiddenSuccessors: []
+  requiresCommitToken: 1
+  requiresBossInSafeFrame: 1
+  requiresLineOfSight: 0
+  healPunishOnly: 0
+  requiredRunwayForward: 0
+  usesPeakBudget: 0
+  cueId: floorcue.broken_ring
+  accessibilityTag: 1
+  cueSeverity: 2
+  steps:
+  - attackId: morrowfang.p1.collar_toll_ring_one
+    tellSeconds: 0.62
+    activeStartSeconds: 0
+    activeEndSeconds: 0.06
+    recoverySeconds: 0
+    gapBeforeSeconds: 0
+    damageClass: 0
+    deflectable: 0
+    interruptClass: 1
+    condition: 0
+    conditionMin: 0
+    conditionMax: 0
+    projectileCount: 0
+  - attackId: morrowfang.p1.collar_toll_ring_two
+    tellSeconds: 0.06
+    activeStartSeconds: 0
+    activeEndSeconds: 0.06
+    recoverySeconds: 1.2
+    gapBeforeSeconds: 0.4
+    damageClass: 0
+    deflectable: 0
+    interruptClass: 1
+    condition: 0
+    conditionMin: 0
+    conditionMax: 0
+    projectileCount: 0

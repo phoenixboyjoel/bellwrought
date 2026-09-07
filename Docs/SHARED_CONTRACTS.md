@@ -194,6 +194,7 @@ Presentation drives the Animator from the bus and never references Player.
 | `Bellwrought.Camera` | Scripts/Camera | Contracts, Core, Unity.Cinemachine | modes, `ICameraFrame(Query)`, impulse budget |
 | `Bellwrought.Bosses` | Scripts/Bosses | Contracts, Core, Combat | framework; per-boss code under `Assets/Bellwrought/Bosses/<BossId>/` in the same assembly or `Bellwrought.Bosses.<BossId>` referencing it |
 | `Bellwrought.Presentation` | Scripts/UI, Audio, VFX, Accessibility, Hub | Contracts, Core, UnityEngine.UI, Unity.TextMeshPro, Unity.RenderPipelines.Core.Runtime, Unity.RenderPipelines.Universal.Runtime | animation drivers, HUD (uGUI + TMP), audio routing, VFX pools, hub, the D-016 outline renderer feature |
+| `Bellwrought.Hub` | Scripts/Hub | Contracts, Core, Combat, Player, Bosses, Input, Camera, Presentation, Unity.InputSystem, Unity.Cinemachine, Unity.TextMeshPro, UnityEngine.UI | The Unrung Cloister: stations, warden doors, hub scene flow. A composition layer - it may reference the domains it assembles, and nothing may reference it. |
 
 **Section 9 addendum (2026-09-06, fix wave 2).** `Bellwrought.Presentation` may reference
 `Unity.RenderPipelines.Core.Runtime` and `Unity.RenderPipelines.Universal.Runtime`. Rationale: D-016's outline is a URP

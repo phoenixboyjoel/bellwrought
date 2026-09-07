@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="5" result="Failed(Child)" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.8429319">
+  <test-suite type="TestSuite" id="1183" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="114" result="Failed" site="Child" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.842932" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1149" name="Bellwrought.Tests.PlayMode.Hub.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Hub.dll" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.835013" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="54644" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1150" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.834387" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1151" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.834123" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1152" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.833918" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1153" name="Hub" fullname="Bellwrought.Tests.PlayMode.Hub" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.833655" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1143" name="HubTests" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.832030" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Hub" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1144" name="DoorsUnlockCorrectly" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.DoorsUnlockCorrectly" methodname="DoorsUnlockCorrectly" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="251885255" result="Passed" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:02Z" duration="0.437321" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-62f97fedc7f54edd87ba3a3ff5276fb9
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+[Scene] ready Hub (Hub)
+]]></output>
+                </test-case>
+                <test-case id="1145" name="HubToTrainingSpaceAndBackThroughGameFlow" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.HubToTrainingSpaceAndBackThroughGameFlow" methodname="HubToTrainingSpaceAndBackThroughGameFlow" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="2088332389" result="Failed" start-time="2026-09-07 02:42:02Z" end-time="2026-09-07 02:42:32Z" duration="30.062059" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[timed out waiting for GameFlow state CombatLab (now Hub, transitioning True)]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Hub.HubTests+<WaitForState>d__9.MoveNext () [0x0003d] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Hub\HubTests.cs:91
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-98e395b60a2d4758a6dcf33050584f41
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Scene] ready Hub (Hub)
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+]]></output>
+                </test-case>
+                <test-case id="1146" name="ReliquariesEquipTheirWeapon" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.ReliquariesEquipTheirWeapon" methodname="ReliquariesEquipTheirWeapon" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="1738460648" result="Passed" start-time="2026-09-07 02:42:32Z" end-time="2026-09-07 02:42:32Z" duration="0.087786" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-bc31ea74c8074a1fa817bebfbc8c8c51
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Scene] ready Hub (Hub)
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Hub] equipped VigilBlade from the reliquary
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Hub] equipped GraveMaul from the reliquary
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Hub] equipped ThornGlaive from the reliquary
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+]]></output>
+                </test-case>
+                <test-case id="1148" name="TheCloisterSpawnsThePlayerBesideTheReturnPlinth" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.TheCloisterSpawnsThePlayerBesideTheReturnPlinth" methodname="TheCloisterSpawnsThePlayerBesideTheReturnPlinth" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="800388272" result="Passed" start-time="2026-09-07 02:42:32Z" end-time="2026-09-07 02:42:32Z" duration="0.148196" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-3de0916e40cb4bdb874a5a3bd6c1231c
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Sim] catch-up dropped after 4 steps (real delta 0.0987033024430275 s)
+[Scene] ready Hub (Hub)
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+]]></output>
+                </test-case>
+                <test-case id="1147" name="ThePracticeEffigyInTheCloisterIsTheRealOne" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.ThePracticeEffigyInTheCloisterIsTheRealOne" methodname="ThePracticeEffigyInTheCloisterIsTheRealOne" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="1217453089" result="Failed" start-time="2026-09-07 02:42:32Z" end-time="2026-09-07 02:42:32Z" duration="0.081201" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  exactly one Practice Effigy stands in the cloister — the real one, not a copy
+  Expected: 1
+  But was:  4
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Hub.HubTests+<ThePracticeEffigyInTheCloisterIsTheRealOne>d__16.MoveNext () [0x0007c] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Hub\HubTests.cs:286
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-d874fc44d1334320bcccb8c42f5bbc2e
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 3 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+There are 4 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 4 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 4 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Scene] ready Hub (Hub)
+There are 4 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 4 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

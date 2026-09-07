@@ -1,0 +1,994 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="128" result="Failed(Child)" total="128" passed="127" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.9658881">
+  <test-suite type="TestSuite" id="1000" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="416" result="Failed" site="Child" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.965888" total="128" passed="127" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1075" name="Bellwrought.Tests.EditMode.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.dll" runstate="Runnable" testcasecount="64" result="Failed" site="Child" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.557917" total="64" passed="63" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="64100" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1076" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="64" result="Failed" site="Child" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.555945" total="64" passed="63" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1077" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="64" result="Failed" site="Child" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.554479" total="64" passed="63" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1078" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="64" result="Failed" site="Child" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.553219" total="64" passed="63" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1079" name="Core" fullname="Bellwrought.Tests.EditMode.Core" runstate="Runnable" testcasecount="64" result="Failed" site="Child" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.551876" total="64" passed="63" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1001" name="AssemblyReferenceTests" fullname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests" classname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.151243" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Contract" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1002" name="Assemblies_NoForbiddenReferences" fullname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests.Assemblies_NoForbiddenReferences" methodname="Assemblies_NoForbiddenReferences" classname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests" runstate="Runnable" seed="1150609158" result="Failed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.057299" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[Bellwrought.Hub: unknown runtime assembly; declare it in SHARED_CONTRACTS §9 and in this test's table]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests.Assemblies_NoForbiddenReferences () [0x005a2] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\EditMode\Core\AssemblyReferenceTests.cs:200
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1004" name="Contracts_HasNoReferences" fullname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests.Contracts_HasNoReferences" methodname="Contracts_HasNoReferences" classname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests" runstate="Runnable" seed="272673238" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.037306" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1003" name="Core_ReferencesOnlyContracts" fullname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests.Core_ReferencesOnlyContracts" methodname="Core_ReferencesOnlyContracts" classname="Bellwrought.Tests.EditMode.Core.AssemblyReferenceTests" runstate="Runnable" seed="875550101" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.031237" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1005" name="BuildProfileApiTests" fullname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests" classname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.043237" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Contract" />
+                </properties>
+                <test-case id="1009" name="ExistingScenes_FiltersToFilesOnDisk_KeepingOrder" fullname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests.ExistingScenes_FiltersToFilesOnDisk_KeepingOrder" methodname="ExistingScenes_FiltersToFilesOnDisk_KeepingOrder" classname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests" runstate="Runnable" seed="33445737" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.015321" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1007" name="InternalCreateInstance_ProducesWindows64PlayerProfile_WithPublicSettersWorking" fullname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests.InternalCreateInstance_ProducesWindows64PlayerProfile_WithPublicSettersWorking" methodname="InternalCreateInstance_ProducesWindows64PlayerProfile_WithPublicSettersWorking" classname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests" runstate="Runnable" seed="1487827385" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.014545" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1006" name="InternalCreateInstanceExists" fullname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests.InternalCreateInstanceExists" methodname="InternalCreateInstanceExists" classname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests" runstate="Runnable" seed="865840411" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.004458" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Test] UnityEditor.CoreModule unity 6000.3.21f1: CreateInstance(BuildTarget,StandaloneBuildSubtarget)=yes, buildTarget=yes, subtarget=yes, platformBuildProfile=BuildProfilePlatformSettingsBase development=yes
+]]></output>
+                </test-case>
+                <test-case id="1008" name="ProfileSpecs_MatchSharedContractsSection9" fullname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests.ProfileSpecs_MatchSharedContractsSection9" methodname="ProfileSpecs_MatchSharedContractsSection9" classname="Bellwrought.Tests.EditMode.Core.BuildProfileApiTests" runstate="Runnable" seed="1175784096" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.006386" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1010" name="CombatClockTests" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.012549" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Contract" />
+                </properties>
+                <test-case id="1012" name="ConsumeRealDelta_ScalesByUserRate_AndIsZeroWhilePaused" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.ConsumeRealDelta_ScalesByUserRate_AndIsZeroWhilePaused" methodname="ConsumeRealDelta_ScalesByUserRate_AndIsZeroWhilePaused" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="1205676638" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.003199" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1017" name="InputTimestampToTick_DuringHitStop_StampsFrozenTick" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.InputTimestampToTick_DuringHitStop_StampsFrozenTick" methodname="InputTimestampToTick_DuringHitStop_StampsFrozenTick" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="1541553648" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001013" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1015" name="InputTimestampToTick_MatchesA3Formula" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.InputTimestampToTick_MatchesA3Formula" methodname="InputTimestampToTick_MatchesA3Formula" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="159046579" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000382" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1016" name="InputTimestampToTick_UsesFrameSnapshot_NotMidStepNow" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.InputTimestampToTick_UsesFrameSnapshot_NotMidStepNow" methodname="InputTimestampToTick_UsesFrameSnapshot_NotMidStepNow" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="708475206" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000187" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1013" name="RequestHitStop_CapsAtMax_StacksByMax_FreezesRate_ThenReleases" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.RequestHitStop_CapsAtMax_StacksByMax_FreezesRate_ThenReleases" methodname="RequestHitStop_CapsAtMax_StacksByMax_FreezesRate_ThenReleases" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="2086429802" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000824" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1014" name="RequestHitStop_IgnoresNonPositive_AndPauseFreezesHitStop" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.RequestHitStop_IgnoresNonPositive_AndPauseFreezesHitStop" methodname="RequestHitStop_IgnoresNonPositive_AndPauseFreezesHitStop" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="2071322568" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000263" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1021" name="Reset_ReturnsToTickZero_ClearsHitStop_AndReseeds" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.Reset_ReturnsToTickZero_ClearsHitStop_AndReseeds" methodname="Reset_ReturnsToTickZero_ClearsHitStop_AndReseeds" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="970088524" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000892" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1020" name="Rng_IsOneSharedInstance_AndDeterministicPerSeed" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.Rng_IsOneSharedInstance_AndDeterministicPerSeed" methodname="Rng_IsOneSharedInstance_AndDeterministicPerSeed" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="114342527" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000364" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1019" name="SetMode_And_SetRate_ClampAndReport" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.SetMode_And_SetRate_ClampAndReport" methodname="SetMode_And_SetRate_ClampAndReport" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="720056032" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000285" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1011" name="Step_AdvancesTick_AndRaisesOnTickOncePerTick" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.Step_AdvancesTick_AndRaisesOnTickOncePerTick" methodname="Step_AdvancesTick_AndRaisesOnTickOncePerTick" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="320263701" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001020" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1022" name="Step_WithAttachedStepper_RoutesThroughDriverCallback" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.Step_WithAttachedStepper_RoutesThroughDriverCallback" methodname="Step_WithAttachedStepper_RoutesThroughDriverCallback" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="860029722" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000271" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1018" name="TicksFromSeconds_RoundsAuthoredSeconds" fullname="Bellwrought.Tests.EditMode.Core.CombatClockTests.TicksFromSeconds_RoundsAuthoredSeconds" methodname="TicksFromSeconds_RoundsAuthoredSeconds" classname="Bellwrought.Tests.EditMode.Core.CombatClockTests" runstate="Runnable" seed="2009995193" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000223" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1023" name="ComponentPoolTests" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.024552" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1030" name="Constructor_NullPrefab_Throws" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests.Constructor_NullPrefab_Throws" methodname="Constructor_NullPrefab_Throws" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" seed="1439600959" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.006173" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1024" name="Prewarm_CreatesInactiveParkedInstances" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests.Prewarm_CreatesInactiveParkedInstances" methodname="Prewarm_CreatesInactiveParkedInstances" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" seed="554487717" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.004722" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1026" name="Release_Null_And_DoubleRelease_AreSafe" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests.Release_Null_And_DoubleRelease_AreSafe" methodname="Release_Null_And_DoubleRelease_AreSafe" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" seed="779567553" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.002460" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1025" name="Rent_ActivatesPositionsAndCallsOnRented_Release_ParksAndCallsOnReleased" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests.Rent_ActivatesPositionsAndCallsOnRented_Release_ParksAndCallsOnReleased" methodname="Rent_ActivatesPositionsAndCallsOnRented_Release_ParksAndCallsOnReleased" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" seed="914067965" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.003693" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1027" name="Rent_RespectsHardCap_ReturnsNullWhenExhausted" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests.Rent_RespectsHardCap_ReturnsNullWhenExhausted" methodname="Rent_RespectsHardCap_ReturnsNullWhenExhausted" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" seed="1157595899" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001696" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1029" name="Rent_SkipsDestroyedInstances" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests.Rent_SkipsDestroyedInstances" methodname="Rent_SkipsDestroyedInstances" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" seed="710689390" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000958" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1028" name="Rent_WithParent_ReparentsAndReleaseReturnsToPark" fullname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests.Rent_WithParent_ReparentsAndReleaseReturnsToPark" methodname="Rent_WithParent_ReparentsAndReleaseReturnsToPark" classname="Bellwrought.Tests.EditMode.Core.ComponentPoolTests" runstate="Runnable" seed="1574516684" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000600" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1031" name="EventBusTests" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.025601" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Contract" />
+                </properties>
+                <test-case id="1034" name="Dispose_StopsDelivery_AndHandlerCountTracksLeaks" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.Dispose_StopsDelivery_AndHandlerCountTracksLeaks" methodname="Dispose_StopsDelivery_AndHandlerCountTracksLeaks" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="129780280" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.004531" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1038" name="DisposeDuringDispatch_IsSafe_AndSkipsDisposedHandler" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.DisposeDuringDispatch_IsSafe_AndSkipsDisposedHandler" methodname="DisposeDuringDispatch_IsSafe_AndSkipsDisposedHandler" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="741875892" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001498" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1033" name="Flush_PreservesPublishOrderAcrossEventTypes" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.Flush_PreservesPublishOrderAcrossEventTypes" methodname="Flush_PreservesPublishOrderAcrossEventTypes" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="2018489381" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.003047" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1037" name="HandlerException_IsIsolated_OthersStillRun_AndFaultIsReported" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.HandlerException_IsIsolated_OthersStillRun_AndFaultIsReported" methodname="HandlerException_IsIsolated_OthersStillRun_AndFaultIsReported" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="1247944007" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.002553" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1036" name="NestedFlushFromHandler_IsNoOp" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.NestedFlushFromHandler_IsNoOp" methodname="NestedFlushFromHandler_IsNoOp" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="1908841613" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001015" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1043" name="Publish_CarriesStructPayloadByValue" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.Publish_CarriesStructPayloadByValue" methodname="Publish_CarriesStructPayloadByValue" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="1175533561" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.003541" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1032" name="Publish_IsDeferredUntilFlush_AndDeliveredInOrder" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.Publish_IsDeferredUntilFlush_AndDeliveredInOrder" methodname="Publish_IsDeferredUntilFlush_AndDeliveredInOrder" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="172776362" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000978" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1035" name="ReentrantPublish_IsQueuedBehindCurrentEvent_NotRecursed" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.ReentrantPublish_IsQueuedBehindCurrentEvent_NotRecursed" methodname="ReentrantPublish_IsQueuedBehindCurrentEvent_NotRecursed" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="755727866" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001631" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1040" name="Reset_DropsHandlersAndPending_AndOldHandlesAreInert" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.Reset_DropsHandlersAndPending_AndOldHandlesAreInert" methodname="Reset_DropsHandlersAndPending_AndOldHandlesAreInert" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="1131735782" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000861" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1041" name="SeparateBuses_DoNotShareHandlersOrQueues" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.SeparateBuses_DoNotShareHandlersOrQueues" methodname="SeparateBuses_DoNotShareHandlersOrQueues" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="360488042" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000565" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1042" name="Subscribe_NullHandler_Throws_AndDisposedBusRefuses" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.Subscribe_NullHandler_Throws_AndDisposedBusRefuses" methodname="Subscribe_NullHandler_Throws_AndDisposedBusRefuses" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="276620232" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000565" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1039" name="SubscribeDuringDispatch_WaitsForNextEvent" fullname="Bellwrought.Tests.EditMode.Core.EventBusTests.SubscribeDuringDispatch_WaitsForNextEvent" methodname="SubscribeDuringDispatch_WaitsForNextEvent" classname="Bellwrought.Tests.EditMode.Core.EventBusTests" runstate="Runnable" seed="2071893459" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000845" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1044" name="GameFlowTests" fullname="Bellwrought.Tests.EditMode.Core.GameFlowTests" classname="Bellwrought.Tests.EditMode.Core.GameFlowTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.034564" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1048" name="EnterArena_RejectsPathsOutsideBossesFolder" fullname="Bellwrought.Tests.EditMode.Core.GameFlowTests.EnterArena_RejectsPathsOutsideBossesFolder" methodname="EnterArena_RejectsPathsOutsideBossesFolder" classname="Bellwrought.Tests.EditMode.Core.GameFlowTests" runstate="Runnable" seed="1011966103" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.006862" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Scene] EnterArena refused: 'Assets/Bellwrought/Scenes/CombatLab.unity' is not under Assets/Bellwrought/Scenes/Bosses/
+[Scene] EnterArena refused: '' is not under Assets/Bellwrought/Scenes/Bosses/
+]]></output>
+                </test-case>
+                <test-case id="1045" name="Pause_RefusedInBootAndTitle_AllowedInGameplayStates_SuppressesTicks_PublishesLockAndReturn" fullname="Bellwrought.Tests.EditMode.Core.GameFlowTests.Pause_RefusedInBootAndTitle_AllowedInGameplayStates_SuppressesTicks_PublishesLockAndReturn" methodname="Pause_RefusedInBootAndTitle_AllowedInGameplayStates_SuppressesTicks_PublishesLockAndReturn" classname="Bellwrought.Tests.EditMode.Core.GameFlowTests" runstate="Runnable" seed="619401699" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.009086" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Flow] pause refused in state Boot
+[Flow] pause refused in state Title
+]]></output>
+                </test-case>
+                <test-case id="1047" name="RequestScene_Unpauses_PublishesFadeBegin_AndRefusesConcurrentRequests" fullname="Bellwrought.Tests.EditMode.Core.GameFlowTests.RequestScene_Unpauses_PublishesFadeBegin_AndRefusesConcurrentRequests" methodname="RequestScene_Unpauses_PublishesFadeBegin_AndRefusesConcurrentRequests" classname="Bellwrought.Tests.EditMode.Core.GameFlowTests" runstate="Runnable" seed="1536411914" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.005352" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Scene] request for Hub refused: transition to Title in progress
+[Scene] request refused: state Boot, path 'Assets/Bellwrought/Scenes/Title.unity'
+[Scene] request refused: state Hub, path ''
+]]></output>
+                </test-case>
+                <test-case id="1049" name="Services_UseTheInjectedRoot" fullname="Bellwrought.Tests.EditMode.Core.GameFlowTests.Services_UseTheInjectedRoot" methodname="Services_UseTheInjectedRoot" classname="Bellwrought.Tests.EditMode.Core.GameFlowTests" runstate="Runnable" seed="2139551481" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.010186" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests-flow-99e15c6d1ed840a09b896ccfffd10d30\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1046" name="TogglePause_FlipsState" fullname="Bellwrought.Tests.EditMode.Core.GameFlowTests.TogglePause_FlipsState" methodname="TogglePause_FlipsState" classname="Bellwrought.Tests.EditMode.Core.GameFlowTests" runstate="Runnable" seed="1736493023" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000790" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1050" name="SaveServiceTests" fullname="Bellwrought.Tests.EditMode.Core.SaveServiceTests" classname="Bellwrought.Tests.EditMode.Core.SaveServiceTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.156744" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1051" name="AtomicWrite_BackupRestore_Migration" fullname="Bellwrought.Tests.EditMode.Core.SaveServiceTests.AtomicWrite_BackupRestore_Migration" methodname="AtomicWrite_BackupRestore_Migration" classname="Bellwrought.Tests.EditMode.Core.SaveServiceTests" runstate="Runnable" seed="600127146" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.087142" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\vessel.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\vessel.json
+[Save] primary unreadable (ArgumentException: JSON parse error: Missing a closing quotation mark in string.); moved aside to C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\vessel.json.corrupt-20260907-030000; trying backup
+[Save] loaded from backup C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\vessel.json.bak
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\vessel.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\vessel.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\v0\vessel.json
+[Save] C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\newer\vessel.json is v2; this build reads v1. Leaving it untouched and refusing to save over it.
+[Save] save refused: read-only: C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-e3de6a353fd9457cbe2a925b52ae7715\newer\vessel.json was written by a newer build
+]]></output>
+                </test-case>
+                <test-case id="1052" name="Migrate_UnknownIntermediateVersion_RefusesInsteadOfGuessing" fullname="Bellwrought.Tests.EditMode.Core.SaveServiceTests.Migrate_UnknownIntermediateVersion_RefusesInsteadOfGuessing" methodname="Migrate_UnknownIntermediateVersion_RefusesInsteadOfGuessing" classname="Bellwrought.Tests.EditMode.Core.SaveServiceTests" runstate="Runnable" seed="411754904" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.002319" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1055" name="NewVessel_RetiresPreviousFile_KeepsRecordsOnlyWhenAsked" fullname="Bellwrought.Tests.EditMode.Core.SaveServiceTests.NewVessel_RetiresPreviousFile_KeepsRecordsOnlyWhenAsked" methodname="NewVessel_RetiresPreviousFile_KeepsRecordsOnlyWhenAsked" classname="Bellwrought.Tests.EditMode.Core.SaveServiceTests" runstate="Runnable" seed="1184771043" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.048589" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-8aa9c4e79fd5456d9dd2194c524f2aed\vessel.json
+[Save] retired previous vessel to C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-8aa9c4e79fd5456d9dd2194c524f2aed\vessel.json.retired-20260907-030000
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-8aa9c4e79fd5456d9dd2194c524f2aed\vessel.json
+[Save] retired previous vessel to C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-8aa9c4e79fd5456d9dd2194c524f2aed\vessel.json.retired-20260907-030000-1
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-8aa9c4e79fd5456d9dd2194c524f2aed\vessel.json
+]]></output>
+                </test-case>
+                <test-case id="1054" name="Participants_AreCollectedOnSave_AndRestoredOnLoad" fullname="Bellwrought.Tests.EditMode.Core.SaveServiceTests.Participants_AreCollectedOnSave_AndRestoredOnLoad" methodname="Participants_AreCollectedOnSave_AndRestoredOnLoad" classname="Bellwrought.Tests.EditMode.Core.SaveServiceTests" runstate="Runnable" seed="189208117" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.012910" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\save-983926f144b547459fbebf0bc868f1ea\vessel.json
+]]></output>
+                </test-case>
+                <test-case id="1053" name="TryParse_RejectsGarbage_WithoutThrowing" fullname="Bellwrought.Tests.EditMode.Core.SaveServiceTests.TryParse_RejectsGarbage_WithoutThrowing" methodname="TryParse_RejectsGarbage_WithoutThrowing" classname="Bellwrought.Tests.EditMode.Core.SaveServiceTests" runstate="Runnable" seed="689721050" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.002020" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1056" name="ScenePathsTests" fullname="Bellwrought.Tests.EditMode.Core.ScenePathsTests" classname="Bellwrought.Tests.EditMode.Core.ScenePathsTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.003749" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Contract" />
+                </properties>
+                <test-case id="1057" name="AllPaths_UnderScenesFolder_EndWithUnity_AndAreUnique" fullname="Bellwrought.Tests.EditMode.Core.ScenePathsTests.AllPaths_UnderScenesFolder_EndWithUnity_AndAreUnique" methodname="AllPaths_UnderScenesFolder_EndWithUnity_AndAreUnique" classname="Bellwrought.Tests.EditMode.Core.ScenePathsTests" runstate="Runnable" seed="383671674" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001256" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1059" name="NameOf_StateOf_BossArena_ForScenario" fullname="Bellwrought.Tests.EditMode.Core.ScenePathsTests.NameOf_StateOf_BossArena_ForScenario" methodname="NameOf_StateOf_BossArena_ForScenario" classname="Bellwrought.Tests.EditMode.Core.ScenePathsTests" runstate="Runnable" seed="595577626" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000638" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1058" name="ProfileLists_AreSubsetsOfAll_BootstrapFirst_ReleaseExcludesDevScenes" fullname="Bellwrought.Tests.EditMode.Core.ScenePathsTests.ProfileLists_AreSubsetsOfAll_BootstrapFirst_ReleaseExcludesDevScenes" methodname="ProfileLists_AreSubsetsOfAll_BootstrapFirst_ReleaseExcludesDevScenes" classname="Bellwrought.Tests.EditMode.Core.ScenePathsTests" runstate="Runnable" seed="824249675" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000409" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1060" name="SettingsSerializationTests" fullname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests" classname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.084314" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                </properties>
+                <test-case id="1065" name="CorruptPrimary_FallsBackToBackup_AndQuarantinesInsteadOfDeleting" fullname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests.CorruptPrimary_FallsBackToBackup_AndQuarantinesInsteadOfDeleting" methodname="CorruptPrimary_FallsBackToBackup_AndQuarantinesInsteadOfDeleting" classname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests" runstate="Runnable" seed="366892337" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.029559" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-a8fa595ede8945cfbd89c3e55e619d8d\settings.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-a8fa595ede8945cfbd89c3e55e619d8d\settings.json
+[Save] settings unreadable (ArgumentException: JSON parse error: Missing a closing quotation mark in string.); moved aside to C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-a8fa595ede8945cfbd89c3e55e619d8d\settings.json.corrupt-20260907-030000; trying backup
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-a8fa595ede8945cfbd89c3e55e619d8d\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1062" name="Migrate_UnversionedFile_FillsSections_ClampsRanges_StampsVersion_AndMarksDirty" fullname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests.Migrate_UnversionedFile_FillsSections_ClampsRanges_StampsVersion_AndMarksDirty" methodname="Migrate_UnversionedFile_FillsSections_ClampsRanges_StampsVersion_AndMarksDirty" classname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests" runstate="Runnable" seed="736850018" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.021066" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-6925bd96ac2c460996e2038923c09e2e\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1063" name="NewerVersionFile_IsLeftUntouched_DefaultsInMemory_SaveRefused" fullname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests.NewerVersionFile_IsLeftUntouched_DefaultsInMemory_SaveRefused" methodname="NewerVersionFile_IsLeftUntouched_DefaultsInMemory_SaveRefused" classname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests" runstate="Runnable" seed="258802763" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.007201" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-3290dbe2b31d46e1b547b9714c78a10d\settings.json was written by a newer build; using defaults in memory and refusing to overwrite it
+[Save] settings save refused: read-only: C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-3290dbe2b31d46e1b547b9714c78a10d\settings.json was written by a newer build
+]]></output>
+                </test-case>
+                <test-case id="1061" name="RoundTrip_AndDefaults" fullname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests.RoundTrip_AndDefaults" methodname="RoundTrip_AndDefaults" classname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests" runstate="Runnable" seed="1578870099" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.018142" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-3610d5c178ba4f689224c4b9606ca504\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1064" name="Stage_Revert_Apply_ForDisplayModes" fullname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests.Stage_Revert_Apply_ForDisplayModes" methodname="Stage_Revert_Apply_ForDisplayModes" classname="Bellwrought.Tests.EditMode.Core.SettingsSerializationTests" runstate="Runnable" seed="234869885" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.005875" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\settings-d0ee150883244e718fca18639e1045e9\settings.json
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1066" name="XorShift128Tests" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.010991" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Contract" />
+                </properties>
+                <test-case id="1068" name="DifferentSeeds_DivergeImmediately" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.DifferentSeeds_DivergeImmediately" methodname="DifferentSeeds_DivergeImmediately" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="1147100775" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000614" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1074" name="ImplementsICombatRng_ThroughInterface_BoxedOnce" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.ImplementsICombatRng_ThroughInterface_BoxedOnce" methodname="ImplementsICombatRng_ThroughInterface_BoxedOnce" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="348162935" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000469" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1071" name="NextFloat01_AndNextInt_ConsumeExactlyOneDrawEach" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.NextFloat01_AndNextInt_ConsumeExactlyOneDrawEach" methodname="NextFloat01_AndNextInt_ConsumeExactlyOneDrawEach" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="1771991700" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001259" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1072" name="NextInt_EmptyOrInvertedRange_ReturnsMin_WithoutDrawing" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.NextInt_EmptyOrInvertedRange_ReturnsMin_WithoutDrawing" methodname="NextInt_EmptyOrInvertedRange_ReturnsMin_WithoutDrawing" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="1884240864" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000435" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1070" name="NextU32_AdvancesStateExactlyOncePerCall" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.NextU32_AdvancesStateExactlyOncePerCall" methodname="NextU32_AdvancesStateExactlyOncePerCall" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="1062481692" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001490" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1073" name="Reseed_ReplaysSequence_AndFromIndexGivesDistinctStreams" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.Reseed_ReplaysSequence_AndFromIndexGivesDistinctStreams" methodname="Reseed_ReplaysSequence_AndFromIndexGivesDistinctStreams" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="530471881" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000876" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1067" name="SameSeed_SameSequence" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.SameSeed_SameSequence" methodname="SameSeed_SameSequence" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="1776051018" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001655" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1069" name="SeedZero_IsRemapped_NeverAllZeroState" fullname="Bellwrought.Tests.EditMode.Core.XorShift128Tests.SeedZero_IsRemapped_NeverAllZeroState" methodname="SeedZero_IsRemapped_NeverAllZeroState" classname="Bellwrought.Tests.EditMode.Core.XorShift128Tests" runstate="Runnable" seed="1653738970" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000497" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1152" name="Bellwrought.Tests.EditMode.Bosses.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.Bosses.dll" runstate="Runnable" testcasecount="64" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.387356" total="64" passed="64" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="64100" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1153" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="64" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.386282" total="64" passed="64" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1154" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="64" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.385475" total="64" passed="64" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1155" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="64" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.384709" total="64" passed="64" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1156" name="Bosses" fullname="Bellwrought.Tests.EditMode.Bosses" runstate="Runnable" testcasecount="64" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.383801" total="64" passed="64" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1080" name="AntiRepeatTests" fullname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests" classname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.246425" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1081" name="AntiRepeat_NoConsecutiveGroup" fullname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests.AntiRepeat_NoConsecutiveGroup" methodname="AntiRepeat_NoConsecutiveGroup" classname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests" runstate="Runnable" seed="1449811900" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.027269" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1082" name="GroupsAndPreviousTwoRespected" fullname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests.GroupsAndPreviousTwoRespected" methodname="GroupsAndPreviousTwoRespected" classname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests" runstate="Runnable" seed="1799523905" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000979" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1085" name="HealPunish_EligibleOnlyAfterAnimStart_AndCapped" fullname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests.HealPunish_EligibleOnlyAfterAnimStart_AndCapped" methodname="HealPunish_EligibleOnlyAfterAnimStart_AndCapped" classname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests" runstate="Runnable" seed="132581636" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000542" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1083" name="Selection_DeterministicGivenSeed" fullname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests.Selection_DeterministicGivenSeed" methodname="Selection_DeterministicGivenSeed" classname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests" runstate="Runnable" seed="1979819679" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.121089" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1084" name="Selection_OneRngDrawPerSelection" fullname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests.Selection_OneRngDrawPerSelection" methodname="Selection_OneRngDrawPerSelection" classname="Bellwrought.Tests.EditMode.Bosses.AntiRepeatTests" runstate="Runnable" seed="555414343" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.093568" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1086" name="BossBranchSelectionTests" fullname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests" classname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.026601" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1091" name="Asmdef_BossesDoesNotReferenceInput" fullname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests.Asmdef_BossesDoesNotReferenceInput" methodname="Asmdef_BossesDoesNotReferenceInput" classname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests" runstate="Runnable" seed="367116485" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.002710" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1088" name="BossState_HasExactlyTheTwelveRequiredStates" fullname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests.BossState_HasExactlyTheTwelveRequiredStates" methodname="BossState_HasExactlyTheTwelveRequiredStates" classname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests" runstate="Runnable" seed="1761570195" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000743" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1087" name="BranchFrozenAtTellStart" fullname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests.BranchFrozenAtTellStart" methodname="BranchFrozenAtTellStart" classname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests" runstate="Runnable" seed="471460299" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.016196" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1089" name="DamageAccepting_StatesMatchA4Table" fullname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests.DamageAccepting_StatesMatchA4Table" methodname="DamageAccepting_StatesMatchA4Table" classname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests" runstate="Runnable" seed="106193347" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001996" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1090" name="Snapshot_HasNoInputTypes" fullname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests.Snapshot_HasNoInputTypes" methodname="Snapshot_HasNoInputTypes" classname="Bellwrought.Tests.EditMode.Bosses.BossBranchSelectionTests" runstate="Runnable" seed="1439593196" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.002113" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1092" name="BreakMathTests" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.014899" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1093" name="Apply_AccumulatesToThreshold_CrossesExactlyOnce_ThenLocksOut" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.Apply_AccumulatesToThreshold_CrossesExactlyOnce_ThenLocksOut" methodname="Apply_AccumulatesToThreshold_CrossesExactlyOnce_ThenLocksOut" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="1464016731" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001034" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1098" name="EffigyDefinition_DefaultsConvertToBalanceTicks" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.EffigyDefinition_DefaultsConvertToBalanceTicks" methodname="EffigyDefinition_DefaultsConvertToBalanceTicks" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="1807908864" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.005665" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1099" name="EffigyDefinition_ValidatorRejectsBalanceDrift" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.EffigyDefinition_ValidatorRejectsBalanceDrift" methodname="EffigyDefinition_ValidatorRejectsBalanceDrift" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="753264011" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000943" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1097" name="ExternalLock_FreezesIntakeAndRecovery" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.ExternalLock_FreezesIntakeAndRecovery" methodname="ExternalLock_FreezesIntakeAndRecovery" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="902542671" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000588" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1100" name="GuardMeter_ClassTable_BreaksAtZero_ThenRefills" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.GuardMeter_ClassTable_BreaksAtZero_ThenRefills" methodname="GuardMeter_ClassTable_BreaksAtZero_ThenRefills" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="1920646442" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001469" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1095" name="NewBreakDamage_ReArmsTheRecoveryDelay" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.NewBreakDamage_ReArmsTheRecoveryDelay" methodname="NewBreakDamage_ReArmsTheRecoveryDelay" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="1775176845" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000352" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1094" name="Recovery_StartsAfter3Seconds_At30PerSecond" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.Recovery_StartsAfter3Seconds_At30PerSecond" methodname="Recovery_StartsAfter3Seconds_At30PerSecond" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="1534653084" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000727" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1096" name="Riposte_WeakPointBonusThenReset_PerMorrowfangRow" fullname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests.Riposte_WeakPointBonusThenReset_PerMorrowfangRow" methodname="Riposte_WeakPointBonusThenReset_PerMorrowfangRow" classname="Bellwrought.Tests.EditMode.Bosses.BreakMathTests" runstate="Runnable" seed="1565521957" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000598" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1101" name="EffigyBreakPayoffTests" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.023161" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1114" name="BreakDecay_NeverErasesProgressAcrossTheWorstCaseComboCadence" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.BreakDecay_NeverErasesProgressAcrossTheWorstCaseComboCadence" methodname="BreakDecay_NeverErasesProgressAcrossTheWorstCaseComboCadence" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="337512109" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.002231" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1115" name="BreakDecay_StillStartsThreeSecondsAfterThePlayerStops" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.BreakDecay_StillStartsThreeSecondsAfterThePlayerStops" methodname="BreakDecay_StillStartsThreeSecondsAfterThePlayerStops" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="247514303" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000700" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1118" name="BrokenPose_GetUpRightsTheStackAndOnlyThenStopsReadingAsBroken" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.BrokenPose_GetUpRightsTheStackAndOnlyThenStopsReadingAsBroken" methodname="BrokenPose_GetUpRightsTheStackAndOnlyThenStopsReadingAsBroken" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="1587979547" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001331" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1120" name="BrokenPose_HeldTiltMovesTheCrownFarEnoughToReadAt1080p" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.BrokenPose_HeldTiltMovesTheCrownFarEnoughToReadAt1080p" methodname="BrokenPose_HeldTiltMovesTheCrownFarEnoughToReadAt1080p" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="1944646587" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000610" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1117" name="BrokenPose_StaggerRampsIntoTheHeldTilt_AndIsContinuousAtTheWindowOpen" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.BrokenPose_StaggerRampsIntoTheHeldTilt_AndIsContinuousAtTheWindowOpen" methodname="BrokenPose_StaggerRampsIntoTheHeldTilt_AndIsContinuousAtTheWindowOpen" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="927276266" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000381" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1116" name="BrokenPose_TiltIsHeldForEveryTickOfTheRiposteWindow" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.BrokenPose_TiltIsHeldForEveryTickOfTheRiposteWindow" methodname="BrokenPose_TiltIsHeldForEveryTickOfTheRiposteWindow" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="388760614" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001191" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1119" name="BrokenPose_TotalBrokenTimeCoversTheWholeBreakCycle" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.BrokenPose_TotalBrokenTimeCoversTheWholeBreakCycle" methodname="BrokenPose_TotalBrokenTimeCoversTheWholeBreakCycle" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="19874912" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000478" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1106" name="Definition_LeavesALegalOperatorEditAlone" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Definition_LeavesALegalOperatorEditAlone" methodname="Definition_LeavesALegalOperatorEditAlone" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="553729674" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000885" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1105" name="Definition_MigratesAnAssetThatPreDatesTheVersionField" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Definition_MigratesAnAssetThatPreDatesTheVersionField" methodname="Definition_MigratesAnAssetThatPreDatesTheVersionField" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="251067231" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001261" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1104" name="Definition_MigratesAnOlderAssetOnce_AndKeepsEveryOtherTuningValue" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Definition_MigratesAnOlderAssetOnce_AndKeepsEveryOtherTuningValue" methodname="Definition_MigratesAnOlderAssetOnce_AndKeepsEveryOtherTuningValue" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="720256326" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000601" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1102" name="Definition_ProducesExactlyTheseTunings_AndValidatesClean" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Definition_ProducesExactlyTheseTunings_AndValidatesClean" methodname="Definition_ProducesExactlyTheseTunings_AndValidatesClean" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="151730084" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001074" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1103" name="Definition_RefillOutlastsTheWholeBrokenCycle_AndValidateRejectsAShorterOne" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Definition_RefillOutlastsTheWholeBrokenCycle_AndValidateRejectsAShorterOne" methodname="Definition_RefillOutlastsTheWholeBrokenCycle_AndValidateRejectsAShorterOne" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="1823019898" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000683" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1112" name="Refill_CountdownReachesZeroExactlyWhenTheRefillIsDue" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Refill_CountdownReachesZeroExactlyWhenTheRefillIsDue" methodname="Refill_CountdownReachesZeroExactlyWhenTheRefillIsDue" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="275118214" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000530" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1113" name="Refill_Disabled_WhenTheDelayIsZero" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Refill_Disabled_WhenTheDelayIsZero" methodname="Refill_Disabled_WhenTheDelayIsZero" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="2067527721" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000417" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1108" name="Refill_FiresExactlyTenSecondsAfterTheLastHit_AndNotBefore" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Refill_FiresExactlyTenSecondsAfterTheLastHit_AndNotBefore" methodname="Refill_FiresExactlyTenSecondsAfterTheLastHit_AndNotBefore" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="1176281178" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001013" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1110" name="Refill_IdleClockRestartsAtTheWindowClose_NotAtTheLastHit" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Refill_IdleClockRestartsAtTheWindowClose_NotAtTheLastHit" methodname="Refill_IdleClockRestartsAtTheWindowClose_NotAtTheLastHit" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="968358979" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000803" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1109" name="Refill_IsRefusedForEveryTickTheBreakWindowIsOpen" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Refill_IsRefusedForEveryTickTheBreakWindowIsOpen" methodname="Refill_IsRefusedForEveryTickTheBreakWindowIsOpen" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="824178480" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001712" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1107" name="Refill_NothingIsArmedUntilTheFirstHit" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Refill_NothingIsArmedUntilTheFirstHit" methodname="Refill_NothingIsArmedUntilTheFirstHit" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="850516678" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001024" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1111" name="Refill_TheThreeSecondGraceHoldsEvenWhenTheIdleDelayIsTunedShort" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests.Refill_TheThreeSecondGraceHoldsEvenWhenTheIdleDelayIsTunedShort" methodname="Refill_TheThreeSecondGraceHoldsEvenWhenTheIdleDelayIsTunedShort" classname="Bellwrought.Tests.EditMode.Bosses.EffigyBreakPayoffTests" runstate="Runnable" seed="551562976" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.000524" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1121" name="EffigyPlacementAndHurtboxTests" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.025691" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1129" name="Anchors_ResolveTheContractsVocabulary" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Anchors_ResolveTheContractsVocabulary" methodname="Anchors_ResolveTheContractsVocabulary" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="364446718" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.003955" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1130" name="Anchors_YawFollowsUnityConvention" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Anchors_YawFollowsUnityConvention" methodname="Anchors_YawFollowsUnityConvention" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="1439594195" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:00Z" duration="0.001150" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1126" name="Hurtboxes_BodyIsTheFirstOverlapAcrossTheWholeKitSwingBand" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Hurtboxes_BodyIsTheFirstOverlapAcrossTheWholeKitSwingBand" methodname="Hurtboxes_BodyIsTheFirstOverlapAcrossTheWholeKitSwingBand" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="1802853584" result="Passed" start-time="2026-09-07 03:00:00Z" end-time="2026-09-07 03:00:01Z" duration="0.002733" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1127" name="Hurtboxes_GroundSlamsStillReachThePlinth_AndOverheadsStillReachTheCrown" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Hurtboxes_GroundSlamsStillReachThePlinth_AndOverheadsStillReachTheCrown" methodname="Hurtboxes_GroundSlamsStillReachThePlinth_AndOverheadsStillReachTheCrown" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="149333722" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.001050" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1123" name="Hurtboxes_LegCapsuleStopsBelowEveryKitSwing" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Hurtboxes_LegCapsuleStopsBelowEveryKitSwing" methodname="Hurtboxes_LegCapsuleStopsBelowEveryKitSwing" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="1029598382" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.001037" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1122" name="Hurtboxes_ValidateClean_AndKeepTheAuthoredZoneSet" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Hurtboxes_ValidateClean_AndKeepTheAuthoredZoneSet" methodname="Hurtboxes_ValidateClean_AndKeepTheAuthoredZoneSet" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="342747863" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000891" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1125" name="Hurtboxes_ValidateRejectsALegCapsuleAheadOfTheBody" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Hurtboxes_ValidateRejectsALegCapsuleAheadOfTheBody" methodname="Hurtboxes_ValidateRejectsALegCapsuleAheadOfTheBody" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="1049949479" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000797" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1124" name="Hurtboxes_ValidateRejectsALegCapsuleThatClimbsBackIntoTheSwingBand" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Hurtboxes_ValidateRejectsALegCapsuleThatClimbsBackIntoTheSwingBand" methodname="Hurtboxes_ValidateRejectsALegCapsuleThatClimbsBackIntoTheSwingBand" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="1708820357" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000987" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1128" name="Hurtboxes_ZoneMultipliersAreUnchangedByFixWave2" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Hurtboxes_ZoneMultipliersAreUnchangedByFixWave2" methodname="Hurtboxes_ZoneMultipliersAreUnchangedByFixWave2" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="858432023" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.001347" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1133" name="Placement_DistinctAnchorsAreHonouredLiterally" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Placement_DistinctAnchorsAreHonouredLiterally" methodname="Placement_DistinctAnchorsAreHonouredLiterally" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="1506960568" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.001891" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1136" name="Placement_HonoursAnOffCentreArena" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Placement_HonoursAnOffCentreArena" methodname="Placement_HonoursAnOffCentreArena" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="691735976" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000722" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1135" name="Placement_NullBlockIsTreatedAsCentreCentre" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Placement_NullBlockIsTreatedAsCentreCentre" methodname="Placement_NullBlockIsTreatedAsCentreCentre" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="2036509743" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000533" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1131" name="Placement_SameAnchorPutsTheBossAtKitSpacingFacingThePlayer" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Placement_SameAnchorPutsTheBossAtKitSpacingFacingThePlayer" methodname="Placement_SameAnchorPutsTheBossAtKitSpacingFacingThePlayer" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="799361427" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000564" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1132" name="Placement_StandoffFollowsThePlayersFacing" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Placement_StandoffFollowsThePlayersFacing" methodname="Placement_StandoffFollowsThePlayersFacing" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="89566246" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000331" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1134" name="Placement_UnknownAnchorsFallBackToTheCentreAndSaySo" fullname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests.Placement_UnknownAnchorsFallBackToTheCentreAndSaySo" methodname="Placement_UnknownAnchorsFallBackToTheCentreAndSaySo" classname="Bellwrought.Tests.EditMode.Bosses.EffigyPlacementAndHurtboxTests" runstate="Runnable" seed="1286408275" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000475" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1137" name="EncounterResetTests" fullname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests" classname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.013513" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1140" name="AuditRing_KeepsTheNewestRecordsAndCountsDrops" fullname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests.AuditRing_KeepsTheNewestRecordsAndCountsDrops" methodname="AuditRing_KeepsTheNewestRecordsAndCountsDrops" classname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests" runstate="Runnable" seed="503248060" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.001322" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1139" name="Reset_ClearsEveryRuntimeFact" fullname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests.Reset_ClearsEveryRuntimeFact" methodname="Reset_ClearsEveryRuntimeFact" classname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests" runstate="Runnable" seed="1408062760" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.004208" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1138" name="Reset_ReplaysIdenticalSelectionSequence" fullname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests.Reset_ReplaysIdenticalSelectionSequence" methodname="Reset_ReplaysIdenticalSelectionSequence" classname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests" runstate="Runnable" seed="1163180822" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.003863" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1141" name="SeedDerivation_MatchesContractsFromIndex" fullname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests.SeedDerivation_MatchesContractsFromIndex" methodname="SeedDerivation_MatchesContractsFromIndex" classname="Bellwrought.Tests.EditMode.Bosses.EncounterResetTests" runstate="Runnable" seed="1169335320" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000945" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1142" name="PhaseThresholdTests" fullname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests" classname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.009764" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1146" name="Break_CrossesOnce_RiposteThenLockout_ThroughBossHealth" fullname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests.Break_CrossesOnce_RiposteThenLockout_ThroughBossHealth" methodname="Break_CrossesOnce_RiposteThenLockout_ThroughBossHealth" classname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests" runstate="Runnable" seed="241737108" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.002707" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1145" name="Invulnerable_OutsideDamageAcceptingStates" fullname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests.Invulnerable_OutsideDamageAcceptingStates" methodname="Invulnerable_OutsideDamageAcceptingStates" classname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests" runstate="Runnable" seed="1276024996" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.001761" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1144" name="PhaseThreshold_DeathOnlyAtFloorZero_TransitionExactlyOnce" fullname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests.PhaseThreshold_DeathOnlyAtFloorZero_TransitionExactlyOnce" methodname="PhaseThreshold_DeathOnlyAtFloorZero_TransitionExactlyOnce" classname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests" runstate="Runnable" seed="199682558" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.002806" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1143" name="PhaseThreshold_FloorsHealth_NoOverflow" fullname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests.PhaseThreshold_FloorsHealth_NoOverflow" methodname="PhaseThreshold_FloorsHealth_NoOverflow" classname="Bellwrought.Tests.EditMode.Bosses.PhaseThresholdTests" runstate="Runnable" seed="1217450194" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000655" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1147" name="ProjectileBudgetTests" fullname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests" classname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.020460" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Boss" />
+                </properties>
+                <test-case id="1151" name="Balance_DefaultsMatchLedger" fullname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests.Balance_DefaultsMatchLedger" methodname="Balance_DefaultsMatchLedger" classname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests" runstate="Runnable" seed="279286322" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.015296" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1150" name="BalanceDefinition_ValidatorCatchesCapDrift" fullname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests.BalanceDefinition_ValidatorCatchesCapDrift" methodname="BalanceDefinition_ValidatorCatchesCapDrift" classname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests" runstate="Runnable" seed="195272114" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.001641" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1148" name="Caps_NormalNinety_PeakOneSixty_FromBalanceDefinition" fullname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests.Caps_NormalNinety_PeakOneSixty_FromBalanceDefinition" methodname="Caps_NormalNinety_PeakOneSixty_FromBalanceDefinition" classname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests" runstate="Runnable" seed="485980970" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000984" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1149" name="Reservation_MustPrecedeSpawn_AndCancelReturnsSlots" fullname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests.Reservation_MustPrecedeSpawn_AndCancelReturnsSlots" methodname="Reservation_MustPrecedeSpawn_AndCancelReturnsSlots" classname="Bellwrought.Tests.EditMode.Bosses.ProjectileBudgetTests" runstate="Runnable" seed="1658493354" result="Passed" start-time="2026-09-07 03:00:01Z" end-time="2026-09-07 03:00:01Z" duration="0.000934" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

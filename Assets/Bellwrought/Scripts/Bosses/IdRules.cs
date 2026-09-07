@@ -38,6 +38,26 @@ namespace Bellwrought.Bosses
             return segments >= 1;
         }
 
+        /// <summary>
+        /// A single lowercase token with no dots: `morrowfang`, `dame_avel`. This is what a bossId is.
+        /// Distinct from <see cref="IsValidId"/>, which is the DOTTED grammar for attack and branch ids and requires
+        /// at least one dot - asking it about a bossId and then also forbidding the dot is unsatisfiable.
+        /// </summary>
+        public static bool IsValidToken(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            char first = id[0];
+            if (first < 'a' || first > 'z') return false;
+            for (int i = 1; i < id.Length; i++)
+            {
+                char c = id[i];
+                bool lower = c >= 'a' && c <= 'z';
+                bool digit = c >= '0' && c <= '9';
+                if (!(lower || digit || c == '_')) return false;
+            }
+            return true;
+        }
+
         /// <summary>Boss attack ids are `boss.pN.snake_case` (three segments, middle `p` + digits).</summary>
         public static bool IsBossAttackId(string id)
         {

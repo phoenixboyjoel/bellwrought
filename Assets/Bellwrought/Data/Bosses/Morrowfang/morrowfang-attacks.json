@@ -1,0 +1,2443 @@
+{
+    "schema": "bellwrought.attack-catalog/1",
+    "source": "Docs/MASTER_PROMPT.txt §16.5–§16.7; Docs/BALANCE.md §7.1; Assets/Bellwrought/Scripts/Bosses/Morrowfang/MorrowfangAttackTable.cs",
+    "rules": {
+        "guardArcDegrees": 0.0,
+        "guardReduction": 0.0,
+        "perfectWindowSeconds": 0.0,
+        "perfectGraceTicks": 0,
+        "perfectGuardStaminaScale": 0.0,
+        "postHitProtectionSeconds": 0.0,
+        "perfectGuardTollLight": 0.0,
+        "perfectGuardTollMedium": 0.0,
+        "perfectGuardTollHeavy": 0.0,
+        "perfectGuardTollGrab": 0.0,
+        "breakRecoverMultiplier": 0.0,
+        "tollOnBreak": 0.0,
+        "tollDodgeFollowUp": 0.0,
+        "dodgeFollowUpWindowSeconds": 0.0,
+        "tollLightChain": 0.0,
+        "tollRecoveryHeavy": 0.0,
+        "tollCloseCall": 0.0,
+        "closeCallCooldownSeconds": 0.0,
+        "closeCallMetres": 0.0,
+        "closeCallMaxPerInstance": 0,
+        "hitStopGuarded": 0.0,
+        "hitStopPerfectGuard": 0.0,
+        "impulseGuarded": 0.0,
+        "impulsePerfectGuard": 0.0,
+        "impulseCapLight": 0.0,
+        "impulseCapHeavy": 0.0,
+        "impulseCapPerfectGuard": 0.0,
+        "impulseCapBreak": 0.0,
+        "impulseCapArt": 0.0,
+        "impulseCapPhase": 0.0,
+        "trueComboDamageCap": 0.0,
+        "deathBossFreezeSeconds": 0.0,
+        "deathScreenSeconds": 0.0,
+        "deathMenuSeconds": 0.0,
+        "guardDamageLight": 0.0,
+        "guardDamageHeavy": 0.0,
+        "guardDamageCharged": 0.0,
+        "guardDamageShove": 0.0,
+        "guardDamageGuardCounter": 0.0
+    },
+    "player": {
+        "maxHealth": 0.0,
+        "maxStamina": 0.0,
+        "maxToll": 0.0,
+        "phials": 0,
+        "baseMoveSpeed": 0.0,
+        "acceleration": 0.0,
+        "deceleration": 0.0,
+        "facingSpeedFree": 0.0,
+        "facingSpeedLocked": 0.0,
+        "staminaRegen": 0.0,
+        "guardedStaminaRegen": 0.0,
+        "regenDelaySeconds": 0.0,
+        "exhaustionDelaySeconds": 0.0,
+        "dodgeStamina": 0.0,
+        "dodgeDurationSeconds": 0.0,
+        "dodgeIFrameStart": 0.0,
+        "dodgeIFrameEnd": 0.0,
+        "dodgeTravelMetres": 0.0,
+        "dodgeTravelEndSeconds": 0.0,
+        "dodgeBufferSeconds": 0.0,
+        "dodgeLateCancelSeconds": 0.0,
+        "dodgeAttackEarliestSeconds": 0.0,
+        "dodgeEaseExponent": 0.0,
+        "phialDurationSeconds": 0.0,
+        "phialApplySeconds": 0.0,
+        "phialHeal": 0.0,
+        "phialMoveSpeedScale": 0.0,
+        "phialCancelFromSeconds": 0.0,
+        "guardEnterTicks": 0,
+        "guardExitSeconds": 0.0,
+        "guardImpactSeconds": 0.0,
+        "deflectSeconds": 0.0,
+        "deflectCancelFromSeconds": 0.0,
+        "guardBreakSeconds": 0.0,
+        "guardMoveSpeedScale": 0.0,
+        "guardFacingScale": 0.0,
+        "hurtLightSeconds": 0.0,
+        "hurtHeavySeconds": 0.0,
+        "victoryBeatSeconds": 0.0,
+        "bufferLightTicks": 0,
+        "bufferHeavyTicks": 0,
+        "bufferGuardTicks": 0,
+        "bufferUtilityTicks": 0,
+        "bufferArtTicks": 0,
+        "bufferPhialTicks": 0,
+        "tollDecayDelaySeconds": 0.0,
+        "tollDecayPerSecond": 0.0,
+        "tollFloor": 0.0,
+        "capsuleRadius": 0.0,
+        "capsuleHeight": 0.0,
+        "skinMetres": 0.0,
+        "softPushSpeed": 0.0,
+        "bodyOverlapReportSeconds": 0.0,
+        "hurtboxBodyRadius": 0.0,
+        "hurtboxHeadRadius": 0.0,
+        "chestHeight": 0.0,
+        "softLockAngleDegrees": 0.0,
+        "lockSwitchCooldownSeconds": 0.0,
+        "aimDeadZoneMetres": 0.0,
+        "moveDeadZone": 0.0
+    },
+    "weapons": [],
+    "attacks": [
+        {
+            "id": "morrowfang.p1.bell_jaw_snap",
+            "name": "morrowfang.p1.bell_jaw_snap",
+            "debugName": "MORROWFANG.P1.BELL_JAW_SNAP",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_bell_jaw_snap",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.41999998688697817,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.41999998688697817,
+            "correctionCap": 3.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.41999998688697817,
+                    "end": 0.5399999618530273,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 1.1200000047683716,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.550000011920929,
+                "lateral": 0.0,
+                "start": 0.41999998688697817,
+                "end": 0.5399999618530273
+            },
+            "turnRate": 180.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 15.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 18.0,
+            "perfectGuardBreak": 18.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Low",
+            "punishClass": "Light",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_click_one"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_click_one"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.collar_click_one",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "quick check (§15.2) — the beat that teaches guard vs perfect guard | tell: mouth closes; head pulls six inches back; one dry click from the collar; weight shifts to the rear paws | recovery: jaw held open past the player's line, head over-committed forward, one reorientation step back onto four paws"
+        },
+        {
+            "id": "morrowfang.p1.foreclaw_rake",
+            "name": "morrowfang.p1.foreclaw_rake",
+            "debugName": "MORROWFANG.P1.FORECLAW_RAKE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_foreclaw_rake",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.550000011920929,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.550000011920929,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.550000011920929,
+                    "end": 0.800000011920929,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 1.6500000953674317,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.8999999761581421,
+                "lateral": 0.0,
+                "start": 0.550000011920929,
+                "end": 0.7300000190734863
+            },
+            "turnRate": 160.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 22.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 28.0,
+            "perfectGuardBreak": 24.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Medium",
+            "punishClass": "Medium",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.shoulder_rise"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.shoulder_rise"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.shoulder_rise",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "committed punishable strike (§15.2) — broad dodge/guard test; perfect guard rocks the shoulder without fully staggering | tell: near shoulder rises; paw opens; the chain swings opposite the attack direction (the chain names the side) | recovery: paw planted across the body, shoulder over-rotated past the swing, a reorientation step to square up again"
+        },
+        {
+            "id": "morrowfang.p1.rake_bite_delay_rake",
+            "name": "morrowfang.p1.rake_bite_delay_rake",
+            "debugName": "MORROWFANG.P1.RAKE_BITE_DELAY_RAKE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_rake_bite_delay_rake",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.550000011920929,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.550000011920929,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.550000011920929,
+                    "end": 0.800000011920929,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 0.8199999928474426,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.8999999761581421,
+                "lateral": 0.0,
+                "start": 0.550000011920929,
+                "end": 0.7300000190734863
+            },
+            "turnRate": 160.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 22.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 28.0,
+            "perfectGuardBreak": 24.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Medium",
+            "punishClass": "Medium",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_click_two"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.shoulder_rise"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.collar_click_two",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "delayed rhythm attack (§15.2) — punishes the reflex counter after a rake | tell: the rake tell, but the collar gives TWO clicks instead of one — the branch is readable before the first paw moves | recovery: (inner step — the 0.34 s pause is the recovery the player is being tempted by)"
+        },
+        {
+            "id": "morrowfang.p1.rake_bite_delay_bite",
+            "name": "morrowfang.p1.rake_bite_delay_bite",
+            "debugName": "MORROWFANG.P1.RAKE_BITE_DELAY_BITE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_rake_bite_delay_bite",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.10000000149011612,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.10000000149011612,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.10000000149011612,
+                    "end": 0.2199999988079071,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 1.0399999618530274,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.6000000238418579,
+                "lateral": 0.0,
+                "start": 0.10000000149011612,
+                "end": 0.2199999988079071
+            },
+            "turnRate": 120.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 15.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 18.0,
+            "perfectGuardBreak": 18.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Low",
+            "punishClass": "Medium",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_click_one"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_click_one"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.collar_click_two",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "delayed rhythm attack (§15.2) — punishes the reflex counter after a rake | tell: the rake tell, but the collar gives TWO clicks instead of one — the branch is readable before the first paw moves | recovery: head thrown across the far side, neck extended past balance, a full reorientation step to face the player again"
+        },
+        {
+            "id": "morrowfang.p1.chain_pounce",
+            "name": "morrowfang.p1.chain_pounce",
+            "debugName": "MORROWFANG.P1.CHAIN_POUNCE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_chain_pounce",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.7400000095367432,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.5900000333786011,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 1.1800000667572022,
+                    "end": 1.2999999523162842,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 2.450000047683716,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.7400000095367432,
+                "end": 1.1800000667572022
+            },
+            "turnRate": 200.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 28.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 42.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Heavy",
+            "damageClass": "High",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chest_low"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_taut"
+                },
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "gap closer and recovery punish (§15.2) — teaches that a locked direction can be side-stepped | tell: chest lowers; rear legs compress; the chain draws taut across the floor; the broken-ring cue appears under the launch line; a low rising bell tone | recovery: forelegs splayed on the landing, chest low and past balance, chain slack on the floor, a heavy push back up to standing"
+        },
+        {
+            "id": "morrowfang.p1.dragging_circle",
+            "name": "morrowfang.p1.dragging_circle",
+            "debugName": "MORROWFANG.P1.DRAGGING_CIRCLE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_dragging_circle",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.5,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.5,
+            "correctionCap": 0.0,
+            "sweepTracking": true,
+            "active": [
+                {
+                    "start": 0.5,
+                    "end": 2.049999952316284,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 2.799999952316284,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.5,
+                "end": 2.049999952316284
+            },
+            "turnRate": 140.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 12.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 16.0,
+            "perfectGuardBreak": 12.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Light",
+            "damageClass": "Low",
+            "punishClass": "Light",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_drag"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_drag"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.chain_drag",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "movement and spatial-awareness test (§15.2) — the body is not the threat, the chain is | tell: the hound drops a shoulder into the turn and the chain lifts, then lies down as a visible floor trail before the arc begins | recovery: the arc overshoots, the chain wraps and pulls the near shoulder round, and the hound plants to unwind it"
+        },
+        {
+            "id": "morrowfang.p1.collar_toll_ring_one",
+            "name": "morrowfang.p1.collar_toll_ring_one",
+            "debugName": "MORROWFANG.P1.COLLAR_TOLL_RING_ONE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_collar_toll_ring_one",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.6200000047683716,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.6200000047683716,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.6200000047683716,
+                    "end": 0.6800000071525574,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 0.699999988079071,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.6200000047683716,
+                "end": 0.6200000047683716
+            },
+            "turnRate": 120.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 18.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 24.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Low",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_taut"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "ranged / floor-pressure tool (§15.2) — a low planar ring that can be dodged through, not blocked away | tell: forelegs plant wide, the head drops, the collar is drawn back and struck against the ground | recovery: (inner step — the collar is still on the floor for the second toll)"
+        },
+        {
+            "id": "morrowfang.p1.collar_toll_ring_two",
+            "name": "morrowfang.p1.collar_toll_ring_two",
+            "debugName": "MORROWFANG.P1.COLLAR_TOLL_RING_TWO",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_collar_toll_ring_two",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.05999999865889549,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.05999999865889549,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.05999999865889549,
+                    "end": 0.11999999731779099,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 1.3200000524520875,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.05999999865889549,
+                "end": 0.05999999865889549
+            },
+            "turnRate": 120.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 18.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 24.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Low",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_taut"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1"
+            ],
+            "notes": "ranged / floor-pressure tool (§15.2) — a low planar ring that can be dodged through, not blocked away | tell: forelegs plant wide, the head drops, the collar is drawn back and struck against the ground | recovery: collar still down and the head with it: the hound is folded over its own forelegs and has to lift the collar clear before it can move"
+        },
+        {
+            "id": "morrowfang.p1.shoulder_rush",
+            "name": "morrowfang.p1.shoulder_rush",
+            "debugName": "MORROWFANG.P1.SHOULDER_RUSH",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_shoulder_rush",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.8199999928474426,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.8199999928474426,
+            "correctionCap": 25.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.8199999928474426,
+                    "end": 1.8969230651855469,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 2.946923017501831,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 14.0,
+                "lateral": 0.0,
+                "start": 0.8199999928474426,
+                "end": 1.8969230651855469
+            },
+            "turnRate": 150.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 32.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 52.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Heavy",
+            "damageClass": "High",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.paw_scrape"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.paw_scrape"
+                },
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p1",
+                "wall-stagger"
+            ],
+            "notes": "anti-retreat tool and heal punish (§15.2) — the only attack that turns the arena wall into a weapon against the boss | tell: one forepaw scrapes a long line in the stone, the bell collar drops to shin height, the whole body lines up behind it | recovery: the run runs out under it: forequarters drop, the collar swings forward and drags, and the hound has to brake and turn its whole body"
+        },
+        {
+            "id": "morrowfang.p2.twin_pounce_first",
+            "name": "morrowfang.p2.twin_pounce_first",
+            "debugName": "MORROWFANG.P2.TWIN_POUNCE_FIRST",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_twin_pounce_first",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.7400000095367432,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.5900000333786011,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 1.1800000667572022,
+                    "end": 1.2999999523162842,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 1.3200000524520875,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.7400000095367432,
+                "end": 1.1800000667572022
+            },
+            "turnRate": 200.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 28.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 42.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Heavy",
+            "damageClass": "High",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.two_bell"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_taut"
+                },
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "phase signature (§15.2) — transforms the Phase One gap closer into a two-beat commitment | tell: the Chain Pounce tell, but the cracked collar rings TWICE — the sequence is announced before the first leap | recovery: (inner step — the landing rolls straight into the visible pivot)"
+        },
+        {
+            "id": "morrowfang.p2.twin_pounce_second",
+            "name": "morrowfang.p2.twin_pounce_second",
+            "debugName": "MORROWFANG.P2.TWIN_POUNCE_SECOND",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_twin_pounce_second",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.550000011920929,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.4000000059604645,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.9900000095367432,
+                    "end": 1.1100000143051148,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 2.4600000381469728,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.550000011920929,
+                "end": 0.9900000095367432
+            },
+            "turnRate": 200.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 28.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 42.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Heavy",
+            "damageClass": "High",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chest_low"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_taut"
+                },
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "phase signature (§15.2) — transforms the Phase One gap closer into a two-beat commitment | tell: the Chain Pounce tell, but the cracked collar rings TWICE — the sequence is announced before the first leap | recovery: both landings' worth of weight in the forequarters: chest on the stone, rear legs still trailing, a slow gather back to four paws"
+        },
+        {
+            "id": "morrowfang.p2.broken_toll_ring_one",
+            "name": "morrowfang.p2.broken_toll_ring_one",
+            "debugName": "MORROWFANG.P2.BROKEN_TOLL_RING_ONE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_broken_toll_ring_one",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.6200000047683716,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.6200000047683716,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.6200000047683716,
+                    "end": 0.6800000071525574,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 0.699999988079071,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.6200000047683716,
+                "end": 0.6200000047683716
+            },
+            "turnRate": 120.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 18.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 24.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Low",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_taut"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "floor pressure, transformed (§15.2 phase signature) — two axes of floor danger instead of one | tell: the Collar Toll plant, but amber light is already spilling from the collar fracture before the strike | recovery: (inner step)"
+        },
+        {
+            "id": "morrowfang.p2.broken_toll_shards",
+            "name": "morrowfang.p2.broken_toll_shards",
+            "debugName": "MORROWFANG.P2.BROKEN_TOLL_SHARDS",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_broken_toll_shards",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.05999999865889549,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.05999999865889549,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.05999999865889549,
+                    "end": 0.14000000059604646,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 0.1599999964237213,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.05999999865889549,
+                "end": 0.05999999865889549
+            },
+            "turnRate": 120.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 12.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 10.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Light",
+            "damageClass": "Low",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_break"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_break"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.collar_break",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2",
+                "projectiles:12"
+            ],
+            "notes": "floor pressure, transformed (§15.2 phase signature) — two axes of floor danger instead of one | tell: the Collar Toll plant, but amber light is already spilling from the collar fracture before the strike | recovery: (inner step)"
+        },
+        {
+            "id": "morrowfang.p2.broken_toll_ring_two",
+            "name": "morrowfang.p2.broken_toll_ring_two",
+            "debugName": "MORROWFANG.P2.BROKEN_TOLL_RING_TWO",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_broken_toll_ring_two",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.05999999865889549,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.05999999865889549,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.05999999865889549,
+                    "end": 0.11999999731779099,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 1.3200000524520875,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.05999999865889549,
+                "end": 0.05999999865889549
+            },
+            "turnRate": 120.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 18.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 24.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Low",
+            "punishClass": "Heavy",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_taut"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "floor pressure, transformed (§15.2 phase signature) — two axes of floor danger instead of one | tell: the Collar Toll plant, but amber light is already spilling from the collar fracture before the strike | recovery: collar down, head with it, amber light pouring out of the fracture onto the stone while the hound levers itself up"
+        },
+        {
+            "id": "morrowfang.p2.chain_reversal_arc",
+            "name": "morrowfang.p2.chain_reversal_arc",
+            "debugName": "MORROWFANG.P2.CHAIN_REVERSAL_ARC",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_chain_reversal_arc",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.5,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.5,
+            "correctionCap": 0.0,
+            "sweepTracking": true,
+            "active": [
+                {
+                    "start": 0.5,
+                    "end": 2.049999952316284,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 2.069999933242798,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.5,
+                "end": 2.049999952316284
+            },
+            "turnRate": 140.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 12.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 16.0,
+            "perfectGuardBreak": 12.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Light",
+            "damageClass": "Low",
+            "punishClass": "Medium",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_drag"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_drag"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.chain_drag",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "movement test, transformed (§15.2 phase signature) — the learned safe side stops being safe | tell: the Dragging Circle tell; the difference arrives mid-attack as a metallic snag and a full-body check | recovery: (inner step — the snag interrupts the arc, it does not end it)"
+        },
+        {
+            "id": "morrowfang.p2.chain_reversal_return",
+            "name": "morrowfang.p2.chain_reversal_return",
+            "debugName": "MORROWFANG.P2.CHAIN_REVERSAL_RETURN",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_chain_reversal_return",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.20000000298023225,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.20000000298023225,
+            "correctionCap": 0.0,
+            "sweepTracking": true,
+            "active": [
+                {
+                    "start": 0.20000000298023225,
+                    "end": 1.2000000476837159,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 2.0999999046325685,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.0,
+                "lateral": 0.0,
+                "start": 0.20000000298023225,
+                "end": 1.2000000476837159
+            },
+            "turnRate": 140.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 12.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 16.0,
+            "perfectGuardBreak": 12.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Light",
+            "damageClass": "Low",
+            "punishClass": "Medium",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_snag"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_snag"
+                },
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.chain_drag"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.chain_snag",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "movement test, transformed (§15.2 phase signature) — the learned safe side stops being safe | tell: the Dragging Circle tell; the difference arrives mid-attack as a metallic snag and a full-body check | recovery: the chain finishes wrapped the wrong way across the chest; the hound stands and shakes it clear before it can attack again"
+        },
+        {
+            "id": "morrowfang.p2.frenzy_rake",
+            "name": "morrowfang.p2.frenzy_rake",
+            "debugName": "MORROWFANG.P2.FRENZY_RAKE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_frenzy_rake",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.550000011920929,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.550000011920929,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.550000011920929,
+                    "end": 0.800000011920929,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 0.8199999928474426,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.8999999761581421,
+                "lateral": 0.0,
+                "start": 0.550000011920929,
+                "end": 0.7300000190734863
+            },
+            "turnRate": 160.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 22.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 28.0,
+            "perfectGuardBreak": 24.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Medium",
+            "punishClass": "Major",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.first_toll_frenzy"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.first_toll_frenzy"
+                }
+            ],
+            "accessibilityCue": "morrowfang.cue.first_toll_frenzy",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: (inner step)"
+        },
+        {
+            "id": "morrowfang.p2.frenzy_rake_opposite",
+            "name": "morrowfang.p2.frenzy_rake_opposite",
+            "debugName": "MORROWFANG.P2.FRENZY_RAKE_OPPOSITE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_frenzy_rake_opposite",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.4000000059604645,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.4000000059604645,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.4000000059604645,
+                    "end": 0.6499999761581421,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 0.6700000166893005,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.8999999761581421,
+                "lateral": 0.0,
+                "start": 0.4000000059604645,
+                "end": 0.5800000429153442
+            },
+            "turnRate": 160.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 22.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 28.0,
+            "perfectGuardBreak": 24.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Medium",
+            "punishClass": "Major",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.shoulder_rise"
+                }
+            ],
+            "vfx": [],
+            "accessibilityCue": "morrowfang.cue.first_toll_frenzy",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: (inner step)"
+        },
+        {
+            "id": "morrowfang.p2.frenzy_bite",
+            "name": "morrowfang.p2.frenzy_bite",
+            "debugName": "MORROWFANG.P2.FRENZY_BITE",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_frenzy_bite",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.2800000011920929,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.2800000011920929,
+            "correctionCap": 0.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.2800000011920929,
+                    "end": 0.4000000059604645,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 2.0,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 0.6000000238418579,
+                "lateral": 0.0,
+                "start": 0.2800000011920929,
+                "end": 0.4000000059604645
+            },
+            "turnRate": 120.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 15.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 18.0,
+            "perfectGuardBreak": 18.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Medium",
+            "damageClass": "Low",
+            "punishClass": "Major",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "PerfectGuard",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.collar_click_one"
+                }
+            ],
+            "vfx": [],
+            "accessibilityCue": "morrowfang.cue.first_toll_frenzy",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2"
+            ],
+            "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: the bite misses long, the hound retreats two and a half metres on its haunches and stands there breathing — the fight's biggest open window"
+        },
+        {
+            "id": "morrowfang.p2.frenzy_rush",
+            "name": "morrowfang.p2.frenzy_rush",
+            "debugName": "MORROWFANG.P2.FRENZY_RUSH",
+            "owner": "Boss",
+            "bossId": "morrowfang",
+            "weapon": "",
+            "category": "Boss",
+            "clip": "morrowfang_frenzy_rush",
+            "expectedClipLength": 0.0,
+            "expectedClipHash": "",
+            "entryBlend": 0.0,
+            "windUpEnd": 0.8199999928474426,
+            "trackingStart": 0.0,
+            "trackingEnd": 0.8199999928474426,
+            "correctionCap": 25.0,
+            "sweepTracking": false,
+            "active": [
+                {
+                    "start": 0.8199999928474426,
+                    "end": 1.8969230651855469,
+                    "shapeSet": 0,
+                    "damageScale": 1.0,
+                    "breakScale": 1.0,
+                    "newInstance": false,
+                    "skipIfParentHit": false
+                }
+            ],
+            "recoveryEnd": 3.3469231128692629,
+            "recoveryEndMax": 0.0,
+            "cancels": [],
+            "hyperarmor": [],
+            "invulnerability": [],
+            "comboStart": 0.0,
+            "comboEnd": 0.0,
+            "chargeThreshold": 0.0,
+            "fullCharge": 0.0,
+            "branchAt": 0.0,
+            "motion": {
+                "forward": 14.0,
+                "lateral": 0.0,
+                "start": 0.8199999928474426,
+                "end": 1.8969230651855469
+            },
+            "turnRate": 150.0,
+            "mayClipArenaEdges": false,
+            "maxSweepStep": 0.0,
+            "arc": {
+                "kind": "",
+                "startYaw": 0.0,
+                "endYaw": 0.0,
+                "startPitch": 0.0,
+                "endPitch": 0.0,
+                "gripHeight": 0.0,
+                "reachScale": 0.0,
+                "radialMetres": 0.0
+            },
+            "damage": 32.0,
+            "damageMax": 0.0,
+            "breakDamage": 0.0,
+            "breakDamageMax": 0.0,
+            "guardPressure": 52.0,
+            "perfectGuardBreak": 0.0,
+            "guardPierce": 0.0,
+            "guardDamageClass": "",
+            "knockback": {
+                "metres": 0.0,
+                "seconds": 0.0,
+                "direction": "",
+                "authoredX": 0.0,
+                "authoredZ": 0.0
+            },
+            "interruptClass": "Heavy",
+            "damageClass": "High",
+            "punishClass": "Major",
+            "hitStop": 0.0,
+            "impulse": 0.0,
+            "impulseCategory": 0,
+            "deflectable": "None",
+            "unguardable": false,
+            "dodgeOnly": false,
+            "piercesPostHit": false,
+            "allowRepeatHitsPerTarget": false,
+            "bands": {
+                "authored": false,
+                "blade": 0.0,
+                "bladeBreak": 0.0,
+                "shaft": 0.0,
+                "shaftBreak": 0.0,
+                "head": 0.0,
+                "headBreak": 0.0,
+                "haft": 0.0,
+                "haftBreak": 0.0
+            },
+            "stamina": 0.0,
+            "toll": 0.0,
+            "audio": [
+                {
+                    "time": 0.0,
+                    "cue": "morrowfang.cue.paw_scrape"
+                }
+            ],
+            "vfx": [
+                {
+                    "time": 0.0,
+                    "cue": "floorcue.broken_ring"
+                }
+            ],
+            "accessibilityCue": "floorcue.broken_ring",
+            "contactSockets": [],
+            "qaTags": [
+                "morrowfang",
+                "p2",
+                "wall-stagger"
+            ],
+            "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: the spent-run recovery, but the hound has nothing left behind it: it goes down onto its forequarters at the end of the run and stays there"
+        }
+    ]
+}

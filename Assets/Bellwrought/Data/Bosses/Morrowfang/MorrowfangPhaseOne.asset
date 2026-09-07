@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63342fa202219f74aa8afc7043562c7b, type: 3}
+  m_Name: MorrowfangPhaseOne
+  m_EditorClassIdentifier: Bellwrought.Bosses::Bellwrought.Bosses.PhaseDefinition
+  index: 1
+  attackPool:
+  - {fileID: 11400000, guid: cbef023fb7e93ed489f8647b6cf8f225, type: 2}
+  - {fileID: 11400000, guid: b111408cd66a5f74a84f38ac5ae7dcb4, type: 2}
+  - {fileID: 11400000, guid: 40c0adef31e988e40a8808ab232331ed, type: 2}
+  - {fileID: 11400000, guid: 3d603d575dbd1cd4ca7c3b0110997fa5, type: 2}
+  - {fileID: 11400000, guid: f8942616a36bf834787b5e9e8713ffce, type: 2}
+  - {fileID: 11400000, guid: 2fe468cb1af8e6743bfd3ebb22ac8197, type: 2}
+  - {fileID: 11400000, guid: 7cd5808d1e87c104484c253c4eb74adf, type: 2}
+  noConsecutiveGroups:
+  - circle
+  - rake
+  exitRules:
+  - kind: 1
+    value: 0.55
+  transitionFirstViewSeconds: 5.5
+  transitionSkipEarliestSeconds: 2
+  breakOnEnter: 0
+  maxNeutralSeconds: 2.6
+  idleBreaker: {fileID: 11400000, guid: 3d603d575dbd1cd4ca7c3b0110997fa5, type: 2}
+  acquireTurnRateScale: 1
+  defaultReposition: 1
+  culmination: {fileID: 0}
+  culminationHealthFraction: 0
+  culminationRepeat: 0
+  culminationCooldownSeconds: 20

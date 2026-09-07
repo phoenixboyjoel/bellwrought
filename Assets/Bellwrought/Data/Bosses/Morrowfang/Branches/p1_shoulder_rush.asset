@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ff9fb050be497342933e5c473f1b10b, type: 3}
+  m_Name: p1_shoulder_rush
+  m_EditorClassIdentifier: Bellwrought.Bosses::Bellwrought.Bosses.BranchDefinition
+  branchId: morrowfang.p1.shoulder_rush
+  antiRepeatGroup: rush
+  tags: 2258
+  punish: 3
+  distanceMin: 6
+  distanceMax: 14
+  angleHalfWidthDegrees: 35
+  cooldownSeconds: 6.5
+  baseWeight: 12
+  noConsecutive: 0
+  forbiddenPredecessors:
+  - morrowfang.p2.twin_pounce
+  forbiddenSuccessors: []
+  requiresCommitToken: 1
+  requiresBossInSafeFrame: 1
+  requiresLineOfSight: 0
+  healPunishOnly: 0
+  requiredRunwayForward: 8
+  usesPeakBudget: 0
+  cueId: floorcue.broken_ring
+  accessibilityTag: 1
+  cueSeverity: 2
+  steps:
+  - attackId: morrowfang.p1.shoulder_rush
+    tellSeconds: 0.82
+    activeStartSeconds: 0
+    activeEndSeconds: 1.0769231
+    recoverySeconds: 1.05
+    gapBeforeSeconds: 0
+    damageClass: 2
+    deflectable: 0
+    interruptClass: 2
+    condition: 0
+    conditionMin: 0
+    conditionMax: 0
+    projectileCount: 0

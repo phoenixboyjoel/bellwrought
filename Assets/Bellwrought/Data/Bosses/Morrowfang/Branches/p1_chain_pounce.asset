@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ff9fb050be497342933e5c473f1b10b, type: 3}
+  m_Name: p1_chain_pounce
+  m_EditorClassIdentifier: Bellwrought.Bosses::Bellwrought.Bosses.BranchDefinition
+  branchId: morrowfang.p1.chain_pounce
+  antiRepeatGroup: pounce
+  tags: 2186
+  punish: 3
+  distanceMin: 4.5
+  distanceMax: 11
+  angleHalfWidthDegrees: 60
+  cooldownSeconds: 3.5
+  baseWeight: 34
+  noConsecutive: 0
+  forbiddenPredecessors: []
+  forbiddenSuccessors: []
+  requiresCommitToken: 1
+  requiresBossInSafeFrame: 1
+  requiresLineOfSight: 0
+  healPunishOnly: 0
+  requiredRunwayForward: 6
+  usesPeakBudget: 0
+  cueId: floorcue.broken_ring
+  accessibilityTag: 1
+  cueSeverity: 2
+  steps:
+  - attackId: morrowfang.p1.chain_pounce
+    tellSeconds: 0.74
+    activeStartSeconds: 0.44
+    activeEndSeconds: 0.56
+    recoverySeconds: 1.15
+    gapBeforeSeconds: 0
+    damageClass: 2
+    deflectable: 0
+    interruptClass: 2
+    condition: 0
+    conditionMin: 0
+    conditionMax: 0
+    projectileCount: 0

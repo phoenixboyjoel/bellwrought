@@ -94,7 +94,7 @@ namespace Bellwrought.Bosses
         {
             int before = problems.Count;
             string n = name;
-            if (!IdRules.IsValidId(bossId) || bossId.IndexOf('.') >= 0) problems.Add(n + ": bossId must be a single lowercase token (morrowfang)");
+            if (!IdRules.IsValidToken(bossId)) problems.Add(n + ": bossId must be a single lowercase token (morrowfang)");
             if (maxHealth <= 0f) problems.Add(n + ": maxHealth must be > 0");
             if (breakProfile == null) problems.Add(n + ": breakProfile missing");
             else

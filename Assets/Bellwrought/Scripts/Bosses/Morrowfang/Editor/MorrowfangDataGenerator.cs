@@ -1,0 +1,189 @@
+// Bellwrought.Bosses.Morrowfang.Editor — Morrowfang's data as code (D-017). Discovered by ContentCommands.Regenerate:
+//   order 110  MorrowfangData  → Data/Bosses/Morrowfang/{Morrowfang,MorrowfangPhaseOne,MorrowfangPhaseTwo}.asset
+//                                + Data/Bosses/Morrowfang/Branches/*.asset (one per authored branch)
+//                                + Data/Bosses/Morrowfang/morrowfang-attacks.json (the Combat catalog rows)
+//                                + Data/Bosses/Morrowfang/Attacks/*.asset  (ONLY when the Combat id rule accepts boss ids)
+//
+// Assets are created once and updated in place afterwards, so GUIDs survive and a later fix wave keeps its own fields.
+// Everything is written from MorrowfangAttackTable through MorrowfangDataBuilder, which is the same path the EditMode
+// tests validate, so a passing test is a statement about these assets.
+using System.Collections.Generic;
+using System.IO;
+using Bellwrought.Combat;
+using Bellwrought.Editor;
+using UnityEditor;
+using UnityEngine;
+
+namespace Bellwrought.Bosses.Morrowfang.Editor
+{
+    public static class MorrowfangDataGenerator
+    {
+        public const string AttacksJsonPath = MorrowfangIds.DataFolder + "/morrowfang-attacks.json";
+        public const string BalanceAssetPath = "Assets/Bellwrought/Data/Bosses/BossBalance.asset";
+
+        [ContentGenerator(110, Name = "MorrowfangData")]
+        public static void Generate(ContentContext ctx)
+        {
+            MorrowfangEditorPaths.EnsureFolder(MorrowfangIds.DataFolder);
+            MorrowfangEditorPaths.EnsureFolder(MorrowfangIds.BranchFolder);
+
+            // ---- branches
+            MorrowfangBranch[] rows = MorrowfangAttackTable.All;
+            Dictionary<string, BranchDefinition> byId = new Dictionary<string, BranchDefinition>(rows.Length);
+            for (int i = 0; i < rows.Length; i++)
+            {
+                string path = MorrowfangIds.BranchFolder + "/" + MorrowfangDataBuilder.BranchAssetName(rows[i].BranchId) + ".asset";
+                bool created;
+                BranchDefinition d = MorrowfangEditorPaths.LoadOrCreate<BranchDefinition>(path, out created);
+                MorrowfangDataBuilder.ApplyBranch(d, rows[i]);
+                EditorUtility.SetDirty(d);
+                byId[rows[i].BranchId] = d;
+                ctx.Add(path, (created ? "created" : "updated") + " (" + rows[i].Steps.Length + " step(s), " + rows[i].Tags + ")");
+            }
+
+            // ---- phases
+            bool phaseOneCreated, phaseTwoCreated;
+            PhaseDefinition phaseOne = MorrowfangEditorPaths.LoadOrCreate<PhaseDefinition>(MorrowfangIds.PhaseOneAssetPath, out phaseOneCreated);
+            PhaseDefinition phaseTwo = MorrowfangEditorPaths.LoadOrCreate<PhaseDefinition>(MorrowfangIds.PhaseTwoAssetPath, out phaseTwoCreated);
+            MorrowfangDataBuilder.ApplyPhaseOne(phaseOne, MorrowfangDataBuilder.Pool(byId, MorrowfangAttackTable.PhaseOnePool), byId[MorrowfangIds.ChainPounce]);
+            MorrowfangDataBuilder.ApplyPhaseTwo(phaseTwo, MorrowfangDataBuilder.Pool(byId, MorrowfangAttackTable.PhaseTwoPool), byId[MorrowfangIds.TwinPounce], byId[MorrowfangIds.FirstTollFrenzy]);
+            EditorUtility.SetDirty(phaseOne);
+            EditorUtility.SetDirty(phaseTwo);
+            ctx.Add(MorrowfangIds.PhaseOneAssetPath, (phaseOneCreated ? "created" : "updated") + " (" + MorrowfangAttackTable.PhaseOnePool.Length + " branches, exit at " + MorrowfangTuning.PhaseTwoEntryHealth + " HP)");
+            ctx.Add(MorrowfangIds.PhaseTwoAssetPath, (phaseTwoCreated ? "created" : "updated") + " (" + MorrowfangAttackTable.PhaseTwoPool.Length + " branches, culmination at " + MorrowfangTuning.CulminationHealth + " HP)");
+
+            // ---- boss
+            bool bossCreated;
+            BossDefinition boss = MorrowfangEditorPaths.LoadOrCreate<BossDefinition>(MorrowfangIds.BossAssetPath, out bossCreated);
+            BossBalanceDefinition balance = AssetDatabase.LoadAssetAtPath<BossBalanceDefinition>(BalanceAssetPath);
+            if (balance == null) ctx.Warn("MorrowfangData: " + BalanceAssetPath + " not found; the boss will fall back to BALANCE defaults (PracticeEffigyData at order 100 creates it)");
+            MorrowfangDataBuilder.ApplyBoss(boss, phaseOne, phaseTwo, balance);
+            EditorUtility.SetDirty(boss);
+            ctx.Add(MorrowfangIds.BossAssetPath, (bossCreated ? "created" : "updated") + " (" + MorrowfangTuning.MaxHealth + " HP, Break " + MorrowfangTuning.BreakThreshold + ", " + boss.hurtboxes.Length + " hurtboxes)");
+
+            // ---- validate through the framework's own validator; a problem here is a data bug, not a warning
+            List<string> problems = new List<string>();
+            boss.Validate(problems);
+            for (int i = 0; i < problems.Count; i++) ctx.Error("MorrowfangData: " + problems[i]);
+
+            // ---- Combat rows
+            WriteAttackCatalog(ctx);
+
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Every Morrowfang attack as a Combat catalog row, written as JSON in the schema AttackDefinition.Apply consumes.
+        ///
+        /// The .asset files are NOT generated yet, and deliberately so. Two blockers own that, and neither is this agent's
+        /// to fix (both are listed as shared-contract change requests in Docs/WaveC/C2_morrowfang_report.md):
+        ///   1. AttackValidator.IdPattern is ^[a-z]+\.[a-z0-9]+(\.[a-z0-9]+)*$ — no underscores — while IdRules (Bosses)
+        ///      allows them and the spec's own ids are snake_case (morrowfang.p1.bell_jaw_snap). Generating assets now
+        ///      would produce rows that fail V-18 on every id.
+        ///   2. V-7 requires a HitShapeTrack for any attack with active windows, and Morrowfang has no clips to bake from
+        ///      yet (the art agent owns them). A synthesised track would be a placeholder presented as done.
+        /// The JSON is complete and exact, so the moment either blocker lifts this becomes a two-line change.
+        /// </summary>
+        private static void WriteAttackCatalog(ContentContext ctx)
+        {
+            CatalogFile file = new CatalogFile { schema = CatalogFile.Schema, source = "Docs/MASTER_PROMPT.txt §16.5–§16.7; Docs/BALANCE.md §7.1; Assets/Bellwrought/Scripts/Bosses/Morrowfang/MorrowfangAttackTable.cs" };
+            List<CatalogAttack> attacks = new List<CatalogAttack>(24);
+            MorrowfangBranch[] rows = MorrowfangAttackTable.All;
+            for (int i = 0; i < rows.Length; i++)
+                for (int s = 0; s < rows[i].Steps.Length; s++)
+                    attacks.Add(RowFor(rows[i], rows[i].Steps[s]));
+            file.attacks = attacks.ToArray();
+
+            string json = JsonUtility.ToJson(file, true);
+            string full = Path.Combine(Application.dataPath, AttacksJsonPath.Substring("Assets/".Length).Replace('/', Path.DirectorySeparatorChar));
+            bool existed = File.Exists(full);
+            File.WriteAllText(full, json);
+            AssetDatabase.ImportAsset(AttacksJsonPath);
+            ctx.Add(AttacksJsonPath, (existed ? "updated" : "created") + " (" + attacks.Count + " boss attack rows)");
+
+            int badIds = 0;
+            for (int i = 0; i < attacks.Count; i++) if (!AttackValidator.IdPattern.IsMatch(attacks[i].id)) badIds++;
+            if (badIds > 0)
+            {
+                ctx.Warn("MorrowfangData: " + badIds + " of " + attacks.Count + " boss attack ids contain underscores, which AttackValidator.IdPattern rejects (V-18) "
+                    + "while Bosses/IdRules allows them and the spec authors them. AttackDefinition assets are NOT generated until that is reconciled; "
+                    + "the rows are complete in " + AttacksJsonPath + ". See Docs/WaveC/C2_morrowfang_report.md, shared-contract request 1.");
+            }
+            ctx.Warn("MorrowfangData: boss AttackDefinition assets also need a baked HitShapeTrack (V-7) and Morrowfang has no clips yet; "
+                + "boss hit geometry is the framework's placeholder capsule until the art lands. See shared-contract request 2.");
+        }
+
+        private static CatalogAttack RowFor(MorrowfangBranch branch, MorrowfangStep step)
+        {
+            CatalogAttack a = new CatalogAttack
+            {
+                id = step.AttackId,
+                name = step.AttackId,
+                debugName = step.AttackId.ToUpperInvariant(),
+                owner = "Boss",
+                bossId = MorrowfangIds.BossId,
+                weapon = "",
+                category = "Boss",
+                clip = ClipNameFor(step.AttackId),
+                windUpEnd = step.TellSeconds,
+                trackingStart = 0f,
+                trackingEnd = Mathf.Max(0f, step.TellSeconds - step.Tracking.LockLeadSecondsBeforeTellEnd),
+                correctionCap = step.Tracking.ActiveCorrectionCapDegrees,
+                sweepTracking = step.Tracking.SweepAroundBody,
+                recoveryEnd = step.TellSeconds + step.ActiveEndSeconds + Mathf.Max(step.RecoverySeconds, 0.02f),
+                turnRate = step.Tracking.AcquisitionDegreesPerSecond,
+                damage = step.Damage,
+                breakDamage = 0f,                              // bosses deal no Break to the player (D-009: no player Break meter)
+                guardPressure = step.GuardPressure,
+                perfectGuardBreak = step.PerfectGuardBreak,
+                interruptClass = step.InterruptClass.ToString(),
+                damageClass = step.DamageClass.ToString(),
+                punishClass = branch.Punish.ToString(),
+                deflectable = step.Deflectable.ToString(),
+                unguardable = !step.Guardable,
+                accessibilityCue = step.AccessibilityCueId,
+                notes = branch.Purpose + " | tell: " + branch.TellReads + " | recovery: " + step.RecoveryReads,
+            };
+            a.active = new[]
+            {
+                new CatalogWindow
+                {
+                    start = step.TellSeconds + step.ActiveStartSeconds,
+                    end = step.TellSeconds + step.ActiveEndSeconds,
+                    shapeSet = 0, damageScale = 1f, breakScale = 1f, newInstance = false, skipIfParentHit = false,
+                },
+            };
+            a.motion = new CatalogMotion
+            {
+                forward = step.Motion.Kind == MorrowfangMotionKind.Retreat ? -step.Motion.DistanceMetres : step.Motion.DistanceMetres,
+                lateral = 0f,
+                start = step.TellSeconds + step.Motion.StartSecondsAfterTell,
+                end = step.TellSeconds + step.Motion.EndSecondsAfterTell,
+            };
+            List<CatalogCue> audio = new List<CatalogCue>(2);
+            if (!string.IsNullOrEmpty(step.AudioCueId)) audio.Add(new CatalogCue { time = 0f, cue = step.AudioCueId });
+            a.audio = audio.ToArray();
+            List<CatalogCue> vfx = new List<CatalogCue>(2);
+            if (!string.IsNullOrEmpty(step.VfxCueId)) vfx.Add(new CatalogCue { time = 0f, cue = step.VfxCueId });
+            if (!string.IsNullOrEmpty(step.FloorCueId) && step.FloorCueId != step.VfxCueId) vfx.Add(new CatalogCue { time = 0f, cue = step.FloorCueId });
+            a.vfx = vfx.ToArray();
+            List<string> tags = new List<string> { "morrowfang", "p" + branch.Phase };
+            if (step.ProjectileCount > 0) tags.Add("projectiles:" + step.ProjectileCount);
+            if (step.Motion.StaggersOnWall) tags.Add("wall-stagger");
+            a.qaTags = tags.ToArray();
+            return a;
+        }
+
+        /// <summary>
+        /// The clip name each attack expects, per SHARED_CONTRACTS §13's naming rule (subject `morrowfang`, lowercase
+        /// snake). This is the RIG/CLIP CONTRACT the art agent builds against; nothing else in this fight names clips.
+        /// </summary>
+        public static string ClipNameFor(string attackId)
+        {
+            int first = attackId.IndexOf('.');
+            int second = first < 0 ? -1 : attackId.IndexOf('.', first + 1);
+            string leaf = second < 0 ? attackId : attackId.Substring(second + 1);
+            return MorrowfangIds.BossId + "_" + leaf;
+        }
+    }
+}

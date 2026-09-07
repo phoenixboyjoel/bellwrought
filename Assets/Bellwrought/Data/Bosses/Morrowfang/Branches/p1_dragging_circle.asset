@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ff9fb050be497342933e5c473f1b10b, type: 3}
+  m_Name: p1_dragging_circle
+  m_EditorClassIdentifier: Bellwrought.Bosses::Bellwrought.Bosses.BranchDefinition
+  branchId: morrowfang.p1.dragging_circle
+  antiRepeatGroup: circle
+  tags: 34
+  punish: 1
+  distanceMin: 2.5
+  distanceMax: 7
+  angleHalfWidthDegrees: 180
+  cooldownSeconds: 6
+  baseWeight: 18
+  noConsecutive: 1
+  forbiddenPredecessors: []
+  forbiddenSuccessors: []
+  requiresCommitToken: 1
+  requiresBossInSafeFrame: 1
+  requiresLineOfSight: 0
+  healPunishOnly: 0
+  requiredRunwayForward: 0
+  usesPeakBudget: 0
+  cueId: morrowfang.cue.chain_drag
+  accessibilityTag: 4
+  cueSeverity: 1
+  steps:
+  - attackId: morrowfang.p1.dragging_circle
+    tellSeconds: 0.5
+    activeStartSeconds: 0
+    activeEndSeconds: 1.55
+    recoverySeconds: 0.75
+    gapBeforeSeconds: 0
+    damageClass: 0
+    deflectable: 1
+    interruptClass: 0
+    condition: 0
+    conditionMin: 0
+    conditionMax: 0
+    projectileCount: 0

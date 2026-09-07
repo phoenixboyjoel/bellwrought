@@ -272,9 +272,29 @@ RIG_TYPE_EXPECTED = {
 }
 RIG_TYPES_WITH_MANTLE = (RIG_TYPE_HUMANOID, RIG_TYPE_PLAYER)
 
+# C3 addition (2026-09-06, boss art): a rig whose skeleton is not humanoid declares its own required
+# bone list on the armature, exactly like `bw_required_clips` declares its required actions. The
+# quadruped bosses have no Clavicle/Hand/Toe humanoid limb chain to fall back on, and the previous
+# fallback (unknown rig type -> humanoid) failed every one of them with "missing bone/socket".
+# Purely additive: no existing rig sets the property, so every existing rig keeps its old expected set.
+EXPECTED_BONES_PROP = "bw_expected_bones"
+
+
+def declared_expected_bones(arm):
+    """Bone names declared on the armature via `bw_expected_bones` (comma-separated), or None."""
+    raw = arm.get(EXPECTED_BONES_PROP) if arm is not None else None
+    if not raw:
+        return None
+    names = [t.strip() for t in str(raw).split(",") if t.strip()]
+    return names or None
+
 
 def expected_bones_for(arm):
-    """Required bone names for `arm` according to its `bw_rig_type` (see RIG_TYPE_EXPECTED)."""
+    """Required bone names for `arm`: its declared `bw_expected_bones` list when present, else the
+    set its `bw_rig_type` selects (see RIG_TYPE_EXPECTED)."""
+    declared = declared_expected_bones(arm)
+    if declared is not None:
+        return declared
     fn = RIG_TYPE_EXPECTED.get(rig_type_of(arm), _expected_humanoid)
     return fn(arm)
 
