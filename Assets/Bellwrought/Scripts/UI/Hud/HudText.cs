@@ -1,7 +1,8 @@
-// Bellwrought.Presentation — one text surface, two backends. TMP is used when TMP Essential Resources are imported
-// (D-015 fonts land as TMP SDF atlases); the legacy uGUI Text with the built-in LegacyRuntime font is the fallback the
-// generator uses today because the project has no `Assets/TextMesh Pro` folder and TextMeshProUGUI dereferences a null
-// TMP_Settings in that state. Swapping the font later touches only this component.
+// Bellwrought.Presentation — one text surface, two backends. TMP is what the HUD actually uses: since B10 every text
+// surface carries a D-015 face (Alegreya SC display, Inter body) baked to an SDF atlas by FontAssetGenerator. The
+// legacy uGUI Text path with the built-in LegacyRuntime font survives only as the fallback for a project state where
+// no TMP font asset exists at all — TextMeshProUGUI dereferences a null TMP_Settings there. Which face a surface gets
+// is decided once, in HudPrefabGenerator; nothing downstream of this component needs to know.
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;

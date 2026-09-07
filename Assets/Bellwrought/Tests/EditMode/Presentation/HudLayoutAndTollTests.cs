@@ -7,10 +7,17 @@
 //     — the run the critics reviewed showed toll 0 for 1316 ticks while the player actually held 100;
 //   * the hard-lock marker follows the LockChanged event and nothing polls the camera for it;
 //   * the riposte window is HUD state for the whole punish window, not for the frames the burst particles live.
+// Critic-cycle-2 defect 5 and D-015 typography (B10), pinned:
+//   * the target name and the punish-window announcement are on separate anchors with real clearance between them —
+//     they used to share the row 116 px from the top and were drawn through each other for the whole Break window;
+//   * the HUD's text is bound to the two licensed faces (Alegreya SC display, Inter body), not to TMP's LiberationSans
+//     default, and each of those font assets really is that family with the HUD's character set baked into one atlas.
 using Bellwrought.Core;
 using Bellwrought.Presentation;
 using Bellwrought.Presentation.Editor;
 using NUnit.Framework;
+using TMPro;
+using UnityEditor;
 using UnityEngine;
 
 namespace Bellwrought.Tests.EditMode.Presentation
@@ -99,6 +106,98 @@ namespace Bellwrought.Tests.EditMode.Presentation
             Assert.IsFalse(Covers(HudSpriteFactory.VigilBlade, 0.22f, 0.66f));
         }
 
+        [Test]
+        public void TargetNameAndPunishLabelAreOnSeparateRows()
+        {
+            float nameTop = HudPrefabGenerator.TargetNameTop;
+            float nameBottom = nameTop + HudPrefabGenerator.TargetNameHeight;
+            float punishTop = HudPrefabGenerator.RiposteTop;
+            Assert.Greater(punishTop, nameBottom,
+                "the boss name and the RIPOSTE announcement were drawn at the same anchor (both centred on row 116)");
+            Assert.GreaterOrEqual(punishTop - nameBottom, HudPrefabGenerator.MinLabelRowGap,
+                "and they need real clearance, not one pixel of it");
+            // It also has to clear the Break bar it announces, or the two run together the way the health bars did.
+            float breakBottom = HudPrefabGenerator.TargetBarTop + HudPrefabGenerator.BreakBarOffset + HudPrefabGenerator.BreakBarHeight;
+            Assert.GreaterOrEqual(punishTop - breakBottom, HudPrefabGenerator.MinLabelRowGap,
+                "the punish label hangs below the Break bar with the same clearance");
+        }
+
+        // ---------------------------------------------------------------- typography (D-015)
+
+        [Test]
+        public void GeneratedFontAssetsAreTheLicensedFamiliesNotTheTmpDefault()
+        {
+            AssertFace(FontAssetGenerator.BodyFontAssetPath, FontAssetGenerator.BodyFamilyName);
+            AssertFace(FontAssetGenerator.DisplayFontAssetPath, FontAssetGenerator.DisplayFamilyName);
+        }
+
+        [Test]
+        public void EveryFontShipsItsOpenFontLicenceBesideIt()
+        {
+            // The OFL only permits bundling "provided that each copy contains the above copyright notice and this
+            // license". A face without its licence file next to it is a licensing defect, not a cosmetic one.
+            foreach (string licence in new[] { FontAssetGenerator.DisplayLicensePath, FontAssetGenerator.BodyLicensePath })
+            {
+                TextAsset text = AssetDatabase.LoadAssetAtPath<TextAsset>(licence);
+                Assert.IsNotNull(text, licence + " is missing; the OFL requires the licence to travel with the font");
+                StringAssert.Contains("SIL OPEN FONT LICENSE", text.text.ToUpperInvariant(), licence + " is not an OFL text");
+                StringAssert.Contains("Copyright", text.text, licence + " has lost its copyright line");
+            }
+            foreach (string source in new[] { FontAssetGenerator.DisplaySourcePath, FontAssetGenerator.BodySourcePath })
+                Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Font>(source), source + " is missing");
+        }
+
+        [Test]
+        public void HudTextUsesTheDisplayFaceForNamesAndTheBodyFaceForEverythingElse()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabGenerator.PrefabPath);
+            Assert.IsNotNull(prefab, HudPrefabGenerator.PrefabPath + " is missing; run regenerate_unity_content.ps1");
+            TMP_FontAsset display = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetGenerator.DisplayFontAssetPath);
+            TMP_FontAsset body = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetGenerator.BodyFontAssetPath);
+            Assert.IsNotNull(display);
+            Assert.IsNotNull(body);
+
+            TextMeshProUGUI[] texts = prefab.GetComponentsInChildren<TextMeshProUGUI>(true);
+            Assert.Greater(texts.Length, 0, "the HUD prefab has no TextMeshPro surfaces: it fell back to legacy Text");
+            int names = 0;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                TextMeshProUGUI t = texts[i];
+                Assert.IsNotNull(t.font, t.name + " has no font asset");
+                Assert.AreNotEqual(FontAssetGenerator.TmpDefaultFamilyName, t.font.faceInfo.familyName,
+                    t.name + " is still bound to TMP's default face instead of a D-015 family");
+                if (t.name == "TargetName")
+                {
+                    names++;
+                    Assert.AreSame(display, t.font, "the target/boss name is display text: it is set in " + FontAssetGenerator.DisplayFamilyName);
+                }
+                else
+                {
+                    Assert.AreSame(body, t.font, t.name + " is read, not proclaimed: it is set in " + FontAssetGenerator.BodyFamilyName);
+                }
+            }
+            Assert.AreEqual(1, names, "the target name must be drawn exactly once — two labels at one anchor is the cycle-2 defect");
+        }
+
+        [Test]
+        public void TargetNameAndRiposteLabelOccupyDifferentRowsInTheBuiltPrefab()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabGenerator.PrefabPath);
+            Assert.IsNotNull(prefab, HudPrefabGenerator.PrefabPath + " is missing; run regenerate_unity_content.ps1");
+            RectTransform name = FindRect(prefab.transform, "TargetName");
+            RectTransform riposte = FindRect(prefab.transform, "RiposteLabel");
+            Assert.IsNotNull(name, "TargetName is missing from the HUD prefab");
+            Assert.IsNotNull(riposte, "RiposteLabel is missing from the HUD prefab");
+            // Measured off the serialized prefab, not off the constants: this is what actually got built.
+            float nameTop = TopFromCanvas(name);
+            float nameBottom = nameTop + name.sizeDelta.y;
+            float riposteTop = TopFromCanvas(riposte);
+            Assert.AreNotEqual(nameTop, riposteTop, "both labels were anchored to the same row and drawn through each other");
+            Assert.GreaterOrEqual(riposteTop - nameBottom, HudPrefabGenerator.MinLabelRowGap,
+                "the punish announcement sits " + (riposteTop - nameBottom) + " px below the name; it needs " +
+                HudPrefabGenerator.MinLabelRowGap);
+        }
+
         // ---------------------------------------------------------------- Toll / lock / riposte behaviour
 
         [Test]
@@ -175,6 +274,58 @@ namespace Bellwrought.Tests.EditMode.Presentation
         }
 
         // ---------------------------------------------------------------- helpers
+
+        /// <summary>One generated font asset really is the family it claims, baked, in one atlas, covering the HUD's set.</summary>
+        private static void AssertFace(string assetPath, string expectedFamily)
+        {
+            TMP_FontAsset asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+            Assert.IsNotNull(asset, assetPath + " is missing; run the FontAssets content generator");
+            Assert.AreEqual(expectedFamily, asset.faceInfo.familyName, assetPath + " is not " + expectedFamily);
+            Assert.AreNotEqual(FontAssetGenerator.TmpDefaultFamilyName, asset.faceInfo.familyName,
+                "this is TMP's bundled default face, not the licensed one the direction chose");
+            Assert.AreEqual(AtlasPopulationMode.Static, asset.atlasPopulationMode,
+                "a shipped face is baked: no source font at runtime and no glyph rasterised during play");
+            Assert.IsNotNull(asset.atlasTextures);
+            Assert.AreEqual(1, asset.atlasTextures.Length, "the whole character set belongs in one atlas texture");
+            uint[] wanted = FontAssetGenerator.CharacterSet();
+            Assert.AreEqual(wanted.Length, asset.characterTable.Count,
+                "the atlas holds " + asset.characterTable.Count + " of the " + wanted.Length + " characters the HUD can draw");
+            // Spot-check the two ends and one Latin-1 accent: a table of the right size but the wrong contents still fails.
+            foreach (uint c in new uint[] { 0x0020, 0x0041, 0x0039, 0x00C9, 0x2014, 0x2192, 0x25C6 })
+                Assert.IsTrue(asset.HasCharacter((int)c), assetPath + " has no glyph for U+" + c.ToString("X4"));
+        }
+
+        private static RectTransform FindRect(Transform root, string name)
+        {
+            if (root.name == name) return root as RectTransform;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                RectTransform hit = FindRect(root.GetChild(i), name);
+                if (hit != null) return hit;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Pixels from the canvas top to a rect's top edge, for the top-anchored branch of the HUD (every rect there is
+        /// point-anchored at y = 1). Read off the serialized prefab so the assertion covers what was actually built,
+        /// without needing a canvas layout pass in an EditMode test.
+        /// </summary>
+        private static float TopFromCanvas(RectTransform rect)
+        {
+            float top = 0f;
+            RectTransform current = rect;
+            while (current != null && current.parent != null)
+            {
+                Assert.AreEqual(1f, current.anchorMin.y, 1e-4f, current.name + " is not anchored to the top edge");
+                Assert.AreEqual(1f, current.anchorMax.y, 1e-4f, current.name + " is not anchored to the top edge");
+                // anchoredPosition is the pivot relative to the parent's top; the top edge is above the pivot by
+                // (1 - pivot.y) of the rect's height.
+                top += -current.anchoredPosition.y - (1f - current.pivot.y) * current.sizeDelta.y;
+                current = current.parent as RectTransform;
+            }
+            return top;
+        }
 
         private static bool InRing(float u, float v, float inner)
         {

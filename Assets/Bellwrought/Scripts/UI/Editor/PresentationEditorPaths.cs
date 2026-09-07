@@ -90,8 +90,24 @@ namespace Bellwrought.Presentation.Editor
         }
 
         /// <summary>
+        /// The display/ceremonial face (Alegreya SC, D-015): boss and target names, headlines, inscriptions.
+        /// Null until FontAssetGenerator (order 60) has run; callers fall back to <see cref="TmpFont"/>.
+        /// </summary>
+        public static TMPro.TMP_FontAsset DisplayFont()
+        {
+            return AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(FontAssetGenerator.DisplayFontAssetPath);
+        }
+
+        /// <summary>The UI body face (Inter, D-015): numbers, labels, prompts, captions, everything that is read, not proclaimed.</summary>
+        public static TMPro.TMP_FontAsset BodyFont()
+        {
+            return AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(FontAssetGenerator.BodyFontAssetPath);
+        }
+
+        /// <summary>
         /// The first TMP font asset in the imported Essential Resources, or null when TMP was never imported. Looked up by
-        /// search rather than by a hard-coded path so a project that imports a different font set still binds.
+        /// search rather than by a hard-coded path so a project that imports a different font set still binds. This is the
+        /// TMP default face (LiberationSans SDF) — a last-resort fallback, never the intended typography (D-015).
         /// </summary>
         public static TMPro.TMP_FontAsset TmpFont()
         {

@@ -76,6 +76,13 @@ try {
         if ($c -match '^[0-9a-f]{7}') { $build7 = $c.Substring(0, 7) }
     }
 
+    # A smoke run has to end by itself. Without this the player is killed at the timeout and reports exit 4 whether it
+    # booted cleanly or hung, which is the opposite of what a smoke test is for. 45 s clears the observed 11.2 s boot
+    # with room to spare; pass -ExitAfterSeconds explicitly to override.
+    if ($Smoke -and $ExitAfterSeconds -le 0) {
+        $ExitAfterSeconds = 45
+        Write-BellwroughtLine 'INFO  -Smoke: exit-after-seconds defaulted to 45 s so the player ends the run itself'
+    }
     $args = @('-logFile', $playerLog, '-screen-width', "$Width", '-screen-height', "$Height", '-screen-fullscreen', (('0', '1')[[bool] $Fullscreen]))
     $qaSave = ''
     if (-not $isRelease) {
