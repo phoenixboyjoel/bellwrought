@@ -199,6 +199,29 @@ are starting values unless a capture/playtest changed them (then the evidence is
   messages 882df8f, f439a0f); offline compiles cannot see them, which is the reason root runs every suite.
 - Consequences: 220 EditMode + 70 PlayMode tests green; the Input System behaviour is recorded for Wave C agents.
 
+## D-022 Boss art integration: materials, sockets, and non-humanoid rigs (2026-09-06)
+- Decision, three rulings on questions C3 raised rather than guessing at:
+  1. **Material families.** SHARED_CONTRACTS section 13's family list gains **`amber`** and **`chain`**. Section 11.6 names
+     "old brass and sickly amber" as Morrowfang's colour language, so amber is a real family and not a one-off; a trailing
+     chain is a distinct surface that later wardens will want analogues of. The canonical names are `m_<boss>_amber` and
+     `m_<boss>_chain`. **The prefab generator assigns materials to renderers explicitly**, so binding must go through the
+     published slot mapping, never through a name coincidence between the FBX and the project material. Verify by rendering
+     at integration: the amber must be in the collar and nowhere else.
+  2. **Socket names stay `Hit_*`.** C2 expected lowercase `socket_*`, but lowercase violates the rig's bone-name rule, and a
+     naming convention is not worth breaking a validator that catches real defects. C3 publishes the mapping; the brain
+     consumes it. The quadruped's capsule chains (jaw, both foreclaws, shoulder, collar, chain) are the equivalent of the
+     player weapons' `wpn_*` chain.
+  3. **`bw_rig.py` may describe non-humanoid rigs.** C3 added six additive lines so a rig can declare its own bone list.
+     Accepted: without it every quadruped boss fails `validate_rigs`, the file's own comment anticipates the need, and five
+     of the six remaining wardens are not humanoid. It is B4's file; the change is additive and the validators stay green.
+- Why: three agents built the same boss from different sides and disagreed on names at exactly the seams where a silent
+  mismatch would look like art that renders in the wrong colour. Ruling now, in one place, is cheaper than three agents each
+  guessing consistently-but-differently.
+- Consequences: the roster agents (Wave C) inherit a settled convention. Any boss whose signature colour needs a new family
+  extends the section 13 list by decision rather than by inventing a name in its own generator.
+- Not verified: nothing about Morrowfang's art has been through Unity. The material mapping, and whether the amber actually
+  reads as the collar at the gameplay camera, are integration facts and are checked by rendering, not by reading the names.
+
 ## D-021 Clip entry poses (2026-09-06)
 - Decision: a clip's frame 0 is its **entry pose** and must match the pose the clip is actually entered from, not the
   idle stance by default. Idle is the entry for most attacks; the exceptions are declared per clip in
