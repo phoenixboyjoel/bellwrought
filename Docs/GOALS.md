@@ -7,6 +7,7 @@ or in the Q:\PFS-Media evidence tree. Subagent reports are not evidence.
 |---|---|---|---|---|---|
 | 0 | Preserve, research, and architect | CLEARED | 2026-09-04 | 2026-09-05 | Docs/CLAUDE_RUNTIME.md, Docs/ROLLBACK.md (tag `v0.1.0-fencepost0`), Docs/RESEARCH_DOSSIER.md, Docs/WaveA/A1..A6, Docs/SHARED_CONTRACTS.md, `Logs/unity_editor_20260905-*.log` (batch import exit 0, 0 errors), `TestResults/EditMode/20260905-101314.xml` (42/42), `Logs/offline/*_compile.log` (5 assemblies 0 err/0 warn) |
 | 1 | Combat Laboratory | ACTIVE | 2026-09-05 | | see Fencepost 1 section below |
+| 2 | The Unrung Cloister + Golden Boss Morrowfang | ACTIVE | 2026-09-06 | | see Fencepost 2 section below |
 | 2 | Golden Boss vertical slice (Morrowfang) | pending | | | |
 | 3 | Complete boss roster | pending | | | |
 | 4 | Complete demonstration (hub, Pilgrimage, Vows) | pending | | | |
@@ -34,6 +35,38 @@ Completion conditions (all required):
 - [x] all six Wave A reports complete (Docs/WaveA/A1..A6) — all accepted 2026-09-05 (A1 Partial: text-only research, footage deferred to F0-15; A2 Partial: Unity CLI runs staged but blocked by R-001; A5 rerun after the 429 termination)
 - [x] no unresolved P0 security, data-loss, licensing, or toolchain issue - R-001 MITIGATED (recurs monthly;
       `verify_environment.ps1` detects it), R-002 MITIGATED, R-010 MITIGATED; no secrets in the repo
+
+## Fencepost 2 - exact goal text (ACTIVE, opened 2026-09-06 at Joel's direction)
+
+**Opened while Fencepost 1 is still open, deliberately and at the user's explicit request** ("create out the centralized
+area, and integrate in the bosses so i can feel out the rest of the stuff"). Fencepost 1's open defects - R-028 (light
+attacks register damage 13-35 ticks after the blade is already touching) and R-029 (the glaive's clips hold it
+near-vertical so its blade band is unreachable) - are NOT fixed and will be inherited by every boss fight built on this
+combat core. They stay open and tracked; widening scope does not close them.
+
+`/goal` The Unrung Cloister is a real, walkable hub with its stations and six warden doors, and Morrowfang - Hound of the
+First Toll - is a modeled, rigged, animated, two-phase boss in a finished arena, reachable from the hub and beatable with
+all three weapons, with HUD, sound, VFX, death and retry, on evidence the contact gate can actually fail.
+
+Scope discipline the spec requires and root is keeping (section 4, Wave C): **Morrowfang establishes the production
+standard and the other five bosses are not started until it passes the Golden Boss gate.** The hub therefore ships with
+all six warden doors present and the unlock progression wired (section 14.3), with Morrowfang playable and the other five
+doors honestly marked as not yet built - the shape of the whole game to walk around, one real fight inside it. Faking five
+bosses to fill the doors would be exactly the "graybox bosses" the spec forbids (section 2.5).
+
+- [ ] The Unrung Cloister: circular cloister ~28 m, the Silent Bell, the Three Reliquaries (weapon selection), a Practice
+      Effigy, six Warden Doors, the Echo Ledger, the Return plinth, settings/accessibility alcove. Any active station
+      reachable within 12 s (section 14.2)
+- [ ] Scene flow: Hub <-> boss arena <-> Combat Lab without a full reload stall; death to regaining control under 5 s;
+      hub to selected boss under 12 s (section 2.4)
+- [ ] Boss access progression wired per section 14.3 (Morrowfang open immediately; the rest gated behind clears)
+- [ ] Morrowfang: final model, rig, clips, materials, boss brain on the shared framework, complete attack set with honest
+      telegraphs and recoveries, two phases (section 15.8: a phase is not the same moves faster), arena, camera profile,
+      sound; 1,050-1,250 HP (section 15.7)
+- [ ] Morrowfang is beatable with each of the three weapons, and each clear is on film
+- [ ] Contact evidence for the fight passes the CORRECTED gate (first contact, band agreement, weapon proven drawn) -
+      not the gate as it stood before 2026-09-06, which could not fail
+- [ ] Golden Boss critic gate: independent average >= 8.5 with no category below 8.0 (section, Fencepost 2)
 
 ## Fencepost 1 - exact goal text (ACTIVE, opened 2026-09-05)
 
