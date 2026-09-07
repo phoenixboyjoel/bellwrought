@@ -1,7 +1,11 @@
 # Playing the Combat Laboratory (Fencepost 1)
 
-What exists right now is the **Combat Laboratory**: The Unfinished, three weapons, and the Practice Effigy in the
-Unrung Cloister's practice arena. There is no hub, no boss, no music and no retry flow yet — those are later fenceposts.
+You now start in **The Unrung Cloister**, the hub. From there you can reach the Combat Laboratory, swap weapons at the
+three reliquaries, hit the Practice Effigy, and go through Morrowfang's door into the Courtyard of the First Toll.
+
+There is no title screen or music yet, and five of the six warden doors say **NOT YET FORGED** because those fights do not
+exist. That is deliberate: the doors and the unlock progression are real so you can see the shape of the game, and I would
+rather they say so than pretend.
 
 ## Run it
 
@@ -9,7 +13,7 @@ Unrung Cloister's practice arena. There is no hub, no boss, no music and no retr
 C:\PFS\projects\bellwrought\Builds\Development\BELLWROUGHT.exe
 ```
 
-It boots straight into the Combat Lab (there is no Title scene yet, so the Development build routes there on purpose).
+It boots straight into the Cloister (there is no Title scene yet, so the Development build routes there on purpose).
 Windowed 1920x1080. Close with Alt+F4 or Esc then quit.
 
 ## Controls (keyboard and mouse)
@@ -42,6 +46,19 @@ slow motion, which is the best way to look closely at a swing).
 Outside a scripted scenario the effigy runs `TelegraphedSwing`: it telegraphs, swings, and can be guarded, perfect
 guarded and dodged. Break it and it holds a broken pose for a punish window before recovering. Health and Break refill
 after ten quiet seconds, never during or just after a punish window.
+
+## Morrowfang, Hound of the First Toll
+
+The first warden. 1,180 HP, two phases, eleven attack branches. Phase two is not the same fight faster: the pounce starts
+landing *beyond* you so the punish you learned stops working, the floor hazard gains a second axis, and the safe side of
+its sweeping arc flips after a visible tell.
+
+Two things the telemetry says, which will shape how it feels:
+
+- **Break is bought with your Break tools, not by punishing recoveries.** Answering Edge, Pommel Toll, Coffin Swing and
+  Haft Check. Punish windows alone yield zero Breaks with either weapon, because no recovery in the fight is long enough.
+- **The Break count is not tuned yet.** A Maul player measures 3-5-6 Breaks where the design wants 2-3, and the numbers sit
+  awkwardly either side of the target, so it is recorded as open rather than fudged.
 
 ## Known rough edges, so they are not a surprise
 

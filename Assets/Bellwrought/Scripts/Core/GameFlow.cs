@@ -216,14 +216,26 @@ namespace Bellwrought.Core
                         RequestScene(ScenePaths.StateOf(route), route);
                     }
 #if BELLWROUGHT_DEV
-                    // Development builds: with no Title scene in the build a person could never reach the lab (critic cycle 1).
-                    // Enter the Combat Lab once; QA scenario routes (-bw-scenario) take precedence and Release builds never do this.
-                    if (!_autoLabRouted && _titleWithoutContent && _scenarioRoute == null && _state == GameFlowState.Title
-                        && UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(ScenePaths.CombatLab) >= 0)
+                    // Development builds: with no Title scene in the build a person could never reach the game at all (critic
+                    // cycle 1). Land in The Unrung Cloister, which reaches the lab, Morrowfang and the reliquaries; fall back to
+                    // the Combat Lab when the hub is not in this build. QA scenario routes (-bw-scenario) take precedence and
+                    // Release builds never do this.
+                    if (!_autoLabRouted && _titleWithoutContent && _scenarioRoute == null && _state == GameFlowState.Title)
                     {
-                        _autoLabRouted = true;
-                        Debug.Log(BootTag + " no Title scene in this Development build; entering the Combat Lab");
-                        RequestScene(GameFlowState.CombatLab, ScenePaths.CombatLab);
+                        bool hasHub = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(ScenePaths.Hub) >= 0;
+                        bool hasLab = UnityEngine.SceneManagement.SceneUtility.GetBuildIndexByScenePath(ScenePaths.CombatLab) >= 0;
+                        if (hasHub)
+                        {
+                            _autoLabRouted = true;
+                            Debug.Log(BootTag + " no Title scene in this Development build; entering The Unrung Cloister");
+                            RequestScene(GameFlowState.Hub, ScenePaths.Hub);
+                        }
+                        else if (hasLab)
+                        {
+                            _autoLabRouted = true;
+                            Debug.Log(BootTag + " no Title scene and no hub in this Development build; entering the Combat Lab");
+                            RequestScene(GameFlowState.CombatLab, ScenePaths.CombatLab);
+                        }
                     }
 #endif
                     return;
