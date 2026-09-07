@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.0930755">
+  <test-suite type="TestSuite" id="1202" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="125" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.093076" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1035" name="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.084710" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="40712" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1036" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.083988" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1037" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.083562" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1038" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.083267" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1039" name="Bosses" fullname="Bellwrought.Tests.PlayMode.Bosses" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.083004" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestSuite" id="1040" name="Morrowfang" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.082720" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-suite type="TestFixture" id="1023" name="MorrowfangDiagnosticTemp" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.081610" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                  <properties>
+                    <property name="Category" value="Diag" />
+                  </properties>
+                  <test-case id="1024" name="Diag_FightTelemetry" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp.Diag_FightTelemetry" methodname="Diag_FightTelemetry" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp" runstate="Runnable" seed="1744835561" result="Passed" start-time="2026-09-07 03:51:09Z" end-time="2026-09-07 03:51:09Z" duration="0.070584" asserts="0">
+                    <properties>
+                      <property name="_JOINTYPE" value="UnityCombinatorial" />
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                    <output><![CDATA[[Boss] BossEncounter without a BossDefinition
+DIAG-TELEMETRY
+=== PHASE 1 over 180 s, player circling 2.2-6.8 m ===
+attacks frozen: 63  => 21.0 per minute
+recoveries: 62  totalSeconds=62.3  mean=1.00 s  >=1.5s: 0 (0%)  >=1.9s: 0 (0%)
+active-hitbox seconds: 40.8  (22.6% of the fight the boss is dangerous)
+distance min/mean/max: 0.50 / 5.99 / 14.45
+state seconds: Telegraph=39.5 Attack=54.7 Recover=62.3 Acquire=21.7 Reposition=1.8
+branch use:
+  morrowfang.p1.dragging_circle x15
+  morrowfang.p1.collar_toll x17
+  morrowfang.p1.chain_pounce x13
+  morrowfang.p1.shoulder_rush x11
+  morrowfang.p1.rake_bite_delay x2
+  morrowfang.p1.foreclaw_rake x3
+  morrowfang.p1.bell_jaw_snap x2
+=== PHASE 2 over 180 s, player circling 2.2-6.8 m ===
+attacks frozen: 55  => 18.3 per minute
+recoveries: 54  totalSeconds=56.8  mean=1.05 s  >=1.5s: 0 (0%)  >=1.9s: 0 (0%)
+active-hitbox seconds: 40.5  (22.5% of the fight the boss is dangerous)
+distance min/mean/max: 0.09 / 4.92 / 12.19
+state seconds: Attack=69.5 Recover=56.8 Acquire=18.9 Telegraph=34.5 Reposition=0.3
+branch use:
+  morrowfang.p2.twin_pounce x11
+  morrowfang.p2.broken_toll x6
+  morrowfang.p1.chain_pounce x11
+  morrowfang.p1.dragging_circle x9
+  morrowfang.p1.foreclaw_rake x5
+  morrowfang.p1.shoulder_rush x6
+  morrowfang.p2.chain_reversal x5
+  morrowfang.p1.bell_jaw_snap x1
+  morrowfang.p1.rake_bite_delay x1
+
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                  </test-case>
+                </test-suite>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

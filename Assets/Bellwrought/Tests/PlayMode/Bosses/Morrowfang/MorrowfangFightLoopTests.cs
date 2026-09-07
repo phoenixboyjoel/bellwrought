@@ -61,24 +61,11 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
 
             _boss = MorrowfangDataBuilder.BuildInMemory(out _branches, out _phaseOne, out _phaseTwo);
 
-            // BossEncounter cannot build ANY boss right now: BossDefinition.cs:97 requires `IdRules.IsValidId(bossId)`
-            // (which needs at least one dot) AND `bossId.IndexOf('.') < 0` (which forbids one), so ToRuntime returns null
-            // for every BossDefinition in the project. Morrowfang is the first one, so nothing had hit it before.
-            // These tests exercise the real encounter and cannot be worked around; they run the moment that line is fixed.
-            // Pinned by Tests/EditMode/Bosses/Morrowfang/MorrowfangFrameworkBlockerTests.
+            // The encounter is only worth driving if the shipping data actually converts; a null runtime would otherwise
+            // surface as nine unrelated behavioural failures. (This used to be an Assert.Ignore around the boss-id
+            // blocker in BossDefinition.Validate; root fixed it with IdRules.IsValidToken, so it is a hard assert now.)
             List<string> problems = new List<string>();
-            if (_boss.ToRuntime(problems) == null)
-            {
-                bool onlyTheBlocker = problems.Count > 0;
-                for (int i = 0; i < problems.Count; i++)
-                    if (problems[i].IndexOf("bossId must be a single lowercase token", System.StringComparison.Ordinal) < 0) onlyTheBlocker = false;
-                Assert.Ignore(onlyTheBlocker
-                    ? "BLOCKED, not passing: BossDefinition.cs:97 rejects every possible bossId, so BossEncounter cannot build. "
-                      + "Fix: `if (bossId.IndexOf('.') >= 0 || !IdRules.IsValidId(bossId + \".x\"))` (or drop IsValidId there and check "
-                      + "the token directly). See Docs/WaveC/C2_morrowfang_report.md, shared-contract request 1. "
-                      + "These 9 PlayMode tests are UNVERIFIED until then."
-                    : "BLOCKED: the Morrowfang data did not validate:\n" + string.Join("\n", problems));
-            }
+            Assert.IsNotNull(_boss.ToRuntime(problems), "the Morrowfang data did not validate:\n" + string.Join("\n", problems));
 
             _bossGo = new GameObject("Morrowfang");
             _bossGo.transform.position = Vector3.zero;
@@ -172,7 +159,20 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             yield return null;
         }
 
-        /// <summary>§15.12 / A4 §13.2: every attack in both pools can be forced deterministically, and comes out.</summary>
+        /// <summary>
+        /// §15.12 / A4 §13.2: every attack in both pools can be forced deterministically, and comes out.
+        ///
+        /// "Deterministically" is load-bearing, and the first version of this test was not. It let the boss fight
+        /// autonomously through the pre-roll and then placed the player at a world-space point as if the boss were still
+        /// at the origin — by then the boss had repositioned metres away, so a row meant to stand at 10.0 m actually stood
+        /// at 2.07 m and the forced branch was legitimately out of band. It also left the previous row's cooldown and
+        /// anti-repeat state on the machine, and a force never clears them (BossStateMachine.Decide short-circuits on the
+        /// forced index, so LastBranchIndex can never change while one is pending). This is the Practice path
+        /// (IPracticeScenario.SuppressAutonomy), so it drives it: autonomy off, the player placed relative to the boss's
+        /// own pose. Every hard safety filter the forced path actually owes — band, angle, runway, frame, token,
+        /// projectile budget — is still enforced by BossBrain.CheckForced; only the pacing rules that a force is allowed
+        /// to defer are taken out of the way. Live-fight variety is proved by Fight_RunsTheWholeLifecycle instead.
+        /// </summary>
         [UnityTest]
         public IEnumerator EveryAuthoredAttackIsForceable()
         {
@@ -182,13 +182,14 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             {
                 MorrowfangBranch row = rows[i];
                 _encounter.ResetEncounter(1234u + (uint)i);
+                _encounter.SuppressAutonomy(true);
                 _encounter.SetPhase(row.Phase, false);
                 _encounter.Begin();
                 Step(Sim.TicksFromSeconds(MorrowfangTuning.IntroSeconds) + 4);
 
-                // stand inside the branch's own selection band so the forced branch passes the hard safety filters
+                // stand inside the branch's own selection band, measured from where the boss actually is and facing
                 float distance = Mathf.Clamp(0.5f * (row.DistanceMin + row.DistanceMax), row.DistanceMin + 0.1f, row.DistanceMax - 0.1f);
-                _player.Position = new Vector3(0f, 0f, distance);
+                _player.Position = _encounter.Motor.Position + _encounter.Motor.Forward * distance;
                 _player.Committed = PlayerCommittedState.Idle;
                 Step(4);
 
@@ -207,6 +208,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
                 if (!telegraphed) missing.Add(row.BranchId + ": never telegraphed");
                 else if (!active) missing.Add(row.BranchId + ": telegraphed but no active window opened");
             }
+            _encounter.SuppressAutonomy(false);
             Assert.IsEmpty(missing, string.Join("\n", missing));
             yield return null;
         }
@@ -298,11 +300,20 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
         /// <summary>
         /// §15.5 / §16.5, end to end: force a Chain Pounce, let it lock, then teleport the player. The landing has to be
         /// where the player WAS at the lock tick, not where they are now. This is the test that would catch homing.
+        ///
+        /// ForceAGapCloser: these two run with autonomy suppressed, the Practice path ForceAttack belongs to. A forced
+        /// branch that is out of band sends the machine to RepositionGoal.Approach (BossStateMachine.Decide), which closes
+        /// to BossMotor.PreferredBandMax = 4.0 m and never backs off — so against a stationary player a forced GAP-CLOSER
+        /// (Chain Pounce needs 4.5-11 m) walks itself permanently out of its own band and can never come out. That is a
+        /// real framework gap, recorded in the C2 report: the reposition after a rejected force should aim at the FORCED
+        /// branch's band, not at the boss's generic preferred band. Suppressing autonomy stops the boss repositioning at
+        /// all, which is what Practice does, and keeps these two tests about tracking and slide rather than about pacing.
         /// </summary>
         [UnityTest]
         public IEnumerator Pounce_LandsWhereThePlayerWasAtTheLockTick()
         {
             _encounter.ResetEncounter(4242u);
+            _encounter.SuppressAutonomy(true);   // see ForceAGapCloser below
             _encounter.Begin();
             Step(Sim.TicksFromSeconds(MorrowfangTuning.IntroSeconds) + 4);
 
@@ -338,6 +349,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
         public IEnumerator Pounce_SlidesNoFurtherThanHalfAMetreAfterContact()
         {
             _encounter.ResetEncounter(77u);
+            _encounter.SuppressAutonomy(true);   // see ForceAGapCloser above
             _encounter.Begin();
             Step(Sim.TicksFromSeconds(MorrowfangTuning.IntroSeconds) + 4);
             _player.Position = new Vector3(0f, 0f, 8f);

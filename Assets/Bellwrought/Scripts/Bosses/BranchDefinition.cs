@@ -32,6 +32,17 @@ namespace Bellwrought.Bosses
         public float conditionMax = 0f;
         [Tooltip("Hostile projectiles this step spawns (reserved from ProjectileBudget at selection).")]
         public int projectileCount = 0;
+
+        // ---- per-step cue (A4 §9). A step overrides the branch's cue exactly when cueId is non-empty; then its own
+        //      accessibilityTag and cueSeverity apply too. Empty = inherit all three from the branch.
+        [Tooltip("Optional per-step cue id. Empty inherits the branch's. An undeflectable melee step that is NOT the first must set it, because the branch's cue announces step 0.")]
+        public string cueId = "";
+        public AccessibilityTag accessibilityTag = AccessibilityTag.None;
+        public CueSeverity cueSeverity = CueSeverity.Medium;
+
+        public bool OverridesCue => !string.IsNullOrEmpty(cueId);
+        /// <summary>An undeflectable melee step: the thing A4 §9's shared cue pair exists to announce. Projectile steps read as projectiles instead.</summary>
+        public bool IsUndeflectableMelee => deflectable == DeflectableBy.None && projectileCount == 0;
     }
 
     [CreateAssetMenu(menuName = "Bellwrought/Bosses/Branch Definition", fileName = "Branch")]
@@ -117,12 +128,38 @@ namespace Bellwrought.Bosses
                     if (s.projectileCount < 0) problems.Add(sn + ": projectileCount < 0");
                     if (s.condition == StepConditionKind.PlayerInDistanceBand && s.conditionMax <= s.conditionMin) problems.Add(sn + ": condition band invalid");
                     if (s.condition != StepConditionKind.Always && i == 0) problems.Add(sn + ": the first step cannot be conditional (the branch is selected as a whole)");
-                    if (s.deflectable == DeflectableBy.None && s.projectileCount == 0) anyUndeflectable = true;
+                    if (s.IsUndeflectableMelee) anyUndeflectable = true;
+
+                    // A4 §9's shared pair announces a step, not a branch, and the branch's own cue announces STEP 0 (it is
+                    // what TelegraphStarted carries). Validating "any step is undeflectable ⇒ the BRANCH carries the
+                    // undeflectable cue" forced a mixed branch to lie about its deflectable steps: Morrowfang's First Toll
+                    // Frenzy opens with three perfect-guardable steps and ends with an undeflectable rush, and the old rule
+                    // made its telegraph say the whole sequence was unguardable — which throws away the culmination's own
+                    // Break opportunity (§16.5 rake = 24 Break on a perfect guard). So the rule is per step now.
+                    if (s.IsUndeflectableMelee)
+                    {
+                        string effectiveCue = s.OverridesCue ? s.cueId : cueId;
+                        AccessibilityTag effectiveTag = s.OverridesCue ? s.accessibilityTag : accessibilityTag;
+                        if (effectiveCue != BrokenRingFloorCue) problems.Add(sn + ": undeflectable melee step must be announced by the shared cue '" + BrokenRingFloorCue + "' (A4 §9); it carries '" + effectiveCue + "'");
+                        if (effectiveTag != AccessibilityTag.Undeflectable) problems.Add(sn + ": undeflectable melee step must carry AccessibilityTag.Undeflectable (§11.6 pairing)");
+                        // Note: a later step MAY inherit the pair from the branch. That is the over-warning case, and it is
+                        // allowed on purpose — a per-step rule must never turn a lying tell into a missing one.
+                    }
+                    else if (s.OverridesCue && s.cueId == BrokenRingFloorCue)
+                    {
+                        problems.Add(sn + ": a deflectable step must not claim the undeflectable cue; a tell that over-warns is still a tell that lies");
+                    }
                 }
                 if (i0Last(steps) != null && i0Last(steps).recoverySeconds <= 0f) problems.Add(n + ": last step needs an honest recovery > 0 (spec §15.6)");
             }
-            if (anyUndeflectable && cueId != BrokenRingFloorCue) problems.Add(n + ": undeflectable melee step must use the shared cue '" + BrokenRingFloorCue + "' (A4 §9)");
-            if (anyUndeflectable && accessibilityTag != AccessibilityTag.Undeflectable) problems.Add(n + ": undeflectable branches carry AccessibilityTag.Undeflectable");
+            // The branch cue is step 0's cue, so it may only claim undeflectable when step 0 is. A branch whose LATER step is
+            // undeflectable may still over-warn at the branch level while BossStateMachine publishes one cue per branch
+            // (TODO(F2-CUE), shared-contract request: publish a cue per step tell); it may not do so with no undeflectable step at all.
+            bool firstIsUndeflectable = steps != null && steps.Length > 0 && steps[0] != null && steps[0].IsUndeflectableMelee;
+            if (firstIsUndeflectable && cueId != BrokenRingFloorCue) problems.Add(n + ": step 0 is undeflectable melee, so the branch cue must be '" + BrokenRingFloorCue + "' (A4 §9)");
+            if (firstIsUndeflectable && accessibilityTag != AccessibilityTag.Undeflectable) problems.Add(n + ": step 0 is undeflectable melee, so the branch carries AccessibilityTag.Undeflectable");
+            if (!anyUndeflectable && cueId == BrokenRingFloorCue) problems.Add(n + ": no step is undeflectable melee, so the branch must not claim the undeflectable cue");
+            if (!anyUndeflectable && accessibilityTag == AccessibilityTag.Undeflectable) problems.Add(n + ": no step is undeflectable melee, so the branch must not claim AccessibilityTag.Undeflectable");
             if (forbiddenPredecessors != null) for (int i = 0; i < forbiddenPredecessors.Length; i++) if (!IdRules.IsValidId(forbiddenPredecessors[i])) problems.Add(n + ": forbiddenPredecessors[" + i + "] invalid id");
             if (forbiddenSuccessors != null) for (int i = 0; i < forbiddenSuccessors.Length; i++) if (!IdRules.IsValidId(forbiddenSuccessors[i])) problems.Add(n + ": forbiddenSuccessors[" + i + "] invalid id");
             return problems.Count - before;
@@ -148,6 +185,10 @@ namespace Bellwrought.Bosses
         public float ConditionMin;
         public float ConditionMax;
         public int ProjectileCount;
+        /// <summary>Effective cue for THIS step's tell (the step's own when it authors one, else the branch's), resolved at load.</summary>
+        public string CueId = "";
+        public AccessibilityTag AccessibilityTag;
+        public CueSeverity CueSeverity;
 
         /// <summary>Total duration from step start to step end (tell + active end), excluding recovery.</summary>
         public int BodyTicks => TellTicks + ActiveEndTicks;
@@ -216,6 +257,7 @@ namespace Bellwrought.Bosses
                     TellTicks = Sim.TicksFromSeconds(tellSeconds), ActiveStartTicks = 0, ActiveEndTicks = Sim.TicksFromSeconds(activeSeconds),
                     RecoveryTicks = Sim.TicksFromSeconds(recoverySeconds), DamageClass = DamageClass.Medium, Deflectable = DeflectableBy.PerfectGuard,
                     InterruptClass = InterruptClass.Medium, Condition = StepConditionKind.Always,
+                    CueId = b.CueId, AccessibilityTag = b.AccessibilityTag, CueSeverity = b.CueSeverity,
                 },
             };
             return b;
@@ -271,6 +313,9 @@ namespace Bellwrought.Bosses
                     ConditionMin = s.conditionMin,
                     ConditionMax = s.conditionMax,
                     ProjectileCount = s.projectileCount,
+                    CueId = s.OverridesCue ? s.cueId : b.CueId,
+                    AccessibilityTag = s.OverridesCue ? s.accessibilityTag : b.AccessibilityTag,
+                    CueSeverity = s.OverridesCue ? s.cueSeverity : b.CueSeverity,
                 };
             }
             return b;

@@ -67,6 +67,9 @@ namespace Bellwrought.Bosses.Morrowfang
                     conditionMin = s.ConditionMin,
                     conditionMax = s.ConditionMax,
                     projectileCount = s.ProjectileCount,
+                    cueId = s.CueId,
+                    accessibilityTag = s.AccessibilityTag,
+                    cueSeverity = s.CueSeverity,
                 };
             }
             target.steps = steps;

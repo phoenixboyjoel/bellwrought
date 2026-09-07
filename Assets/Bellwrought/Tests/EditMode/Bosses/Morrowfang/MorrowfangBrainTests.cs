@@ -23,12 +23,10 @@ namespace Bellwrought.Tests.EditMode.Bosses.Morrowfang
         public void SetUp()
         {
             _boss = MorrowfangDataBuilder.BuildInMemory(out _branches, out _phaseOne, out _phaseTwo);
-            // BossDefinition.ToRuntime cannot return non-null for ANY boss right now â€” MorrowfangFrameworkBlockerTests
-            // pins the defect. MorrowfangTestRuntime builds the identical runtime through the same public converters.
             // Through the real entry point now that the boss-id blocker is fixed: this is what the game does.
-            _runtime = _boss.ToRuntime(new List<string>());
-            Assert.IsNotNull(_runtime, "BossDefinition.ToRuntime returned null - the boss failed validation");
-            Assert.IsNotNull(_runtime);
+            List<string> problems = new List<string>();
+            _runtime = _boss.ToRuntime(problems);
+            Assert.IsNotNull(_runtime, "BossDefinition.ToRuntime returned null - the boss failed validation:\n" + string.Join("\n", problems));
         }
 
         [TearDown]
@@ -43,14 +41,12 @@ namespace Bellwrought.Tests.EditMode.Bosses.Morrowfang
         [Test]
         public void Data_PassesTheFrameworkValidator()
         {
-            // Every framework rule except the one no boss can satisfy (MorrowfangFrameworkBlockerTests pins it).
+            // Every framework rule, with nothing filtered out. This used to skip "bossId must be a single lowercase
+            // token" because no boss could satisfy it; root fixed that (IdRules.IsValidToken), so the filter is gone —
+            // it would otherwise mask a real bossId problem behind a green test.
             List<string> problems = new List<string>();
             _boss.Validate(problems);
-            List<string> unexplained = new List<string>();
-            for (int i = 0; i < problems.Count; i++)
-                if (problems[i].IndexOf("bossId must be a single lowercase token", System.StringComparison.Ordinal) < 0)
-                    unexplained.Add(problems[i]);
-            Assert.IsEmpty(unexplained, string.Join("\n", unexplained));
+            Assert.IsEmpty(problems, string.Join("\n", problems));
             Assert.AreEqual(2, _runtime.Phases.Length);
             Assert.AreEqual(MorrowfangTuning.PhaseTwoEntryHealth, _runtime.Phases[0].NextEntryAbsoluteHp, 1e-3f);
             Assert.AreEqual(0f, _runtime.Phases[1].NextEntryAbsoluteHp, 1e-3f, "the last phase's floor is death");
@@ -245,6 +241,93 @@ namespace Bellwrought.Tests.EditMode.Bosses.Morrowfang
                 StringAssert.DoesNotContain("Input", typeName, "SelectionSnapshot." + fields[i].Name + " exposes an input type");
                 StringAssert.DoesNotContain("Buffer", typeName, "SelectionSnapshot." + fields[i].Name + " exposes a buffer");
             }
+        }
+
+        /// <summary>
+        /// The anti-idle hard stop must not be able to veto the whole pool. Regression for the Phase One deadlock the
+        /// PlayMode fight loop found: at 4.0 m — where RepositionGoal.Approach parks the boss, BossMotor.PreferredBandMax —
+        /// the Phase One idle breaker (Chain Pounce, 4.5-11 m) is out of band, and the old rule 3 returned Reposition
+        /// instead of falling through, so the boss produced 949 consecutive Reposition decisions with zero candidates over
+        /// 20 s and never attacked once. Dragging Circle (2.5-7 m) and Collar Toll (3.5-12 m) were in band the whole time
+        /// and were never even evaluated: their reject verdict stayed at the NotInPhasePool fill value.
+        ///
+        /// The EditMode brain tests missed this because RunSelections builds snapshots from Builder.Neutral, whose
+        /// NeutralSeconds is 0 — the hard stop can never engage there. Only the live encounter, whose FillHistory measures
+        /// neutral time from the phase-entered tick (and so counts Morrowfang's 4.0 s intro against a 2.6 s x 1.5 = 3.9 s
+        /// hard stop), reaches this state. This test drives it directly.
+        /// </summary>
+        [Test]
+        public void AntiIdle_FallsThroughToThePoolWhenTheIdleBreakerIsOutOfBand()
+        {
+            PhaseRuntime phase = _runtime.Phases[0];
+            int idleBreaker = phase.IdleBreakerBranchIndex;
+            Assert.AreEqual(MorrowfangIds.ChainPounce, _runtime.Branches[idleBreaker].Id, "Phase One's idle breaker moved; retune this test with it");
+
+            SelectionSnapshot.Builder b = SelectionSnapshot.Builder.Neutral(5000);
+            b.Distance = 4.0f;                       // Approach's resting distance: below the idle breaker's 4.5 m floor
+            b.SignedAngleDegrees = 0f;
+            b.BossHealth = MorrowfangTuning.MaxHealth;
+            b.BossHealthFraction = 1f;
+            b.NeutralSeconds = phase.MaxNeutralSeconds * _runtime.Tuning.AntiIdleHardStopFactor + 1f;
+            SelectionSnapshot s = b.ToSnapshot();
+
+            BranchPool pool = new BranchPool(_runtime.Branches.Length);
+            float[] weights = new float[_runtime.Branches.Length];
+            RejectReason[] rejects = new RejectReason[_runtime.Branches.Length];
+            SelectionResult r = BossBrain.Select(in s, phase, _runtime.Branches, pool, in _runtime.Tuning, new XorShift128(11u), weights, rejects);
+
+            Assert.AreEqual(RejectReason.Distance, rejects[idleBreaker], "the idle breaker should have been tried first and refused on distance");
+            Assert.IsTrue(r.HasBranch, "the hard stop vetoed the whole pool: the boss cannot attack at " + s.Distance + " m");
+            Assert.AreNotEqual(idleBreaker, r.BranchIndex);
+            Assert.AreEqual(RejectReason.Ok, rejects[_runtime.FindBranchIndex(MorrowfangIds.DraggingCircle)], "Dragging Circle is in band at 4.0 m and must be a candidate");
+            Assert.AreEqual(RejectReason.Ok, rejects[_runtime.FindBranchIndex(MorrowfangIds.CollarToll)], "Collar Toll is in band at 4.0 m and must be a candidate");
+
+            // and the forced case is untouched: in band, the breaker still wins outright.
+            b.Distance = 6.0f;
+            s = b.ToSnapshot();
+            r = BossBrain.Select(in s, phase, _runtime.Branches, new BranchPool(_runtime.Branches.Length), in _runtime.Tuning, new XorShift128(11u), weights, rejects);
+            Assert.AreEqual(SelectionReason.IdleBreaker, r.Reason);
+            Assert.AreEqual(idleBreaker, r.BranchIndex);
+        }
+
+        /// <summary>
+        /// §15.12 Practice must be able to drill the culmination. BossBrain.HardFilter refuses culminations so they never
+        /// enter the roulette (rule 2 forces them), but CheckForced ran the same filter, so ForceAttack could never
+        /// produce the First Toll Frenzy — the PlayMode forceable test saw it in band, in angle, off cooldown and still
+        /// never telegraphed. The genuine safety filters must still bite.
+        /// </summary>
+        [Test]
+        public void Culmination_CanBeForcedByPractice()
+        {
+            PhaseRuntime phaseTwo = _runtime.Phases[1];
+            int cul = _runtime.FindBranchIndex(MorrowfangIds.FirstTollFrenzy);
+            Assert.AreEqual(cul, phaseTwo.CulminationBranchIndex);
+            BranchRuntime frenzy = _runtime.Branches[cul];
+            BranchPool pool = new BranchPool(_runtime.Branches.Length);
+
+            SelectionSnapshot.Builder b = SelectionSnapshot.Builder.Neutral(7000);
+            b.Distance = 6.0f;
+            b.BossHealth = MorrowfangTuning.MaxHealth * 0.5f;   // above the culmination threshold: rule 2 would not fire on its own
+            b.BossHealthFraction = 0.5f;
+            SelectionSnapshot s = b.ToSnapshot();
+            Assert.AreEqual(RejectReason.Ok, BossBrain.CheckForced(frenzy, in s, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, false),
+                "ForceAttack cannot produce the culmination, so Practice cannot drill it");
+
+            // still a real filter, not a free pass
+            b.BossInSafeFrame = false;
+            SelectionSnapshot offFrame = b.ToSnapshot();
+            Assert.AreEqual(RejectReason.CameraVisibility, BossBrain.CheckForced(frenzy, in offFrame, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, false));
+            b.BossInSafeFrame = true;
+            b.Distance = 40f;
+            SelectionSnapshot tooFar = b.ToSnapshot();
+            Assert.AreEqual(RejectReason.Distance, BossBrain.CheckForced(frenzy, in tooFar, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, false));
+
+            // and it is still excluded from the weighted pool above its threshold
+            float[] weights = new float[_runtime.Branches.Length];
+            RejectReason[] rejects = new RejectReason[_runtime.Branches.Length];
+            BossBrain.Select(in s, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, new XorShift128(3u), weights, rejects);
+            Assert.AreEqual(RejectReason.CulminationSpent, rejects[cul], "the culmination leaked into the roulette");
+            Assert.AreEqual(0f, weights[cul], 1e-6f);
         }
 
         // ---------------------------------------------------------------- helpers

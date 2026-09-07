@@ -59,18 +59,25 @@ namespace Bellwrought.Bosses
                 return new SelectionResult(SelectionReason.Reposition, -1, phase.DefaultReposition, stateBefore, u, 0f, 0);
             }
 
-            // 3. anti-idle hard stop (A4 §4.3): the idle breaker if it passes the hard filters, else approach.
+            // 3. anti-idle hard stop (A4 §4.3): the idle breaker gets first refusal. When it PASSES its hard filters it is
+            // forced, exactly as before. When it FAILS it must not veto the rest of the pool: the anti-idle rule exists to
+            // make the boss more aggressive after a lull, and an idle breaker whose own band excludes the current distance
+            // would otherwise make it strictly unable to attack. Returning Reposition here deadlocked Morrowfang's Phase One
+            // for an entire fight (idle breaker Chain Pounce needs 4.5-11 m; RepositionGoal.Approach parks the boss at
+            // BossMotor.PreferredBandMax = 4.0 m, so the breaker was permanently out of band and no other branch was ever
+            // evaluated). Falling through to rule 4 keeps idle == true, so GapCloser/RangedPressure still get the anti-idle
+            // weight bonus and the relaxed cooldown; if the pool is empty too, rule 4's own candidates == 0 path repositions.
+            // Pinned by MorrowfangBrainTests.AntiIdle_FallsThroughToThePoolWhenTheIdleBreakerIsOutOfBand.
             if (idleHardStop && phase.IdleBreakerBranchIndex >= 0 && phase.IdleBreakerBranchIndex < branches.Length)
             {
                 int ib = phase.IdleBreakerBranchIndex;
-                RejectReason r = HardFilter(branches[ib], in s, phase, branches, pool, in t, healEligible, idle);
+                RejectReason r = HardFilter(branches[ib], in s, phase, branches, pool, in t, healEligible, idle, false);
                 rejectScratch[ib] = r;
                 if (r == RejectReason.Ok)
                 {
                     weightScratch[ib] = 1f;
                     return new SelectionResult(SelectionReason.IdleBreaker, ib, RepositionGoal.None, stateBefore, u, 1f, 1);
                 }
-                return new SelectionResult(SelectionReason.Reposition, -1, RepositionGoal.Approach, stateBefore, u, 0f, 0);
             }
 
             // 4. hard filters + weights over the phase pool in asset order.
@@ -82,7 +89,7 @@ namespace Bellwrought.Bosses
                 int i = poolIdx[k];
                 if (i < 0 || i >= branches.Length) continue;
                 BranchRuntime b = branches[i];
-                RejectReason r = HardFilter(b, in s, phase, branches, pool, in t, healEligible, idle);
+                RejectReason r = HardFilter(b, in s, phase, branches, pool, in t, healEligible, idle, false);
                 if (r != RejectReason.Ok)
                 {
                     rejectScratch[i] = r;
@@ -123,11 +130,17 @@ namespace Bellwrought.Bosses
             return new SelectionResult(SelectionReason.Weighted, lastCandidate, RepositionGoal.None, stateBefore, u, total, candidates);
         }
 
-        /// <summary>QA/Practice ForceAttack: the forced branch must still pass the hard safety filters unless the dev unsafe flag is set (Contracts IBossEncounter.ForceAttack doc).</summary>
+        /// <summary>
+        /// QA/Practice ForceAttack: the forced branch must still pass the hard safety filters unless the dev unsafe flag is set
+        /// (Contracts IBossEncounter.ForceAttack doc). "Is a culmination" is NOT a safety filter — it is the weighting rule that
+        /// keeps culminations out of the roulette (rule 2 forces them) — so a forced culmination is allowed through here.
+        /// Without this, ForceAttack could never produce a culmination and Practice could not drill one.
+        /// Pinned by MorrowfangBrainTests.Culmination_CanBeForcedByPractice.
+        /// </summary>
         public static RejectReason CheckForced(BranchRuntime b, in SelectionSnapshot s, PhaseRuntime phase, BranchRuntime[] branches, IBranchPoolView pool, in BrainTuning t, bool ignoreCooldownAndRepeat)
         {
             if (ignoreCooldownAndRepeat) return FrameAndSpaceFilter(b, in s);
-            return HardFilter(b, in s, phase, branches, pool, in t, HealPunishEligible(in s, in t), s.NeutralSeconds > phase.MaxNeutralSeconds);
+            return HardFilter(b, in s, phase, branches, pool, in t, HealPunishEligible(in s, in t), s.NeutralSeconds > phase.MaxNeutralSeconds, true);
         }
 
         /// <summary>
@@ -162,9 +175,9 @@ namespace Bellwrought.Bosses
         }
 
         private static RejectReason HardFilter(BranchRuntime b, in SelectionSnapshot s, PhaseRuntime phase, BranchRuntime[] branches, IBranchPoolView pool,
-            in BrainTuning t, bool healEligible, bool idle)
+            in BrainTuning t, bool healEligible, bool idle, bool allowCulmination)
         {
-            if (b.IsCulmination) return RejectReason.CulminationSpent;              // culminations are forced by rule 2, never weighted
+            if (b.IsCulmination && !allowCulmination) return RejectReason.CulminationSpent;   // culminations are forced by rule 2, never weighted
             if (!s.HasPlayer) return RejectReason.Distance;
 
             long until = pool.CooldownUntil(b.Index);   // long.MinValue when never used: compare, never subtract (overflow)

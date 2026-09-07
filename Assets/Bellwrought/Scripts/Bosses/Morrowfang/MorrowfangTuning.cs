@@ -156,6 +156,27 @@ namespace Bellwrought.Bosses.Morrowfang
         /// <summary>The recovery-state Break bonus the resolver applies (attacks.json rules.breakRecoverMultiplier).</summary>
         public const float BreakRecoverMultiplier = 1.25f;
 
+        // ---- measured on the live encounter, not assumed (Wave C: 180 s per phase, player circling 2.2-6.8 m, the real
+        //      SimulationDriver / BossEncounter / MorrowfangDriver; TestResults/PlayMode/20260906-205046.xml). These replace
+        //      the three inputs the Break model previously had to describe rather than observe.
+
+        /// <summary>Branches frozen per minute in Phase One (the model's derived estimate was 20).</summary>
+        public const float MeasuredAttacksPerMinutePhaseOne = 21.0f;
+        /// <summary>Branches frozen per minute in Phase Two.</summary>
+        public const float MeasuredAttacksPerMinutePhaseTwo = 18.3f;
+        /// <summary>Mean seconds the boss spends in Recover — the punish window the player actually gets.</summary>
+        public const float MeasuredMeanRecoverySeconds = 1.00f;
+        /// <summary>
+        /// Longest recovery any non-culmination branch authors (Twin Pounce, §16.7). Nothing in the fight offers the 1.5 s
+        /// the Vigil model assumed or the 1.9 s the Maul model assumed; <see cref="Punish_WindowsAreShorterThanTheModelAssumed"/>
+        /// in the EditMode tests re-derives this from the attack table so it cannot drift.
+        /// </summary>
+        public const float LongestOrdinaryRecoverySeconds = 1.35f;
+        /// <summary>Share of Phase One attacks whose recovery admits a Vigil light1+light2 chain (both hits land by 0.88 s).</summary>
+        public const float MeasuredTwoHitShareVigil = 0.65f;
+        /// <summary>Share of Phase One attacks whose recovery admits a Maul light1+light2 chain (second hit lands 0.83-1.19 s).</summary>
+        public const float MeasuredTwoHitShareMaul = 0.27f;
+
         public static float EffectiveBreakPerPunishWindow(PlayerModel m)
         {
             return m.RawBreakPerPunishWindow * m.WeaponBreakMultiplier * BreakRecoverMultiplier * m.MeanHurtboxBreakMultiplier;
@@ -187,10 +208,10 @@ namespace Bellwrought.Bosses.Morrowfang
             return new PlayerModel
             {
                 Name = "competent Vigil clear",
-                PunishConversion = 0.45f,
+                PunishConversion = 0.45f,           // under the measured 65% ceiling for a two-light window (see MeasuredTwoHitShareVigil)
                 HealthPerPunishWindow = 47f,        // vigil.light1 22 + vigil.light2 25 (BALANCE §6.2)
                 RawBreakPerPunishWindow = 39f,      // vigil.light1 18 + vigil.light2 21
-                PunishWindowSeconds = 1.5f,
+                PunishWindowSeconds = 1.0f,         // measured, was an assumed 1.5: see MeasuredMeanRecoverySeconds
                 WeaponBreakMultiplier = 1.0f,
                 MeanHurtboxBreakMultiplier = 1.10f, // body and shoulder, from the side
                 PerfectGuardsPerMinute = 6f,
@@ -205,10 +226,13 @@ namespace Bellwrought.Bosses.Morrowfang
             return new PlayerModel
             {
                 Name = "Grave Maul specialist",
-                PunishConversion = 0.36f,           // a maul light1+light2 chain needs 1.66 s of open window
+                // Measured, not assumed: only the recoveries at or above 1.20 s admit a maul light1+light2 chain (its second
+                // hit lands 0.83-1.19 s after the first input, BALANCE §6.3), and those are 27% of Phase One's attacks and
+                // 31% of Phase Two's by measured use. The old 0.36 / 1.9 s was above that ceiling.
+                PunishConversion = 0.29f,
                 HealthPerPunishWindow = 67f,        // maul.light1 31 + maul.light2 36 (BALANCE §6.3)
                 RawBreakPerPunishWindow = 77f,      // maul.light1 35 + maul.light2 42
-                PunishWindowSeconds = 1.9f,
+                PunishWindowSeconds = 1.2f,
                 WeaponBreakMultiplier = 1.32f,      // BALANCE §6.1
                 MeanHurtboxBreakMultiplier = 1.20f, // fights the head end on purpose
                 PerfectGuardsPerMinute = 4f,
@@ -244,7 +268,7 @@ namespace Bellwrought.Bosses.Morrowfang
             m.Name = "competent Vigil, Break-seeking";
             m.RawBreakPerPunishWindow = 45.3f;   // 75% light1+light2, 25% light1+Pommel Toll
             m.HealthPerPunishWindow = 42.25f;    // the Break tool trades damage away
-            m.PunishWindowSeconds = 1.6f;
+            m.PunishWindowSeconds = 1.0f;        // measured: the boss's recovery, not the player's ambition
             m.BreakToolsPerMinute = 2f;
             m.RawBreakPerTool = 58f;             // vigil.guard_counter, Answering Edge
             return m;

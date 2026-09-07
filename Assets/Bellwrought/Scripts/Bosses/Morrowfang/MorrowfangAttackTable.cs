@@ -54,6 +54,14 @@ namespace Bellwrought.Bosses.Morrowfang
         /// </summary>
         public MorrowfangMotion PreMotion = null;
 
+        /// <summary>
+        /// Per-step branch cue override (A4 §9). Empty inherits the branch's. An undeflectable melee step that is not the
+        /// first must set it: the branch-level cue announces step 0, so a later unguardable step needs its own tell.
+        /// </summary>
+        public string CueId = "";
+        public AccessibilityTag AccessibilityTag = AccessibilityTag.None;
+        public CueSeverity CueSeverity = CueSeverity.Medium;
+
         /// <summary>Cue ids carried onto the AttackDefinition (audio / vfx / floor / camera / accessibility, §15.3).</summary>
         public string AudioCueId = "";
         public string VfxCueId = "";
@@ -551,6 +559,8 @@ namespace Bellwrought.Bosses.Morrowfang
                         RecoveryReads = "collar still down and the head with it: the hound is folded over its own forelegs and has to lift the collar clear before it can move",
                         Damage = 18f, GuardPressure = 24f,
                         Deflectable = DeflectableBy.None,
+                        // ring 2 is its own unguardable beat 0.52 s after ring 1, so it authors its own broken-ring tell
+                        CueId = BranchDefinition.BrokenRingFloorCue, AccessibilityTag = AccessibilityTag.Undeflectable, CueSeverity = CueSeverity.High,
                         DamageClass = DamageClass.Low, InterruptClass = InterruptClass.Medium,
                         Tracking = new MorrowfangTracking { AcquisitionDegreesPerSecond = 120f, ActiveCorrectionCapDegrees = 0f },
                         Motion = new MorrowfangMotion { Kind = MorrowfangMotionKind.None },
@@ -685,6 +695,8 @@ namespace Bellwrought.Bosses.Morrowfang
                         RecoveryReads = "both landings' worth of weight in the forequarters: chest on the stone, rear legs still trailing, a slow gather back to four paws",
                         Damage = 28f, GuardPressure = 42f,
                         Deflectable = DeflectableBy.None,
+                        // §16.7 gives the second launch its own compression tell; it carries its own broken-ring cue with it
+                        CueId = BranchDefinition.BrokenRingFloorCue, AccessibilityTag = AccessibilityTag.Undeflectable, CueSeverity = CueSeverity.High,
                         DamageClass = DamageClass.High, InterruptClass = InterruptClass.Heavy,
                         Tracking = new MorrowfangTracking
                         {
@@ -773,6 +785,8 @@ namespace Bellwrought.Bosses.Morrowfang
                         RecoveryReads = "collar down, head with it, amber light pouring out of the fracture onto the stone while the hound levers itself up",
                         Damage = 18f, GuardPressure = 24f,
                         Deflectable = DeflectableBy.None,
+                        // the shard volley between the rings is guardable; ring 2 is not, and says so on its own
+                        CueId = BranchDefinition.BrokenRingFloorCue, AccessibilityTag = AccessibilityTag.Undeflectable, CueSeverity = CueSeverity.High,
                         DamageClass = DamageClass.Low, InterruptClass = InterruptClass.Medium,
                         Tracking = new MorrowfangTracking { AcquisitionDegreesPerSecond = 120f, ActiveCorrectionCapDegrees = 0f },
                         Motion = new MorrowfangMotion { Kind = MorrowfangMotionKind.None },
@@ -869,6 +883,13 @@ namespace Bellwrought.Bosses.Morrowfang
                 DistanceMin = 0f, DistanceMax = 14.0f, AngleHalfWidthDegrees = 180f,
                 CooldownSeconds = 0f,
                 BaseWeight = 0f,   // culminations are forced by rule, never weighted (validator enforces 0)
+                // TODO(F2-CUE): this SHOULD be CueFrenzy / AccessibilityTag.None. Only the frenzy's fourth step is
+                // undeflectable, and it now says so itself (FrenzyRush below); the first three are perfect-guardable and
+                // this branch-level cue tells a player relying on the §11.6 pairing not to guard them. It stays as the
+                // severe cue for exactly one reason: BossStateMachine publishes ONE TelegraphStarted per branch, at
+                // Telegraph entry, so a later step's cue is authored but never emitted. Over-warning for three steps is
+                // less unfair than not warning at all for the rush. Flip this line the moment the state machine publishes
+                // a cue per step tell (shared-contract request in Docs/WaveC/C2_morrowfang_report.md).
                 CueId = BranchDefinition.BrokenRingFloorCue,
                 AccessibilityTag = AccessibilityTag.Undeflectable,
                 CueSeverity = CueSeverity.High,
@@ -940,6 +961,9 @@ namespace Bellwrought.Bosses.Morrowfang
                         RecoveryReads = "the spent-run recovery, but the hound has nothing left behind it: it goes down onto its forequarters at the end of the run and stays there",
                         Damage = 32f, GuardPressure = 52f,
                         Deflectable = DeflectableBy.None,
+                        // The one step of the frenzy that cannot be guarded. The other three CAN be, and the branch-level cue
+                        // used to say otherwise for all four — the whole point of the per-step cue rule.
+                        CueId = BranchDefinition.BrokenRingFloorCue, AccessibilityTag = AccessibilityTag.Undeflectable, CueSeverity = CueSeverity.High,
                         DamageClass = DamageClass.High, InterruptClass = InterruptClass.Heavy,
                         Condition = StepConditionKind.PlayerInDistanceBand,   // §16.7 "only if player remains at midrange"
                         ConditionMin = 6.0f, ConditionMax = 14.0f,

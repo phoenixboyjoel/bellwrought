@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.0854779">
+  <test-suite type="TestSuite" id="1203" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="126" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.085478" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1036" name="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.076405" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="47264" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1037" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.075688" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1038" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.075323" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1039" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.075055" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1040" name="Bosses" fullname="Bellwrought.Tests.PlayMode.Bosses" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.074711" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestSuite" id="1041" name="Morrowfang" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.074429" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-suite type="TestFixture" id="1023" name="MorrowfangDiagnosticTemp" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.073222" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                  <properties>
+                    <property name="Category" value="Diag" />
+                  </properties>
+                  <test-case id="1024" name="Diag_AutonomousPhaseOne" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp.Diag_AutonomousPhaseOne" methodname="Diag_AutonomousPhaseOne" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp" runstate="Runnable" seed="2009901071" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.044057" asserts="0">
+                    <properties>
+                      <property name="_JOINTYPE" value="UnityCombinatorial" />
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                    <output><![CDATA[[Boss] BossEncounter without a BossDefinition
+DIAG-P1
+state after Begin+2: Intro  introTicks=240
+states seen: Intro Acquire Reposition
+phaseIndex=1 maxNeutral=2.6 idleBreaker=morrowfang.p1.chain_pounce culmination=(none) defaultReposition=Approach
+motor pos=(-3.24, 0.00, -2.33) yaw=-54.6 player=(-6.48, 0.00, -0.03) preferredBand=[2.5,4]
+last decision per-branch verdict:
+  morrowfang.p1.bell_jaw_snap band=[0,2.6] ang=45 runway=0 -> NotInPhasePool w=0
+  morrowfang.p1.foreclaw_rake band=[0,3.4] ang=70 runway=0 -> NotInPhasePool w=0
+  morrowfang.p1.rake_bite_delay band=[0,3.2] ang=60 runway=0 -> NotInPhasePool w=0
+  morrowfang.p1.chain_pounce band=[4.5,11] ang=60 runway=6 -> Distance w=0
+  morrowfang.p1.dragging_circle band=[2.5,7] ang=180 runway=0 -> NotInPhasePool w=0
+  morrowfang.p1.collar_toll band=[3.5,12] ang=180 runway=0 -> NotInPhasePool w=0
+  morrowfang.p1.shoulder_rush band=[6,14] ang=35 runway=8 -> NotInPhasePool w=0
+  morrowfang.p2.twin_pounce band=[4,11] ang=60 runway=6 -> NotInPhasePool w=0
+  morrowfang.p2.broken_toll band=[3.5,12] ang=180 runway=0 -> NotInPhasePool w=0
+  morrowfang.p2.chain_reversal band=[2.5,7] ang=180 runway=0 -> NotInPhasePool w=0
+  morrowfang.p2.first_toll_frenzy band=[0,14] ang=180 runway=0 -> NotInPhasePool w=0
+audit total=949 retained=256
+  tick=1196 reason=Reposition branch=(none) dist=3.97 ang=-0.6 cands=0
+  tick=1197 reason=Reposition branch=(none) dist=4.01 ang=-0.6 cands=0
+  tick=1198 reason=Reposition branch=(none) dist=3.98 ang=-0.6 cands=0
+  tick=1199 reason=Reposition branch=(none) dist=4.02 ang=-0.6 cands=0
+  tick=1200 reason=Reposition branch=(none) dist=3.99 ang=-0.6 cands=0
+  tick=1201 reason=Reposition branch=(none) dist=4.03 ang=-0.6 cands=0
+  tick=1202 reason=Reposition branch=(none) dist=4.00 ang=-0.6 cands=0
+  tick=1203 reason=Reposition branch=(none) dist=3.97 ang=-0.6 cands=0
+
+]]></output>
+                  </test-case>
+                  <test-case id="1025" name="Diag_Forceable" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp.Diag_Forceable" methodname="Diag_Forceable" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDiagnosticTemp" runstate="Runnable" seed="1194794457" result="Passed" start-time="2026-09-07 03:39:42Z" end-time="2026-09-07 03:39:42Z" duration="0.018444" asserts="0">
+                    <properties>
+                      <property name="_JOINTYPE" value="UnityCombinatorial" />
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                    <output><![CDATA[[Boss] BossEncounter without a BossDefinition
+DIAG-FORCE
+--- morrowfang.p1.bell_jaw_snap p1 target=1.30 stateAtForce=Attack bossPos=(-2.47, 0.00, -5.47) yaw=45.0 last=morrowfang.p1.dragging_circle cdUntil=never cdTicks=96 tick=248
+    telegraphed=False active=False budgetTicks=217 dist[3.99,7.21] minAng=0.0 band=[0,2.6] angHalf=45 runwayReq=0 forcedStillPending=True endState=Reposition endLast=morrowfang.p1.collar_toll
+      audit tick=463 reason=Reposition branch=(none) dist=3.99 ang=0.0 cands=0
+      audit tick=464 reason=Reposition branch=(none) dist=3.99 ang=0.0 cands=0
+      audit tick=465 reason=Reposition branch=(none) dist=3.99 ang=0.0 cands=0
+--- morrowfang.p1.foreclaw_rake p1 target=1.70 stateAtForce=Telegraph bossPos=(0.00, 0.00, 0.58) yaw=0.0 last=morrowfang.p1.rake_bite_delay cdUntil=never cdTicks=120 tick=713
+    telegraphed=True active=True budgetTicks=249 dist[0.94,1.12] minAng=0.0 band=[0,3.4] angHalf=70 runwayReq=0 forcedStillPending=False endState=Attack endLast=morrowfang.p1.bell_jaw_snap
+      audit tick=554 reason=Weighted branch=morrowfang.p1.rake_bite_delay dist=1.12 ang=0.0 cands=2
+      audit tick=705 reason=Weighted branch=morrowfang.p1.bell_jaw_snap dist=0.72 ang=0.0 cands=1
+      audit tick=793 reason=Forced branch=morrowfang.p1.foreclaw_rake dist=0.94 ang=0.0 cands=1
+--- morrowfang.p1.rake_bite_delay p1 target=1.60 stateAtForce=Attack bossPos=(0.00, 0.00, 0.62) yaw=0.0 last=morrowfang.p1.bell_jaw_snap cdUntil=1035 cdTicks=300 tick=1074
+    telegraphed=True active=True budgetTicks=281 dist[0.98,0.98] minAng=0.0 band=[0,3.2] angHalf=60 runwayReq=0 forcedStillPending=True endState=Attack endLast=morrowfang.p1.bell_jaw_snap
+      audit tick=827 reason=Weighted branch=morrowfang.p1.foreclaw_rake dist=1.70 ang=0.0 cands=3
+      audit tick=947 reason=Weighted branch=morrowfang.p1.bell_jaw_snap dist=1.48 ang=0.0 cands=1
+      audit tick=1035 reason=Weighted branch=morrowfang.p1.rake_bite_delay dist=1.30 ang=0.0 cands=2
+--- morrowfang.p1.chain_pounce p1 target=7.75 stateAtForce=Attack bossPos=(0.00, 0.00, 0.62) yaw=0.0 last=morrowfang.p1.bell_jaw_snap cdUntil=never cdTicks=210 tick=1323
+    telegraphed=True active=True budgetTicks=297 dist[0.00,7.13] minAng=0.0 band=[4.5,11] angHalf=60 runwayReq=6 forcedStillPending=False endState=Attack endLast=morrowfang.p1.foreclaw_rake
+      audit tick=1196 reason=Weighted branch=morrowfang.p1.bell_jaw_snap dist=1.38 ang=0.0 cands=1
+      audit tick=1284 reason=Weighted branch=morrowfang.p1.foreclaw_rake dist=1.20 ang=0.0 cands=2
+      audit tick=1404 reason=Forced branch=morrowfang.p1.chain_pounce dist=7.13 ang=0.0 cands=1
+--- morrowfang.p1.dragging_circle p1 target=4.75 stateAtForce=Recover bossPos=(0.00, 0.00, 7.75) yaw=0.0 last=morrowfang.p1.collar_toll cdUntil=never cdTicks=360 tick=1722
+    telegraphed=True active=True budgetTicks=318 dist[3.00,3.00] minAng=89.0 band=[2.5,7] angHalf=180 runwayReq=0 forcedStillPending=False endState=Attack endLast=morrowfang.p1.chain_pounce
+      audit tick=1475 reason=Weighted branch=morrowfang.p1.collar_toll dist=7.75 ang=0.0 cands=3
+      audit tick=1641 reason=Weighted branch=morrowfang.p1.chain_pounce dist=7.75 ang=0.0 cands=2
+      audit tick=1809 reason=Forced branch=morrowfang.p1.dragging_circle dist=3.00 ang=-120.0 cands=1
+--- morrowfang.p1.collar_toll p1 target=7.75 stateAtForce=Attack bossPos=(2.47, 0.00, 7.22) yaw=-92.6 last=morrowfang.p1.dragging_circle cdUntil=2029 cdTicks=420 tick=2087
+    telegraphed=True active=True budgetTicks=294 dist[2.53,2.53] minAng=14.6 band=[3.5,12] angHalf=180 runwayReq=0 forcedStillPending=True endState=Attack endLast=morrowfang.p1.dragging_circle
+      audit tick=1840 reason=Weighted branch=morrowfang.p1.dragging_circle dist=4.75 ang=0.0 cands=3
+      audit tick=2029 reason=Weighted branch=morrowfang.p1.collar_toll dist=3.50 ang=75.0 cands=1
+--- morrowfang.p1.shoulder_rush p1 target=10.00 stateAtForce=Acquire bossPos=(0.00, 0.00, 7.93) yaw=13.3 last=morrowfang.p1.bell_jaw_snap cdUntil=never cdTicks=390 tick=2346
+    telegraphed=False active=False budgetTicks=327 dist[2.07,2.07] minAng=0.0 band=[6,14] angHalf=35 runwayReq=8 forcedStillPending=True endState=Reposition endLast=morrowfang.p1.bell_jaw_snap
+      audit tick=2671 reason=Reposition branch=(none) dist=2.07 ang=0.0 cands=0
+      audit tick=2672 reason=Reposition branch=(none) dist=2.07 ang=0.0 cands=0
+      audit tick=2673 reason=Reposition branch=(none) dist=2.07 ang=0.0 cands=0
+--- morrowfang.p2.twin_pounce p2 target=7.50 stateAtForce=Acquire bossPos=(0.00, 0.00, 10.00) yaw=0.0 last=morrowfang.p2.twin_pounce cdUntil=2674 cdTicks=480 tick=2921
+    telegraphed=False active=False budgetTicks=397 dist[2.50,2.50] minAng=0.0 band=[4,11] angHalf=60 runwayReq=6 forcedStillPending=True endState=Reposition endLast=morrowfang.p2.twin_pounce
+      audit tick=3316 reason=Reposition branch=(none) dist=2.50 ang=0.0 cands=0
+      audit tick=3317 reason=Reposition branch=(none) dist=2.50 ang=0.0 cands=0
+      audit tick=3318 reason=Reposition branch=(none) dist=2.50 ang=0.0 cands=0
+--- morrowfang.p2.broken_toll p2 target=7.75 stateAtForce=Acquire bossPos=(0.00, 0.00, 7.68) yaw=16.3 last=morrowfang.p1.bell_jaw_snap cdUntil=never cdTicks=420 tick=3566
+    telegraphed=False active=False budgetTicks=299 dist[0.07,0.07] minAng=0.0 band=[3.5,12] angHalf=180 runwayReq=0 forcedStillPending=True endState=Reposition endLast=morrowfang.p1.bell_jaw_snap
+      audit tick=3863 reason=Reposition branch=(none) dist=0.07 ang=0.0 cands=0
+      audit tick=3864 reason=Reposition branch=(none) dist=0.07 ang=0.0 cands=0
+      audit tick=3865 reason=Reposition branch=(none) dist=0.07 ang=0.0 cands=0
+--- morrowfang.p2.chain_reversal p2 target=4.75 stateAtForce=Attack bossPos=(0.00, 0.00, 3.81) yaw=0.0 last=morrowfang.p2.broken_toll cdUntil=never cdTicks=840 tick=4113
+    telegraphed=True active=True budgetTicks=417 dist[0.12,6.65] minAng=0.0 band=[2.5,7] angHalf=180 runwayReq=0 forcedStillPending=False endState=Attack endLast=morrowfang.p1.shoulder_rush
+      audit tick=3866 reason=Weighted branch=morrowfang.p2.broken_toll dist=7.75 ang=0.0 cands=4
+      audit tick=4037 reason=Weighted branch=morrowfang.p1.shoulder_rush dist=7.75 ang=0.0 cands=3
+      audit tick=4307 reason=Forced branch=morrowfang.p2.chain_reversal dist=6.65 ang=-105.0 cands=1
+--- morrowfang.p2.first_toll_frenzy p2 target=7.00 stateAtForce=Attack bossPos=(-4.08, 0.00, 5.39) yaw=0.0 last=morrowfang.p2.broken_toll cdUntil=never cdTicks=0 tick=4585
+    telegraphed=False active=False budgetTicks=540 dist[1.36,4.30] minAng=0.0 band=[0,14] angHalf=180 runwayReq=0 forcedStillPending=True endState=Reposition endLast=morrowfang.p2.chain_reversal
+      audit tick=5123 reason=Reposition branch=(none) dist=3.50 ang=0.0 cands=0
+      audit tick=5124 reason=Reposition branch=(none) dist=3.50 ang=0.0 cands=0
+      audit tick=5125 reason=Reposition branch=(none) dist=3.50 ang=0.0 cands=0
+
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                  </test-case>
+                </test-suite>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

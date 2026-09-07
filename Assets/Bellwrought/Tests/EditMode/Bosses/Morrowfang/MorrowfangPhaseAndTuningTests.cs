@@ -1,4 +1,4 @@
-// Bellwrought.Tests.EditMode.Bosses.Morrowfang — the two claims the Golden Boss has to be able to defend on paper before
+﻿// Bellwrought.Tests.EditMode.Bosses.Morrowfang — the two claims the Golden Boss has to be able to defend on paper before
 // anyone plays it: that Phase Two is a different fight (§15.8) and that the health and Break numbers produce the fight
 // §15.1 and §15.7 describe. The Break test drives the SHIPPING BreakMeterModel, so it is the fight's own arithmetic.
 using System.Collections.Generic;
@@ -145,11 +145,15 @@ namespace Bellwrought.Tests.EditMode.Bosses.Morrowfang
         /// §15.7's three Break bands, run through the shipping BreakMeterModel over each described player's timeline,
         /// over 21 jittered seeds so the answer is a bracket rather than a phase-locked coincidence.
         ///
-        /// This test asserts only what the model can honestly decide. The model's output moves by roughly 3x depending on
-        /// whether the described player uses their weapon's dedicated Break tools, so "exactly 1-2 Breaks" is not a claim
-        /// a model can settle — a capture is. What IS decidable, and is asserted: the ordering (the Maul out-Breaks the
-        /// Vigil in both readings), the floor (a player ignoring punish windows never gets more than one), and the
-        /// conservative reading's upper bound on a competent clear. The brackets are printed as evidence.
+        /// The bracket used to swing ~3x on one open question — does the player use their weapon's dedicated Break tools?
+        /// Measuring the live fight closed half of it. The boss's recoveries average 1.00 s and none reaches 1.5 s, so the
+        /// "punish windows and perfect guards only" reading now produces 0 Breaks for every archetype: a light chain landed
+        /// in a 1 s window cannot outrun a 255 meter draining at 30/s. Break in this fight is bought with Answering Edge,
+        /// Pommel Toll, Coffin Swing and Haft Check, and the reading that includes them is the only one that reproduces
+        /// §15.7 at all. Under it the Vigil lands exactly in its 1-2 band; the Maul lands at 3/5/6 against a 2-3 band,
+        /// which is the consequence of BALANCE §6.1's 1.32x multiplier stacking on §6.3's already-doubled Break values.
+        /// That is B2's and root's call, so it is printed with its counterfactual rather than asserted or tuned away.
+        /// The remaining unknown — how many openings a real player converts — still needs a capture.
         /// </summary>
         [Test]
         public void Break_ModelBracketsTheSpecBands()
@@ -176,24 +180,88 @@ namespace Bellwrought.Tests.EditMode.Bosses.Morrowfang
             TestContext.WriteLine("    Maul specialist   " + maulMin + "/" + maulMed + "/" + maulMax + "   (§15.7 band 2-3)");
             TestContext.WriteLine("    ignores punishes  " + sloppyMin + "/" + sloppyMed + "/" + sloppyMax + "   (§15.7 band 0-1)");
             TestContext.WriteLine("  aggressive (adds Pommel Toll / Haft Check / guard counters)");
-            TestContext.WriteLine("    competent Vigil   " + avigMin + "/" + avigMed + "/" + avigMax);
-            TestContext.WriteLine("    Maul specialist   " + amaulMin + "/" + amaulMed + "/" + amaulMax);
-            TestContext.WriteLine("    ignores punishes  " + asloppyMin + "/" + asloppyMed + "/" + asloppyMax);
+            TestContext.WriteLine("    competent Vigil   " + avigMin + "/" + avigMed + "/" + avigMax + "   (§15.7 band 1-2)");
+            TestContext.WriteLine("    Maul specialist   " + amaulMin + "/" + amaulMed + "/" + amaulMax + "   (§15.7 band 2-3)");
+            TestContext.WriteLine("    ignores punishes  " + asloppyMin + "/" + asloppyMed + "/" + asloppyMax + "   (§15.7 band 0-1)");
 
-            // 1. The band that is robust across both readings: ignoring punish windows never earns more than one Break.
+            // TODO(F2-BRK): the 1.32x weapon Break multiplier (BALANCE §6.1) is applied by CombatResolver.RawBreak ON TOP of
+            // per-weapon Break tables that already differ ~2x (maul.light1 35 vs vigil.light1 18). Under the only reading
+            // that reaches §15.7's bands at all, that puts the Maul roughly 2x over its 2-3 band. The counterfactual is
+            // printed so B2/root can decide with a number instead of an argument; nothing here is tuned around it.
+            MorrowfangTuning.PlayerModel maulNoMultiplier = MorrowfangTuning.MaulSpecialistBreakSeeking();
+            maulNoMultiplier.WeaponBreakMultiplier = 1.0f;
+            int nmMin, nmMed, nmMax;
+            MorrowfangTuning.ModelledBreakBracket(maulNoMultiplier, fight, out nmMin, out nmMed, out nmMax);
+            TestContext.WriteLine("  counterfactual (aggressive Maul WITHOUT the 1.32x §6.1 multiplier)");
+            TestContext.WriteLine("    Maul specialist   " + nmMin + "/" + nmMed + "/" + nmMax + "   (§15.7 band 2-3)");
+
+            // 1. The band that is robust across every reading: ignoring punish windows never earns more than one Break.
             Assert.LessOrEqual(sloppyMax, 1, "§15.7: a player ignoring punish windows must see 0-1 Breaks; conservative model reached " + sloppyMax);
             Assert.LessOrEqual(asloppyMax, 1, "§15.7: a player ignoring punish windows must see 0-1 Breaks; aggressive model reached " + asloppyMax);
 
-            // 2. The Grave Maul's identity is Break (BALANCE §6.5). It must out-Break the Vigil under both readings.
-            Assert.Greater(maulMed, vigMed, "conservative model: the Maul did not out-Break the Vigil");
+            // 2. MEASURED (Punish_WindowsAreShorterThanTheModelAssumed): the boss's recoveries average 1.00 s and never
+            //    reach 1.5 s, so a light chain landed in a punish window cannot fill a 255 meter against 30/s recovery.
+            //    Break in this fight is earned with the weapon's Break tools and perfect guards, not by punishing recoveries.
+            //    This replaces the old assertion that the conservative reading reaches §15.7's bands: it does not, and that
+            //    is a measurement, not a modelling choice.
+            Assert.LessOrEqual(vigMed, 1, "punish-window pressure alone should not be a Break engine; conservative Vigil median " + vigMed);
+            Assert.LessOrEqual(maulMed, 1, "punish-window pressure alone should not be a Break engine; conservative Maul median " + maulMed);
+
+            // 3. The Grave Maul's identity is Break (BALANCE §6.5). Where the model can resolve the ordering at all, it holds.
+            Assert.GreaterOrEqual(maulMed, vigMed, "conservative model: the Maul under-Broke the Vigil");
             Assert.Greater(amaulMed, avigMed, "aggressive model: the Maul did not out-Break the Vigil");
 
-            // 3. The conservative reading is the §15.7 wording ("punish windows", "precision"), so its upper bounds bind.
-            Assert.LessOrEqual(vigMed, 2, "§15.7: a competent normal clear should not exceed 2 Breaks; conservative median " + vigMed);
-            Assert.GreaterOrEqual(maulMed, 2, "§15.7: Grave Maul mastery should reach at least 2 Breaks; conservative median " + maulMed);
+            // 4. The reading that does reach §15.7 puts the Vigil exactly in its band. That is the positive claim the fight
+            //    can currently defend: a competent Vigil clear that uses Answering Edge / Pommel Toll Breaks Morrowfang 1-2 times.
+            Assert.GreaterOrEqual(avigMed, 1, "§15.7: a competent normal clear should reach at least one Break; aggressive Vigil median " + avigMed);
+            Assert.LessOrEqual(avigMed, 2, "§15.7: a competent normal clear should not exceed 2 Breaks; aggressive Vigil median " + avigMed);
 
-            // 4. Break must remain an objective the player pursues, not a thing that happens to them (§16.1).
-            Assert.LessOrEqual(vigMax, 4, "the meter is filling on its own; Break has stopped being a deliberate objective");
+            // 5. Break must remain an objective the player pursues, not a thing that happens to them (§16.1).
+            Assert.LessOrEqual(avigMax, 4, "the meter is filling on its own; Break has stopped being a deliberate objective");
+        }
+
+        /// <summary>
+        /// The Break model used to assume a 1.5 s (Vigil) / 1.9 s (Maul) punish window. The live fight says otherwise: over
+        /// 180 s per phase the boss froze 63 / 55 attacks and offered 62 / 54 recoveries with a mean of 1.00 s / 1.05 s, and
+        /// NOT ONE reached 1.5 s. This test re-derives that ceiling from the attack table itself, so the measurement cannot
+        /// quietly stop being true when a recovery is retuned — and so the models can never again claim a window the fight
+        /// does not author. Consequence for the Maul is in Break_ModelBracketsTheSpecBands: its light1+light2 chain needs a
+        /// recovery of at least ~1.20 s, and exactly one Phase One branch (Collar Toll) offers one.
+        /// </summary>
+        [Test]
+        public void Punish_WindowsAreShorterThanTheModelAssumed()
+        {
+            float longestOrdinary = 0f;
+            int phaseOneMaulChainable = 0;
+            MorrowfangBranch[] rows = MorrowfangAttackTable.All;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                MorrowfangBranch row = rows[i];
+                if ((row.Tags & BranchTag.Culmination) != 0) continue;   // the culmination fires once and is not the punish rhythm
+                float recovery = row.Steps[row.Steps.Length - 1].RecoverySeconds;
+                if (recovery > longestOrdinary) longestOrdinary = recovery;
+                if (MorrowfangAttackTable.PhaseOneContains(row.BranchId) && recovery >= 1.20f) phaseOneMaulChainable++;
+            }
+
+            Assert.AreEqual(MorrowfangTuning.LongestOrdinaryRecoverySeconds, longestOrdinary, 1e-4f,
+                "the longest authored recovery moved; the measured Break-model inputs need re-measuring");
+            Assert.Less(longestOrdinary, 1.5f, "a recovery now reaches the 1.5 s the old Vigil model assumed; re-measure the model");
+            Assert.AreEqual(1, phaseOneMaulChainable,
+                "the number of Phase One recoveries long enough for a Maul light1+light2 chain changed; MaulSpecialist.PunishConversion was measured at " + MorrowfangTuning.MeasuredTwoHitShareMaul);
+
+            MorrowfangTuning.PlayerModel[] models =
+            {
+                MorrowfangTuning.CompetentVigil(), MorrowfangTuning.MaulSpecialist(), MorrowfangTuning.PunishIgnorer(),
+                MorrowfangTuning.CompetentVigilBreakSeeking(), MorrowfangTuning.MaulSpecialistBreakSeeking(), MorrowfangTuning.PunishIgnorerBreakSeeking(),
+            };
+            for (int i = 0; i < models.Length; i++)
+                Assert.LessOrEqual(models[i].PunishWindowSeconds, longestOrdinary,
+                    models[i].Name + " assumes a " + models[i].PunishWindowSeconds + " s punish window; the fight's longest recovery is " + longestOrdinary + " s");
+
+            // and the attack cadence the model derives is the cadence the encounter actually produces (within 10%)
+            float measured = 0.5f * (MorrowfangTuning.MeasuredAttacksPerMinutePhaseOne + MorrowfangTuning.MeasuredAttacksPerMinutePhaseTwo);
+            Assert.AreEqual(measured, MorrowfangTuning.CompetentVigil().BossAttacksPerMinute, measured * 0.1f,
+                "the model's assumed attack cadence no longer matches the measured one");
         }
 
         [Test]

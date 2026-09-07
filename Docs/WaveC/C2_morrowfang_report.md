@@ -541,3 +541,361 @@ run the moment `BossDefinition.cs:97` is fixed, and until then nothing they asse
    Vigil light chain opener needs 0.80 s). `first_toll_frenzy`'s rush step recovers in **1.45 s** rather than a plain
    rush's 1.05 s, because §16.7 calls the sequence "highly punishable at the end" and 1.05 s does not fit a Major punish.
    Both were caught by `Recovery_IsLongEnoughForThePunishItAdvertises`. Requested: §9 rows recording them.
+
+
+---
+
+# C2 — Wave C follow-up: the fight runs, and what running it revealed
+
+*(Appended after root fixed the two blockers. The nine PlayMode tests ran for the first time; three failed. This section
+answers the question root asked first — defect or harness gap — before anything was changed.)*
+
+## 10. The answer: a P0 defect in the fight, plus one genuine harness gap, and they are separable
+
+**It is a defect.** Not a range band the harness forgot, not a missing bind. The evidence is a read-only instrumentation
+pass over the same live objects the failing tests drive (a temporary `Diag` fixture, since deleted; output preserved in
+`TestResults/PlayMode/20260906-203914.xml`):
+
+- After 20 s of a live Phase One fight the boss had reached exactly three states: `Intro`, `Acquire`, `Reposition`.
+  Never `Telegraph`.
+- It had made **949 selection decisions**, every one of them `SelectionReason.Reposition` with `candidateCount = 0`.
+- The per-branch verdict from the last decision (`BossStateMachine.LastReject`) was **`NotInPhasePool` for ten of the
+  eleven branches** — that is the *fill value* `BossBrain.Select` writes before it evaluates anything, so those ten
+  branches were never examined at all. The eleventh, `chain_pounce`, was `Distance`.
+- The audit log's own numbers at those decisions: `dist=3.97..4.03`, `ang=-0.6`, `cands=0`, tick after tick.
+
+### The mechanism, and why the real game hits it too
+
+`BossBrain.Select` rule 3 is the anti-idle hard stop. When neutral time exceeds `maxNeutralSeconds × AntiIdleHardStopFactor`
+it considers the phase's idle breaker **and nothing else** — and if the idle breaker fails its hard filter it returned
+`Reposition` instead of falling through to the pool. Three facts turn that into a permanent deadlock for Morrowfang:
+
+1. **The intro spends the neutral budget before the fight starts.** `FillHistory` measures `NeutralSeconds` from
+   `_phaseEnteredTick`, which is set at `Reset` — so it counts `Dormant` and `Intro`. Morrowfang's intro is 4.0 s; the
+   hard stop trips at 2.6 × 1.5 = **3.9 s**. The boss is therefore *already past the hard stop on its very first
+   decision*, before the player has done anything.
+2. **Phase One's idle breaker is Chain Pounce, band 4.5–11.0 m.**
+3. **`RepositionGoal.Approach` parks the boss at `BossMotor.PreferredBandMax` = 4.0 m** and never backs off. 4.0 < 4.5.
+
+So the boss walks to a distance at which the only branch it is willing to consider is out of band, and stays there for
+the rest of the fight. Nothing the real game supplies changes this. The `FakePlayer` exposes committed state only, which
+is exactly what `BossPerception` is allowed to read. The one thing the real game adds that the harness does not is an
+`ICameraFrameQuery`, and every Morrowfang branch sets `requiresBossInSafeFrame` — a real camera can only produce *more*
+`CameraVisibility` rejections, never fewer. **The harness is strictly more permissive than the game.**
+
+### Why the EditMode brain tests passed anyway
+
+`MorrowfangBrainTests.RunSelections` builds snapshots from `SelectionSnapshot.Builder.Neutral`, whose `NeutralSeconds`
+is 0. The hard stop can never engage there. 10,000 selections proved the anti-repeat rules and proved nothing about the
+state the live encounter is in from its first tick. That is the gap between a pure-function test and a fight, and it is
+the reason the PlayMode tests were worth writing.
+
+### Why Phase Two looked healthy
+
+`PhaseTransition_FloorsHealthAndPlaysExactlyOnce` passed throughout, including its "Phase Two produced more than two
+attacks in a minute" assertion. The transition calls `EnterPhase`, which re-stamps `_phaseEnteredTick`, so Phase Two
+gets a fresh sub-hard-stop window, attacks inside it, sets `_lastAttackEndedTick`, and never idles long enough again.
+Phase Two has the identical defect; it was simply never left idle at a bad distance.
+
+## 11. The three fixes
+
+### 11.1 P0 — the anti-idle hard stop no longer vetoes the pool (`BossBrain.cs`, shared)
+
+When the idle breaker **passes** its hard filter it is still forced, unchanged. When it **fails**, `Select` now falls
+through to rule 4 instead of returning `Reposition`. `idle` is still true there, so `GapCloser`/`RangedPressure` keep the
+anti-idle weight bonus and the relaxed cooldown; if the pool is empty too, rule 4's own `candidates == 0` path
+repositions exactly as before. The behaviour change is confined to the case that was a deadlock.
+
+Pinned by `MorrowfangBrainTests.AntiIdle_FallsThroughToThePoolWhenTheIdleBreakerIsOutOfBand`, which drives the brain at
+4.0 m with `NeutralSeconds` above the hard stop and asserts the idle breaker is tried first and refused on `Distance`,
+that a branch is nonetheless selected, and that `dragging_circle` and `collar_toll` are candidates — plus that at 6.0 m
+the breaker still wins outright, so the forcing behaviour is intact.
+
+### 11.2 P0 for QA — `ForceAttack` could never force a culmination (`BossBrain.cs`, shared)
+
+`CheckForced` ran `HardFilter`, whose first line rejects any culmination (`RejectReason.CulminationSpent`) so culminations
+stay out of the roulette. That rule is a *weighting* rule, not a safety filter, and applying it to a forced attack meant
+`IBossEncounter.ForceAttack("morrowfang.p2.first_toll_frenzy")` could never produce anything — Practice cannot drill the
+First Toll Frenzy. The diagnostic showed it in band (1.36–4.30 m against a 0–14 m band), at 0°, off cooldown, with no
+projectiles, and still never telegraphed. `HardFilter` now takes `allowCulmination`; only `CheckForced` passes `true`.
+
+Pinned by `MorrowfangBrainTests.Culmination_CanBeForcedByPractice`, which also asserts the genuine filters still bite on
+a forced culmination (`CameraVisibility` off-frame, `Distance` at 40 m) and that `Select` still refuses to weight it.
+
+### 11.3 The harness gap, which was real and separate
+
+`EveryAuthoredAttackIsForceable` placed the player at a **world-space** point as though the boss were still at the
+origin. It is not: the test let the boss fight autonomously through a 4 s pre-roll first. Measured at the moment
+`ForceAttack` was called:
+
+| row | intended distance | actual distance | boss position |
+|---|---|---|---|
+| `shoulder_rush` | 10.00 m (band 6–14) | **2.07 m** | (0, 0, 7.93) |
+| `twin_pounce` | 7.50 m (band 4–11) | **2.50 m** | (0, 0, 10.00) |
+| `broken_toll` | 7.75 m (band 3.5–12) | **0.07 m** | (0, 0, 7.68) |
+| `bell_jaw_snap` | 1.30 m (band 0–2.6) | 3.99–7.21 m | (−2.47, 0, −5.47) |
+
+Three of those were out of band because the test's own arithmetic was wrong; `bell_jaw_snap` additionally could never be
+reached, because `Approach` stops at 4.0 m and the branch's band ends at 2.6 m. The pre-roll also left the previous row's
+cooldown and anti-repeat state on the machine, and a pending force can never clear them — `Decide` short-circuits on the
+forced index, so `LastBranchIndex` is frozen for as long as the force is pending.
+
+Fixed by driving the path `ForceAttack` actually belongs to: `SuppressAutonomy(true)` (the `IPracticeScenario` path), and
+the player placed relative to `Motor.Position` along `Motor.Forward`. Every hard safety filter the forced path owes is
+still enforced by `CheckForced` — band, angle, runway, frame, token, projectile budget; only the pacing rules a force is
+allowed to defer are taken out of the way. Live-fight variety is proved by `Fight_RunsTheWholeLifecycle` instead.
+
+The same treatment was needed by the two pounce tests **after** the brain fix, and this is worth stating plainly: they
+had been passing only because the boss was deadlocked and therefore stood still. With the fight running, a forced
+gap-closer against a stationary player walks itself out of its own band — `Approach` closes to 4.0 m and Chain Pounce
+needs 4.5 m. That is a third framework gap (see request 3 below); until it is fixed, forcing a gap-closer needs either a
+moving player or Practice's autonomy suppression, which is what those tests now use, with the reason written into the
+fixture.
+
+## 12. Break count per weapon: measured where it could be measured
+
+The live loop replaced two inputs the model previously had to *describe*. 180 s per phase, player circling 2.2–6.8 m,
+real `SimulationDriver` / `BossEncounter` / `MorrowfangDriver` (`TestResults/PlayMode/20260906-205046.xml`):
+
+| measurement | Phase One | Phase Two | what the model had assumed |
+|---|---|---|---|
+| attacks frozen per minute | **21.0** | **18.3** | 20 — **confirmed** |
+| recoveries offered | 62 | 54 | — |
+| mean recovery length | **1.00 s** | **1.05 s** | 1.5 s (Vigil) / 1.9 s (Maul) — **refuted** |
+| recoveries ≥ 1.5 s | **0 of 62** | **0 of 54** | — |
+| share of fight with a live hitbox | 22.6 % | 22.5 % | — |
+| distinct branches used | 7 of 7 | 9 of 10 | — |
+
+The longest recovery any non-culmination branch *authors* is 1.35 s (Twin Pounce, §16.7), so the measurement is a
+property of the data, not of one run — `Punish_WindowsAreShorterThanTheModelAssumed` re-derives it from the attack table
+and fails if a recovery, or a model's assumed window, ever drifts past it.
+
+**What that does to the answer.** A punish window is one second. A Vigil `light1+light2` chain lands both hits by 0.88 s
+and fits; a Maul chain's second hit lands at 0.83–1.19 s and needs a recovery of about 1.20 s, which **exactly one Phase
+One branch offers** (Collar Toll) — 27 % of Phase One's attacks by measured use, 31 % of Phase Two's. The model's Maul
+conversion of 0.36 was above its own ceiling and is now 0.29.
+
+Re-running the shipping `BreakMeterModel` over a 223 s fight, 21 jittered seeds, min/median/max:
+
+| player | punish windows + perfect guards only | also uses the weapon's Break tools | §15.7 band |
+|---|---|---|---|
+| competent Vigil | **0 / 0 / 0** | **1 / 2 / 3** | 1–2 |
+| Grave Maul specialist | **0 / 0 / 1** | **3 / 5 / 6** | 2–3 |
+| ignores punish windows | 0 / 0 / 0 | 0 / 0 / 0 | 0–1 |
+
+**The bracket did not just narrow, it moved.** The conservative reading — the one §15.7's own wording suggested, "punish
+windows" and "precision" — is now *falsified*: a light chain landed in a 1 s window cannot outrun a 255 meter draining
+at 30/s, and produces zero Breaks for every archetype. **Break in this fight is bought with Answering Edge, Pommel Toll,
+Coffin Swing and Haft Check, not by punishing recoveries.** That is a design statement the fight now makes whether or not
+anyone intended it, and it is the thing to check first in a capture.
+
+Under the only reading that reaches §15.7 at all, the Vigil lands exactly in its 1–2 band. The Maul does not.
+
+## 13. The Maul's Break multiplier: the double count, with a number
+
+I still cannot decide this — the weapon tables are B2's and §6.1 is root's — but the consequence is now measurable
+rather than arguable. Same model, same fight, same seeds:
+
+| aggressive Grave Maul | min / median / max | §15.7 band 2–3 |
+|---|---|---|
+| **with** the 1.32× §6.1 multiplier (as shipped) | **3 / 5 / 6** | ~2× over |
+| **without** it | **0 / 1 / 2** | ~2× under |
+
+So removing the multiplier is **not** the fix either: the band sits between the two readings. Whatever is double-counted,
+the honest landing is somewhere near a 1.15× multiplier, or a Break-tool cadence between the 1.5/min the model assumes
+and roughly 3/min — and that is a decision for B2 and root with a capture, not an inference. Nothing here was tuned
+around it; the counterfactual is printed by `Break_ModelBracketsTheSpecBands` on every run so the number is never stale.
+
+## 14. The undeflectable cue, per step (the one shared-framework fix root granted)
+
+I still believe it was right, and the data proves the case. Two Morrowfang branches mix deflectability:
+
+- **`first_toll_frenzy`** — three `PerfectGuard` steps (rake, opposite rake, delayed bite) then one `None` step (the
+  rush). The old rule made *any* undeflectable step force `floorcue.broken_ring` + `AccessibilityTag.Undeflectable` onto
+  the whole branch, so the culmination's telegraph told the player not to guard the three steps that are the
+  culmination's own Break opportunity (§16.5 rake = 24 Break on a perfect guard). The tell lied, and it lied in the
+  direction that costs the player the fight's biggest Break window.
+- **`broken_toll`** — ring / shards / ring, where the middle step is a projectile volley. That one is defensible: the
+  rule already exempts projectile steps, which read as projectiles.
+
+`BranchStep` now carries an optional `cueId` / `accessibilityTag` / `cueSeverity` (a step overrides exactly when its
+`cueId` is non-empty, otherwise it inherits), `StepRuntime` carries the resolved effective values, and `Validate` is
+per step:
+
+- an undeflectable melee step's **effective** cue must be the shared pair;
+- **step 0** still binds the branch cue, because that is the cue `TelegraphStarted` carries;
+- a branch with **no** undeflectable step may not claim the pair, and a deflectable step may not claim it either — the
+  reverse lie is a lie too;
+- a later step **may** inherit the pair from a branch that already carries it. That is deliberate, and it is the one
+  place I stopped short: a first draft required later steps to author their own cue, which was stricter than the
+  framework can honestly support and would have invalidated the shipped `.asset` files on disk (they predate the
+  field, so `cueId` deserialises empty). A per-step rule must never turn a lying tell into a missing one.
+
+Morrowfang's four later undeflectable steps now author their own cue explicitly (`collar_toll_ring_two`,
+`twin_pounce_second`, `broken_toll_ring_two`, `frenzy_rush`).
+
+**The frenzy's branch-level cue was deliberately NOT changed, and there is a `TODO(F2-CUE)` on the line saying so.**
+`BossStateMachine` publishes one `TelegraphStarted` per branch, at Telegraph entry, so a later step's cue is authored but
+never emitted. Flipping the branch cue to `CueFrenzy` / `None` today would fix the lie and replace it with silence for
+the rush, which is worse. It becomes a one-line change the moment the state machine publishes a cue per step tell
+(request 2 below).
+
+Pinned by five tests in the new `MorrowfangCueTests`, four of them on **synthetic** branches so they test the framework
+rather than one boss, plus `ShippedAssets_StillConvertToARuntime` — which loads the generated `Morrowfang.asset` from
+disk and converts it. That last one exists because tightening this rule nearly shipped a state where every test was green
+and the actual shipped boss failed validation at load.
+
+---
+
+# Return format — Wave C follow-up
+
+## Result
+
+**COMPLETE.** All nine PlayMode fight-loop tests pass, honestly: two P0 fight defects fixed in the brain with regression
+tests, one harness gap fixed and documented, the granted `BranchDefinition` fix landed with tests, and the Break question
+re-answered from measurement instead of description.
+
+## Work completed
+
+- Diagnosed the three failures before changing anything, from instrumented output rather than from reading code, and
+  separated the defect (the anti-idle hard stop vetoing the pool; `ForceAttack` refusing culminations) from the harness
+  gap (the forceable test's stale world-space player placement).
+- Fixed both defects in `BossBrain`, each pinned by an EditMode test that fails if the behaviour returns.
+- Fixed the harness honestly: `EveryAuthoredAttackIsForceable` and both pounce tests now drive the Practice path
+  `ForceAttack` belongs to, with the reasons written into the fixtures.
+- Measured the live fight (attack cadence, recovery lengths, branch usage, per-phase) and replaced two assumed inputs of
+  the Break model with measurements; re-derived the Break bracket, which moved as a result.
+- Produced the counterfactual number for the suspected Maul Break double count.
+- Landed the granted per-step undeflectable cue fix in `BranchDefinition`, with the Morrowfang data updated to match and
+  a guard test over the shipped assets.
+- Deleted `MorrowfangFrameworkBlockerTests.cs` (its own header instructed this once the boss-id blocker was fixed; it had
+  become a green test asserting a defect that no longer exists) and removed the now-dead blocker filter from
+  `Data_PassesTheFrameworkValidator`, which would otherwise have masked a real `bossId` problem.
+
+## Files changed
+
+```
+modified  Assets/Bellwrought/Scripts/Bosses/BossBrain.cs                                   (SHARED - see requests)
+modified  Assets/Bellwrought/Scripts/Bosses/BranchDefinition.cs                            (SHARED - root granted)
+modified  Assets/Bellwrought/Scripts/Bosses/Morrowfang/MorrowfangAttackTable.cs
+modified  Assets/Bellwrought/Scripts/Bosses/Morrowfang/MorrowfangDataBuilder.cs
+modified  Assets/Bellwrought/Scripts/Bosses/Morrowfang/MorrowfangTuning.cs
+modified  Assets/Bellwrought/Tests/EditMode/Bosses/Morrowfang/MorrowfangBrainTests.cs
+modified  Assets/Bellwrought/Tests/EditMode/Bosses/Morrowfang/MorrowfangPhaseAndTuningTests.cs
+modified  Assets/Bellwrought/Tests/PlayMode/Bosses/Morrowfang/MorrowfangFightLoopTests.cs
+new       Assets/Bellwrought/Tests/EditMode/Bosses/Morrowfang/MorrowfangCueTests.cs
+deleted   Assets/Bellwrought/Tests/EditMode/Bosses/Morrowfang/MorrowfangFrameworkBlockerTests.cs
+```
+
+A temporary `Assets/Bellwrought/Tests/PlayMode/Bosses/Morrowfang/MorrowfangDiagnosticTemp.cs` produced the diagnostic and
+telemetry output quoted above and was deleted; its output survives in the two named result XMLs.
+
+## Commands run
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\compile_offline.ps1 -Assembly Bellwrought.Tests.PlayMode.Bosses.Morrowfang  -OutDir C:\PFS\projects\bellwrought\Logs\offline\c2b -WarnAsError
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\compile_offline.ps1 -Assembly Bellwrought.Tests.EditMode.Bosses.Morrowfang  -OutDir C:\PFS\projects\bellwrought\Logs\offline\c2b -WarnAsError
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\compile_offline.ps1 -Assembly Bellwrought.Bosses.Morrowfang.Editor          -OutDir C:\PFS\projects\bellwrought\Logs\offline\c2b -WarnAsError
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\run_playmode_tests.ps1 -Assembly Bellwrought.Tests.PlayMode.Bosses.Morrowfang -Category Diag
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\run_playmode_tests.ps1 -Assembly Bellwrought.Tests.PlayMode.Bosses.Morrowfang -Category Morrowfang
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\run_editmode_tests.ps1 -Category Morrowfang
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\run_editmode_tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File Tools\run_playmode_tests.ps1
+```
+
+No git. No builds. No `regenerate_unity_content.ps1`.
+
+## Evidence
+
+| artefact | what it proves |
+|---|---|
+| `Logs\compile_offline_20260906-211309.log` (`-Assembly All -WarnAsError`, artefacts in `Logs\offline\c2b\`) | **41 of 41 assemblies `errors 0 warnings 0`** — every assembly in the project, not only the ones I touched, so the shared `BossBrain` / `BranchDefinition` edits are proved not to break any consumer |
+| `TestResults\PlayMode\20260906-210927.xml` | **PlayMode 123/124, 0 failed** (the 1 skip is the pre-existing `FrameDumperTests` ignore). All nine `MorrowfangFightLoopTests` pass |
+| `TestResults\PlayMode\20260906-204713.xml` | the nine Morrowfang tests alone: **9/9** |
+| `TestResults\EditMode\20260906-210853.xml` | **EditMode 423/423, 0 failed**, including the four new regression tests |
+| `TestResults\PlayMode\20260906-202712.xml` | the "before" run: the same nine tests, 3 failed |
+| `TestResults\PlayMode\20260906-203914.xml` | the diagnostic: 949 zero-candidate decisions, ten branches at the `NotInPhasePool` fill value, the per-row forced-attack distances in §11.3 |
+| `TestResults\PlayMode\20260906-205046.xml` | the telemetry: 21.0/18.3 attacks per minute, 62/54 recoveries, 1.00/1.05 s mean, 0 of 116 at or above 1.5 s |
+| `TestResults\EditMode\20260906-210853.xml` (`Break_ModelBracketsTheSpecBands` output) | the re-derived Break brackets and the Maul multiplier counterfactual in §12 and §13 |
+
+Numbers changed, and where: `MaulSpecialist.PunishConversion` 0.36 → **0.29** and `PunishWindowSeconds` 1.9 → **1.2**;
+`CompetentVigil.PunishWindowSeconds` 1.5 → **1.0**; `CompetentVigilBreakSeeking.PunishWindowSeconds` 1.6 → **1.0**. Every
+one of those is a *measured* replacement for an assumed value, named in `MorrowfangTuning` as a `Measured*` constant with
+its provenance. No weapon number, boss health, Break threshold, band, cooldown or weight was touched. The modelled Maul
+clear time moves from ≈204 s to ≈253 s against the Vigil's 223 s, a ratio of 1.13, still inside §13.4's ~20 % parity
+target (asserted by `FightLength_LandsInTheSpecWindow`).
+
+## Remaining risks
+
+1. **I edited `BossBrain.cs`, which SHARED_CONTRACTS §15 assigns to B5 and says Wave C "extends by data".** I took root's
+   "if the encounter genuinely cannot select a branch in a live fight, that is a P0 and the fix is in the brain" as
+   authorisation for that specific branch of the decision, and nothing else in the framework was touched beyond the
+   `BranchDefinition` fix root granted. Both edits are small, commented with the defect they close, and named in the
+   requests below so they are reviewed as contract changes, not as Morrowfang data. If root disagrees, reverting rule 3's
+   fall-through re-deadlocks Phase One and three tests go red again — that is the trade, stated plainly.
+2. **The generated `.asset` files do not yet carry the new per-step cue fields.** They still validate (verified by
+   `ShippedAssets_StillConvertToARuntime` against the on-disk `Morrowfang.asset`), because a later undeflectable step
+   inherits the branch's pair. Root should still re-run the content generator so the assets carry the fields explicitly;
+   until then the per-step cues exist in the table and in the in-memory build only.
+3. **The frenzy's branch-level cue still over-warns** (`TODO(F2-CUE)` on the line). It is honest data with a dishonest
+   presentation, and it stays that way until the state machine publishes a cue per step tell.
+4. **`NeutralSeconds` counts `Dormant` and `Intro`.** Morrowfang's first decision therefore always arrives already past
+   the anti-idle hard stop. With the fall-through fix that is benign — the boss prefers its gap-closer if it is in band,
+   which is defensible for a hound that has just finished its intro at range — but it is not what "the player has been
+   idle for four seconds" is supposed to mean, and any boss with an intro longer than `maxNeutral × 1.5` inherits it. I
+   did not retune `IntroSeconds` (4.0, authored) or `PhaseOneMaxNeutralSeconds` (2.6, A4) to paper over it.
+5. **`BossMotor.PreferredBandMin/Max` (2.5 / 4.0) are framework defaults, not Morrowfang data**, and 4.0 m is a dead zone
+   for this boss: outside every melee band (≤3.4 m) and inside no gap-closer band (≥4.5 m). The measured fight still
+   produces good variety (7 of 7 Phase One branches, 9 of 10 in Phase Two) because the player moves, so I did **not**
+   change it — a stationary-target reading of the fight is not the fight. It is the reason a forced gap-closer needs
+   autonomy suppression, and it is worth a per-boss band when someone owns that decision.
+6. **The Break answer is now a sharper claim, and a sharper claim is a bigger thing to be wrong about.** "Break is bought
+   with Break tools, not with punish chains" rests on a model whose remaining free variable is how many openings a real
+   player converts. The capture ask is unchanged and is now more specific: **measure Breaks per clear per weapon, and
+   count how many of them come from a guard counter or utility move rather than from a punish chain.**
+7. R-028 and R-029 are untouched, as instructed. They distort the evidence in one direction only: both are player-side
+   contact defects, so a real clear takes longer than 223 s and a longer fight yields *more* Breaks, not fewer. Every
+   bracket above is therefore a floor, not a ceiling.
+
+## Shared-contract change requested
+
+*(Requests 1 and 2 from the original report are resolved — root fixed the boss-id validator and the attack-id regex.
+Request 3 is delivered here. What follows is renumbered and current.)*
+
+1. **Ratify the two `BossBrain.cs` edits, or tell me to revert them.** (a) rule 3 falls through to the weighted pool when
+   the idle breaker fails its hard filter, instead of returning `Reposition`; (b) `HardFilter` takes `allowCulmination`
+   and only `CheckForced` passes `true`, so `ForceAttack` can produce a culmination. Both are commented in place with the
+   defect they close and pinned by `MorrowfangBrainTests`. Suggested SHARED_CONTRACTS wording: *"The anti-idle hard stop
+   prefers the phase's idle breaker; it does not exclude the pool. A forced attack is subject to the hard safety filters
+   only — cooldown, anti-repeat and the culmination weighting rule may defer or permit it, but never veto it forever."*
+
+2. **`BossStateMachine` should publish a cue per step tell, not one per branch.** Today `TelegraphStarted` fires once, at
+   Telegraph entry, carrying the branch's cue. A multi-step branch whose later steps have their own tells (every
+   Morrowfang multi-step branch does) cannot announce them. `StepRuntime` now carries `CueId` / `AccessibilityTag` /
+   `CueSeverity` resolved at load, so the data is ready: the change is to emit `TelegraphStarted` (or a new
+   `StepTelegraphStarted`) at each step's tell start using `step.CueId`. B6 consumes this, so it is a cross-domain
+   change. It is what unblocks `TODO(F2-CUE)` and the frenzy's honest tell.
+
+3. **The reposition after a rejected force should aim at the forced branch's band.** `BossStateMachine.Decide` sends the
+   machine to `RepositionGoal.Approach` when `CheckForced` refuses, and `Approach` closes to `PreferredBandMax` and never
+   backs off — so a forced gap-closer against a stationary player walks permanently out of its own band and can never
+   come out. Requested: reposition toward the midpoint of the forced branch's `[DistanceMin, DistanceMax]` while a force
+   is pending, or expose `RepositionGoal.ToBand` with a target band rather than the motor's generic preferred one.
+
+4. **`BossMotor.PreferredBandMin/Max` should be per-boss data.** They are framework defaults (2.5 / 4.0) that decide
+   where every boss stands in neutral. For Morrowfang 4.0 m is outside all three melee bands and inside no gap-closer
+   band. A field on `BossDefinition` (or a documented per-boss driver assignment) would let a boss park somewhere it can
+   actually attack from.
+
+5. **The 1.32× weapon Break multiplier: please decide, with the numbers in §13.** With it the aggressive Maul brackets
+   3/5/6 against §15.7's 2–3; without it, 0/1/2. Neither reading hits the band, so this is not "remove the multiplier",
+   it is "the §6.1 modifier and the §6.2–6.4 tables together are about 2× apart from the spec in one direction and 2× in
+   the other". A capture, or a decision, is needed before any boss is tuned around it.
+
+6. **`Docs/BALANCE.md` §7.1 should record the measured fight cadence.** 21.0 (Phase One) / 18.3 (Phase Two) attacks per
+   minute, mean recovery 1.00 / 1.05 s, longest authored recovery 1.35 s. These are now constants in `MorrowfangTuning`
+   with a test that re-derives them from the attack table; BALANCE should carry them too, because the Break model in §4
+   is only as good as they are.
+
+*(Requests 5–8 in the original report — a second `IBossStateListener` slot, `recoveryOnHitSeconds`, separate acquisition
+and commitment turn rates, and the §7.1 change-log rows — are unchanged and still open.)*
