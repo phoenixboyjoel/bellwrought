@@ -8,7 +8,11 @@ namespace Bellwrought.Combat
 {
     public static class AttackValidator
     {
-        public static readonly Regex IdPattern = new Regex("^[a-z]+\\.[a-z0-9]+(\\.[a-z0-9]+)*$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        // Non-first segments allow snake_case: boss attack ids are `boss.pN.snake_case` (Bellwrought.Bosses.IdRules,
+        // whose hand-rolled check has always allowed underscores). This regex forbade them, so every boss attack id was
+        // rejected and no boss AttackDefinition asset could be generated. Player ids are unaffected - underscores are a
+        // superset of what vigil.light1 or maul.art.leap need.
+        public static readonly Regex IdPattern = new Regex("^[a-z]+(\\.[a-z0-9_]+)+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
         /// <summary>V-8 global minimum hurtbox radius (Dame Avel wrist, A3 proposed 0.12 m).</summary>
         public const float MinHurtboxRadiusGlobal = 0.12f;
         public const float SweepCoverageFactor = 1.6f;

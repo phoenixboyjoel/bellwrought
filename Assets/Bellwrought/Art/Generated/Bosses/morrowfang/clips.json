@@ -1,4 +1,5 @@
 {
+ "attackTimingAuthority": "Assets/Bellwrought/Data/Bosses/Morrowfang/morrowfang-attacks.json (C2); clip name, tell, active windows and clip length are read from it, never re-derived",
  "attacks": {
   "morrowfang.p1.bell_jaw_snap": {
    "clip": "morrowfang_bell_jaw_snap",
@@ -8,6 +9,7 @@
      32
     ]
    ],
+   "exitPose": "idle",
    "hitChains": [
     "jaw"
    ],
@@ -18,16 +20,18 @@
    ],
    "recoveryStartTick": 33,
    "tellTick": 25,
-   "ticks": 67
+   "ticks": 67,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
   "morrowfang.p1.chain_pounce": {
    "clip": "morrowfang_chain_pounce",
    "contactWindows": [
     [
-     68,
-     71
+     71,
+     78
     ]
    ],
+   "exitPose": "idle",
    "hitChains": [
     "shoulder",
     "paw_l",
@@ -35,21 +39,18 @@
    ],
    "phase": 1,
    "punishWindow": [
-    72,
-    122
+    79,
+    147
    ],
-   "recoveryStartTick": 72,
+   "recoveryStartTick": 79,
    "tellTick": 44,
-   "ticks": 122
+   "ticks": 147,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
   "morrowfang.p1.chain_pounce_miss": {
    "clip": "morrowfang_chain_pounce_miss",
-   "contactWindows": [
-    [
-     0,
-     0
-    ]
-   ],
+   "contactWindows": [],
+   "exitPose": "idle",
    "hitChains": [],
    "phase": 1,
    "punishWindow": [
@@ -58,31 +59,52 @@
    ],
    "recoveryStartTick": 1,
    "tellTick": 0,
-   "ticks": 69
+   "ticks": 69,
+   "timingSource": "spec s16.5 (no data row: an outcome recovery, not a step)"
   },
-  "morrowfang.p1.collar_toll": {
-   "clip": "morrowfang_collar_toll",
+  "morrowfang.p1.collar_toll_ring_one": {
+   "clip": "morrowfang_collar_toll_ring_one",
    "contactWindows": [
     [
      37,
      41
-    ],
-    [
-     68,
-     72
     ]
    ],
+   "exitPose": "toll_ring_end",
    "hitChains": [
     "collar"
    ],
    "phase": 1,
    "punishWindow": [
-    73,
-    144
+    42,
+    42
    ],
-   "recoveryStartTick": 73,
+   "recoveryStartTick": 42,
    "tellTick": 37,
-   "ticks": 144
+   "ticks": 42,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p1.collar_toll_ring_two": {
+   "clip": "morrowfang_collar_toll_ring_two",
+   "contactWindows": [
+    [
+     4,
+     7
+    ]
+   ],
+   "exitPose": "idle",
+   "hitChains": [
+    "collar"
+   ],
+   "phase": 1,
+   "punishWindow": [
+    8,
+    79
+   ],
+   "recoveryStartTick": 8,
+   "tellTick": 4,
+   "ticks": 79,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
   "morrowfang.p1.dragging_circle": {
    "clip": "morrowfang_dragging_circle",
@@ -92,6 +114,7 @@
      123
     ]
    ],
+   "exitPose": "idle",
    "hitChains": [
     "chain"
    ],
@@ -102,7 +125,8 @@
    ],
    "recoveryStartTick": 124,
    "tellTick": 30,
-   "ticks": 168
+   "ticks": 168,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
   "morrowfang.p1.foreclaw_rake": {
    "clip": "morrowfang_foreclaw_rake",
@@ -112,6 +136,7 @@
      48
     ]
    ],
+   "exitPose": "idle",
    "hitChains": [
     "paw_l"
    ],
@@ -122,61 +147,79 @@
    ],
    "recoveryStartTick": 49,
    "tellTick": 33,
-   "ticks": 99
+   "ticks": 99,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
-  "morrowfang.p1.rake_bite_delay": {
-   "clip": "morrowfang_rake_bite_delay",
+  "morrowfang.p1.rake_bite_delay_bite": {
+   "clip": "morrowfang_rake_bite_delay_bite",
    "contactWindows": [
     [
-     33,
-     48
-    ],
-    [
-     68,
-     76
+     6,
+     13
     ]
    ],
+   "exitPose": "idle",
    "hitChains": [
-    "paw_l",
     "jaw"
    ],
    "phase": 1,
    "punishWindow": [
-    77,
-    119
+    14,
+    62
    ],
-   "recoveryStartTick": 77,
+   "recoveryStartTick": 14,
+   "tellTick": 6,
+   "ticks": 62,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p1.rake_bite_delay_rake": {
+   "clip": "morrowfang_rake_bite_delay_rake",
+   "contactWindows": [
+    [
+     33,
+     48
+    ]
+   ],
+   "exitPose": "rake_end",
+   "hitChains": [
+    "paw_l"
+   ],
+   "phase": 1,
+   "punishWindow": [
+    49,
+    49
+   ],
+   "recoveryStartTick": 49,
    "tellTick": 33,
-   "ticks": 119
+   "ticks": 49,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
   "morrowfang.p1.shoulder_rush": {
    "clip": "morrowfang_shoulder_rush",
    "contactWindows": [
     [
      49,
-     100
+     114
     ]
    ],
+   "exitPose": "idle",
    "hitChains": [
     "shoulder"
    ],
    "phase": 1,
    "punishWindow": [
-    101,
-    163
+    115,
+    177
    ],
-   "recoveryStartTick": 101,
+   "recoveryStartTick": 115,
    "tellTick": 49,
-   "ticks": 163
+   "ticks": 177,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
   "morrowfang.p1.shoulder_rush_wall": {
    "clip": "morrowfang_shoulder_rush_wall",
-   "contactWindows": [
-    [
-     0,
-     0
-    ]
-   ],
+   "contactWindows": [],
+   "exitPose": "idle",
    "hitChains": [],
    "phase": 1,
    "punishWindow": [
@@ -185,94 +228,216 @@
    ],
    "recoveryStartTick": 1,
    "tellTick": 0,
-   "ticks": 90
+   "ticks": 90,
+   "timingSource": "spec s16.5 (no data row: an outcome recovery, not a step)"
   },
-  "morrowfang.p2.broken_toll": {
-   "clip": "morrowfang_broken_toll",
+  "morrowfang.p2.broken_toll_ring_one": {
+   "clip": "morrowfang_broken_toll_ring_one",
    "contactWindows": [
     [
      37,
      41
-    ],
-    [
-     73,
-     77
     ]
    ],
+   "exitPose": "toll_ring_end",
    "hitChains": [
     "collar"
    ],
    "phase": 2,
    "punishWindow": [
-    78,
-    149
+    42,
+    42
    ],
-   "recoveryStartTick": 78,
+   "recoveryStartTick": 42,
    "tellTick": 37,
-   "ticks": 149
+   "ticks": 42,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
-  "morrowfang.p2.chain_reversal": {
-   "clip": "morrowfang_chain_reversal",
+  "morrowfang.p2.broken_toll_ring_two": {
+   "clip": "morrowfang_broken_toll_ring_two",
    "contactWindows": [
     [
-     18,
-     90
+     4,
+     7
     ]
    ],
+   "exitPose": "idle",
+   "hitChains": [
+    "collar"
+   ],
+   "phase": 2,
+   "punishWindow": [
+    8,
+    79
+   ],
+   "recoveryStartTick": 8,
+   "tellTick": 4,
+   "ticks": 79,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p2.broken_toll_shards": {
+   "clip": "morrowfang_broken_toll_shards",
+   "contactWindows": [
+    [
+     4,
+     8
+    ]
+   ],
+   "exitPose": "toll_ring_end",
+   "hitChains": [
+    "collar"
+   ],
+   "phase": 2,
+   "punishWindow": [
+    9,
+    10
+   ],
+   "recoveryStartTick": 9,
+   "tellTick": 4,
+   "ticks": 10,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p2.chain_reversal_arc": {
+   "clip": "morrowfang_chain_reversal_arc",
+   "contactWindows": [
+    [
+     30,
+     123
+    ]
+   ],
+   "exitPose": "circle_run",
    "hitChains": [
     "chain"
    ],
    "phase": 2,
    "punishWindow": [
-    91,
-    135
+    124,
+    124
    ],
-   "recoveryStartTick": 91,
-   "tellTick": 18,
-   "ticks": 135
+   "recoveryStartTick": 124,
+   "tellTick": 30,
+   "ticks": 124,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
-  "morrowfang.p2.first_toll_frenzy": {
-   "clip": "morrowfang_first_toll_frenzy",
+  "morrowfang.p2.chain_reversal_return": {
+   "clip": "morrowfang_chain_reversal_return",
    "contactWindows": [
     [
-     33,
-     48
-    ],
-    [
-     69,
-     84
-    ],
-    [
-     114,
-     121
+     12,
+     72
     ]
    ],
+   "exitPose": "idle",
    "hitChains": [
-    "paw_l",
-    "paw_r",
+    "chain"
+   ],
+   "phase": 2,
+   "punishWindow": [
+    73,
+    126
+   ],
+   "recoveryStartTick": 73,
+   "tellTick": 12,
+   "ticks": 126,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p2.frenzy_bite": {
+   "clip": "morrowfang_frenzy_bite",
+   "contactWindows": [
+    [
+     17,
+     24
+    ]
+   ],
+   "exitPose": "idle",
+   "hitChains": [
     "jaw"
    ],
    "phase": 2,
    "punishWindow": [
-    122,
-    241
+    25,
+    120
    ],
-   "recoveryStartTick": 122,
-   "tellTick": 33,
-   "ticks": 241
+   "recoveryStartTick": 25,
+   "tellTick": 17,
+   "ticks": 120,
+   "timingSource": "C2 morrowfang-attacks.json"
   },
-  "morrowfang.p2.twin_pounce": {
-   "clip": "morrowfang_twin_pounce",
+  "morrowfang.p2.frenzy_rake": {
+   "clip": "morrowfang_frenzy_rake",
    "contactWindows": [
     [
-     68,
-     71
-    ],
-    [
-     143,
-     146
+     33,
+     48
     ]
    ],
+   "exitPose": "rake_end",
+   "hitChains": [
+    "paw_l"
+   ],
+   "phase": 2,
+   "punishWindow": [
+    49,
+    49
+   ],
+   "recoveryStartTick": 49,
+   "tellTick": 33,
+   "ticks": 49,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p2.frenzy_rake_opposite": {
+   "clip": "morrowfang_frenzy_rake_opposite",
+   "contactWindows": [
+    [
+     24,
+     39
+    ]
+   ],
+   "exitPose": "rake_end",
+   "hitChains": [
+    "paw_r"
+   ],
+   "phase": 2,
+   "punishWindow": [
+    40,
+    40
+   ],
+   "recoveryStartTick": 40,
+   "tellTick": 24,
+   "ticks": 40,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p2.frenzy_rush": {
+   "clip": "morrowfang_frenzy_rush",
+   "contactWindows": [
+    [
+     49,
+     114
+    ]
+   ],
+   "exitPose": "idle",
+   "hitChains": [
+    "shoulder"
+   ],
+   "phase": 2,
+   "punishWindow": [
+    115,
+    201
+   ],
+   "recoveryStartTick": 115,
+   "tellTick": 49,
+   "ticks": 201,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p2.twin_pounce_first": {
+   "clip": "morrowfang_twin_pounce_first",
+   "contactWindows": [
+    [
+     71,
+     78
+    ]
+   ],
+   "exitPose": "pounce_land",
    "hitChains": [
     "shoulder",
     "paw_l",
@@ -280,12 +445,37 @@
    ],
    "phase": 2,
    "punishWindow": [
-    147,
-    227
+    79,
+    79
    ],
-   "recoveryStartTick": 147,
+   "recoveryStartTick": 79,
    "tellTick": 44,
-   "ticks": 227
+   "ticks": 79,
+   "timingSource": "C2 morrowfang-attacks.json"
+  },
+  "morrowfang.p2.twin_pounce_second": {
+   "clip": "morrowfang_twin_pounce_second",
+   "contactWindows": [
+    [
+     59,
+     67
+    ]
+   ],
+   "exitPose": "idle",
+   "hitChains": [
+    "shoulder",
+    "paw_l",
+    "paw_r"
+   ],
+   "phase": 2,
+   "punishWindow": [
+    68,
+    148
+   ],
+   "recoveryStartTick": 68,
+   "tellTick": 33,
+   "ticks": 148,
+   "timingSource": "C2 morrowfang-attacks.json"
   }
  },
  "breakPunishSeconds": 2.4,
@@ -317,7 +507,7 @@
    "loop": false,
    "name": "morrowfang_break_enter",
    "rootMotionPolicy": "none",
-   "ticks": 39,
+   "ticks": 36,
    "weapon": null
   },
   {
@@ -337,27 +527,47 @@
    "loop": false,
    "name": "morrowfang_break_recover",
    "rootMotionPolicy": "none",
-   "ticks": 45,
+   "ticks": 54,
    "weapon": null
   },
   {
-   "attackId": "morrowfang.p2.broken_toll",
+   "attackId": "morrowfang.p2.broken_toll_ring_one",
    "contactEndTick": 41,
    "contactTick": 37,
    "loop": false,
-   "name": "morrowfang_broken_toll",
+   "name": "morrowfang_broken_toll_ring_one",
    "rootMotionPolicy": "none",
-   "ticks": 149,
+   "ticks": 42,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p2.broken_toll_ring_two",
+   "contactEndTick": 7,
+   "contactTick": 4,
+   "loop": false,
+   "name": "morrowfang_broken_toll_ring_two",
+   "rootMotionPolicy": "none",
+   "ticks": 79,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p2.broken_toll_shards",
+   "contactEndTick": 8,
+   "contactTick": 4,
+   "loop": false,
+   "name": "morrowfang_broken_toll_shards",
+   "rootMotionPolicy": "none",
+   "ticks": 10,
    "weapon": null
   },
   {
    "attackId": "morrowfang.p1.chain_pounce",
-   "contactEndTick": 71,
-   "contactTick": 68,
+   "contactEndTick": 78,
+   "contactTick": 71,
    "loop": false,
    "name": "morrowfang_chain_pounce",
    "rootMotionPolicy": "xz",
-   "ticks": 122,
+   "ticks": 147,
    "weapon": null
   },
   {
@@ -371,23 +581,43 @@
    "weapon": null
   },
   {
-   "attackId": "morrowfang.p2.chain_reversal",
-   "contactEndTick": 90,
-   "contactTick": 18,
+   "attackId": "morrowfang.p2.chain_reversal_arc",
+   "contactEndTick": 123,
+   "contactTick": 30,
    "loop": false,
-   "name": "morrowfang_chain_reversal",
+   "name": "morrowfang_chain_reversal_arc",
    "rootMotionPolicy": "xz",
-   "ticks": 135,
+   "ticks": 124,
    "weapon": null
   },
   {
-   "attackId": "morrowfang.p1.collar_toll",
+   "attackId": "morrowfang.p2.chain_reversal_return",
+   "contactEndTick": 72,
+   "contactTick": 12,
+   "loop": false,
+   "name": "morrowfang_chain_reversal_return",
+   "rootMotionPolicy": "xz",
+   "ticks": 126,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p1.collar_toll_ring_one",
    "contactEndTick": 41,
    "contactTick": 37,
    "loop": false,
-   "name": "morrowfang_collar_toll",
+   "name": "morrowfang_collar_toll_ring_one",
    "rootMotionPolicy": "none",
-   "ticks": 144,
+   "ticks": 42,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p1.collar_toll_ring_two",
+   "contactEndTick": 7,
+   "contactTick": 4,
+   "loop": false,
+   "name": "morrowfang_collar_toll_ring_two",
+   "rootMotionPolicy": "none",
+   "ticks": 79,
    "weapon": null
   },
   {
@@ -396,6 +626,16 @@
    "contactTick": null,
    "loop": false,
    "name": "morrowfang_death",
+   "rootMotionPolicy": "none",
+   "ticks": 156,
+   "weapon": null
+  },
+  {
+   "attackId": null,
+   "contactEndTick": null,
+   "contactTick": null,
+   "loop": true,
+   "name": "morrowfang_dormant_loop",
    "rootMotionPolicy": "none",
    "ticks": 156,
    "weapon": null
@@ -411,16 +651,6 @@
    "weapon": null
   },
   {
-   "attackId": "morrowfang.p2.first_toll_frenzy",
-   "contactEndTick": 48,
-   "contactTick": 33,
-   "loop": false,
-   "name": "morrowfang_first_toll_frenzy",
-   "rootMotionPolicy": "xz",
-   "ticks": 241,
-   "weapon": null
-  },
-  {
    "attackId": "morrowfang.p1.foreclaw_rake",
    "contactEndTick": 48,
    "contactTick": 33,
@@ -428,6 +658,46 @@
    "name": "morrowfang_foreclaw_rake",
    "rootMotionPolicy": "xz",
    "ticks": 99,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p2.frenzy_bite",
+   "contactEndTick": 24,
+   "contactTick": 17,
+   "loop": false,
+   "name": "morrowfang_frenzy_bite",
+   "rootMotionPolicy": "xz",
+   "ticks": 120,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p2.frenzy_rake",
+   "contactEndTick": 48,
+   "contactTick": 33,
+   "loop": false,
+   "name": "morrowfang_frenzy_rake",
+   "rootMotionPolicy": "xz",
+   "ticks": 49,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p2.frenzy_rake_opposite",
+   "contactEndTick": 39,
+   "contactTick": 24,
+   "loop": false,
+   "name": "morrowfang_frenzy_rake_opposite",
+   "rootMotionPolicy": "xz",
+   "ticks": 40,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p2.frenzy_rush",
+   "contactEndTick": 114,
+   "contactTick": 49,
+   "loop": false,
+   "name": "morrowfang_frenzy_rush",
+   "rootMotionPolicy": "xz",
+   "ticks": 201,
    "weapon": null
   },
   {
@@ -521,13 +791,23 @@
    "weapon": null
   },
   {
-   "attackId": "morrowfang.p1.rake_bite_delay",
+   "attackId": "morrowfang.p1.rake_bite_delay_bite",
+   "contactEndTick": 13,
+   "contactTick": 6,
+   "loop": false,
+   "name": "morrowfang_rake_bite_delay_bite",
+   "rootMotionPolicy": "xz",
+   "ticks": 62,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p1.rake_bite_delay_rake",
    "contactEndTick": 48,
    "contactTick": 33,
    "loop": false,
-   "name": "morrowfang_rake_bite_delay",
+   "name": "morrowfang_rake_bite_delay_rake",
    "rootMotionPolicy": "xz",
-   "ticks": 119,
+   "ticks": 49,
    "weapon": null
   },
   {
@@ -542,12 +822,12 @@
   },
   {
    "attackId": "morrowfang.p1.shoulder_rush",
-   "contactEndTick": 100,
+   "contactEndTick": 114,
    "contactTick": 49,
    "loop": false,
    "name": "morrowfang_shoulder_rush",
    "rootMotionPolicy": "xz",
-   "ticks": 163,
+   "ticks": 177,
    "weapon": null
   },
   {
@@ -611,13 +891,23 @@
    "weapon": null
   },
   {
-   "attackId": "morrowfang.p2.twin_pounce",
-   "contactEndTick": 71,
-   "contactTick": 68,
+   "attackId": "morrowfang.p2.twin_pounce_first",
+   "contactEndTick": 78,
+   "contactTick": 71,
    "loop": false,
-   "name": "morrowfang_twin_pounce",
+   "name": "morrowfang_twin_pounce_first",
    "rootMotionPolicy": "xz",
-   "ticks": 227,
+   "ticks": 79,
+   "weapon": null
+  },
+  {
+   "attackId": "morrowfang.p2.twin_pounce_second",
+   "contactEndTick": 67,
+   "contactTick": 59,
+   "loop": false,
+   "name": "morrowfang_twin_pounce_second",
+   "rootMotionPolicy": "xz",
+   "ticks": 148,
    "weapon": null
   },
   {
@@ -648,18 +938,39 @@
   "exceptions": {
    "morrowfang.break.loop": "break_down",
    "morrowfang.break.recover": "break_down",
+   "morrowfang.flow.dormant": "dormant",
+   "morrowfang.flow.intro": "dormant",
+   "morrowfang.flow.victory": "blend",
+   "morrowfang.idle.alert": "blend",
+   "morrowfang.loco.back": "blend",
+   "morrowfang.loco.run": "blend",
+   "morrowfang.loco.strafe_l": "blend",
+   "morrowfang.loco.strafe_r": "blend",
+   "morrowfang.loco.trot": "blend",
+   "morrowfang.loco.walk": "blend",
    "morrowfang.p1.chain_pounce_miss": "pounce_land",
+   "morrowfang.p1.collar_toll_ring_two": "toll_ring_end",
+   "morrowfang.p1.rake_bite_delay_bite": "rake_end",
    "morrowfang.p1.shoulder_rush_wall": "rush_impact",
-   "morrowfang.p2.chain_reversal": "circle_run",
-   "morrowfang.p2.idle": "p2_settle"
+   "morrowfang.p2.broken_toll_ring_two": "toll_ring_end",
+   "morrowfang.p2.broken_toll_shards": "toll_ring_end",
+   "morrowfang.p2.chain_reversal_return": "circle_run",
+   "morrowfang.p2.frenzy_bite": "rake_end",
+   "morrowfang.p2.frenzy_rake_opposite": "rake_end",
+   "morrowfang.p2.idle": "p2_settle",
+   "morrowfang.p2.twin_pounce_second": "pounce_land"
   },
   "poses": [
+   "blend",
    "break_down",
    "circle_run",
+   "dormant",
    "idle",
    "p2_settle",
    "pounce_land",
-   "rush_impact"
+   "rake_end",
+   "rush_impact",
+   "toll_ring_end"
   ],
   "rule": "D-021: a clip's frame 0 is its entry pose and matches the pose it is entered from (tolerance 1 deg / 0.01 m on the exported FBX)"
  },

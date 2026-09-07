@@ -19,7 +19,13 @@ namespace Bellwrought.Hub
         private WardenId[] debugPreCleared = Array.Empty<WardenId>();
 
         private int _clearedMask;
-        private WardenId _lastAttempted = WardenId.None;
+        /// <summary>
+        /// Session-scoped, deliberately static. The hub scene is unloaded every time the player walks through a
+        /// Warden Door, so a per-instance field would be gone by the time they came back and the Return plinth's
+        /// "retry last boss" (section 14.2) would never once fire. SaveData has no field for the last ATTEMPTED
+        /// warden (only bossesDefeated), so this does not survive a restart; that is requested from root.
+        /// </summary>
+        private static WardenId s_lastAttempted = WardenId.None;
         private SaveService _save;
         private bool _registered;
 
@@ -28,7 +34,7 @@ namespace Bellwrought.Hub
 
         public int ClearedMask => _clearedMask;
         public int ClearedCount => HubProgression.ClearedCount(_clearedMask);
-        public WardenId LastAttempted => _lastAttempted;
+        public WardenId LastAttempted => s_lastAttempted;
         public bool VowTableUnlocked => HubProgression.VowTableUnlocked(_clearedMask);
         public int BellFragments => HubProgression.BellFragments(_clearedMask);
 
@@ -76,9 +82,15 @@ namespace Bellwrought.Hub
         /// <summary>Remembers which door the player last walked through, so the Return plinth can offer a retry.</summary>
         public void SetLastAttempted(WardenId id)
         {
-            if (_lastAttempted == id) return;
-            _lastAttempted = id;
+            if (s_lastAttempted == id) return;
+            s_lastAttempted = id;
             Raise();
+        }
+
+        /// <summary>Tests: forget the session's last attempt (New Vessel would do the same).</summary>
+        public static void ClearLastAttempted()
+        {
+            s_lastAttempted = WardenId.None;
         }
 
         /// <summary>Tests and the dev alcove: replace the whole cleared set.</summary>

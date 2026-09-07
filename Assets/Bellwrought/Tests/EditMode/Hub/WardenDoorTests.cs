@@ -58,6 +58,7 @@ namespace Bellwrought.Tests.EditMode.Hub
         [SetUp]
         public void SetUp()
         {
+            HubProgressionService.ClearLastAttempted();   // LastAttempted is session-scoped; keep tests independent
             _scene = new GameObject("hub-test");
             _progression = _scene.AddComponent<HubProgressionService>();
             _flow = new RecordingGameFlow();

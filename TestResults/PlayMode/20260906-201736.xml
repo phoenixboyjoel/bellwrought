@@ -1,0 +1,524 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Failed(Child)" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.2756198">
+  <test-suite type="TestSuite" id="1200" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="124" result="Failed" site="Child" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.275620" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1166" name="Bellwrought.Tests.PlayMode.Hub.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Hub.dll" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.265386" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="49700" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1167" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.264537" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1168" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.264168" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1169" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.263896" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1170" name="Hub" fullname="Bellwrought.Tests.PlayMode.Hub" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.263566" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1159" name="HubTests" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="1.262063" total="6" passed="5" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Hub" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1160" name="DoorsUnlockCorrectly" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.DoorsUnlockCorrectly" methodname="DoorsUnlockCorrectly" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="688530348" result="Passed" start-time="2026-09-07 03:18:11Z" end-time="2026-09-07 03:18:12Z" duration="0.603299" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-5e4b7b17e3c24dc2a9f9852d9fa4a9d2
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+[Scene] ready Hub (Hub)
+]]></output>
+                </test-case>
+                <test-case id="1161" name="HubToTrainingSpaceAndBackThroughGameFlow" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.HubToTrainingSpaceAndBackThroughGameFlow" methodname="HubToTrainingSpaceAndBackThroughGameFlow" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="1871282280" result="Passed" start-time="2026-09-07 03:18:12Z" end-time="2026-09-07 03:18:12Z" duration="0.298574" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-62cf436625f84cd1b70b5355e7724320
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+[Scene] unloaded Hub
+[Lab] wired (Bootstrap driver, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.0972312018275261 s)
+[Scene] ready CombatLab (CombatLab)
+[Scene] unloaded CombatLab
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+[Scene] ready Hub (Hub)
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+[HubFlow] hub load 0.065 s, hub->lab 0.138 s, lab->hub 0.076 s
+
+IgnoreFailingMessages:true
+NullReferenceException: Object reference not set to an instance of an object
+Bellwrought.Diagnostics.DiagnosticsHub.OnTick (System.Int64 tick) (at Assets/Bellwrought/Scripts/Diagnostics/DiagnosticsHub.cs:77)
+Bellwrought.Core.CombatClock.EndTick () (at Assets/Bellwrought/Scripts/Core/CombatClock.cs:151)
+Bellwrought.Core.SimulationDriver.StepOneTick () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:220)
+Bellwrought.Core.SimulationDriver.Advance (System.Double realDelta, System.Double frameRealTime) (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:117)
+Bellwrought.Core.SimulationDriver.Update () (at Assets/Bellwrought/Scripts/Core/SimulationDriver.cs:145)
+
+]]></output>
+                </test-case>
+                <test-case id="1163" name="ReliquariesEquipTheirWeapon" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.ReliquariesEquipTheirWeapon" methodname="ReliquariesEquipTheirWeapon" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="28823591" result="Passed" start-time="2026-09-07 03:18:12Z" end-time="2026-09-07 03:18:12Z" duration="0.077056" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-b8a2d672a7044bef977337bf4466a2ea
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+[Hub] equipped VigilBlade from the reliquary
+[Hub] equipped GraveMaul from the reliquary
+[Hub] equipped ThornGlaive from the reliquary
+]]></output>
+                </test-case>
+                <test-case id="1165" name="TheCloisterSpawnsThePlayerBesideTheReturnPlinth" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.TheCloisterSpawnsThePlayerBesideTheReturnPlinth" methodname="TheCloisterSpawnsThePlayerBesideTheReturnPlinth" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="1860224919" result="Passed" start-time="2026-09-07 03:18:12Z" end-time="2026-09-07 03:18:12Z" duration="0.063429" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-0b7c1ba1200743cf898086be7758f6ee
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+]]></output>
+                </test-case>
+                <test-case id="1162" name="TheMorrowfangDoorEntersItsArenaAndComesBack" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.TheMorrowfangDoorEntersItsArenaAndComesBack" methodname="TheMorrowfangDoorEntersItsArenaAndComesBack" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="1783921183" result="Failed" start-time="2026-09-07 03:18:12Z" end-time="2026-09-07 03:18:12Z" duration="0.117294" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  the attempt is recorded so the Return plinth can offer a retry
+  Expected: Morrowfang
+  But was:  None
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Hub.HubTests+<TheMorrowfangDoorEntersItsArenaAndComesBack>d__19.MoveNext () [0x00215] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Hub\HubTests.cs:348
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-8d3002d41bf94b889dfaf6e0a6964271
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+[Hub] entering Morrowfang through the Warden Door
+[Scene] unloaded Hub
+[Scene] ready Morrowfang (Arena)
+
+IgnoreFailingMessages:true
+]]></output>
+                </test-case>
+                <test-case id="1164" name="ThePracticeEffigyInTheCloisterIsTheRealOne" fullname="Bellwrought.Tests.PlayMode.Hub.HubTests.ThePracticeEffigyInTheCloisterIsTheRealOne" methodname="ThePracticeEffigyInTheCloisterIsTheRealOne" classname="Bellwrought.Tests.PlayMode.Hub.HubTests" runstate="Runnable" seed="298745075" result="Passed" start-time="2026-09-07 03:18:12Z" end-time="2026-09-07 03:18:12Z" duration="0.076900" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development 6eee869 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-hub-df9b8a02dc2c4db9899f9a9b76980181
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Scene] ready Hub (Hub)
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+[Hub] practice effigy mode -> Guarding
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+There are 2 audio listeners in the scene. Please ensure there is always exactly one audio listener in the scene.
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -45,21 +45,27 @@ DEFAULT_BEATS = [
     # row 2 - the rake arc, the delay branch and the gap closer
     ("rake_contact", "foreclaw_rake", "contact"),
     ("rake_recovery", "foreclaw_rake", "recovery"),
-    ("delay_pause", "rake_bite_delay", "gap"),
+    ("delay_handoff", "rake_bite_delay_rake", "end"),
+    ("delay_bite", "rake_bite_delay_bite", "contact"),
     ("pounce_tell", "chain_pounce", "tell"),
-    ("pounce_contact", "chain_pounce", "contact"),
     # row 3 - the space-control tools
+    ("pounce_contact", "chain_pounce", "contact"),
     ("pounce_miss", "chain_pounce_miss", "quarter"),
     ("circle_run", "dragging_circle", "contact"),
-    ("toll_tell", "collar_toll", "tell"),
-    ("toll_ring", "collar_toll", "contact"),
-    ("rush_tell", "shoulder_rush", "tell"),
+    ("toll_tell", "collar_toll_ring_one", "tell"),
+    ("toll_ring", "collar_toll_ring_one", "contact"),
     # row 4 - phase two, punish states and the flow clips
-    ("rush_run", "shoulder_rush", "contact"),
-    ("twin_second", "twin_pounce", "contact2"),
-    ("frenzy_bite", "first_toll_frenzy", "contact3"),
+    ("rush_tell", "shoulder_rush", "tell"),
+    ("rush_impact", "shoulder_rush", "recovery"),
+    ("twin_second", "twin_pounce_second", "contact"),
+    ("frenzy_bite", "frenzy_bite", "contact"),
     ("break_down", "break_loop", "quarter"),
+    # row 5 - the states
     ("p2_idle", "idle_p2_loop", "start"),
+    ("dormant", "dormant_loop", "start"),
+    ("phase_break", "phase_transition", "tick132"),
+    ("death", "death", "end"),
+    ("victory", "victory_loop", "start"),
 ]
 STATIC_BEAT = [("rest", None, "start")]
 
@@ -83,6 +89,8 @@ def beat_frame(act, how):
     if how == "gap":
         w = (meta.get("contactWindows") or [])
         return int((w[0][1] + w[1][0]) // 2) if len(w) > 1 else s + (e - s) // 2
+    if how.startswith("tick"):
+        return min(e, s + int(how[4:]))
     if how == "recovery":
         return int(cw[1]) + max(1, (e - int(cw[1])) // 3) if cw else s + 2 * (e - s) // 3
     if how == "tell":
@@ -264,8 +272,12 @@ def main(log):
         act = acts.get("%s_%s" % (subject, clip)) if clip else None
         frame = beat_frame(act, how) if act is not None else 0
         bw_preview.apply_pose(arm, act, frame)
-        c, _r = bw_preview.frame_bounds([mesh])
+        c, rad = bw_preview.frame_bounds([mesh])
         c = Vector((c.x, c.y, max(0.85, c.z)))
+        # re-place the lights on THIS beat's centre. Placing them once on the rest pose left the two
+        # clips that travel (the 6.5 m pounce landing, the 9 m rush) a third as bright as the rest of
+        # the sheet, which made their luminance numbers incomparable rather than wrong.
+        bw_preview.ensure_lights(c, rad)
         place_fixed_camera(cam, c, a.yaw, a.pitch, a.fov, a.field)
         bp = os.path.join(out, "_frames", "%s_%s_%s.png" % (subject, a.tag, name))
         mesh.hide_render, id_copy.hide_render = False, True

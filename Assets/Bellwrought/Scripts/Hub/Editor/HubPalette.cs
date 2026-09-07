@@ -111,7 +111,10 @@ namespace Bellwrought.Hub.Editor
             m.Iron = Opaque(ctx, IronPath, lit, IronBase, 0.30f, 0.70f, "sealed door iron");
             m.Brass = Opaque(ctx, BrassPath, lit, BrassBase, 0.55f, 0.85f, "Bell and open-door brass");
             m.Unforged = Opaque(ctx, UnforgedPath, lit, UnforgedBase, 0.05f, 0f, "raw unworked stone: a doorway with no door forged into it");
-            m.Ember = Emissive(ctx, EmberPath, lit, EmberBase, EmberEmission, "ember (HDR, above the bloom threshold)");
+            // Unlit with an HDR base colour, not Lit + _EMISSION: the preview render came back magenta on every
+            // ember surface because the _EMISSION variant is not compiled in a batch-mode editor render. An unlit
+            // HDR colour has no variant to miss, still reads as light, and still crosses the D-016 bloom threshold.
+            m.Ember = Unlit(ctx, EmberPath, unlit, EmberEmission, "ember (unlit HDR, above the bloom threshold)");
             return m;
         }
 
@@ -140,23 +143,6 @@ namespace Bellwrought.Hub.Editor
             Material m = PresentationEditorPaths.LoadOrCreateMaterial(path, shader, out created);
             if (m == null) return null;
             SetColor(m, color);
-            EditorUtility.SetDirty(m);
-            if (created) ctx.Add(path, "authored hub material — " + what);
-            return m;
-        }
-
-        private static Material Emissive(ContentContext ctx, string path, Shader shader, Color baseColor, Color emission, string what)
-        {
-            if (shader == null) return null;
-            bool created;
-            Material m = PresentationEditorPaths.LoadOrCreateMaterial(path, shader, out created);
-            if (m == null) return null;
-            SetColor(m, baseColor);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.15f);
-            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
-            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", emission);
-            m.EnableKeyword("_EMISSION");
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             EditorUtility.SetDirty(m);
             if (created) ctx.Add(path, "authored hub material — " + what);
             return m;

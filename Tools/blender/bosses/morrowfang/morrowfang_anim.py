@@ -83,6 +83,13 @@ class Key:
         return self
 
     def yaw(self, deg):
+        """Root rotation about +Z. Use it ONLY where the boss motor is not turning the boss itself -
+        the Break stagger, the wall check, the death fall - because the motor owns facing exactly as
+        it owns planar displacement (C2 s7: "root motion is discarded"). Authoring it on the circling
+        attacks composed with the motor's own turn AND left `chain_reversal_return` opening 150 deg
+        from the arc it is entered from, which is what D-021 caught; those clips now express their
+        turn in the body's bank, cross-step, head lead and tail counter-swing, and declare the total
+        in `turnDegrees` / `arcDegrees` so the motor knows how much turn the animation covers."""
         self.channels.append(("yaw", float(deg)))
         return self
 
@@ -494,24 +501,6 @@ def entry_pose_for(clip, attack_id=None):
     return name, ENTRY_POSES[name]()
 
 
-# which hit-socket chains each attack uses (published to clips.json for the hit-shape baker)
-HIT_CHAINS_FOR = {
-    "morrowfang.p1.bell_jaw_snap": ["jaw"],
-    "morrowfang.p1.foreclaw_rake": ["paw_l"],
-    "morrowfang.p1.rake_bite_delay": ["paw_l", "jaw"],
-    "morrowfang.p1.chain_pounce": ["shoulder", "paw_l", "paw_r"],
-    "morrowfang.p1.chain_pounce_miss": [],
-    "morrowfang.p1.dragging_circle": ["chain"],
-    "morrowfang.p1.collar_toll": ["collar"],
-    "morrowfang.p1.shoulder_rush": ["shoulder"],
-    "morrowfang.p1.shoulder_rush_wall": [],
-    "morrowfang.p2.twin_pounce": ["shoulder", "paw_l", "paw_r"],
-    "morrowfang.p2.broken_toll": ["collar"],
-    "morrowfang.p2.chain_reversal": ["chain"],
-    "morrowfang.p2.first_toll_frenzy": ["paw_l", "paw_r", "jaw"],
-}
-
-
 # ---- writing helper ------------------------------------------------------------------------------
 
 def write(pz, frames):
@@ -672,72 +661,147 @@ def turn_clip(pz, clip, deg):
     st = stance()
     beats = [
         (0, st, "BEZIER", "EASE_IN"),
-        (int(T * 0.28), merge(st, yaw=deg * 0.18, root=(0, 0, st["root"][2] - 0.04),
+        (int(T * 0.28), merge(st, root=(0, 0, st["root"][2] - 0.04),
                               chest=(-2, deg * 0.12, -s * 5), neck1=(7, deg * 0.30, 0), head=(-5, deg * 0.22, 0),
                               fore_l=(paw_at("fore", "L", fwd=0.16 * s, out=0.06, lift=0.13), -12, deg * 0.2),
                               fore_r=(paw_at("fore", "R", fwd=-0.10 * s, out=0.02), 4, deg * 0.2)), "BEZIER", "AUTO"),
-        (int(T * 0.62), merge(st, yaw=deg * 0.66, root=(0, 0, st["root"][2] - 0.05),
+        (int(T * 0.62), merge(st, root=(0, 0, st["root"][2] - 0.05),
                               chest=(-2, deg * 0.20, -s * 4), neck1=(7, deg * 0.34, 0), head=(-5, deg * 0.26, 0),
                               tail1=(8, -deg * 0.30, 0), tail2=(10, -deg * 0.40, 0), tail3=(8, -deg * 0.32, 0),
                               hind_l=(paw_at("hind", "L", fwd=0.10 * s, out=0.05, lift=0.10), -8, deg * 0.4),
                               hind_r=(paw_at("hind", "R", fwd=-0.08 * s, out=0.02), 4, deg * 0.4)), "BEZIER", "AUTO"),
-        (T, merge(st, yaw=deg), "BEZIER", "EASE_IN_OUT"),
+        (T, st, "BEZIER", "EASE_IN_OUT"),
     ]
     write(pz, beats)
     return pz.end(policy="none", kind="locomotion", entry="idle", entry_pose="stance",
-                  extra={"turnDegrees": deg})
+                  extra={"turnDegrees": deg,
+                         "note": "the turn itself is the motor's; this clip is the weight shift and the cross-step"})
 
 
 # ---- attacks -------------------------------------------------------------------------------------
+# One clip per STEP of a branch (C2's data; see morrowfang_clips). Every step is laid out the same
+# way and differs only in its SHAPE and in the two poses at its ends:
+#
+#   frame 0                  the entry pose - the pose the previous step of the branch ends on, or
+#                            the idle stance for a step that opens a branch (D-021)
+#   tell - a few ticks       the anticipation silhouette, then HELD to `tellTick` on LINEAR keys so
+#                            the wind-up is a readable pose and not a blur (spec s11.8)
+#   contact start .. end     a LINEAR snap into contact and the sweep through it
+#   follow-through           the overshoot past contact
+#   last frame               the exit pose: the hand-off the NEXT step opens on, or the stance for the
+#                            step that ends the branch - reached ON the last frame and never before,
+#                            which is spec s15.6's honest punish window
+#
+# A step that hands off carries almost no tail (rake_bite_delay_rake is 49 ticks and closes contact at
+# 48), so its "recovery" is one frame; the last step of the branch carries the whole recovery.
 
-def bell_jaw_snap(pz):
-    """Quick close-range check. Tell (spec s16.5): mouth closes, head pulls back 0.15 m, ONE dry
-    collar click, weight shifts to the rear paws."""
-    r = row("bell_jaw_snap")
+
+def _rake_end_pose():
+    """The braced follow-through both Foreclaw Rakes settle into, whichever paw raked: forequarters
+    low and turned across the body, both forepaws down, head cocked away and the jaw shut ready.
+
+    Deliberately mirror-independent. `rake_bite_delay_bite` opens on it after a left rake and
+    `frenzy_bite` opens on it after a right one; one pose for both means the hand-off cannot drift,
+    and the two-click collar cue lands on a pose the player has already learned."""
+    return merge(stance(), root=(0.0, -0.10, -0.06),
+                 pelvis=(-2, -4, 4), spine1=(-2, -6, 6), spine2=(-1, -8, 8), chest=(-6, -12, 10),
+                 neck1=(-6, -18, 4), neck2=(-5, -14, 2), head=(3, -10, 0), jaw=(-4, 0, 0),
+                 ear_l=(-18, 0, 0), collar=(8, 0, 4),
+                 tail1=(2, 12, 0), tail2=(4, 16, 0), tail3=(2, 12, 0),
+                 fore_l=(paw_at("fore", "L", fwd=0.14, out=-0.18), 0, 18),
+                 fore_r=(paw_at("fore", "R", fwd=-0.04, out=0.06), 3, 0),
+                 hind_l=(paw_at("hind", "L", fwd=-0.02), 4, 0),
+                 hind_r=(paw_at("hind", "R", fwd=0.0), 4, 0))
+
+
+def _toll_ring_end_pose():
+    """The slammed pose a Collar Toll ring ends on: forelegs planted wide, chest driven down, the
+    collar flat on the floor, head low. `collar_toll_ring_one`, `broken_toll_ring_one` and
+    `broken_toll_shards` all END here and `collar_toll_ring_two`, `broken_toll_shards` and
+    `broken_toll_ring_two` all OPEN here - six clips, one definition."""
+    return merge(stance(), root=(0, 0.0, -0.24),
+                 pelvis=(6, 0, 0), spine1=(8, 0, 0), spine2=(10, 0, 0), chest=(24, 0, 0),
+                 neck1=(30, 0, 0), neck2=(22, 0, 0), head=(-6, 0, 0), jaw=(30, 0, 0),
+                 ear_l=(-10, 0, 0), collar=(-22, 0, 0),
+                 tail1=(10, 0, 0), tail2=(12, 0, 0), tail3=(10, 0, 0),
+                 fore_l=(paw_at("fore", "L", fwd=0.06, out=0.14), -6, 0),
+                 fore_r=(paw_at("fore", "R", fwd=0.06, out=0.14), -6, 0),
+                 hind_l=(paw_at("hind", "L", fwd=0.04), 2, 0),
+                 hind_r=(paw_at("hind", "R", fwd=0.04), 2, 0))
+
+
+rake_end_pose = _rake_end_pose
+toll_ring_end_pose = _toll_ring_end_pose
+
+
+def _at(r, t):
+    """Root offset at fraction `t` of the step's travel."""
+    return (r["side"] * t, -r["travel"] * t)
+
+
+def _travelled(pose, r, t, dz=0.0):
+    x, y = _at(r, t)
+    return merge(pose, root=(x, y, pose["root"][2] + dz))
+
+
+# -- shapes ------------------------------------------------------------------------------------------
+
+def shape_bite(pz, r, entry, exit_pose, mirror=1.0):
+    """Bell-Jaw Snap and the delayed bites. Tell (spec s16.5): mouth closes, head pulls back 0.15 m,
+    one dry collar click, weight shifts to the rear paws."""
     T, tell = r["ticks"], r["tellTick"]
     c0, c1 = r["contactWindows"][0]
     st = stance()
-    cocked = merge(st, root=(0, 0.09, st["root"][2] - 0.03),
-                   pelvis=(-4, 0, 0), spine1=(-3, 0, 0), spine2=(-2, 0, 0), chest=(-8, 0, 0),
-                   neck1=(-9, 0, 0), neck2=(-7, 0, 0), head=(4, 0, 0), jaw=(-5, 0, 0),
-                   ear_l=(-16, 0, 0), collar=(6, 0, 0),
-                   fore_l=(paw_at("fore", "L", fwd=-0.05), 3, 0), fore_r=(paw_at("fore", "R", fwd=-0.05), 3, 0),
-                   hind_l=(paw_at("hind", "L", fwd=0.10), -4, 0), hind_r=(paw_at("hind", "R", fwd=0.10), -4, 0))
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [
-        (0, st, "BEZIER", "EASE_IN"),
-        (tell - 5, cocked, "BEZIER", "AUTO"),
-        (tell, merge(cocked, jaw=(12, 0, 0)), "LINEAR", "AUTO"),
-        (c0, merge(cocked, root=(0, 0.05, st["root"][2] - 0.05), neck1=(6, 0, 0), neck2=(4, 0, 0),
-                   head=(-4, 0, 0), jaw=(34, 0, 0), chest=(2, 0, 0)), "LINEAR", "AUTO"),
-        (c0 + 4, merge(st, root=(0, -0.20, st["root"][2] - 0.07), chest=(10, 0, 0), neck1=(16, 0, 0),
-                       neck2=(10, 0, 0), head=(-6, 0, 0), jaw=(30, 0, 0),
-                       fore_l=(paw_at("fore", "L", fwd=0.12), -6, 0), fore_r=(paw_at("fore", "R", fwd=0.12), -6, 0)),
-         "LINEAR", "AUTO"),
-        (c1, merge(st, root=(0, -0.35, st["root"][2] - 0.06), chest=(13, 0, 0), neck1=(19, 0, 0),
-                   neck2=(12, 0, 0), head=(-6, 0, 0), jaw=(0, 0, 0),
-                   fore_l=(paw_at("fore", "L", fwd=0.20), -8, 0), fore_r=(paw_at("fore", "R", fwd=0.20), -8, 0)),
-         "BEZIER", "EASE_OUT"),
-        (c1 + 8, merge(st, root=(0, -0.34, st["root"][2] - 0.09), chest=(16, 0, 0), neck1=(22, 0, 0),
-                       head=(-2, 0, 0), jaw=(4, 0, 0), ear_l=(-8, 0, 0),
-                       fore_l=(paw_at("fore", "L", fwd=0.22), -8, 0), fore_r=(paw_at("fore", "R", fwd=0.22), -8, 0)),
-         "BEZIER", "EASE_IN_OUT"),
-        (T - 16, merge(st, root=(0, -0.24, st["root"][2] - 0.05), chest=(6, 0, 0), neck1=(12, 0, 0),
-                       head=(-5, 0, 0), jaw=(2, 0, 0),
-                       fore_l=(paw_at("fore", "L", fwd=0.14), -3, 0), fore_r=(paw_at("fore", "R", fwd=0.14), -3, 0)),
-         "BEZIER", "AUTO"),
-        (T, merge(st, root=(0, -0.35, st["root"][2]),
-                  fore_l=(paw_at("fore", "L", fwd=0.20), 0, 0), fore_r=(paw_at("fore", "R", fwd=0.20), 0, 0),
-                  hind_l=(paw_at("hind", "L", fwd=0.18), 0, 0), hind_r=(paw_at("hind", "R", fwd=0.18), 0, 0)),
-         "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance", extra=_atk_extra(r, "idle", "stance"))
+    m = mirror
+    cock = merge(st, root=(0.0, 0.09, st["root"][2] - 0.03),
+                 pelvis=(-4, -3 * m, 0), spine1=(-3, -4 * m, 0), spine2=(-2, -5 * m, 0),
+                 chest=(-8, -7 * m, 0), neck1=(-9, -10 * m, 0), neck2=(-7, -8 * m, 0),
+                 head=(4, -6 * m, 0), jaw=(-5, 0, 0), ear_l=(-16, 0, 0), collar=(6, 0, 0),
+                 fore_l=(paw_at("fore", "L", fwd=-0.05), 3, 0), fore_r=(paw_at("fore", "R", fwd=-0.05), 3, 0),
+                 hind_l=(paw_at("hind", "L", fwd=0.10), -4, 0), hind_r=(paw_at("hind", "R", fwd=0.10), -4, 0))
+    ant = max(1, tell - 5)
+    mid = c0 + max(1, (c1 - c0) // 2)
+    beats = [(0, entry, "BEZIER", "EASE_IN"), (ant, cock, "BEZIER", "AUTO")]
+    if tell > ant:
+        beats.append((tell, merge(cock, jaw=(12, 0, 0)), "LINEAR", "AUTO"))
+    beats += [
+        # a 46 degree gape, not 34: the bite's read from a 52 degree downward camera is the pale fangs
+        # showing inside a dark head, and 34 degrees did not open the silhouette enough to see them
+        (c0, _travelled(merge(cock, neck1=(6, -3 * m, 0), neck2=(4, -2 * m, 0), head=(-4, 0, 0),
+                              jaw=(46, 0, 0), chest=(2, -2 * m, 0)), r, 0.15, -0.02), "LINEAR", "AUTO"),
+        (mid, _travelled(merge(st, chest=(10, 0, 0), neck1=(16, 0, 0), neck2=(10, 0, 0), head=(-6, 0, 0),
+                               jaw=(40, 0, 0),
+                               fore_l=(paw_at("fore", "L", fwd=0.12), -6, 0),
+                               fore_r=(paw_at("fore", "R", fwd=0.12), -6, 0)), r, 0.60, -0.05), "LINEAR", "AUTO"),
+        (c1, _travelled(merge(st, chest=(13, 0, 0), neck1=(19, 0, 0), neck2=(12, 0, 0), head=(-6, 0, 0),
+                              jaw=(0, 0, 0),
+                              fore_l=(paw_at("fore", "L", fwd=0.20), -8, 0),
+                              fore_r=(paw_at("fore", "R", fwd=0.20), -8, 0)), r, 1.0, -0.04), "BEZIER", "EASE_OUT"),
+    ]
+    tail = T - c1
+    if tail > 6:
+        beats.append((c1 + max(3, tail // 5),
+                      _travelled(merge(st, chest=(16, 0, 0), neck1=(22, 0, 0), head=(-2, 0, 0), jaw=(4, 0, 0),
+                                       ear_l=(-8, 0, 0),
+                                       fore_l=(paw_at("fore", "L", fwd=0.22), -8, 0),
+                                       fore_r=(paw_at("fore", "R", fwd=0.22), -8, 0)), r, 1.0, -0.07),
+                      "BEZIER", "EASE_IN_OUT"))
+    if tail > 30:
+        beats.append((T - max(8, tail // 5),
+                      _travelled(merge(st, chest=(6, 0, 0), neck1=(12, 0, 0), head=(-5, 0, 0), jaw=(2, 0, 0),
+                                       fore_l=(paw_at("fore", "L", fwd=0.14), -3, 0),
+                                       fore_r=(paw_at("fore", "R", fwd=0.14), -3, 0)), r, 1.0, -0.03),
+                      "BEZIER", "AUTO"))
+    beats.append((T, _travelled(exit_pose, r, 1.0), "BEZIER", "EASE_IN_OUT"))
+    return beats
 
 
-def _rake_beats(st, tell, c0, c1, mirror=1.0, lunge=0.30, side=0.20):
-    """The Foreclaw Rake arc, shared by `foreclaw_rake`, the first two steps of the frenzy and the
-    rake half of `rake_bite_delay`. mirror=+1 rakes with the LEFT paw, -1 with the right."""
+def shape_rake(pz, r, entry, exit_pose, mirror=1.0):
+    """Foreclaw Rake. Tell: the NEAR SHOULDER RISES, the paw opens, the chain swings the opposite way.
+    The paw travels a 125 degree arc across the front and tracking ends before contact."""
+    T, tell = r["ticks"], r["tellTick"]
+    c0, c1 = r["contactWindows"][0]
+    st = stance()
     m = mirror
     near, far = ("L", "R") if m > 0 else ("R", "L")
     up = merge(st, root=(-0.06 * m, 0.04, st["root"][2] - 0.03),
@@ -745,109 +809,59 @@ def _rake_beats(st, tell, c0, c1, mirror=1.0, lunge=0.30, side=0.20):
                chest=(-6, -8 * m, 14 * m), neck1=(2, -14 * m, 6 * m), neck2=(2, -10 * m, 4 * m),
                head=(-4, -8 * m, 0), jaw=(6, 0, 0), ear_l=(-14, 0, 0), collar=(4, 0, 6 * m),
                tail1=(6, 14 * m, 0), tail2=(8, 18 * m, 0), tail3=(6, 14 * m, 0))
-    up["%s_%s" % ("fore", near.lower())] = (paw_at("fore", near, fwd=-0.26, out=0.22, lift=0.54), -30, -22 * m)
-    up["%s_%s" % ("fore", far.lower())] = (paw_at("fore", far, fwd=0.04, out=0.02), 2, 0)
-    up["%s_%s" % ("hind", near.lower())] = (paw_at("hind", near, fwd=-0.06), 4, 0)
-    up["%s_%s" % ("hind", far.lower())] = (paw_at("hind", far, fwd=-0.02), 4, 0)
+    up["fore_%s" % near.lower()] = (paw_at("fore", near, fwd=-0.26, out=0.22, lift=0.54), -30, -22 * m)
+    up["fore_%s" % far.lower()] = (paw_at("fore", far, fwd=0.04, out=0.02), 2, 0)
+    up["hind_%s" % near.lower()] = (paw_at("hind", near, fwd=-0.06), 4, 0)
+    up["hind_%s" % far.lower()] = (paw_at("hind", far, fwd=-0.02), 4, 0)
 
-    def sweep(u, root_y, root_x, roll, lift, out, fwd, yaw):
-        pose = merge(st, root=(root_x, root_y, st["root"][2] - 0.05),
+    def sweep(u, lift, out, fwd, yaw):
+        pose = merge(st, root=(_at(r, u)[0], _at(r, u)[1], st["root"][2] - 0.05),
                      pelvis=(0, 4 * m * u, -4 * m * u), spine1=(-1, 6 * m * u, -6 * m * u),
                      spine2=(0, 8 * m * u, -8 * m * u), chest=(2, 12 * m * u, -12 * m * u),
                      neck1=(8, 16 * m * u, -6 * m * u), neck2=(6, 12 * m * u, -4 * m * u),
                      head=(-4, 10 * m * u, 0), jaw=(10, 0, 0), ear_l=(-8, 0, 0),
                      tail1=(4, -10 * m * u, 0), tail2=(6, -14 * m * u, 0), tail3=(4, -10 * m * u, 0),
                      collar=(-4, 0, -8 * m * u))
-        pose["%s_%s" % ("fore", near.lower())] = (paw_at("fore", near, fwd=fwd, out=out, lift=lift), -18, yaw * m)
-        pose["%s_%s" % ("fore", far.lower())] = (paw_at("fore", far, fwd=0.06 * u, out=0.02), 2, 0)
-        pose["%s_%s" % ("hind", near.lower())] = (paw_at("hind", near, fwd=-0.02), 4, 0)
-        pose["%s_%s" % ("hind", far.lower())] = (paw_at("hind", far, fwd=0.0), 4, 0)
+        pose["fore_%s" % near.lower()] = (paw_at("fore", near, fwd=fwd, out=out, lift=lift), -18, yaw * m)
+        pose["fore_%s" % far.lower()] = (paw_at("fore", far, fwd=0.06 * u, out=0.02), 2, 0)
+        pose["hind_%s" % near.lower()] = (paw_at("hind", near, fwd=-0.02), 4, 0)
+        pose["hind_%s" % far.lower()] = (paw_at("hind", far, fwd=0.0), 4, 0)
         return pose
 
-    mid = (c0 + c1) // 2
-    return up, [
-        (tell - 6, up, "BEZIER", "AUTO"),
-        (tell, merge(up, jaw=(14, 0, 0)), "LINEAR", "AUTO"),
-        (c0, sweep(0.2, -lunge * 0.20, -side * 0.20 * m, 0, 0.46, 0.30, 0.30, -34), "LINEAR", "AUTO"),
-        (mid, sweep(0.6, -lunge * 0.60, side * 0.10 * m, 0, 0.38, -0.10, 0.50, 26), "LINEAR", "AUTO"),
-        (c1, sweep(1.0, -lunge, side * m, 0, 0.28, -0.62, 0.32, 62), "BEZIER", "EASE_OUT"),
+    ant = max(1, tell - 6)
+    mid = c0 + max(1, (c1 - c0) // 2)
+    beats = [(0, entry, "BEZIER", "EASE_IN"), (ant, up, "BEZIER", "AUTO")]
+    if tell > ant:
+        beats.append((tell, merge(up, jaw=(14, 0, 0)), "LINEAR", "AUTO"))
+    beats += [
+        (c0, sweep(0.2, 0.46, 0.30, 0.30, -34), "LINEAR", "AUTO"),
+        (mid, sweep(0.6, 0.38, -0.10, 0.50, 26), "LINEAR", "AUTO"),
+        (c1, sweep(1.0, 0.28, -0.62, 0.32, 62), "BEZIER", "EASE_OUT"),
     ]
+    tail = T - c1
+    if tail > 8:
+        over = merge(st, root=(_at(r, 1.05)[0], _at(r, 1.05)[1], st["root"][2] - 0.07),
+                     chest=(6, 16 * m, -14 * m), neck1=(12, 20 * m, -8 * m), neck2=(8, 15 * m, -5 * m),
+                     head=(-2, 13 * m, 0), jaw=(6, 0, 0))
+        over["fore_%s" % near.lower()] = (paw_at("fore", near, fwd=0.24, out=-0.74, lift=0.14), -10, 70 * m)
+        over["fore_%s" % far.lower()] = (paw_at("fore", far, fwd=0.08, out=0.02), 2, 0)
+        beats.append((c1 + max(3, tail // 6), over, "BEZIER", "EASE_IN_OUT"))
+    if tail > 26:
+        beats.append((int(lerp(c1, T, 0.60)),
+                      merge(st, root=(_at(r, 1.0)[0], _at(r, 1.0)[1], st["root"][2] - 0.04),
+                            chest=(2, 8 * m, -6 * m), neck1=(8, 10 * m, -3 * m), head=(-4, 6 * m, 0),
+                            fore_l=(paw_at("fore", "L", fwd=0.16, out=-0.20 * m, lift=0.04), -6, 30 * m),
+                            fore_r=(paw_at("fore", "R", fwd=0.12), 2, 0)), "BEZIER", "AUTO"))
+    beats.append((T, _travelled(exit_pose, r, 1.0), "BEZIER", "EASE_IN_OUT"))
+    return beats
 
 
-def foreclaw_rake(pz):
-    """Broad dodge/guard test. Tell: near shoulder RISES, paw opens, chain swings opposite; 125 deg
-    sweep; tracking ends before contact."""
-    r = row("foreclaw_rake")
-    T = r["ticks"]
+def shape_pounce(pz, r, entry, exit_pose):
+    """Chain Pounce. Tell: chest lowers, rear legs compress, the chain draws TAUT across the floor.
+    Direction locks 0.15 s (9 ticks) before launch; there is no midair homing and one landing event."""
+    T, tell = r["ticks"], r["tellTick"]
     c0, c1 = r["contactWindows"][0]
     st = stance()
-    _up, beats = _rake_beats(st, r["tellTick"], c0, c1, mirror=1.0, lunge=r["travel"], side=r["side"])
-    over = merge(st, root=(r["side"] * 1.05, -r["travel"], st["root"][2] - 0.07),
-                 chest=(6, 16, -14), neck1=(12, 20, -8), neck2=(8, 15, -5), head=(-2, 13, 0), jaw=(6, 0, 0),
-                 fore_l=(paw_at("fore", "L", fwd=0.24, out=-0.74, lift=0.14), -10, 70),
-                 fore_r=(paw_at("fore", "R", fwd=0.08, out=0.02), 2, 0))
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [(0, st, "BEZIER", "EASE_IN")] + beats + [
-        (c1 + 10, over, "BEZIER", "EASE_IN_OUT"),
-        (int(c1 + (T - c1) * 0.55), merge(st, root=(r["side"] * 0.6, -r["travel"] * 0.8, st["root"][2] - 0.04),
-                                          chest=(2, 8, -6), neck1=(8, 10, -3), head=(-4, 6, 0),
-                                          fore_l=(paw_at("fore", "L", fwd=0.18, out=-0.30, lift=0.05), -6, 34),
-                                          fore_r=(paw_at("fore", "R", fwd=0.10, out=0.02), 2, 0)), "BEZIER", "AUTO"),
-        (T, merge(st, root=(r["side"], -r["travel"], st["root"][2]),
-                  fore_l=(paw_at("fore", "L", fwd=0.10, out=-0.06), 0, 0),
-                  fore_r=(paw_at("fore", "R", fwd=0.10, out=0.0), 0, 0),
-                  hind_l=(paw_at("hind", "L", fwd=0.08), 0, 0), hind_r=(paw_at("hind", "R", fwd=0.08), 0, 0)),
-         "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance", extra=_atk_extra(r, "idle", "stance"))
-
-
-def rake_bite_delay(pz):
-    """Rake, a 0.34 s authored pause, then a bite from the OPPOSITE side. The pause is a real held
-    pose with the head cocked across the body - the two-click collar cue lands on it."""
-    r = row("rake_bite_delay")
-    T = r["ticks"]
-    (c0, c1), (b0, b1) = r["contactWindows"]
-    st = stance()
-    _up, beats = _rake_beats(st, r["tellTick"], c0, c1, mirror=1.0, lunge=0.24, side=0.16)
-    hold = merge(st, root=(0.16, -0.24, st["root"][2] - 0.06),
-                 pelvis=(-2, -6, 4), spine1=(-2, -8, 6), spine2=(-1, -10, 8), chest=(-6, -14, 10),
-                 neck1=(-6, -20, 4), neck2=(-5, -16, 2), head=(3, -12, 0), jaw=(-4, 0, 0),
-                 ear_l=(-18, 0, 0), collar=(8, 0, 4),
-                 fore_l=(paw_at("fore", "L", fwd=0.12, out=-0.20), 0, 20),
-                 fore_r=(paw_at("fore", "R", fwd=-0.04, out=0.06), 3, 0))
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [(0, st, "BEZIER", "EASE_IN")] + beats + [
-        (c1 + 8, merge(hold, jaw=(2, 0, 0)), "BEZIER", "EASE_IN_OUT"),
-        (b0 - 6, hold, "LINEAR", "AUTO"),
-        (b0, merge(hold, root=(0.16, -0.36, st["root"][2] - 0.07), neck1=(8, -6, 0), neck2=(5, -4, 0),
-                   head=(-4, -2, 0), jaw=(34, 0, 0), chest=(2, -4, 4)), "LINEAR", "AUTO"),
-        (b1, merge(st, root=(0.16, -0.45, st["root"][2] - 0.06), chest=(12, 0, 0), neck1=(18, 0, 0),
-                   neck2=(11, 0, 0), head=(-6, 0, 0), jaw=(0, 0, 0),
-                   fore_l=(paw_at("fore", "L", fwd=0.18), -6, 0), fore_r=(paw_at("fore", "R", fwd=0.18), -6, 0)),
-         "BEZIER", "EASE_OUT"),
-        (b1 + 10, merge(st, root=(0.16, -0.44, st["root"][2] - 0.09), chest=(16, 0, 0), neck1=(22, 0, 0),
-                        head=(-2, 0, 0), jaw=(6, 0, 0),
-                        fore_l=(paw_at("fore", "L", fwd=0.22), -8, 0), fore_r=(paw_at("fore", "R", fwd=0.22), -8, 0)),
-         "BEZIER", "EASE_IN_OUT"),
-        (T - 14, merge(st, root=(0.16, -0.40, st["root"][2] - 0.04), chest=(6, 0, 0), neck1=(12, 0, 0),
-                       fore_l=(paw_at("fore", "L", fwd=0.16), -3, 0), fore_r=(paw_at("fore", "R", fwd=0.16), -3, 0)),
-         "BEZIER", "AUTO"),
-        (T, merge(st, root=(0.16, -0.45, st["root"][2]),
-                  fore_l=(paw_at("fore", "L", fwd=0.20), 0, 0), fore_r=(paw_at("fore", "R", fwd=0.20), 0, 0),
-                  hind_l=(paw_at("hind", "L", fwd=0.18), 0, 0), hind_r=(paw_at("hind", "R", fwd=0.18), 0, 0)),
-         "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance", extra=_atk_extra(r, "idle", "stance"))
-
-
-def _pounce_beats(st, tell, c0, c1, travel, start_frame=0, gather=None):
-    """One Chain Pounce: compression tell -> launch -> flight -> the landing sprawl. The landing beat
-    IS pounce_land_pose (with the clip's travel on Root), which is the pose chain_pounce_miss opens
-    on; the planar part of Root is stripped at export so the two frame-0 poses agree (D-021)."""
-    land = pounce_land_pose()
     crouch = merge(st, root=(0, 0.10, st["root"][2] - 0.30),
                    pelvis=(10, 0, 0), spine1=(8, 0, 0), spine2=(6, 0, 0), chest=(6, 0, 0),
                    neck1=(14, 0, 0), neck2=(9, 0, 0), head=(-10, 0, 0), jaw=(6, 0, 0),
@@ -857,82 +871,61 @@ def _pounce_beats(st, tell, c0, c1, travel, start_frame=0, gather=None):
                    fore_r=(paw_at("fore", "R", fwd=-0.10, out=0.08), 8, 0),
                    hind_l=(paw_at("hind", "L", fwd=0.34), -10, 0),
                    hind_r=(paw_at("hind", "R", fwd=0.34), -10, 0))
-    launch = merge(st, root=(0, -travel * 0.10, st["root"][2] + 0.30),
+    launch = merge(st, root=(0, _at(r, 0.10)[1], st["root"][2] + 0.30),
                    pelvis=(-16, 0, 0), spine1=(-12, 0, 0), spine2=(-8, 0, 0), chest=(-4, 0, 0),
-                   neck1=(0, 0, 0), neck2=(0, 0, 0), head=(-6, 0, 0), jaw=(26, 0, 0),
+                   neck1=(0, 0, 0), neck2=(0, 0, 0), head=(-6, 0, 0), jaw=(34, 0, 0),
                    ear_l=(-14, 0, 0), tail1=(-22, 0, 0), tail2=(-26, 0, 0), tail3=(-20, 0, 0),
                    fore_l=(paw_at("fore", "L", fwd=0.44, lift=0.40), -34, 0),
                    fore_r=(paw_at("fore", "R", fwd=0.40, lift=0.40), -34, 0),
                    hind_l=(paw_at("hind", "L", fwd=-0.34, lift=0.24), 26, 0),
                    hind_r=(paw_at("hind", "R", fwd=-0.34, lift=0.24), 26, 0))
-    fly = merge(launch, root=(0, -travel * 0.55, st["root"][2] + 0.52),
-                pelvis=(-10, 0, 0), chest=(2, 0, 0), neck1=(8, 0, 0), head=(-8, 0, 0), jaw=(32, 0, 0),
+    fly = merge(launch, root=(0, _at(r, 0.55)[1], st["root"][2] + 0.52),
+                pelvis=(-10, 0, 0), chest=(2, 0, 0), neck1=(8, 0, 0), head=(-8, 0, 0), jaw=(44, 0, 0),
                 fore_l=(paw_at("fore", "L", fwd=0.52, lift=0.46), -40, 0),
                 fore_r=(paw_at("fore", "R", fwd=0.48, lift=0.46), -40, 0),
                 hind_l=(paw_at("hind", "L", fwd=-0.20, lift=0.38), 20, 0),
                 hind_r=(paw_at("hind", "R", fwd=-0.20, lift=0.38), 20, 0))
-    landed = merge(land, root=(0, -travel, land["root"][2]))
+    land = _travelled(pounce_land_pose(), r, 1.0)
     lo = int(round(lerp(tell, c0, 0.30)))
-    return crouch, [
-        (start_frame + max(1, int((tell - start_frame) * 0.55)), merge(crouch, root=(0, 0.06, st["root"][2] - 0.18)),
-         "BEZIER", "AUTO"),
-        (tell - 4, crouch, "BEZIER", "AUTO"),
+    beats = [
+        (0, entry, "BEZIER", "EASE_IN"),
+        (max(1, int(tell * 0.55)), merge(crouch, root=(0, 0.06, st["root"][2] - 0.18)), "BEZIER", "AUTO"),
+        (max(2, tell - 4), crouch, "BEZIER", "AUTO"),
         (tell, crouch, "LINEAR", "AUTO"),
         (lo, launch, "LINEAR", "AUTO"),
         (int(round(lerp(lo, c0, 0.55))), fly, "LINEAR", "AUTO"),
-        (c0, landed, "BEZIER", "EASE_OUT"),
-        (c1, merge(landed, root=(0, -travel, land["root"][2] - 0.04), chest=(20, 0, 0), neck1=(24, 0, 0),
-                   jaw=(6, 0, 0)), "BEZIER", "AUTO"),
-    ], landed
-
-
-def chain_pounce(pz):
-    """Primary gap closer. Tell: chest lowers, rear legs compress, the chain draws TAUT across the
-    floor (fed to the chain follower as a virtual backward velocity through the wind-up)."""
-    r = row("chain_pounce")
-    T, tell = r["ticks"], r["tellTick"]
-    c0, c1 = r["contactWindows"][0]
-    st = stance()
-    travel = r["travel"]
-    _crouch, beats, landed = _pounce_beats(st, tell, c0, c1, travel)
-
-    def taut(f):
-        if f < tell * 0.4:
-            return Vector((0, 0, 0))
-        if f <= tell:
-            return Vector((0, 0.024, 0))       # pulls the chain straight back along the launch line
-        return Vector((0, 0, 0))
-
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [(0, st, "BEZIER", "EASE_IN")] + beats + [
-        (c1 + 14, merge(landed, root=(0, -travel, st["root"][2] - 0.14), pelvis=(-2, 0, 0), chest=(10, 0, 0),
-                        neck1=(16, 0, 0), neck2=(10, 0, 0), head=(-4, 0, 0), jaw=(4, 0, 0),
+        (c0, land, "BEZIER", "EASE_OUT"),
+    ]
+    tail = T - c1
+    if tail <= 2:
+        beats.append((T, _travelled(exit_pose, r, 1.0), "BEZIER", "EASE_OUT"))
+        return beats
+    beats.append((c1, merge(land, root=(land["root"][0], land["root"][1], land["root"][2] - 0.04),
+                            chest=(20, 0, 0), neck1=(24, 0, 0), jaw=(6, 0, 0)), "BEZIER", "AUTO"))
+    beats.append((c1 + max(4, tail // 4),
+                  merge(land, root=(land["root"][0], land["root"][1], st["root"][2] - 0.14),
+                        pelvis=(-2, 0, 0), chest=(10, 0, 0), neck1=(16, 0, 0), neck2=(10, 0, 0),
+                        head=(-4, 0, 0), jaw=(4, 0, 0),
                         fore_l=(paw_at("fore", "L", fwd=0.20, out=0.06), -8, 0),
                         fore_r=(paw_at("fore", "R", fwd=0.16, out=0.06), -8, 0),
                         hind_l=(paw_at("hind", "L", fwd=-0.06), 6, 0),
-                        hind_r=(paw_at("hind", "R", fwd=-0.08), 6, 0)), "BEZIER", "EASE_IN_OUT"),
-        (T - 18, merge(st, root=(0, -travel, st["root"][2] - 0.06), chest=(4, 0, 0), neck1=(10, 0, 0),
-                       fore_l=(paw_at("fore", "L", fwd=0.10), -3, 0), fore_r=(paw_at("fore", "R", fwd=0.08), -3, 0)),
-         "BEZIER", "AUTO"),
-        (T, merge(st, root=(0, -travel, st["root"][2])), "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack", chain_velocity=taut,
-                  entry="idle", entry_pose="stance",
-                  extra=dict(_atk_extra(r, "idle", "stance"),
-                             launchLockTick=int(round(c0 - 0.15 * 60)), exitPose="pounce_land"))
+                        hind_r=(paw_at("hind", "R", fwd=-0.08), 6, 0)), "BEZIER", "EASE_IN_OUT"))
+    beats.append((T - max(6, tail // 5),
+                  _travelled(merge(st, chest=(4, 0, 0), neck1=(10, 0, 0),
+                                   fore_l=(paw_at("fore", "L", fwd=0.10), -3, 0),
+                                   fore_r=(paw_at("fore", "R", fwd=0.08), -3, 0)), r, 1.0, -0.06),
+                  "BEZIER", "AUTO"))
+    beats.append((T, _travelled(exit_pose, r, 1.0), "BEZIER", "EASE_IN_OUT"))
+    return beats
 
 
-def chain_pounce_miss(pz):
-    """The 1.15 s miss recovery. Frame 0 is `pounce_land` - the sprawl chain_pounce ends its landing
-    on - NOT the idle stance (D-021)."""
-    r = row("chain_pounce_miss")
+def shape_pounce_miss(pz, r, entry, exit_pose):
+    """The 1.15 s miss scramble: paws skid, the shoulders overshoot, the hindquarters swing round."""
     T = r["ticks"]
     st = stance()
-    land = pounce_land_pose()
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [
-        (0, land, "BEZIER", "EASE_OUT"),
-        (10, merge(land, root=(0, -0.22, land["root"][2] - 0.06), chest=(22, 0, -6), neck1=(26, -6, 0),
+    return [
+        (0, entry, "BEZIER", "EASE_OUT"),
+        (10, merge(entry, root=(0, -0.22, entry["root"][2] - 0.06), chest=(22, 0, -6), neck1=(26, -6, 0),
                    head=(-2, -6, 0), jaw=(20, 0, 0),
                    fore_l=(paw_at("fore", "L", fwd=0.52, out=0.14), -26, -8),
                    fore_r=(paw_at("fore", "R", fwd=0.46, out=0.12), -26, -8)), "BEZIER", "AUTO"),
@@ -947,54 +940,50 @@ def chain_pounce_miss(pz):
                    head=(-5, 2, 0), jaw=(4, 0, 0),
                    fore_l=(paw_at("fore", "L", fwd=0.24, out=0.08), -8, -6),
                    fore_r=(paw_at("fore", "R", fwd=0.18), -8, -6)), "BEZIER", "AUTO"),
-        (T, merge(st, root=(0, -0.40, st["root"][2])), "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(policy="xz", attack=r, kind="recovery", entry="pounce_land",
-                  entry_pose="pounce_land_pose", extra=_atk_extra(r, "pounce_land", "pounce_land_pose"))
+        (T, merge(exit_pose, root=(0, -r["travel"], exit_pose["root"][2])), "BEZIER", "EASE_IN_OUT"),
+    ]
 
 
-def dragging_circle(pz):
-    """A 180-270 degree arc around the player with the chain dragging a visible floor trail. The run
-    inside the arc is the `circle_run` archetype, which is also where chain_reversal starts."""
-    r = row("dragging_circle")
+def shape_circle(pz, r, entry, exit_pose, total_yaw=210.0):
+    """Dragging Circle: an arc around the player with the chain dragging a visible floor trail."""
     T, tell = r["ticks"], r["tellTick"]
     c0, c1 = r["contactWindows"][0]
     st = stance()
     run = circle_run_pose()
-    total_yaw = 210.0
-    beats = [(0, st, "BEZIER", "EASE_IN"),
-             (tell - 8, merge(st, root=(0, 0, st["root"][2] - 0.08), chest=(-4, -8, 8), neck1=(4, -16, 4),
-                              head=(-6, -12, 0), ear_l=(-16, 0, 0)), "BEZIER", "AUTO"),
+    beats = [(0, entry, "BEZIER", "EASE_IN"),
+             (max(1, tell - 8), merge(st, root=(0, 0, st["root"][2] - 0.08), chest=(-4, -8, 8),
+                                      neck1=(4, -16, 4), head=(-6, -12, 0), ear_l=(-16, 0, 0)), "BEZIER", "AUTO"),
              (tell, run, "LINEAR", "AUTO")]
     n = 7
     for i in range(1, n + 1):
         u = i / float(n)
         f = int(round(lerp(c0, c1, u)))
-        swing = math.sin(2 * math.pi * u * 2.5)
-        pose = merge(run, yaw=total_yaw * ease(u),
-                     root=(r["side"] * ease(u), 0.0, run["root"][2] - 0.03 * abs(swing)),
-                     pelvis=(0 + 3 * swing, -6, 10), spine1=(-2 + 2 * swing, -8, 12),
-                     chest=(0 - 3 * swing, -12, 10), neck1=(6, -22, 6), head=(-6, -14, 0),
-                     fore_l=(paw_at("fore", "L", fwd=0.30 * swing, out=0.04, lift=max(0.0, 0.18 * swing)), -10, -14),
-                     fore_r=(paw_at("fore", "R", fwd=-0.30 * swing, out=0.10, lift=max(0.0, -0.18 * swing)), 4, -14),
-                     hind_l=(paw_at("hind", "L", fwd=-0.26 * swing, out=0.02, lift=max(0.0, -0.16 * swing)), 6, -12),
-                     hind_r=(paw_at("hind", "R", fwd=0.26 * swing, out=0.08, lift=max(0.0, 0.16 * swing)), -8, -12))
-        beats.append((f, pose, "BEZIER" if i in (1, n) else "LINEAR", "AUTO"))
-    beats += [
-        (int(lerp(c1, T, 0.45)), merge(st, yaw=total_yaw, root=(r["side"], 0, st["root"][2] - 0.05),
-                                       chest=(-2, -6, 4), neck1=(6, -10, 2), head=(-5, -8, 0)), "BEZIER", "AUTO"),
-        (T, merge(st, yaw=total_yaw, root=(r["side"], 0, st["root"][2])), "BEZIER", "EASE_IN_OUT"),
-    ]
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, beats)
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance",
-                  extra=dict(_atk_extra(r, "idle", "stance"), arcDegrees=total_yaw, exitPose="circle_run"))
+        sw = math.sin(2 * math.pi * u * 2.5)
+        beats.append((f, merge(run,
+                               root=(r["side"] * ease(u), 0.0, run["root"][2] - 0.03 * abs(sw)),
+                               pelvis=(0 + 3 * sw, -6, 10), spine1=(-2 + 2 * sw, -8, 12),
+                               chest=(0 - 3 * sw, -12, 10), neck1=(6, -22, 6), head=(-6, -14, 0),
+                               fore_l=(paw_at("fore", "L", fwd=0.30 * sw, out=0.04, lift=max(0.0, 0.18 * sw)), -10, -14),
+                               fore_r=(paw_at("fore", "R", fwd=-0.30 * sw, out=0.10, lift=max(0.0, -0.18 * sw)), 4, -14),
+                               hind_l=(paw_at("hind", "L", fwd=-0.26 * sw, out=0.02, lift=max(0.0, -0.16 * sw)), 6, -12),
+                               hind_r=(paw_at("hind", "R", fwd=0.26 * sw, out=0.08, lift=max(0.0, 0.16 * sw)), -8, -12)),
+                      "BEZIER" if i in (1, n) else "LINEAR", "AUTO"))
+    tail = T - c1
+    if tail > 8:
+        beats.append((int(lerp(c1, T, 0.45)), merge(st, root=(r["side"], 0, st["root"][2] - 0.05),
+                                                    chest=(-2, -6, 4), neck1=(6, -10, 2), head=(-5, -8, 0)),
+                      "BEZIER", "AUTO"))
+    exit_full = merge(exit_pose, root=(r["side"], 0, exit_pose["root"][2]))
+    beats.append((T, exit_full, "BEZIER", "EASE_IN_OUT"))
+    return beats
 
 
-def _toll_beats(st, tell, rings, T, shards=None):
-    """Collar Toll / Broken Toll: forelegs plant, the collar is drawn up, then the chest drops and
-    slams it into the floor. Vulnerable after the last ring - the head stays down through recovery."""
+def shape_toll(pz, r, entry, exit_pose):
+    """The ring that comes from a strike: forelegs plant, the collar is drawn up, the chest drops and
+    slams it into the floor. Ends slammed - the hound is vulnerable and stays down."""
+    T, tell = r["ticks"], r["tellTick"]
+    c0, c1 = r["contactWindows"][0]
+    st = stance()
     plant = merge(st, root=(0, 0.06, st["root"][2] + 0.05),
                   pelvis=(-6, 0, 0), spine1=(-6, 0, 0), spine2=(-6, 0, 0), chest=(-14, 0, 0),
                   neck1=(-18, 0, 0), neck2=(-14, 0, 0), head=(6, 0, 0), jaw=(-4, 0, 0),
@@ -1003,60 +992,51 @@ def _toll_beats(st, tell, rings, T, shards=None):
                   fore_l=(paw_at("fore", "L", fwd=0.06, out=0.14), -6, 0),
                   fore_r=(paw_at("fore", "R", fwd=0.06, out=0.14), -6, 0),
                   hind_l=(paw_at("hind", "L", fwd=0.04), 2, 0), hind_r=(paw_at("hind", "R", fwd=0.04), 2, 0))
-    slam = merge(plant, root=(0, 0.0, st["root"][2] - 0.24),
-                 pelvis=(6, 0, 0), spine1=(8, 0, 0), spine2=(10, 0, 0), chest=(24, 0, 0),
-                 neck1=(30, 0, 0), neck2=(22, 0, 0), head=(-6, 0, 0), jaw=(18, 0, 0), collar=(-22, 0, 0),
-                 tail1=(10, 0, 0), tail2=(12, 0, 0), tail3=(10, 0, 0))
-    beats = [(tell - 8, plant, "BEZIER", "AUTO"), (tell, plant, "LINEAR", "AUTO")]
-    for i, (a, b) in enumerate(rings):
-        if i:
-            lift = int(round(lerp(rings[i - 1][1], a, 0.55)))
-            beats.append((lift, merge(plant, root=(0, 0.0, st["root"][2] - 0.02), collar=(12, 0, 0),
-                                      chest=(-8, 0, 0), neck1=(-10, 0, 0), head=(2, 0, 0)), "BEZIER", "AUTO"))
-            beats.append((a - 3, merge(plant, root=(0, 0.0, st["root"][2] + 0.02), collar=(15, 0, 0)),
-                          "LINEAR", "AUTO"))
-        beats.append((a, slam, "LINEAR", "AUTO"))
-        beats.append((b, merge(slam, root=(0, 0.0, st["root"][2] - 0.20), collar=(-16, 0, 0)), "BEZIER", "EASE_OUT"))
-    last = rings[-1][1]
-    beats += [
-        (last + 12, merge(slam, root=(0, 0.02, st["root"][2] - 0.16), chest=(20, 0, 0), neck1=(26, 0, 0),
-                          head=(-4, 0, 0), jaw=(10, 0, 0), collar=(-8, 0, 0), ear_l=(-6, 0, 0)),
-         "BEZIER", "EASE_IN_OUT"),
-        (int(lerp(last, T, 0.60)), merge(st, root=(0, 0.02, st["root"][2] - 0.09), chest=(10, 0, 0),
-                                         neck1=(14, 0, 0), head=(-5, 0, 0), jaw=(3, 0, 0)), "BEZIER", "AUTO"),
-        (T, st, "BEZIER", "EASE_IN_OUT"),
-    ]
+    slam = toll_ring_end_pose()
+    beats = [(0, entry, "BEZIER", "EASE_IN"),
+             (max(1, tell - 8), plant, "BEZIER", "AUTO"),
+             (max(2, tell - 1), merge(plant, root=(0, 0.06, st["root"][2] + 0.07), collar=(20, 0, 0)),
+              "LINEAR", "AUTO"),
+             (c0, slam, "LINEAR", "AUTO")]
+    if c1 > c0:
+        beats.append((c1, merge(slam, root=(0, 0.0, slam["root"][2] - 0.02), collar=(-16, 0, 0)),
+                      "BEZIER", "EASE_OUT"))
+    beats.append((T, exit_pose, "BEZIER", "EASE_OUT"))
     return beats
 
 
-def collar_toll(pz):
-    r = row("collar_toll")
+def shape_toll_ring(pz, r, entry, exit_pose):
+    """A ring that comes from the SAME strike (spec s16.5: one collar strike, two rings 0.52 s apart).
+    The hound stays down; only the collar pulses. Then it either stays down (Broken Toll's shards) or
+    rises through a long, honest recovery (the last ring of the branch)."""
+    T = r["ticks"]
+    c0, c1 = r["contactWindows"][0]
     st = stance()
-    pz.begin(MC.clip_name(r["clip"]), r["ticks"], False)
-    write(pz, [(0, st, "BEZIER", "EASE_IN")] + _toll_beats(st, r["tellTick"], r["contactWindows"], r["ticks"]))
-    return pz.end(contacts=r["contactWindows"], policy="none", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance", extra=_atk_extra(r, "idle", "stance"))
+    slam = toll_ring_end_pose()
+    pulse = merge(slam, root=(0, 0.0, slam["root"][2] - 0.04), collar=(-30, 0, 0), jaw=(24, 0, 0),
+                  chest=(27, 0, 0), neck1=(33, 0, 0))
+    beats = [(0, entry, "BEZIER", "EASE_IN"), (c0, pulse, "LINEAR", "AUTO")]
+    if c1 > c0:
+        beats.append((c1, merge(pulse, collar=(-12, 0, 0), jaw=(16, 0, 0)), "BEZIER", "EASE_OUT"))
+    tail = T - c1
+    if tail > 20:
+        beats.append((c1 + max(6, tail // 5), merge(slam, root=(0, 0.02, slam["root"][2] + 0.04),
+                                                    chest=(20, 0, 0), neck1=(26, 0, 0), head=(-4, 0, 0),
+                                                    jaw=(10, 0, 0), collar=(-8, 0, 0), ear_l=(-6, 0, 0)),
+                      "BEZIER", "EASE_IN_OUT"))
+        beats.append((int(lerp(c1, T, 0.62)), merge(st, root=(0, 0.02, st["root"][2] - 0.09),
+                                                    chest=(10, 0, 0), neck1=(14, 0, 0), head=(-5, 0, 0),
+                                                    jaw=(3, 0, 0)), "BEZIER", "AUTO"))
+    beats.append((T, exit_pose, "BEZIER", "EASE_IN_OUT"))
+    return beats
 
 
-def broken_toll(pz):
-    r = row("broken_toll")
-    st = stance()
-    pz.begin(MC.clip_name(r["clip"]), r["ticks"], False)
-    write(pz, [(0, st, "BEZIER", "EASE_IN")] + _toll_beats(st, r["tellTick"], r["contactWindows"], r["ticks"]))
-    return pz.end(contacts=r["contactWindows"], policy="none", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance",
-                  extra=dict(_atk_extra(r, "idle", "stance"),
-                             shardLaneTick=r["contactWindows"][0][1] + 1, shardLanes=3, shardsPerLane=4))
-
-
-def shoulder_rush(pz):
-    """Punishes long-range healing. Tell: one forepaw SCRAPES the floor and the bell-collar drops.
-    Hitting the wall gives the 1.5 s stagger, which is the separate `shoulder_rush_wall` clip."""
-    r = row("shoulder_rush")
+def shape_rush(pz, r, entry, exit_pose):
+    """Shoulder Rush. Tell: one forepaw SCRAPES the floor and the bell-collar drops. The last active
+    frame is `rush_impact` verbatim - the pose shoulder_rush_wall is entered from."""
     T, tell = r["ticks"], r["tellTick"]
     c0, c1 = r["contactWindows"][0]
     st = stance()
-    travel = r["travel"]
     coil = merge(st, root=(0, 0.12, st["root"][2] - 0.14),
                  pelvis=(6, 0, 0), spine1=(4, 0, 0), spine2=(4, 0, 0), chest=(10, 0, 0),
                  neck1=(18, 0, 0), neck2=(12, 0, 0), head=(-10, 0, 0), jaw=(-2, 0, 0),
@@ -1070,9 +1050,10 @@ def shoulder_rush(pz):
                  neck1=(16, 0, 0), neck2=(10, 0, 0), head=(-10, 0, 0), jaw=(8, 0, 0),
                  ear_l=(-18, 0, 0), collar=(-16, 0, 0),
                  tail1=(-14, 0, 0), tail2=(-18, 0, 0), tail3=(-14, 0, 0))
-    beats = [(0, st, "BEZIER", "EASE_IN"),
-             (tell - 10, merge(coil, fore_r=(paw_at("fore", "R", fwd=0.16, out=0.06), -10, 0)), "BEZIER", "AUTO"),
-             (tell - 3, coil, "BEZIER", "AUTO"),
+    beats = [(0, entry, "BEZIER", "EASE_IN"),
+             (max(1, tell - 12), merge(coil, fore_r=(paw_at("fore", "R", fwd=0.16, out=0.06), -10, 0)),
+              "BEZIER", "AUTO"),
+             (max(2, tell - 3), coil, "BEZIER", "AUTO"),
              (tell, coil, "LINEAR", "AUTO")]
     n = 5
     for i in range(1, n + 1):
@@ -1080,45 +1061,39 @@ def shoulder_rush(pz):
         f = int(round(lerp(c0, c1, u)))
         sw = math.sin(2 * math.pi * u * 2.0)
         if i == n:
-            # the LAST active frame is the `rush_impact` archetype verbatim (plus this clip's travel):
-            # it is the pose shoulder_rush_wall is entered from, so the two are one definition (D-021)
-            beats.append((f, merge(rush_impact_pose(), root=(0, -travel, rush_impact_pose()["root"][2])),
-                          "BEZIER", "AUTO"))
+            beats.append((f, _travelled(rush_impact_pose(), r, 1.0), "BEZIER", "AUTO"))
             continue
-        beats.append((f, merge(flat, root=(0, -travel * ease(u), flat["root"][2] - 0.04 * abs(sw)),
+        beats.append((f, merge(flat, root=(0, _at(r, ease(u))[1], flat["root"][2] - 0.04 * abs(sw)),
                                pelvis=(-4 + 4 * sw, 0, 0), chest=(8 - 4 * sw, 0, 0),
                                fore_l=(paw_at("fore", "L", fwd=0.34 * sw, lift=max(0.0, 0.22 * sw)), -16, 0),
                                fore_r=(paw_at("fore", "R", fwd=0.30 * -sw, lift=max(0.0, -0.22 * sw)), -16, 0),
                                hind_l=(paw_at("hind", "L", fwd=-0.28 * sw, lift=max(0.0, -0.20 * sw)), 14, 0),
                                hind_r=(paw_at("hind", "R", fwd=-0.24 * sw, lift=max(0.0, 0.20 * sw)), 14, 0)),
                       "LINEAR", "AUTO"))
+    tail = T - c1
     beats += [
-        (c1 + 12, merge(st, root=(0, -travel, st["root"][2] - 0.12), pelvis=(-10, 0, 0), chest=(-6, 0, 0),
-                        neck1=(-4, 0, 0), head=(2, 0, 0), jaw=(12, 0, 0), collar=(10, 0, 0),
-                        fore_l=(paw_at("fore", "L", fwd=0.30, out=0.10), -12, 0),
-                        fore_r=(paw_at("fore", "R", fwd=0.24, out=0.10), -12, 0),
-                        hind_l=(paw_at("hind", "L", fwd=-0.20), 10, 0), hind_r=(paw_at("hind", "R", fwd=-0.22), 10, 0)),
+        (c1 + max(4, tail // 5), _travelled(merge(st, pelvis=(-10, 0, 0), chest=(-6, 0, 0), neck1=(-4, 0, 0),
+                                                  head=(2, 0, 0), jaw=(12, 0, 0), collar=(10, 0, 0),
+                                                  fore_l=(paw_at("fore", "L", fwd=0.30, out=0.10), -12, 0),
+                                                  fore_r=(paw_at("fore", "R", fwd=0.24, out=0.10), -12, 0),
+                                                  hind_l=(paw_at("hind", "L", fwd=-0.20), 10, 0),
+                                                  hind_r=(paw_at("hind", "R", fwd=-0.22), 10, 0)), r, 1.0, -0.12),
          "BEZIER", "EASE_OUT"),
-        (int(lerp(c1, T, 0.60)), merge(st, root=(0, -travel, st["root"][2] - 0.05), chest=(-2, 0, 0),
-                                       neck1=(4, 0, 0), head=(-3, 0, 0), jaw=(4, 0, 0),
-                                       fore_l=(paw_at("fore", "L", fwd=0.16), -4, 0),
-                                       fore_r=(paw_at("fore", "R", fwd=0.14), -4, 0)), "BEZIER", "AUTO"),
-        (T, merge(st, root=(0, -travel, st["root"][2])), "BEZIER", "EASE_IN_OUT"),
+        (int(lerp(c1, T, 0.62)), _travelled(merge(st, chest=(-2, 0, 0), neck1=(4, 0, 0), head=(-3, 0, 0),
+                                                  jaw=(4, 0, 0),
+                                                  fore_l=(paw_at("fore", "L", fwd=0.16), -4, 0),
+                                                  fore_r=(paw_at("fore", "R", fwd=0.14), -4, 0)), r, 1.0, -0.05),
+         "BEZIER", "AUTO"),
+        (T, _travelled(exit_pose, r, 1.0), "BEZIER", "EASE_IN_OUT"),
     ]
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, beats)
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance",
-                  extra=dict(_atk_extra(r, "idle", "stance"), steerEndTick=int(round(c0 + (c1 - c0) / 3.0)),
-                             wallExitPose="rush_impact"))
+    return beats
 
 
-def shoulder_rush_wall(pz):
-    """The 1.5 s wall stagger. Frame 0 is `rush_impact` - the frame the rush hits the wall (D-021)."""
-    r = row("shoulder_rush_wall")
+def shape_wall(pz, r, entry, exit_pose):
+    """The 1.5 s wall stagger, entered from the rush's last running frame: five ticks of check into
+    the wall, then the stagger, then a slow reorientation."""
     T = r["ticks"]
     st = stance()
-    imp = rush_impact_pose()
     check = merge(st, root=(0.10, -0.06, st["root"][2] - 0.16), yaw=-9.0,
                   pelvis=(-10, 6, -8), spine1=(-6, 8, -10), spine2=(-2, 10, -12), chest=(6, 12, -14),
                   neck1=(14, 16, -10), neck2=(10, 14, -6), head=(-2, 12, -4), jaw=(10, 0, 0),
@@ -1127,13 +1102,12 @@ def shoulder_rush_wall(pz):
                   fore_r=(paw_at("fore", "R", fwd=0.06, out=0.02), -6, 10),
                   hind_l=(paw_at("hind", "L", fwd=-0.10, out=0.12), 8, 6),
                   hind_r=(paw_at("hind", "R", fwd=-0.14, out=0.02), 8, 6))
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [
-        (0, imp, "BEZIER", "EASE_OUT"),
+    return [
+        (0, entry, "BEZIER", "EASE_OUT"),
         (5, check, "LINEAR", "AUTO"),
-        (12, merge(check, root=(0.16, 0.18, imp["root"][2] - 0.06), yaw=-16, chest=(-4, 6, -20),
+        (14, merge(check, root=(0.16, 0.18, check["root"][2] + 0.10), yaw=-16, chest=(-4, 6, -20),
                    neck1=(-8, 10, -16), head=(6, 8, -8), jaw=(20, 0, 0), collar=(14, 0, -18)), "BEZIER", "AUTO"),
-        (34, merge(st, root=(0.22, 0.24, st["root"][2] - 0.22), yaw=-22,
+        (36, merge(st, root=(0.22, 0.24, st["root"][2] - 0.22), yaw=-22,
                    pelvis=(2, -6, -14), spine1=(4, -4, -16), spine2=(6, -2, -18), chest=(14, 2, -20),
                    neck1=(20, 6, -14), neck2=(14, 6, -10), head=(0, 4, -6), jaw=(14, 0, 0), ear_l=(-8, 0, 0),
                    collar=(-12, 0, -14),
@@ -1141,56 +1115,15 @@ def shoulder_rush_wall(pz):
                    fore_r=(paw_at("fore", "R", fwd=0.06, out=-0.06), 4, -16),
                    hind_l=(paw_at("hind", "L", fwd=-0.06, out=0.20), 6, -18),
                    hind_r=(paw_at("hind", "R", fwd=-0.10, out=-0.04), 6, -18)), "BEZIER", "AUTO"),
-        (58, merge(st, root=(0.16, 0.16, st["root"][2] - 0.14), yaw=-12, chest=(8, 0, -10),
+        (62, merge(st, root=(0.16, 0.16, st["root"][2] - 0.14), yaw=-12, chest=(8, 0, -10),
                    neck1=(14, -4, -6), head=(-2, -2, -2), jaw=(8, 0, 0)), "BEZIER", "AUTO"),
-        (T, merge(st, root=(0.10, 0.10, st["root"][2])), "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(policy="xz", attack=r, kind="recovery", entry="rush_impact",
-                  entry_pose="rush_impact_pose", extra=_atk_extra(r, "rush_impact", "rush_impact_pose"))
+        (T, merge(exit_pose, root=(r["side"], -r["travel"], exit_pose["root"][2])), "BEZIER", "EASE_IN_OUT"),
+    ]
 
 
-def twin_pounce(pz):
-    """Phase Two: one pounce, a landing beyond the player, a VISIBLE pivot, then a second pounce with
-    its own compression tell. Recovery after the sequence is long (1.35 s) and highly punishable."""
-    r = row("twin_pounce")
-    T, tell = r["ticks"], r["tellTick"]
-    (a0, a1), (b0, b1) = r["contactWindows"]
-    st = stance()
-    leg = r["travel"] * 0.5
-    _c1, beats1, landed1 = _pounce_beats(st, tell, a0, a1, leg)
-    pivot_at = a1 + 14
-    tell2 = b0 - 33
-    _c2, beats2, landed2 = _pounce_beats(st, tell2, b0, b1, leg, start_frame=pivot_at)
-    pivot = merge(st, root=(0, -leg, st["root"][2] - 0.12), yaw=150.0,
-                  pelvis=(0, -14, 10), spine1=(-2, -16, 12), spine2=(-2, -18, 12), chest=(2, -20, 10),
-                  neck1=(10, -26, 6), neck2=(7, -20, 4), head=(-6, -16, 0), jaw=(10, 0, 0), ear_l=(-16, 0, 0),
-                  tail1=(0, 26, 0), tail2=(2, 32, 0), tail3=(0, 26, 0),
-                  fore_l=(paw_at("fore", "L", fwd=0.18, out=0.16, lift=0.12), -12, -24),
-                  fore_r=(paw_at("fore", "R", fwd=-0.10, out=0.04), 6, -24),
-                  hind_l=(paw_at("hind", "L", fwd=-0.14, out=0.10), 6, -20),
-                  hind_r=(paw_at("hind", "R", fwd=0.10, out=0.02, lift=0.10), -6, -20))
-    beats2 = [(f, merge(pose, root=(pose["root"][0], pose["root"][1] - leg, pose["root"][2]), yaw=150.0), i, e)
-              for f, pose, i, e in beats2]
-    landed2 = merge(landed2, root=(landed2["root"][0], landed2["root"][1] - leg, landed2["root"][2]), yaw=150.0)
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [(0, st, "BEZIER", "EASE_IN")] + beats1 + [(pivot_at, pivot, "BEZIER", "EASE_IN_OUT")] + beats2 + [
-        (b1 + 18, merge(landed2, root=(0, -r["travel"], st["root"][2] - 0.14), chest=(12, 0, 0),
-                        neck1=(18, 0, 0), head=(-4, 0, 0), jaw=(6, 0, 0)), "BEZIER", "EASE_IN_OUT"),
-        (T - 26, merge(st, yaw=150.0, root=(0, -r["travel"], st["root"][2] - 0.06), chest=(4, 0, 0),
-                       neck1=(10, 0, 0)), "BEZIER", "AUTO"),
-        (T, merge(st, yaw=150.0, root=(0, -r["travel"], st["root"][2])), "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance",
-                  extra=dict(_atk_extra(r, "idle", "stance"), secondTellTick=tell2, pivotTick=pivot_at,
-                             secondLaunchLockTick=int(round(b0 - 0.15 * 60))))
-
-
-def chain_reversal(pz):
-    """Phase Two: the Dragging Circle reverses once, after the chain catches on the collar fragment.
-    Frame 0 is `circle_run` - the pose the circle is already running in (D-021). No instant swap: a
-    metallic snag, a full-body check, THEN the reversal."""
-    r = row("chain_reversal")
+def shape_reversal(pz, r, entry, exit_pose):
+    """Chain Reversal. A metallic snag, a full-body CHECK, and only then the arc reverses - never an
+    instant direction swap (spec s16.7)."""
     T = r["ticks"]
     c0, c1 = r["contactWindows"][0]
     st = stance()
@@ -1203,14 +1136,15 @@ def chain_reversal(pz):
                  fore_r=(paw_at("fore", "R", fwd=-0.12, out=0.04), 10, 16),
                  hind_l=(paw_at("hind", "L", fwd=0.08, out=0.08), -6, 14),
                  hind_r=(paw_at("hind", "R", fwd=0.10), -6, 14))
-    beats = [(0, run, "BEZIER", "EASE_OUT"), (10, snag, "BEZIER", "AUTO"), (c0, snag, "LINEAR", "AUTO")]
+    beats = [(0, entry, "BEZIER", "EASE_OUT"), (max(2, c0 // 2), snag, "BEZIER", "AUTO"),
+             (c0, snag, "LINEAR", "AUTO")]
     n = 6
     for i in range(1, n + 1):
         u = i / float(n)
         f = int(round(lerp(c0, c1, u)))
         sw = math.sin(2 * math.pi * u * 2.0)
-        beats.append((f, merge(run, yaw=-140.0 * ease(u),
-                               root=(-r["side"] * ease(u), 0.0, run["root"][2] - 0.03 * abs(sw)),
+        beats.append((f, merge(run,
+                               root=(r["side"] * ease(u), 0.0, run["root"][2] - 0.03 * abs(sw)),
                                pelvis=(0, 6, -10), spine1=(-2, 8, -12), spine2=(-2, 10, -12), chest=(0, 12, -10),
                                neck1=(6, 22, -6), neck2=(4, 18, -4), head=(-6, 14, 0),
                                tail1=(2, -20, 0), tail2=(4, -26, 0), tail3=(2, -20, 0),
@@ -1220,65 +1154,153 @@ def chain_reversal(pz):
                                hind_r=(paw_at("hind", "R", fwd=-0.24 * sw, lift=max(0.0, -0.14 * sw)), 6, 12)),
                       "LINEAR" if i < n else "BEZIER", "AUTO"))
     beats += [
-        (int(lerp(c1, T, 0.50)), merge(st, yaw=-140.0, root=(-r["side"], 0, st["root"][2] - 0.05),
+        (int(lerp(c1, T, 0.50)), merge(st, root=(r["side"], 0, st["root"][2] - 0.05),
                                        chest=(-2, 6, -4), neck1=(6, 10, -2), head=(-5, 8, 0)), "BEZIER", "AUTO"),
-        (T, merge(st, yaw=-140.0, root=(-r["side"], 0, st["root"][2])), "BEZIER", "EASE_IN_OUT"),
+        (T, merge(exit_pose, root=(r["side"], 0, exit_pose["root"][2])), "BEZIER", "EASE_IN_OUT"),
     ]
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, beats)
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="circle_run", entry_pose="circle_run_pose",
-                  extra=dict(_atk_extra(r, "circle_run", "circle_run_pose"), snagTick=10, checkEndTick=c0))
+    return beats
 
 
-def first_toll_frenzy(pz):
-    """Low-health culmination: rake, opposite rake, delayed bite, a 2.5 m backward retreat, then a
-    long recovery. Authored, finite, and highly punishable at the end (spec s16.7)."""
-    r = row("first_toll_frenzy")
+def shape_frenzy_bite(pz, r, entry, exit_pose):
+    """The frenzy's delayed bite, whose long recovery IS spec s16.7 step 4: after the bite the hound
+    retreats 2.5 m backwards and only then settles. The retreat lives in the recovery because C2's
+    data has no separate retreat step, and because a punish window that the boss spends walking
+    backwards is exactly what s15.6 means by an honest one."""
     T = r["ticks"]
-    (a0, a1), (b0, b1), (c0, c1) = r["contactWindows"]
+    c0, c1 = r["contactWindows"][0]
     st = stance()
-    _u1, rake1 = _rake_beats(st, r["tellTick"], a0, a1, mirror=1.0, lunge=0.26, side=0.16)
-    _u2, rake2 = _rake_beats(st, b0 - 8, b0, b1, mirror=-1.0, lunge=0.24, side=0.16)
-    rake2 = [(f, merge(p, root=(p["root"][0] + 0.16, p["root"][1] - 0.26, p["root"][2])), i, e)
-             for f, p, i, e in rake2]
-    base2 = (0.0, -0.50)
-    cock = merge(st, root=(base2[0], base2[1], st["root"][2] - 0.05),
-                 chest=(-8, 0, 0), neck1=(-10, 0, 0), neck2=(-8, 0, 0), head=(5, 0, 0), jaw=(-4, 0, 0),
-                 ear_l=(-20, 0, 0), collar=(8, 0, 0))
-    retreat_y = base2[1] - r["travel"]
-    pz.begin(MC.clip_name(r["clip"]), T, False)
-    write(pz, [(0, st, "BEZIER", "EASE_IN")] + rake1 + rake2 + [
-        (b1 + 10, cock, "BEZIER", "EASE_IN_OUT"),
-        (c0 - 6, cock, "LINEAR", "AUTO"),
-        (c0, merge(cock, root=(base2[0], base2[1] - 0.14, st["root"][2] - 0.07), neck1=(8, 0, 0),
-                   neck2=(5, 0, 0), head=(-4, 0, 0), jaw=(34, 0, 0), chest=(3, 0, 0)), "LINEAR", "AUTO"),
-        (c1, merge(st, root=(base2[0], base2[1] - 0.28, st["root"][2] - 0.06), chest=(13, 0, 0),
-                   neck1=(19, 0, 0), neck2=(12, 0, 0), head=(-6, 0, 0), jaw=(0, 0, 0),
-                   fore_l=(paw_at("fore", "L", fwd=0.20), -8, 0), fore_r=(paw_at("fore", "R", fwd=0.20), -8, 0)),
-         "BEZIER", "EASE_OUT"),
-        (c1 + 18, merge(st, root=(base2[0], retreat_y * 0.45, st["root"][2] - 0.10),
-                        pelvis=(8, 0, 0), chest=(-10, 0, 0), neck1=(-8, 0, 0), head=(4, 0, 0), jaw=(10, 0, 0),
-                        ear_l=(-14, 0, 0),
+    beats = shape_bite(pz, dict(r, travel=0.30, side=0.0, ticks=c1 + 1), entry, st, mirror=1.0)[:-1]
+    retreat = -2.50
+    beats += [
+        (c1, beats[-1][1], "BEZIER", "EASE_OUT"),
+        (c1 + 20, merge(st, root=(0, retreat * 0.42, st["root"][2] - 0.10), pelvis=(8, 0, 0),
+                        chest=(-10, 0, 0), neck1=(-8, 0, 0), head=(4, 0, 0), jaw=(10, 0, 0), ear_l=(-14, 0, 0),
                         fore_l=(paw_at("fore", "L", fwd=-0.30, lift=0.16), 12, 0),
                         fore_r=(paw_at("fore", "R", fwd=-0.26, lift=0.14), 12, 0),
-                        hind_l=(paw_at("hind", "L", fwd=-0.20), 6, 0), hind_r=(paw_at("hind", "R", fwd=-0.24), 6, 0)),
-         "BEZIER", "AUTO"),
-        (c1 + 38, merge(st, root=(base2[0], retreat_y, st["root"][2] - 0.14), pelvis=(6, 0, 0),
-                        chest=(-6, 0, 0), neck1=(-4, 0, 0), head=(2, 0, 0), jaw=(16, 0, 0), ear_l=(-6, 0, 0),
-                        fore_l=(paw_at("fore", "L", fwd=-0.10), 4, 0), fore_r=(paw_at("fore", "R", fwd=-0.12), 4, 0)),
-         "BEZIER", "EASE_OUT"),
-        (T - 40, merge(st, root=(base2[0], retreat_y, st["root"][2] - 0.16), chest=(4, 0, 0),
-                       neck1=(12, 0, 0), head=(-2, 0, 0), jaw=(20, 0, 0), ear_l=(-4, 0, 0),
-                       collar=(6, 0, 0)), "BEZIER", "AUTO"),
-        (T - 14, merge(st, root=(base2[0], retreat_y, st["root"][2] - 0.08), chest=(2, 0, 0),
-                       neck1=(9, 0, 0), jaw=(8, 0, 0)), "BEZIER", "AUTO"),
-        (T, merge(st, root=(base2[0], retreat_y, st["root"][2])), "BEZIER", "EASE_IN_OUT"),
-    ])
-    return pz.end(contacts=r["contactWindows"], policy="xz", attack=r, kind="attack",
-                  entry="idle", entry_pose="stance",
-                  extra=dict(_atk_extra(r, "idle", "stance"), authored=True, cancellable=False,
-                             retreatMetres=abs(r["travel"])))
+                        hind_l=(paw_at("hind", "L", fwd=-0.20), 6, 0),
+                        hind_r=(paw_at("hind", "R", fwd=-0.24), 6, 0)), "BEZIER", "AUTO"),
+        (c1 + 44, merge(st, root=(0, retreat, st["root"][2] - 0.14), pelvis=(6, 0, 0), chest=(-6, 0, 0),
+                        neck1=(-4, 0, 0), head=(2, 0, 0), jaw=(16, 0, 0), ear_l=(-6, 0, 0),
+                        fore_l=(paw_at("fore", "L", fwd=-0.10), 4, 0),
+                        fore_r=(paw_at("fore", "R", fwd=-0.12), 4, 0)), "BEZIER", "EASE_OUT"),
+        (T - 26, merge(st, root=(0, retreat, st["root"][2] - 0.16), chest=(4, 0, 0), neck1=(12, 0, 0),
+                       head=(-2, 0, 0), jaw=(20, 0, 0), ear_l=(-4, 0, 0), collar=(6, 0, 0)), "BEZIER", "AUTO"),
+        (T - 10, merge(st, root=(0, retreat, st["root"][2] - 0.08), chest=(2, 0, 0), neck1=(9, 0, 0),
+                       jaw=(8, 0, 0)), "BEZIER", "AUTO"),
+        (T, merge(exit_pose, root=(0, retreat, exit_pose["root"][2])), "BEZIER", "EASE_IN_OUT"),
+    ]
+    return beats
+
+
+# -- the step table ----------------------------------------------------------------------------------
+# clip token -> (shape, kwargs, exit archetype). The ENTRY archetype comes from morrowfang_clips, so
+# the entry declared to the validator and the pose actually written at frame 0 are the same fact.
+SHAPES = {
+    "bite": shape_bite, "rake": shape_rake, "pounce": shape_pounce, "pounce_miss": shape_pounce_miss,
+    "circle": shape_circle, "toll": shape_toll, "toll_ring": shape_toll_ring, "rush": shape_rush,
+    "wall": shape_wall, "reversal": shape_reversal, "frenzy_bite": shape_frenzy_bite,
+}
+EXIT_POSES = {
+    "idle": stance, "rake_end": rake_end_pose, "toll_ring_end": toll_ring_end_pose,
+    "pounce_land": pounce_land_pose, "circle_run": circle_run_pose, "rush_impact": rush_impact_pose,
+}
+# the two branch hand-off poses are entries as well as exits: one definition, both directions
+ENTRY_POSES["rake_end"] = rake_end_pose
+ENTRY_POSES["toll_ring_end"] = toll_ring_end_pose
+STEPS = {
+    "bell_jaw_snap": ("bite", {}, "idle"),
+    "foreclaw_rake": ("rake", {}, "idle"),
+    "rake_bite_delay_rake": ("rake", {}, "rake_end"),
+    "rake_bite_delay_bite": ("bite", {"mirror": -1.0}, "idle"),
+    "chain_pounce": ("pounce", {}, "idle"),
+    "chain_pounce_miss": ("pounce_miss", {}, "idle"),
+    "dragging_circle": ("circle", {}, "idle"),
+    "collar_toll_ring_one": ("toll", {}, "toll_ring_end"),
+    "collar_toll_ring_two": ("toll_ring", {}, "idle"),
+    "shoulder_rush": ("rush", {}, "idle"),
+    "shoulder_rush_wall": ("wall", {}, "idle"),
+    "twin_pounce_first": ("pounce", {}, "pounce_land"),
+    "twin_pounce_second": ("pounce", {}, "idle"),
+    "broken_toll_ring_one": ("toll", {}, "toll_ring_end"),
+    "broken_toll_shards": ("toll_ring", {}, "toll_ring_end"),
+    "broken_toll_ring_two": ("toll_ring", {}, "idle"),
+    "chain_reversal_arc": ("circle", {"total_yaw": 150.0}, "circle_run"),
+    "chain_reversal_return": ("reversal", {}, "idle"),
+    "frenzy_rake": ("rake", {}, "rake_end"),
+    "frenzy_rake_opposite": ("rake", {"mirror": -1.0}, "rake_end"),
+    "frenzy_bite": ("frenzy_bite", {}, "idle"),
+    "frenzy_rush": ("rush", {}, "idle"),
+}
+# which hit-socket chains each step uses (published to clips.json for the hit-shape baker)
+HIT_CHAINS_FOR = {
+    "morrowfang.p1.bell_jaw_snap": ["jaw"],
+    "morrowfang.p1.foreclaw_rake": ["paw_l"],
+    "morrowfang.p1.rake_bite_delay_rake": ["paw_l"],
+    "morrowfang.p1.rake_bite_delay_bite": ["jaw"],
+    "morrowfang.p1.chain_pounce": ["shoulder", "paw_l", "paw_r"],
+    "morrowfang.p1.chain_pounce_miss": [],
+    "morrowfang.p1.dragging_circle": ["chain"],
+    "morrowfang.p1.collar_toll_ring_one": ["collar"],
+    "morrowfang.p1.collar_toll_ring_two": ["collar"],
+    "morrowfang.p1.shoulder_rush": ["shoulder"],
+    "morrowfang.p1.shoulder_rush_wall": [],
+    "morrowfang.p2.twin_pounce_first": ["shoulder", "paw_l", "paw_r"],
+    "morrowfang.p2.twin_pounce_second": ["shoulder", "paw_l", "paw_r"],
+    "morrowfang.p2.broken_toll_ring_one": ["collar"],
+    "morrowfang.p2.broken_toll_shards": ["collar"],
+    "morrowfang.p2.broken_toll_ring_two": ["collar"],
+    "morrowfang.p2.chain_reversal_arc": ["chain"],
+    "morrowfang.p2.chain_reversal_return": ["chain"],
+    "morrowfang.p2.frenzy_rake": ["paw_l"],
+    "morrowfang.p2.frenzy_rake_opposite": ["paw_r"],
+    "morrowfang.p2.frenzy_bite": ["jaw"],
+    "morrowfang.p2.frenzy_rush": ["shoulder"],
+}
+
+
+def attack_step(pz, r):
+    """Author one attack step from its C2 data row and its entry/exit poses."""
+    token = r["clip"]
+    shape_name, kwargs, exit_name = STEPS[token]
+    entry_name, entry = entry_pose_for(token, r["attackId"])
+    exit_pose = EXIT_POSES[exit_name]()
+    pz.begin(r["action"], r["ticks"], False)
+    beats = SHAPES[shape_name](pz, r, entry, exit_pose, **kwargs)
+    # de-duplicate and order the frames; a later beat at the same frame wins
+    seen = {}
+    for f, pose, interp, easing in beats:
+        seen[max(0, min(r["ticks"], int(f)))] = (pose, interp, easing)
+    write(pz, [(f, seen[f][0], seen[f][1], seen[f][2]) for f in sorted(seen)])
+    policy = "xz" if (abs(r["travel"]) > 1e-6 or abs(r["side"]) > 1e-6) else "none"
+    extra = {"tellTick": r["tellTick"], "contactWindows": r["contactWindows"],
+             "recoveryStartTick": r["recoveryStartTick"], "phase": r["phase"],
+             "hitChains": HIT_CHAINS_FOR.get(r["attackId"], []),
+             "exitPose": exit_name, "shape": shape_name,
+             "timingSource": r["source"]}
+    if shape_name in ("circle", "reversal"):
+        extra["arcDegrees"] = 150.0 if shape_name == "circle" else -140.0
+        extra["arcNote"] = ("the body banks, cross-steps and counter-swings through the arc; the FACING is the "
+                            "motor's (turnRate %.0f deg/s on this row) and is not baked into Root"
+                            % r.get("turnRate", 0.0))
+    if r["contactWindows"]:
+        extra["punishWindow"] = [r["recoveryStartTick"], r["ticks"]]
+        extra["recoveryAnimationTruth"] = r["ticks"] - r["recoveryStartTick"] + 1
+    if token in ("chain_pounce", "twin_pounce_first", "twin_pounce_second"):
+        extra["launchLockTick"] = int(round(r["contactWindows"][0][0] - 0.15 * 60))
+    if token == "shoulder_rush":
+        c0, c1 = r["contactWindows"][0]
+        extra["steerEndTick"] = int(round(c0 + (c1 - c0) / 3.0))
+    if token == "broken_toll_shards":
+        extra["shardLanes"] = 3
+        extra["shardsPerLane"] = 4
+
+    def taut(f):
+        """The Chain Pounce tell pulls the chain straight back along the launch line."""
+        return Vector((0, 0.024, 0)) if r["tellTick"] * 0.4 <= f <= r["tellTick"] else Vector((0, 0, 0))
+
+    cv = taut if shape_name == "pounce" else None
+    return pz.end(contacts=r["contactWindows"], policy=policy, attack=r, kind="attack",
+                  chain_velocity=cv, entry=entry_name, entry_pose=entry_name + "_pose", extra=extra)
 
 
 # ---- reactions, Break, flow -----------------------------------------------------------------------
@@ -1561,20 +1583,8 @@ def author_all(arm, log, wanted=None):
         ("break_recover", lambda: break_recover(pz)),
         ("phase_transition", lambda: phase_transition(pz)),
         ("death", lambda: death(pz)),
-        ("bell_jaw_snap", lambda: bell_jaw_snap(pz)),
-        ("foreclaw_rake", lambda: foreclaw_rake(pz)),
-        ("rake_bite_delay", lambda: rake_bite_delay(pz)),
-        ("chain_pounce", lambda: chain_pounce(pz)),
-        ("chain_pounce_miss", lambda: chain_pounce_miss(pz)),
-        ("dragging_circle", lambda: dragging_circle(pz)),
-        ("collar_toll", lambda: collar_toll(pz)),
-        ("shoulder_rush", lambda: shoulder_rush(pz)),
-        ("shoulder_rush_wall", lambda: shoulder_rush_wall(pz)),
-        ("twin_pounce", lambda: twin_pounce(pz)),
-        ("broken_toll", lambda: broken_toll(pz)),
-        ("chain_reversal", lambda: chain_reversal(pz)),
-        ("first_toll_frenzy", lambda: first_toll_frenzy(pz)),
     ]
+    jobs += [(r["clip"], (lambda row: (lambda: attack_step(pz, row)))(r)) for r in MC.ATTACKS]
     out = []
     for token, fn in jobs:
         if wanted is not None and token not in wanted and MC.clip_name(token) not in wanted \

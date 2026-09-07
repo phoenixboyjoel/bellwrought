@@ -41,7 +41,13 @@ namespace Bellwrought.Hub.Editor
         public const string RulesPath = "Assets/Bellwrought/Data/Weapons/rules/CombatRules.asset";
 
         private const int WallSegments = 36;      // 10° each; the six door bays are the segments centred on a door angle
-        private const int ColumnCount = 12;       // one between every pair of stations, never on a walking line
+        private const int ColumnCount = 12;
+        /// <summary>
+        /// Half a column spacing, so the colonnade lands at 15/45/75... The doors are at 30/90/150... and the inner
+        /// stations at 0/60/120...: without this offset a column stood dead centre in front of every Warden Door,
+        /// splitting the leaf and hiding its inscription. The preview render is what caught it.
+        /// </summary>
+        private const float ColumnAngleOffset = 15f;
 
         private sealed class Build
         {
@@ -217,7 +223,7 @@ namespace Bellwrought.Hub.Editor
             colonnade.transform.SetParent(cloister.transform, false);
             for (int i = 0; i < ColumnCount; i++)
             {
-                float deg = i * 360f / ColumnCount;
+                float deg = i * 360f / ColumnCount + ColumnAngleOffset;
                 GameObject c = Primitive(b, colonnade.transform, "Column_" + Mathf.RoundToInt(deg), PrimitiveType.Cylinder,
                     CloisterLayout.OnCircle(deg, CloisterLayout.ColonnadeRadius) + Vector3.up * (CloisterLayout.ColumnHeight * 0.5f),
                     new Vector3(CloisterLayout.ColumnRadius * 2f, CloisterLayout.ColumnHeight * 0.5f, CloisterLayout.ColumnRadius * 2f), 0f, b.Mat.Stone);
@@ -604,12 +610,14 @@ namespace Bellwrought.Hub.Editor
             glow.SetActive(false);
 
             float inner = PlaqueWidth - 0.16f;
-            TextMeshPro title = Text(plaqueGo.transform, "Title", b.DisplayFont, 0.150f, new Vector3(0f, 0.30f, 0.006f), new Vector2(inner, 0.20f),
-                new Color(0.95f, 0.92f, 0.85f, 1f), TextAlignmentOptions.Top);
-            TextMeshPro status = Text(plaqueGo.transform, "Status", b.BodyFont, 0.078f, new Vector3(0f, 0.06f, 0.006f), new Vector2(inner, 0.34f),
-                new Color(0.80f, 0.79f, 0.76f, 1f), TextAlignmentOptions.Top);
-            TextMeshPro prompt = Text(plaqueGo.transform, "Prompt", b.BodyFont, 0.095f, new Vector3(0f, -0.30f, 0.006f), new Vector2(inner, 0.16f),
-                new Color(1.00f, 0.82f, 0.45f, 1f), TextAlignmentOptions.Top);
+            // "Morrowfang, Hound of the First Toll" is 2.5 m of Alegreya SC at 0.15 m: the first render truncated it to
+            // "...the First Tol". Two lines of room plus auto-shrink down to 65% keeps every warden's full name on its door.
+            TextMeshPro title = Text(plaqueGo.transform, "Title", b.DisplayFont, 0.150f, new Vector3(0f, 0.26f, 0.006f), new Vector2(inner, 0.32f),
+                new Color(0.95f, 0.92f, 0.85f, 1f), TextAlignmentOptions.Top, 0.65f);
+            TextMeshPro status = Text(plaqueGo.transform, "Status", b.BodyFont, 0.078f, new Vector3(0f, -0.06f, 0.006f), new Vector2(inner, 0.32f),
+                new Color(0.80f, 0.79f, 0.76f, 1f), TextAlignmentOptions.Top, 0.70f);
+            TextMeshPro prompt = Text(plaqueGo.transform, "Prompt", b.BodyFont, 0.095f, new Vector3(0f, -0.34f, 0.006f), new Vector2(inner, 0.16f),
+                new Color(1.00f, 0.82f, 0.45f, 1f), TextAlignmentOptions.Top, 0.75f);
 
             StationPlaque plaque = plaqueGo.AddComponent<StationPlaque>();
             plaque.Configure(station, title, status, prompt, glow);
@@ -625,14 +633,17 @@ namespace Bellwrought.Hub.Editor
         /// </summary>
         private const float MetresPerFontUnit = 0.12f;
 
-        private static TextMeshPro Text(Transform parent, string name, TMP_FontAsset font, float size, Vector3 localPosition, Vector2 rect, Color color, TextAlignmentOptions alignment)
+        private static TextMeshPro Text(Transform parent, string name, TMP_FontAsset font, float size, Vector3 localPosition, Vector2 rect, Color color, TextAlignmentOptions alignment, float minSizeFraction)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             TextMeshPro t = go.AddComponent<TextMeshPro>();
             if (font != null) t.font = font;
-            t.fontSize = size / (MetresPerFontUnit * TextScale);
-            t.enableAutoSizing = false;
+            float points = size / (MetresPerFontUnit * TextScale);
+            t.fontSize = points;
+            t.fontSizeMax = points;
+            t.fontSizeMin = points * minSizeFraction;
+            t.enableAutoSizing = true;
             t.alignment = alignment;
             t.textWrappingMode = TextWrappingModes.Normal;
             t.overflowMode = TextOverflowModes.Truncate;

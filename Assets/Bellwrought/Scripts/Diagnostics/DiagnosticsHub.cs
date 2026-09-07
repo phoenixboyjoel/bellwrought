@@ -21,6 +21,7 @@ namespace Bellwrought.Diagnostics
         private EventLedger _ledger;
         private readonly List<string> _audit = new List<string>(AuditCapacity);
         private readonly List<string> _resourceEvents = new List<string>(24);
+        private ICombatClock _clock;
         private bool _subscribed;
         private float _lastGuardPressure;
         private long _lastGuardPressureTick = -1;
@@ -60,13 +61,17 @@ namespace Bellwrought.Diagnostics
         {
             if (_ledger != null || context == null || !context.HasDriver) return;
             _ledger = new EventLedger(context.Events, context.PlayerId, context.TargetId, context.TargetDisplayName);
-            context.Clock.OnTick += OnTick;
+            // Hold the clock we actually subscribed to. Reaching back through the context at unsubscribe time fails once
+            // the driver is gone, which is exactly when a scene unloads.
+            _clock = context.Clock;
+            _clock.OnTick += OnTick;
             _subscribed = true;
         }
 
         private void OnDisable()
         {
-            if (_subscribed && context != null && context.HasDriver) context.Clock.OnTick -= OnTick;
+            if (_subscribed && _clock != null) _clock.OnTick -= OnTick;
+            _clock = null;
             _subscribed = false;
             if (_ledger != null) { _ledger.Dispose(); _ledger = null; }
         }
@@ -74,6 +79,7 @@ namespace Bellwrought.Diagnostics
         private void OnTick(long tick)
         {
             EventLedger l = _ledger;
+            if (l == null) return;   // an orphaned tick after teardown must be silent, not an exception per frame
             for (int i = 0; i < l.Guards.Count; i++) { _lastGuardPressure = l.Guards[i].StaminaDamage; _lastGuardPressureTick = tick; }
             if (l.Contacts.Count > 0) _lastContactTick = tick;
             if (l.Landed.Count > 0 || l.Guards.Count > 0 || l.Perfects.Count > 0) _lastOutcomeTick = tick;

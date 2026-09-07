@@ -157,7 +157,7 @@ def clips_extra(arm):
             "poses": sorted(morrowfang_anim.ENTRY_POSES),
         },
         "attacks": {a["attackId"]: {
-            "clip": morrowfang_clips.clip_name(a["clip"]),
+            "clip": a["action"],
             "phase": a["phase"],
             "tellTick": a["tellTick"],
             "contactWindows": a["contactWindows"],
@@ -165,7 +165,11 @@ def clips_extra(arm):
             "ticks": a["ticks"],
             "punishWindow": [a["recoveryStartTick"], a["ticks"]],
             "hitChains": morrowfang_anim.HIT_CHAINS_FOR.get(a["attackId"], []),
+            "exitPose": morrowfang_anim.STEPS[a["clip"]][2],
+            "timingSource": a["source"],
         } for a in morrowfang_clips.ATTACKS},
+        "attackTimingAuthority": "Assets/Bellwrought/Data/Bosses/Morrowfang/morrowfang-attacks.json (C2); "
+                                 "clip name, tell, active windows and clip length are read from it, never re-derived",
         "breakPunishSeconds": morrowfang_clips.BREAK_PUNISH_SECONDS,
         "skinnedMesh": {
             "object": SUBJECT + "_body",

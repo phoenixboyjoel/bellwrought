@@ -46,6 +46,7 @@ namespace Bellwrought.Tests.PlayMode.Hub
             // HubToTrainingSpaceAndBackThroughGameFlow) keep arriving through that test's teardown.
             LogAssert.ignoreFailingMessages = false;
             _expectLabUnloadNoise = false;
+            HubProgressionService.ClearLastAttempted();   // session-scoped: one test's attempt must not leak into the next
             _saveRoot = Path.Combine(Path.GetTempPath(), "bellwrought-hub-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_saveRoot);
             RuntimeCli.OverrideArgumentsForTests(new[] { "-bw-qa-save", _saveRoot });
@@ -303,6 +304,78 @@ namespace Bellwrought.Tests.PlayMode.Hub
             Assert.Less(backSeconds, 5f, "§2.4 death-to-regaining-control budget is 5 s; the return leg alone took " + backSeconds.ToString("0.000") + " s");
         }
 
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator TheMorrowfangDoorEntersItsArenaAndComesBack()
+        {
+            // The real §2.4 measurement, not the Combat Lab stand-in — but only when B5/C2's arena is actually on disk.
+            // When it is not, the door must read ArenaMissing and refuse, and this test asserts THAT instead. Either way
+            // it is a measurement of the shipped state, never an assumption about it.
+            GameFlow flow = MakeFlow();
+            HubSceneRoot root = null;
+            yield return EnterHub(flow, (r, s) => root = r);
+
+            WardenDoor door = null;
+            for (int i = 0; i < root.StationCount; i++)
+            {
+                WardenDoor d = root.StationAt(i) as WardenDoor;
+                if (d != null && d.Warden == WardenId.Morrowfang) door = d;
+            }
+            Assert.IsNotNull(door, "the Morrowfang door is in the cloister");
+
+            if (!door.ArenaAvailable)
+            {
+                Assert.AreEqual(WardenDoorState.ArenaMissing, door.State, "no arena on disk: the door must say so");
+                Assert.IsFalse(door.CanInteract, "and must refuse rather than fade to an empty state");
+                LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("door refused"));
+                door.Interact();
+                Assert.AreEqual(GameFlowState.Hub, flow.State, "a refused door leaves the player in the cloister");
+                s_report.Add("| Hub -> Morrowfang | arena scene absent; the door read ArenaMissing and refused |");
+                WriteReport();
+                yield break;
+            }
+
+            // The arena is a scene this agent does not own; its own wiring may log while it loads and unloads.
+            _expectLabUnloadNoise = true;
+            LogAssert.ignoreFailingMessages = true;
+
+            Assert.AreEqual(WardenDoorState.Open, door.State, "forged, unlocked and present: the door is Open");
+            Assert.IsTrue(door.CanInteract);
+            float t0 = Time.realtimeSinceStartup;
+            door.Interact();
+            yield return WaitForState(flow, GameFlowState.Arena);
+            float outSeconds = Time.realtimeSinceStartup - t0;
+            Assert.AreEqual(ScenePaths.Morrowfang, flow.ActiveScenePath, "the door led to Morrowfang's arena");
+
+            float t1 = Time.realtimeSinceStartup;
+            Assert.IsTrue(flow.ReturnToHub(), "IGameFlow refused ReturnToHub from the arena");
+            yield return WaitForState(flow, GameFlowState.Hub);
+            HubSceneRoot back = null;
+            yield return WaitForWiredHub(r => back = r);
+            float backSeconds = Time.realtimeSinceStartup - t1;
+            Assert.AreEqual(0, back.Warnings, "the cloister rebound with no warnings after the arena round trip");
+
+            // The point of the round trip: the NEW hub scene's Return plinth remembers the attempt and offers a retry.
+            Assert.AreEqual(WardenId.Morrowfang, back.Progression.LastAttempted, "the attempt survived leaving the cloister");
+            ReturnPlinth plinth = null;
+            for (int i = 0; i < back.StationCount; i++)
+            {
+                ReturnPlinth r = back.StationAt(i) as ReturnPlinth;
+                if (r != null) plinth = r;
+            }
+            Assert.IsNotNull(plinth);
+            Assert.AreEqual(WardenId.Morrowfang, plinth.Target, "§14.2 station 8: the plinth targets the last boss attempted");
+            Assert.IsTrue(plinth.IsRetry, "and offers it as a retry, not as the next warden");
+            StringAssert.Contains("Return to", plinth.StatusLine);
+
+            s_report.Add("| **Warden Door -> Morrowfang arena (real)** | " + outSeconds.ToString("0.000") + " |");
+            s_report.Add("| **Morrowfang arena -> control in the cloister (real)** | " + backSeconds.ToString("0.000") + " |");
+            WriteReport();
+            Debug.Log("[HubFlow] hub->Morrowfang " + outSeconds.ToString("0.000") + " s, Morrowfang->hub " + backSeconds.ToString("0.000") + " s");
+            Assert.Less(outSeconds, 12f, "§2.4 hub-to-selected-boss control is 12 s; the transition alone took " + outSeconds.ToString("0.000") + " s");
+            Assert.Less(backSeconds, 5f, "§2.4 death-to-control is 5 s; the return alone took " + backSeconds.ToString("0.000") + " s");
+        }
+
         // ---------------------------------------------------------------- stations
 
         [UnityTest]
@@ -406,7 +479,8 @@ namespace Bellwrought.Tests.PlayMode.Hub
             sb.AppendLine();
             sb.AppendLine("Source: `Tests/PlayMode/Hub/HubTests.HubToTrainingSpaceAndBackThroughGameFlow`.");
             sb.AppendLine("Every transition goes through `Bellwrought.Core.GameFlow` (IGameFlow), never SceneManager.");
-            sb.AppendLine("No boss arena scene exists yet, so the Combat Lab stands in for the arena in these numbers.");
+            sb.AppendLine("Rows marked (real) enter Morrowfang's own arena through its Warden Door; the Combat Lab rows are the");
+            sb.AppendLine("training-space route, and stood in for the arena before that scene existed.");
             sb.AppendLine();
             sb.AppendLine("| Leg | Seconds |");
             sb.AppendLine("|---|---:|");

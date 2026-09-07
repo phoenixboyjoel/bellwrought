@@ -34,9 +34,13 @@ SCRIPT = "entry_check"
 ENTRY_REFERENCE = {
     "idle": ("idle_loop", ("tick", 0)),
     "dormant": ("dormant_loop", ("tick", 0)),
-    "pounce_land": ("chain_pounce", ("contact", 0, "start")),
+    # every hand-off between the steps of a branch: the reference is the LAST frame of the step that
+    # hands over, which is the frame the next step is actually cut in from
+    "rake_end": ("rake_bite_delay_rake", "last"),
+    "toll_ring_end": ("collar_toll_ring_one", "last"),
+    "pounce_land": ("twin_pounce_first", "last"),
+    "circle_run": ("chain_reversal_arc", "last"),
     "rush_impact": ("shoulder_rush", ("contact", 0, "end")),
-    "circle_run": ("dragging_circle", ("tick", None)),        # None -> the clip's tellTick
     "p2_settle": ("phase_transition", "last"),
     "break_down": ("break_enter", "last"),
     # `blend` clips are cross-faded, never cut, so they are held to their own LOOP SEAM instead:
@@ -58,12 +62,10 @@ def resolve_reference_frame(clip, how, action_frames):
     if kind == "tick":
         n = how[1]
         if n is None:
-            r = MC.ATTACK_BY_ID.get([a["attackId"] for a in MC.ATTACKS if a["clip"] == clip][0])
-            return int(r["tellTick"])
+            return int(lo + MC.ATTACK_BY_CLIP[clip]["tellTick"])
         return int(lo + n)
     if kind == "contact":
-        r = MC.ATTACK_BY_ID[[a["attackId"] for a in MC.ATTACKS if a["clip"] == clip][0]]
-        a, b = r["contactWindows"][how[1]]
+        a, b = MC.ATTACK_BY_CLIP[clip]["contactWindows"][how[1]]
         return int(lo + (a if how[2] == "start" else b))
     raise ValueError(how)
 

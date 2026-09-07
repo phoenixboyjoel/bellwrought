@@ -60,8 +60,13 @@ namespace Bellwrought.Hub.Editor
             Vector3 spawn = CloisterLayout.Spawn;
             StationPlacement morrowfang = default(StationPlacement);
             StationPlacement[] all = CloisterLayout.BuildAll();
+            StationPlacement unforged = default(StationPlacement);
             for (int i = 0; i < all.Length; i++)
-                if (all[i].Kind == StationKind.WardenDoor && all[i].Warden == WardenId.Morrowfang) morrowfang = all[i];
+            {
+                if (all[i].Kind != StationKind.WardenDoor) continue;
+                if (all[i].Warden == WardenId.Morrowfang) morrowfang = all[i];
+                else if (unforged.Kind == StationKind.SilentBell && !WardenTable.Get(all[i].Warden).HasAuthoredFight) unforged = all[i];
+            }
 
             Shot[] shots =
             {
@@ -73,6 +78,8 @@ namespace Bellwrought.Hub.Editor
                 new Shot { Name = "hub_gameplay_bell", Position = new Vector3(0f, 1.2f, 0f) + Quaternion.Euler(52f, 45f, 0f) * Vector3.back * 19f, LookAt = new Vector3(0f, 1.8f, 0f), Fov = 30f },
                 // A Warden Door at reading distance: the plate, the leaf material, the "not yet forged" state.
                 new Shot { Name = "hub_door_morrowfang", Position = CloisterLayout.OnCircle(morrowfang.AngleDegrees, 5.0f) + Vector3.up * 5.2f, LookAt = morrowfang.Prop + Vector3.up * 1.2f, Fov = 34f },
+                // The honesty shot: a warden with no authored fight must read NOT YET FORGED on the door itself (section 2.5).
+                new Shot { Name = "hub_door_unforged", Position = CloisterLayout.OnCircle(unforged.AngleDegrees, 5.0f) + Vector3.up * 5.2f, LookAt = unforged.Prop + Vector3.up * 1.2f, Fov = 34f },
                 // The Practice Effigy alcove and the rehearsal arch.
                 new Shot { Name = "hub_effigy_alcove", Position = CloisterLayout.OnCircle(255f, 1.5f) + Vector3.up * 7.5f, LookAt = CloisterLayout.OnCircle(255f, 7.5f) + Vector3.up * 1.0f, Fov = 46f },
                 // A plaque at reading distance: is the inscription legible at all, and at what range?
