@@ -199,6 +199,28 @@ are starting values unless a capture/playtest changed them (then the evidence is
   messages 882df8f, f439a0f); offline compiles cannot see them, which is the reason root runs every suite.
 - Consequences: 220 EditMode + 70 PlayMode tests green; the Input System behaviour is recorded for Wave C agents.
 
+## D-023 Wave D: the camera moves, and the arena gets a composition root (2026-09-20)
+- Context: Joel played build b8f7d6c and reported three defects - a camera that cannot see the cloister, no Escape menu,
+  and a grey screen on entering Morrowfang. All three were root-caused against primary evidence before any work started;
+  the full analysis is `Docs/WaveD/PLAYABLE_SPEC.md`.
+- Decision 1, **O-D1: the camera becomes movable**. Free yaw orbit and zoom in the hub; in combat a bounded yaw offset that
+  eases back to the authored angle (auto-recenter). Chosen by Joel over both full free orbit and hub-only orbit.
+  Why this and not free orbit everywhere: the fixed 2.5D angle is load-bearing for the boss off-screen attack gate and for
+  the contact-evidence pipeline, so the authored angle must still govern. Why not hub-only: the user asked for a camera they
+  can move, and a fight is exactly where seeing around the boss matters. Recorded as R-033 because it must be re-measured.
+- Decision 2, **the arena composition root lives in a new `Bellwrought.Arena` assembly**, not in the Bosses assembly.
+  SHARED_CONTRACTS section 9 forbids Bosses from referencing Player, Input or Camera, and that rule is correct - it is why
+  `MorrowfangArenaRoot` is clean. `Bellwrought.Arena` mirrors `Bellwrought.Hub`'s reference set and owns the wiring.
+- Decision 3, **the pause menu is hosted in Bootstrap**, which is never unloaded and already owns the project's single
+  EventSystem. One menu serves Hub, Arena and CombatLab rather than three scene generators each duplicating it.
+- Decision 4, **`E` becomes Interact only**. `InputActionNames.AllowedSharedPairs` whitelisted E for both WeaponArt and
+  Interact on the premise that the two can never be live together; that premise is false in the shipped code and the comment
+  asserting it is deleted rather than left standing.
+- Consequences: five lanes with disjoint file ownership (spec section 3). Fencepost 2 is NOT widened - this wave makes two of
+  its existing conditions reachable, since a boss that cannot be entered cannot be beaten with three weapons or filmed.
+- Not verified at decision time: whether the chosen orbit range feels right, and whether the framing solve actually makes the
+  plaques legible. Both are judged on screenshots and on Joel playing, not on arithmetic.
+
 ## D-022 Boss art integration: materials, sockets, and non-humanoid rigs (2026-09-06)
 - Decision, three rulings on questions C3 raised rather than guessing at:
   1. **Material families.** SHARED_CONTRACTS section 13's family list gains **`amber`** and **`chain`**. Section 11.6 names
