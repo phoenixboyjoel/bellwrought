@@ -66,8 +66,14 @@ namespace Bellwrought.Core
             /// <summary>A6 §4: stick dead zones 0.05–0.40 min, 0.80–1.00 max; defaults 0.125/0.925.</summary>
             public float stickDeadZoneMin = 0.125f;
             public float stickDeadZoneMax = 0.925f;
+            /// <summary>Magnitude response exponent after the dead zone: 1 linear, 2 quadratic, 3 cubic (spec §12.3). Moved here from Input.ControlsSettings (D3: one store).</summary>
+            public float stickResponseExponent = 1f;
+            /// <summary>Right-stick magnitude that starts steering aim (A3 §3.2). Moved here from Input.ControlsSettings (D3: one store).</summary>
+            public float aimStickThreshold = 0.25f;
+            /// <summary>Cursor closer than this to the player on the floor plane keeps the previous aim (A3 §3.2). Moved here from Input.ControlsSettings (D3: one store).</summary>
+            public float mouseAimDeadbandMetres = 0.35f;
             public int vibrationPercent = 100;
-            /// <summary>auto | xbox | playstation | nintendo | keyboard</summary>
+            /// <summary>auto | xbox | playstation | nintendo | generic (<see cref="SettingsRanges.GlyphFamilies"/>).</summary>
             public string glyphFamilyOverride = "auto";
             /// <summary>InputActionAsset.SaveBindingOverridesAsJson() output; empty = defaults (A6 §4, E22).</summary>
             public string bindingOverridesJson = "";
@@ -97,6 +103,8 @@ namespace Bellwrought.Core
             public bool highContrastFloorCues = false;
             public bool projectileEdgeEnhancement = false;
             public bool subtitles = true;
+            /// <summary>Caption every boss cue, not only the offscreen ones (CaptionLine reads it). Moved here from Presentation.AccessibilitySettings (D3: one store).</summary>
+            public bool subtitleAllBossCues = false;
             /// <summary>0 S (24 px), 1 M (32 px), 2 L (40 px) at 1080p (A6 §5).</summary>
             public int subtitleSize = 1;
             public float uiScale = 1f;
@@ -123,39 +131,51 @@ namespace Bellwrought.Core
             if (accessibility.colorPreset == null) accessibility.colorPreset = "default";
         }
 
-        /// <summary>Clamps every ranged value into its legal range (a hand-edited file must not produce NaN sensitivities or 900% shake).</summary>
+        /// <summary>
+        /// Clamps every ranged value into its legal range and normalises every enumerated string to its canonical
+        /// spelling (a hand-edited file must not produce NaN sensitivities, 900% shake or windowMode "holographic").
+        /// Every bound comes from <see cref="SettingsRanges"/>, which is also what the settings screen is built from,
+        /// so the screen cannot offer a value this method would change.
+        /// </summary>
         public void ClampRanges()
         {
             NormalizeSections();
-            display.qualityPreset = Clamp(display.qualityPreset, 0, 2);
-            display.renderScale = Clamp(display.renderScale, 0.5f, 2f);
-            display.antiAliasing = Clamp(display.antiAliasing, 0, 3);
-            display.shadowQuality = Clamp(display.shadowQuality, 0, 3);
-            display.outlineQuality = Clamp(display.outlineQuality, 0, 2);
-            display.effectsDensity = Clamp(display.effectsDensity, 0, 2);
+            display.windowMode = SettingsRanges.Normalize(SettingsRanges.WindowModes, display.windowMode);
+            display.qualityPreset = Clamp(display.qualityPreset, SettingsRanges.QualityPresetMin, SettingsRanges.QualityPresetMax);
+            display.renderScale = Clamp(display.renderScale, SettingsRanges.RenderScaleMin, SettingsRanges.RenderScaleMax);
+            display.antiAliasing = Clamp(display.antiAliasing, SettingsRanges.AntiAliasingMin, SettingsRanges.AntiAliasingMax);
+            display.shadowQuality = Clamp(display.shadowQuality, SettingsRanges.ShadowQualityMin, SettingsRanges.ShadowQualityMax);
+            display.outlineQuality = Clamp(display.outlineQuality, SettingsRanges.OutlineQualityMin, SettingsRanges.OutlineQualityMax);
+            display.effectsDensity = Clamp(display.effectsDensity, SettingsRanges.EffectsDensityMin, SettingsRanges.EffectsDensityMax);
             if (display.frameCap < 0) display.frameCap = 0;
             if (display.resolutionWidth < 0) display.resolutionWidth = 0;
             if (display.resolutionHeight < 0) display.resolutionHeight = 0;
             if (display.monitorIndex < 0) display.monitorIndex = 0;
-            camera.mouseSensitivity = Clamp(camera.mouseSensitivity, 0.1f, 5f);
-            camera.controllerSensitivityX = Clamp(camera.controllerSensitivityX, 0.1f, 5f);
-            camera.controllerSensitivityY = Clamp(camera.controllerSensitivityY, 0.1f, 5f);
-            camera.aimLead = Clamp(camera.aimLead, 0f, 1f);
-            camera.cameraShakePercent = Clamp(camera.cameraShakePercent, 0, 100);
-            camera.bossFramingIntensity = Clamp(camera.bossFramingIntensity, 0f, 1f);
-            camera.softLockStrength = Clamp(camera.softLockStrength, 0f, 1f);
-            camera.lockOnMarkerScale = Clamp(camera.lockOnMarkerScale, 0.5f, 2f);
-            controls.stickDeadZoneMin = Clamp(controls.stickDeadZoneMin, 0.05f, 0.40f);
-            controls.stickDeadZoneMax = Clamp(controls.stickDeadZoneMax, 0.80f, 1.00f);
-            controls.vibrationPercent = Clamp(controls.vibrationPercent, 0, 100);
-            audio.master = Clamp(audio.master, 0f, 1f);
-            audio.music = Clamp(audio.music, 0f, 1f);
-            audio.ambience = Clamp(audio.ambience, 0f, 1f);
-            audio.sfx = Clamp(audio.sfx, 0f, 1f);
-            audio.telegraphCues = Clamp(audio.telegraphCues, 0f, 1f);
-            audio.ui = Clamp(audio.ui, 0f, 1f);
-            accessibility.subtitleSize = Clamp(accessibility.subtitleSize, 0, 2);
-            accessibility.uiScale = Clamp(accessibility.uiScale, 0.75f, 1.5f);
+            camera.mouseSensitivity = Clamp(camera.mouseSensitivity, SettingsRanges.MouseSensitivityMin, SettingsRanges.MouseSensitivityMax);
+            camera.controllerSensitivityX = Clamp(camera.controllerSensitivityX, SettingsRanges.ControllerSensitivityMin, SettingsRanges.ControllerSensitivityMax);
+            camera.controllerSensitivityY = Clamp(camera.controllerSensitivityY, SettingsRanges.ControllerSensitivityMin, SettingsRanges.ControllerSensitivityMax);
+            camera.aimLead = Clamp(camera.aimLead, SettingsRanges.AimLeadMin, SettingsRanges.AimLeadMax);
+            camera.cameraShakePercent = Clamp(camera.cameraShakePercent, SettingsRanges.CameraShakePercentMin, SettingsRanges.CameraShakePercentMax);
+            camera.bossFramingIntensity = Clamp(camera.bossFramingIntensity, SettingsRanges.BossFramingIntensityMin, SettingsRanges.BossFramingIntensityMax);
+            camera.softLockStrength = Clamp(camera.softLockStrength, SettingsRanges.SoftLockStrengthMin, SettingsRanges.SoftLockStrengthMax);
+            camera.lockOnMarkerScale = Clamp(camera.lockOnMarkerScale, SettingsRanges.LockOnMarkerScaleMin, SettingsRanges.LockOnMarkerScaleMax);
+            controls.stickDeadZoneMin = Clamp(controls.stickDeadZoneMin, SettingsRanges.StickDeadZoneMinLow, SettingsRanges.StickDeadZoneMinHigh);
+            controls.stickDeadZoneMax = Clamp(controls.stickDeadZoneMax, SettingsRanges.StickDeadZoneMaxLow, SettingsRanges.StickDeadZoneMaxHigh);
+            controls.stickResponseExponent = Clamp(controls.stickResponseExponent, SettingsRanges.StickResponseExponentMin, SettingsRanges.StickResponseExponentMax);
+            controls.aimStickThreshold = Clamp(controls.aimStickThreshold, SettingsRanges.AimStickThresholdMin, SettingsRanges.AimStickThresholdMax);
+            controls.mouseAimDeadbandMetres = Clamp(controls.mouseAimDeadbandMetres, SettingsRanges.MouseAimDeadbandMin, SettingsRanges.MouseAimDeadbandMax);
+            controls.vibrationPercent = Clamp(controls.vibrationPercent, SettingsRanges.VibrationPercentMin, SettingsRanges.VibrationPercentMax);
+            controls.glyphFamilyOverride = SettingsRanges.Normalize(SettingsRanges.GlyphFamilies, controls.glyphFamilyOverride);
+            audio.master = Clamp(audio.master, SettingsRanges.VolumeMin, SettingsRanges.VolumeMax);
+            audio.music = Clamp(audio.music, SettingsRanges.VolumeMin, SettingsRanges.VolumeMax);
+            audio.ambience = Clamp(audio.ambience, SettingsRanges.VolumeMin, SettingsRanges.VolumeMax);
+            audio.sfx = Clamp(audio.sfx, SettingsRanges.VolumeMin, SettingsRanges.VolumeMax);
+            audio.telegraphCues = Clamp(audio.telegraphCues, SettingsRanges.VolumeMin, SettingsRanges.VolumeMax);
+            audio.ui = Clamp(audio.ui, SettingsRanges.VolumeMin, SettingsRanges.VolumeMax);
+            audio.dynamicRange = SettingsRanges.Normalize(SettingsRanges.DynamicRanges, audio.dynamicRange);
+            accessibility.subtitleSize = Clamp(accessibility.subtitleSize, SettingsRanges.SubtitleSizeMin, SettingsRanges.SubtitleSizeMax);
+            accessibility.uiScale = Clamp(accessibility.uiScale, SettingsRanges.UiScaleMin, SettingsRanges.UiScaleMax);
+            accessibility.colorPreset = SettingsRanges.Normalize(SettingsRanges.ColorPresets, accessibility.colorPreset);
         }
 
         private static int Clamp(int v, int min, int max) => v < min ? min : (v > max ? max : v);

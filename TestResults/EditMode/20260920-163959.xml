@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-20 23:40:20Z" end-time="2026-09-20 23:40:29Z" duration="8.3514983">
+  <test-suite type="TestSuite" id="1000" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="476" result="Passed" start-time="2026-09-20 23:40:20Z" end-time="2026-09-20 23:40:29Z" duration="8.351498" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1271" name="Bellwrought.Tests.EditMode.Camera.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.Camera.dll" runstate="Runnable" testcasecount="48" result="Passed" start-time="2026-09-20 23:40:20Z" end-time="2026-09-20 23:40:29Z" duration="8.330535" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="66720" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1272" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="48" result="Passed" start-time="2026-09-20 23:40:20Z" end-time="2026-09-20 23:40:29Z" duration="8.328280" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1273" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="48" result="Passed" start-time="2026-09-20 23:40:20Z" end-time="2026-09-20 23:40:29Z" duration="8.326390" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1274" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="48" result="Passed" start-time="2026-09-20 23:40:20Z" end-time="2026-09-20 23:40:29Z" duration="8.324473" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1275" name="Camera" fullname="Bellwrought.Tests.EditMode.Camera" runstate="Runnable" testcasecount="48" result="Passed" start-time="2026-09-20 23:40:20Z" end-time="2026-09-20 23:40:29Z" duration="8.321565" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1269" name="D4Diagnostic" fullname="Bellwrought.Tests.EditMode.Camera.D4Diagnostic" classname="Bellwrought.Tests.EditMode.Camera.D4Diagnostic" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-20 23:40:21Z" end-time="2026-09-20 23:40:29Z" duration="8.316538" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="D4Diag" />
+                </properties>
+                <test-case id="1270" name="Report" fullname="Bellwrought.Tests.EditMode.Camera.D4Diagnostic.Report" methodname="Report" classname="Bellwrought.Tests.EditMode.Camera.D4Diagnostic" runstate="Runnable" seed="694887355" result="Passed" start-time="2026-09-20 23:40:21Z" end-time="2026-09-20 23:40:29Z" duration="8.304614" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <reason>
+                    <message><![CDATA[
+FreeCombat margin 0.06: held@0 4197, gated@0 523, largest globally safe offset 0deg (worst pair separation 18.0 m)
+FreeCombat margin 0.08: held@0 4149, gated@0 571, largest globally safe offset 2deg (worst pair separation 13.5 m)
+SoftLockCombat margin 0.06: held@0 4239, gated@0 481, largest globally safe offset 0deg (worst pair separation 15.0 m)
+SoftLockCombat margin 0.08: held@0 4205, gated@0 515, largest globally safe offset 0deg (worst pair separation 13.5 m)
+HardLockCombat margin 0.06: held@0 4331, gated@0 389, largest globally safe offset 1deg (worst pair separation 16.5 m)
+HardLockCombat margin 0.08: held@0 4277, gated@0 443, largest globally safe offset 0deg (worst pair separation 15.0 m)
+separation bucket (1.5 m) : broken@12deg / held@0  [FreeCombat, margin 0.06]
+  0.0-1.5 m : 0 / 159
+  1.5-3.0 m : 0 / 648
+  3.0-4.5 m : 0 / 588
+  4.5-6.0 m : 0 / 655
+  6.0-7.5 m : 0 / 594
+  7.5-9.0 m : 0 / 404
+  9.0-10.5 m : 0 / 433
+  10.5-12.0 m : 30 / 356
+  12.0-13.5 m : 22 / 185
+  13.5-15.0 m : 25 / 126
+  15.0-16.5 m : 34 / 34
+  16.5-18.0 m : 9 / 9
+  18.0-19.5 m : 6 / 6
+solver Fits at offset 0: 3226 fits, 1494 no-fit]]></message>
+                  </reason>
+                  <output><![CDATA[
+FreeCombat margin 0.06: held@0 4197, gated@0 523, largest globally safe offset 0deg (worst pair separation 18.0 m)
+FreeCombat margin 0.08: held@0 4149, gated@0 571, largest globally safe offset 2deg (worst pair separation 13.5 m)
+SoftLockCombat margin 0.06: held@0 4239, gated@0 481, largest globally safe offset 0deg (worst pair separation 15.0 m)
+SoftLockCombat margin 0.08: held@0 4205, gated@0 515, largest globally safe offset 0deg (worst pair separation 13.5 m)
+HardLockCombat margin 0.06: held@0 4331, gated@0 389, largest globally safe offset 1deg (worst pair separation 16.5 m)
+HardLockCombat margin 0.08: held@0 4277, gated@0 443, largest globally safe offset 0deg (worst pair separation 15.0 m)
+separation bucket (1.5 m) : broken@12deg / held@0  [FreeCombat, margin 0.06]
+  0.0-1.5 m : 0 / 159
+  1.5-3.0 m : 0 / 648
+  3.0-4.5 m : 0 / 588
+  4.5-6.0 m : 0 / 655
+  6.0-7.5 m : 0 / 594
+  7.5-9.0 m : 0 / 404
+  9.0-10.5 m : 0 / 433
+  10.5-12.0 m : 30 / 356
+  12.0-13.5 m : 22 / 185
+  13.5-15.0 m : 25 / 126
+  15.0-16.5 m : 34 / 34
+  16.5-18.0 m : 9 / 9
+  18.0-19.5 m : 6 / 6
+solver Fits at offset 0: 3226 fits, 1494 no-fit
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

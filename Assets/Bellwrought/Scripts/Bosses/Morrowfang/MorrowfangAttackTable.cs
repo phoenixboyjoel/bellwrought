@@ -521,7 +521,12 @@ namespace Bellwrought.Bosses.Morrowfang
                 AntiRepeatGroup = MorrowfangIds.GroupToll,
                 Tags = BranchTag.RangedPressure | BranchTag.AntiRetreat | BranchTag.Undeflectable,
                 Punish = PunishClass.Heavy,
-                DistanceMin = 3.5f, DistanceMax = 12.0f, AngleHalfWidthDegrees = 180f,
+                // D-7, measured 2026-09-20 (MorrowfangBranchReachTests): the ring IS the reach, and A4 §5.1 authors it at
+                // 9 m/s to a MAXIMUM RADIUS OF 8.5 m. The band said 3.5-12 m (ATTACK_CATALOG marks that value proposed,
+                // not spec-pinned), so at 12 m the boss planted, tolled twice and the ring stopped 3.5 m short of the
+                // player: 0 HitRequests. Re-banded to the distance the attack can actually cover rather than widening the
+                // ring past its authored radius to meet the band. Broken Toll keeps 12 m because its shard lanes reach it.
+                DistanceMin = 3.5f, DistanceMax = RingMaxRadiusMetres, AngleHalfWidthDegrees = 180f,
                 CooldownSeconds = 7.0f, BaseWeight = 20f,
                 CueId = BranchDefinition.BrokenRingFloorCue,
                 AccessibilityTag = AccessibilityTag.Undeflectable,

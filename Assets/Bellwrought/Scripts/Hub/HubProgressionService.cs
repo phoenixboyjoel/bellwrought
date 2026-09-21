@@ -3,6 +3,9 @@
 // SaveData already carries `bossesDefeated` and `doorsUnlocked` (Core, B1), so the hub adds no new save fields.
 // `doorsUnlocked` is written as a derived record so an inspector of vessel.json can see what the rules produced;
 // it is never read back as authority (the rules are, so a rules change re-derives instead of inheriting a stale list).
+// Both lists are WRITTEN in one vocabulary - the warden's SaveId, the boss's own id ("morrowfang"), which is what
+// gameplay writes - so vessel.json never names the same warden two ways. Reading stays tolerant: WardenTable.Parse
+// still accepts the SceneId alias that saves written before Wave D, D-6 carry.
 using System;
 using System.Collections.Generic;
 using Bellwrought.Core;
@@ -109,6 +112,13 @@ namespace Bellwrought.Hub
 
         // ---------------------------------------------------------------- ISaveParticipant
 
+        /// <summary>
+        /// Writes the cleared set as one canonical id per warden (<see cref="WardenEntry.SaveId"/>), stripping the
+        /// SceneId alias on the way past. Two reasons, both from Wave D, D-6: gameplay already writes the SaveId
+        /// (MorrowfangProgress does), so writing the SceneId beside it listed one warden twice; and now that
+        /// WardenTable.Parse accepts the SaveId, an alias this method never removed would resurrect a cleared bit on
+        /// the next load however the mask was cleared. Removing both aliases is what makes an un-clear un-clear.
+        /// </summary>
         public void WriteSave(SaveData data)
         {
             if (data == null) return;
@@ -117,18 +127,25 @@ namespace Bellwrought.Hub
             for (int i = 0; i < WardenTable.Count; i++)
             {
                 WardenEntry e = WardenTable.At(i);
+                RemoveAll(defeated, e.SceneId);                 // the pre-D-6 alias, migrated out on every write
                 bool cleared = HubProgression.IsCleared(_clearedMask, e.Id);
-                bool listed = defeated.Contains(e.SceneId);
-                if (cleared && !listed) defeated.Add(e.SceneId);
-                else if (!cleared && listed) defeated.Remove(e.SceneId);
+                if (cleared) { if (!defeated.Contains(e.SaveId)) defeated.Add(e.SaveId); }
+                else RemoveAll(defeated, e.SaveId);
             }
             List<string> doors = data.doorsUnlocked;
             doors.Clear();
             for (int i = 0; i < WardenTable.Count; i++)
             {
                 WardenEntry e = WardenTable.At(i);
-                if (HubProgression.IsUnlocked(e.Id, _clearedMask)) doors.Add(e.SceneId);
+                if (HubProgression.IsUnlocked(e.Id, _clearedMask)) doors.Add(e.SaveId);
             }
+        }
+
+        /// <summary>Every occurrence, not just the first: a hand-edited vessel.json may list an id twice.</summary>
+        private static void RemoveAll(List<string> list, string id)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            while (list.Remove(id)) { }
         }
 
         public void ReadSave(SaveData data)

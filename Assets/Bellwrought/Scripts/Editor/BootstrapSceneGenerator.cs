@@ -4,6 +4,11 @@
 //   GameFlow      — SimulationDriver (clock/EventBus host) + GameFlow (scene flow + pause authority)
 //   EventSystem   — UnityEngine.EventSystems.EventSystem + InputSystemUIInputModule (Input System only project; default UI
 //                   actions until B3 assigns the project asset). One EventSystem for the whole game: content scenes add none.
+//
+// Two further roots are added to this same scene by Bellwrought.Menus.Editor.BootstrapMenuGenerator at order 310 (D2):
+// "Menus" (the screen stack + pause router, Canvas sortingOrder 100) and "SceneCurtain" (the fade, Canvas 200). They are
+// listed in ExternalRoots below so this generator leaves them alone instead of reporting them as strays — the split
+// exists so Bellwrought.Editor never has to reference the menu assembly that references it.
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -20,6 +25,8 @@ namespace Bellwrought.Editor
     {
         public const string FlowObjectName = "GameFlow";
         public const string EventSystemObjectName = "EventSystem";
+        /// <summary>Bootstrap roots another generator owns. Not created here, not deleted here, not warned about here.</summary>
+        public static readonly string[] ExternalRoots = { "Menus", "SceneCurtain" };
 
         [ContentGenerator(300)]
         public static void Generate(ContentContext ctx)
@@ -61,6 +68,7 @@ namespace Bellwrought.Editor
             {
                 GameObject go = roots[i];
                 if (go == flow || go == es) continue;
+                if (IsExternalRoot(go.name)) continue;   // D2's Menus / SceneCurtain, written by BootstrapMenuGenerator (310)
                 if (go.GetComponentInChildren<Camera>(true) != null) ctx.Warn("Bootstrap: root object '" + go.name + "' carries a Camera; Bootstrap is camera-less by contract (content scenes own cameras)");
                 else ctx.Warn("Bootstrap: unexpected root object '" + go.name + "' left in place (only GameFlow and EventSystem are generated)");
             }
@@ -80,6 +88,12 @@ namespace Bellwrought.Editor
                 return;
             }
             ctx.Add(assetPath, (created ? "created" : "updated") + " Bootstrap scene" + (changes.Count > 0 ? " (" + string.Join(", ", changes.ToArray()) + ")" : " (no changes)"));
+        }
+
+        private static bool IsExternalRoot(string name)
+        {
+            for (int i = 0; i < ExternalRoots.Length; i++) if (ExternalRoots[i] == name) return true;
+            return false;
         }
 
         private static GameObject FindRoot(GameObject[] roots, string name)

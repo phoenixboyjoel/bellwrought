@@ -1,8 +1,14 @@
 // Bellwrought.Hub — §14.2 station 7: "Settings and accessibility alcove — represented diegetically but opens a plain
-// usable menu." The alcove is here, it is diegetic, and it reads the LIVE SettingsService document (Core's real
-// settings truth, already loaded by GameFlow) page by page. What it is NOT is an editable menu screen: menus are uGUI
-// screens under Scripts/UI, which this agent does not own (§15 / front-end pass §23.5). Rather than fake one, the plate
-// says the readout is read-only and names what is missing. Interact turns the page.
+// usable menu."
+//
+// It now does exactly that. Until Wave D there was no editable menu screen at all, so the plate said so in its own
+// status line ("READ-ONLY (the editable menu screen is not built yet)") rather than pretending. D3 built the screen,
+// so the plate reads the live document as a summary and Interact opens the real thing.
+//
+// The alcove reaches the screen through Bellwrought.Core's SettingsScreenLink, not through the menu assembly: Hub's
+// allowed reference set (SHARED_CONTRACTS §9) contains neither Bellwrought.Menus nor Bellwrought.Settings, and a
+// composition layer must not depend on another composition layer. If nothing has registered an opener — Bootstrap not
+// loaded, the hub scene opened on its own — the alcove degrades to the readout it always was and says which.
 using Bellwrought.Core;
 
 namespace Bellwrought.Hub
@@ -17,21 +23,39 @@ namespace Bellwrought.Hub
         public override StationKind Kind => StationKind.SettingsAlcove;
         public override string Title => "Settings and Accessibility";
 
+        /// <summary>True when the editable screen can actually be opened from here.</summary>
+        public bool CanOpenScreen => SettingsScreenLink.IsAvailable && Settings() != null;
+
         public override string StatusLine
         {
             get
             {
                 SettingsData s = Settings();
-                if (s == null) return "READ-ONLY — no SettingsService (Bootstrap is not loaded). The editable menu screen is not built yet.";
-                return "READ-ONLY (the editable menu screen is not built yet).  " + s_pageNames[_page] + ": " + Page(s, _page);
+                if (s == null) return "No SettingsService (Bootstrap is not loaded); nothing to show and nothing to open.";
+                string prefix = SettingsScreenLink.IsAvailable ? "" : "Readout only (no menu stack in this session).  ";
+                return prefix + s_pageNames[_page] + ": " + Page(s, _page);
             }
         }
 
-        public override string PromptLine => CanInteract ? "Next page — " + s_pageNames[(_page + 1) % PageCount] : "";
+        public override string PromptLine
+        {
+            get
+            {
+                if (!CanInteract) return "";
+                return CanOpenScreen ? "Open settings" : "Next page — " + s_pageNames[(_page + 1) % PageCount];
+            }
+        }
+
         public override bool CanInteract => Settings() != null;
 
         public override void Interact()
         {
+            if (CanOpenScreen && SettingsScreenLink.TryOpen())
+            {
+                Raise();
+                return;
+            }
+            // No screen in this session: the plate stays a page-turning readout rather than a dead prop.
             _page = (_page + 1) % PageCount;
             Raise();
         }

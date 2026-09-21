@@ -216,8 +216,31 @@ are starting values unless a capture/playtest changed them (then the evidence is
 - Decision 4, **`E` becomes Interact only**. `InputActionNames.AllowedSharedPairs` whitelisted E for both WeaponArt and
   Interact on the premise that the two can never be live together; that premise is false in the shipped code and the comment
   asserting it is deleted rather than left standing.
+  **Deviation from MASTER_PROMPT section 12.1, recorded deliberately.** That section fixes `E` = Weapon Art. Keyboard
+  Weapon Art moves to `G`; the pad binding (Y / Triangle) is unchanged, so the deviation is keyboard-only and narrow.
+  It is forced rather than chosen: `E` cannot mean two things, and Interact is the binding a player reaches for at a
+  door. MASTER_PROMPT.txt is preserved unedited as the contract; this entry is the divergence record, and the keyboard
+  binding is rebindable by the player in any case.
 - Consequences: five lanes with disjoint file ownership (spec section 3). Fencepost 2 is NOT widened - this wave makes two of
   its existing conditions reachable, since a boss that cannot be entered cannot be beaten with three weapons or filmed.
+- **Addendum, settings ownership (lane D3).** `SettingsService` takes ownership of the controls block, which its own header
+  had anticipated since 2026-09-05 ("until B1's SettingsService takes ownership"). `Input.ControlsSettings` and
+  `Presentation.AccessibilitySettings` become derived VIEWS, not parallel stores: `Input/controls.json` is no longer read or
+  written in a real session, proven from a player log. Two stores kept in sync is a bug waiting to happen, so the
+  duplication was deleted rather than mirrored. `AccessibilitySettings.MinUiScale` widened 0.8 -> 0.75 to agree with Core's
+  clamp table, and four fields moved into the v1 schema (`stickResponseExponent`, `aimStickThreshold`,
+  `mouseAimDeadbandMetres`, `subtitleAllBossCues`); backwards compatible and covered by a migration test.
+- **Addendum, boss attack surface (lane D6).** Boss bodies present `Bellwrought.Combat.IAttackTrackSource`, which
+  SHARED_CONTRACTS section 8 had already ruled on 2026-09-05. `IActiveHitShapeSource` was the older, never-withdrawn
+  REQUEST that was answered differently; it is superseded for hit truth and retained only for the QA `TrackSampler`. Its
+  header must stop calling itself "the boss framework's half of that handshake", because that claim is what made the gap
+  look intentional for weeks. The decisive argument was not style: the resolver reads ~20 `AttackDefinition` fields and
+  `TryGetActiveStepFacts` supplies 3, so a query-driven path would have had to synthesise a definition anyway - the same
+  work plus a second sweep. Zero new sweep code was written; `HitDetection.SweepWindow` is untouched, so sub-tick sweeping,
+  de-duplication and band selection apply to bosses identically to the player.
+- **Addendum, perfect-guard Break (section 5.2).** Deflect Break now applies to the attacker with NO hurtbox index.
+  `CombatResolver.ResolvePerfect` had been passing the guardian's index into the attacker's `ApplyBreak`, so Morrowfang's
+  authored 18 arrived as 22.5. Unobservable before Wave D, because no NPC attack could ever be deflected.
 - Not verified at decision time: whether the chosen orbit range feels right, and whether the framing solve actually makes the
   plaques legible. Both are judged on screenshots and on Joel playing, not on arithmetic.
 

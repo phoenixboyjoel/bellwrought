@@ -46,14 +46,32 @@ namespace Bellwrought.Input
         private CombatantId _playerId = CombatantId.None;
         private WeaponId _weapon = WeaponId.VigilBlade;
         private Action<InputDevice, InputDeviceChange> _onDeviceChange;
+        private ICameraControl _camera;
+        private Vector2 _lastOrbit;
+        private float _lastZoomAxis;
+        private int _lastZoomNotches;
 
         /// <summary>Raised when the active scheme changed (same frame as the device activity).</summary>
         public event Action<ControlSchemeKind> SchemeChanged;
         /// <summary>A paired gamepad disconnected / reconnected (UI prompt, A6 §4.6).</summary>
         public event Action GamepadLost;
         public event Action GamepadRegained;
+        /// <summary>
+        /// One press of Escape / Start = one raise. Delivered off-tick straight from the Input System callback, because at
+        /// <c>Time.timeScale == 0</c> no tick runs and a tick-read flag could never un-pause (PLAYABLE_SPEC D-2).
+        /// D2 subscribes this to <c>GameFlow.TogglePause()</c>. Raised even while gameplay input is gated, by design.
+        /// </summary>
+        public event Action PauseToggled;
 
         public bool IsInitialized => _initialized;
+        /// <summary>Orbit direction handed to the camera on the last rendered frame, [-1, 1]. The camera owns the absolute offset and the sensitivity, not the rig.</summary>
+        public Vector2 LastOrbit => _lastOrbit;
+        /// <summary>Held zoom axis handed over on the last rendered frame, [-1, 1], positive for "closer".</summary>
+        public float LastZoomAxis => _lastZoomAxis;
+        /// <summary>Wheel notches handed over on the last rendered frame.</summary>
+        public int LastZoomNotches => _lastZoomNotches;
+        /// <summary>The camera being driven, or null when no scene root wired one.</summary>
+        public ICameraControl CameraControl => _camera;
         public InputActionAsset RuntimeActions => _runtimeAsset;
         public InputSystemSource Source => _source;
         public GlyphProvider Glyphs => _glyphs;
@@ -115,6 +133,21 @@ namespace Bellwrought.Input
             if (_source != null) _source.CameraFrame = frame;
         }
 
+        /// <summary>
+        /// Scene root: the camera the orbit / zoom / recenter actions drive (D4's camera rig). Null unbinds. The rig holds
+        /// no offset of its own — the camera owns it — so swapping cameras never makes the framing jump.
+        /// </summary>
+        public void SetCameraControl(ICameraControl camera)
+        {
+            _camera = camera;
+        }
+
+        /// <summary>The recenter button. Raised by CameraRecenter and callable by the hub / scene flow.</summary>
+        public void RecenterCamera()
+        {
+            if (_camera != null) _camera.Recenter();
+        }
+
         public void SetAimOrigin(Transform origin)
         {
             aimOrigin = origin;
@@ -173,6 +206,8 @@ namespace Bellwrought.Input
             EnsureInitialized();
             if (_source == null) return;
             _source.Bind();
+            _source.PauseToggled += OnPauseToggled;
+            _source.CameraRecentered += RecenterCamera;
             _source.ApplyDeadZones();
             _pausedApplied = false;
             Subscribe();
@@ -185,7 +220,12 @@ namespace Bellwrought.Input
             if (_onDeviceChange != null) { InputSystem.onDeviceChange -= _onDeviceChange; _onDeviceChange = null; }
             Unsubscribe();
             if (_rumble != null) _rumble.Stop();
-            if (_source != null) _source.Unbind();
+            if (_source != null)
+            {
+                _source.PauseToggled -= OnPauseToggled;
+                _source.CameraRecentered -= RecenterCamera;
+                _source.Unbind();
+            }
         }
 
         private void OnDestroy()
@@ -209,8 +249,43 @@ namespace Bellwrought.Input
                 else { InputSystem.ResumeHaptics(); _rumble.Resume(); }
             }
             _source.FrameUpdate(_frame);
+            AdvanceCamera(Time.unscaledDeltaTime);
             // Haptics are wall-clock presentation (a 60 ms pulse must not stretch under hit-stop); not a combat/UI timer (§1).
             _rumble.Advance(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>
+        /// Hands one rendered frame of camera intent to the camera as a rate, never as a position. Unscaled on purpose:
+        /// the camera is presentation and must not slow down under hit-stop. The rig keeps no offset and applies no
+        /// sensitivity — CameraOrbitState owns the offset, clamps it per mode and auto-recentres it (O-D1, R-033), and the
+        /// camera's FromInput pair is the only place SettingsData.camera sensitivity and inversion are applied. A frame
+        /// with no input sends nothing, so the camera's idle timer can reach its auto-recenter hold.
+        ///
+        /// fromMouse is false for orbit because neither orbit source is a mouse delta: on keyboard it is Z / X and on the
+        /// pad it is the D-pad or LT + right stick, and all three are held rates. It is true for the wheel alone, which is
+        /// an impulse the camera must not multiply by frame time, and false for the '-' / '=' keys and LT + stick Y.
+        /// </summary>
+        private void AdvanceCamera(float unscaledDelta)
+        {
+            Vector2 orbit;
+            float zoomAxis;
+            int notches;
+            _source.PollCamera(out orbit, out zoomAxis, out notches);
+            if (unscaledDelta > 0.1f) unscaledDelta = 0.1f; // a long hitch must not fling the camera
+            _lastOrbit = orbit;
+            _lastZoomAxis = zoomAxis;
+            _lastZoomNotches = notches;
+            ICameraControl cam = _camera;
+            if (cam == null) return;
+            if (orbit.x != 0f) cam.OrbitFromInput(orbit, false, unscaledDelta);
+            if (notches != 0) cam.ZoomFromInput(notches, true, unscaledDelta);
+            if (zoomAxis != 0f) cam.ZoomFromInput(zoomAxis, false, unscaledDelta);
+        }
+
+        private void OnPauseToggled()
+        {
+            Action h = PauseToggled;
+            if (h != null) h();
         }
 
         private void OnApplicationFocus(bool hasFocus)

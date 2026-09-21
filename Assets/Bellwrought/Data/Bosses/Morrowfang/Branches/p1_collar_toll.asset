@@ -17,7 +17,7 @@ MonoBehaviour:
   tags: 400
   punish: 3
   distanceMin: 3.5
-  distanceMax: 12
+  distanceMax: 8.5
   angleHalfWidthDegrees: 180
   cooldownSeconds: 7
   baseWeight: 20
@@ -47,6 +47,9 @@ MonoBehaviour:
     conditionMin: 0
     conditionMax: 0
     projectileCount: 0
+    cueId: 
+    accessibilityTag: 0
+    cueSeverity: 1
   - attackId: morrowfang.p1.collar_toll_ring_two
     tellSeconds: 0.06
     activeStartSeconds: 0
@@ -60,3 +63,6 @@ MonoBehaviour:
     conditionMin: 0
     conditionMax: 0
     projectileCount: 0
+    cueId: floorcue.broken_ring
+    accessibilityTag: 1
+    cueSeverity: 2

@@ -19,10 +19,11 @@ namespace Bellwrought.Input
         private InputActionMap _gameplay, _ui, _developer;
         private InputAction _move, _aim, _aimPointer, _light, _heavy, _guard, _dodge, _hardLock, _targetSwitch,
             _weaponArt, _utility, _phial, _interact, _weaponSwitch, _records, _pause;
+        private InputAction _cameraOrbit, _cameraZoom, _cameraRecenter, _cameraModifier;
         private readonly InputAction[] _intentActions = new InputAction[InputActionNames.IntentActions.Length];
         private readonly Action<InputAction.CallbackContext>[] _performed = new Action<InputAction.CallbackContext>[InputActionNames.IntentActions.Length];
         private readonly Action<InputAction.CallbackContext>[] _canceled = new Action<InputAction.CallbackContext>[InputActionNames.IntentActions.Length];
-        private Action<InputAction.CallbackContext> _onMoveAim, _onWeaponSwitch, _onRecords;
+        private Action<InputAction.CallbackContext> _onMoveAim, _onWeaponSwitch, _onRecords, _onPause, _onCameraZoom, _onCameraRecenter;
 
         private bool _bound;
         private bool _gameplayEnabled;
@@ -32,12 +33,21 @@ namespace Bellwrought.Input
         private Vector3 _lastAim = Vector3.forward;
         private int _frame;
         private bool _warnedNoClock;
+        private int _zoomNotches;
 
         /// <summary>Raised from callbacks with the device kind that produced the action (host feeds the scheme tracker).</summary>
         public event Action<ControlSchemeKind, GamepadFamily> DeviceActivity;
         /// <summary>Hub-only actions that have no PlayerAction (Records, WeaponSwitch).</summary>
         public event Action RecordsPressed;
         public event Action WeaponSwitchPressed;
+        /// <summary>
+        /// One press of Pause = one raise, delivered straight from the Input System callback and never through the tick
+        /// queue. It has to be off-tick: at <c>Time.timeScale == 0</c> no tick runs, so a tick-read flag could set pause
+        /// but could never clear it (Docs/WaveD/PLAYABLE_SPEC.md D-2). GameFlow.TogglePause is the intended subscriber.
+        /// </summary>
+        public event Action PauseToggled;
+        /// <summary>CameraRecenter pressed (off-tick, like the camera polls). Host drives ICameraControl.Recenter().</summary>
+        public event Action CameraRecentered;
 
         public InputSystemSource(InputActionAsset asset, IntentQueue queue, DeviceSchemeTracker tracker, ControlsSettings settings)
         {
@@ -118,6 +128,10 @@ namespace Bellwrought.Input
             _weaponSwitch = _gameplay.FindAction(InputActionNames.WeaponSwitch, true);
             _records = _gameplay.FindAction(InputActionNames.Records, true);
             _pause = _gameplay.FindAction(InputActionNames.Pause, true);
+            _cameraOrbit = _gameplay.FindAction(InputActionNames.CameraOrbit, true);
+            _cameraZoom = _gameplay.FindAction(InputActionNames.CameraZoom, true);
+            _cameraRecenter = _gameplay.FindAction(InputActionNames.CameraRecenter, true);
+            _cameraModifier = _gameplay.FindAction(InputActionNames.CameraModifier, true);
             for (int i = 0; i < InputActionNames.IntentActions.Length; i++)
                 _intentActions[i] = _gameplay.FindAction(InputActionNames.IntentActions[i], true);
         }
@@ -130,6 +144,7 @@ namespace Bellwrought.Input
             for (int i = 0; i < _intentActions.Length; i++)
             {
                 InputAction action = _intentActions[i];
+                if (ReferenceEquals(action, _pause)) continue; // Pause is off-tick (see PauseToggled); it never enters the queue
                 PlayerAction pa;
                 InputActionNames.TryGetPlayerAction(action.name, out pa);
                 PlayerAction captured = pa;
@@ -138,6 +153,12 @@ namespace Bellwrought.Input
                 action.performed += _performed[i];
                 action.canceled += _canceled[i];
             }
+            _onPause = OnPause;
+            _pause.performed += _onPause;
+            _onCameraZoom = OnCameraZoom;
+            _cameraZoom.performed += _onCameraZoom;
+            _onCameraRecenter = OnCameraRecenter;
+            _cameraRecenter.performed += _onCameraRecenter;
             _onMoveAim = OnMoveOrAim;
             _move.performed += _onMoveAim;
             _aim.performed += _onMoveAim;
@@ -155,9 +176,16 @@ namespace Bellwrought.Input
             _bound = false;
             for (int i = 0; i < _intentActions.Length; i++)
             {
+                if (_performed[i] == null) continue; // Pause: never subscribed through the intent path
                 _intentActions[i].performed -= _performed[i];
                 _intentActions[i].canceled -= _canceled[i];
+                _performed[i] = null;
+                _canceled[i] = null;
             }
+            _pause.performed -= _onPause;
+            _cameraZoom.performed -= _onCameraZoom;
+            _cameraRecenter.performed -= _onCameraRecenter;
+            _zoomNotches = 0;
             _move.performed -= _onMoveAim;
             _aim.performed -= _onMoveAim;
             _weaponSwitch.performed -= _onWeaponSwitch;
@@ -196,6 +224,7 @@ namespace Bellwrought.Input
                 _guardLatched = false;
                 _hardLockHeld = false;
                 _flick.Reset();
+                _zoomNotches = 0;
             }
             _gameplayEnabled = enabled;
         }
@@ -234,6 +263,9 @@ namespace Bellwrought.Input
         public void FrameUpdate(int frame)
         {
             _frame = frame;
+            // While CameraModifier is held the right stick belongs to the camera, so a sweep of it must not read as a
+            // target-switch flick. Reset so the release does not register the return to centre as a flick either.
+            if (CameraStickHeld) { _flick.Reset(); return; }
             if (!_gameplayEnabled || !HardLocked || _tracker.Current != ControlSchemeKind.Gamepad) return;
             Vector2 stick = ReadAimStick();
             Vector2 dir;
@@ -266,6 +298,10 @@ namespace Bellwrought.Input
                     return;
                 case PlayerAction.TargetSwitch:
                 {
+                    // The wheel is shared with CameraZoom (InputActionNames.AllowedSharedPairs). It means "switch target"
+                    // only while hard-locked; LockState.Switch returns false the moment nothing is locked, so an unlocked
+                    // notch was provably a no-op before Wave D and is now the camera's. OnCameraZoom holds the mirror test.
+                    if (!HardLocked) return;
                     float v = ctx.ReadValue<float>();
                     if (v > -0.01f && v < 0.01f) return; // wheel returned to rest
                     Vector3 right = StickResponse.ToWorld(new Vector2(v > 0f ? 1f : -1f, 0f), Yaw());
@@ -293,6 +329,7 @@ namespace Bellwrought.Input
                     if (_settings.hardLockHold) _queue.Enqueue(action, InputPhase.Pressed, ctx.time, Vector3.zero);
                     return;
                 case PlayerAction.TargetSwitch:
+                case PlayerAction.Pause: // never queued: Pause is raised off-tick on press only (PauseToggled)
                     return;
                 default:
                     _queue.Enqueue(action, InputPhase.Released, ctx.time, Vector3.zero);
@@ -321,6 +358,42 @@ namespace Bellwrought.Input
             if (h != null) h();
         }
 
+        /// <summary>Off-tick, exactly once per press: no Released edge, no queue entry (see <see cref="PauseToggled"/>).</summary>
+        private void OnPause(InputAction.CallbackContext ctx)
+        {
+            ReportDevice(ctx.control != null ? ctx.control.device : null);
+            Action h = PauseToggled;
+            if (h != null) h();
+        }
+
+        private void OnCameraZoom(InputAction.CallbackContext ctx)
+        {
+            ReportDevice(ctx.control != null ? ctx.control.device : null);
+            if (!_gameplayEnabled) return;
+            if (!IsWheel(ctx.control)) return;      // the key axis is polled continuously in PollCamera, not accumulated
+            if (HardLocked) return;                 // hard-locked: the notch belongs to TargetSwitch (OnPerformed)
+            float v = ctx.ReadValue<float>();
+            if (v > -0.01f && v < 0.01f) return;    // wheel returned to rest
+            // Only the sign is used: the raw scroll delta is 1 on some platforms and 120 on Windows, so magnitude is not
+            // portable. One performed callback above the deadband is one notch (the same rule TargetSwitch has always used).
+            _zoomNotches += v > 0f ? 1 : -1;
+        }
+
+        private void OnCameraRecenter(InputAction.CallbackContext ctx)
+        {
+            ReportDevice(ctx.control != null ? ctx.control.device : null);
+            if (!_gameplayEnabled) return;
+            Action h = CameraRecentered;
+            if (h != null) h();
+        }
+
+        private static bool IsWheel(UnityEngine.InputSystem.InputControl control)
+        {
+            if (control == null) return false;
+            string path = control.path;
+            return path != null && path.IndexOf("scroll", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private void ReportDevice(InputDevice device)
         {
             Action<ControlSchemeKind, GamepadFamily> h = DeviceActivity;
@@ -345,6 +418,51 @@ namespace Bellwrought.Input
             }
             if (device is Keyboard || device is Pointer) return ControlSchemeKind.KeyboardMouse;
             return ControlSchemeKind.None;
+        }
+
+        // ------------------------------------------------------------------ camera (off-tick: the camera runs per frame)
+
+        /// <summary>True while the pad's camera modifier (LT) is held, which lends the right stick to the camera.</summary>
+        public bool CameraStickHeld
+        {
+            get { return _bound && _gameplayEnabled && _cameraModifier != null && _cameraModifier.IsPressed(); }
+        }
+
+        /// <summary>
+        /// One frame of camera intent. Never queued and never tick-stamped — <c>ICameraControl</c> is presentation and
+        /// runs on the rendered frame. <paramref name="orbit"/>.x is the yaw direction in [-1, 1] (y is always 0: spec
+        /// §11.1 forbids user vertical orbit); <paramref name="zoomAxis"/> is a held direction in [-1, 1] where positive
+        /// means "closer"; <paramref name="zoomNotches"/> is the signed count of wheel notches since the previous poll
+        /// and is drained by this call. All zero while gameplay input is gated (paused / control-locked).
+        /// </summary>
+        public void PollCamera(out Vector2 orbit, out float zoomAxis, out int zoomNotches)
+        {
+            orbit = Vector2.zero;
+            zoomAxis = 0f;
+            zoomNotches = 0;
+            if (!_bound || !_gameplayEnabled) { _zoomNotches = 0; return; }
+
+            Vector2 raw = _cameraOrbit.ReadValue<Vector2>();
+            float x = raw.x;
+            float z = 0f;
+            if (CameraStickHeld)
+            {
+                // Pad: LT + right stick. The stick's own Aim reading is suspended in RefreshHeld for as long as this
+                // holds, so exactly one consumer reads it. Raw (not aim-inverted): invertAimX/Y are aiming preferences.
+                Vector2 stick = _aim.ReadValue<Vector2>();
+                x += stick.x;
+                z += stick.y; // push away = closer
+            }
+            else
+            {
+                // Keys only when the stick is not lent to the camera; the wheel arrives as notches, not as a held axis.
+                float axis = _cameraZoom.ReadValue<float>();
+                if (axis > -1.001f && axis < 1.001f) z += axis;
+            }
+            orbit = new Vector2(Mathf.Clamp(x, -1f, 1f), 0f);
+            zoomAxis = Mathf.Clamp(z, -1f, 1f);
+            zoomNotches = _zoomNotches;
+            _zoomNotches = 0;
         }
 
         // ------------------------------------------------------------------ held values
@@ -374,12 +492,16 @@ namespace Bellwrought.Input
                 Vector2 shaped = StickResponse.ClampUnit(StickResponse.ApplyCurve(raw, _settings.stickResponseExponent));
                 moveWorld = StickResponse.ToWorld(shaped, yaw);
 
-                Vector2 stick = ReadAimStick();
+                // While the camera modifier is held the right stick drives the camera, so aim is not updated from it and
+                // not fallen back to the cursor either: _lastAim keeps its previous value, so facing does not snap when
+                // the modifier is released. Move is untouched — walking while framing is deliberate.
+                bool cameraStick = CameraStickHeld;
+                Vector2 stick = cameraStick ? Vector2.zero : ReadAimStick();
                 if (stick.sqrMagnitude >= _settings.aimStickThreshold * _settings.aimStickThreshold)
                 {
                     _lastAim = StickResponse.ToWorld(stick.normalized, yaw);
                 }
-                else if (_tracker.Current == ControlSchemeKind.KeyboardMouse)
+                else if (!cameraStick && _tracker.Current == ControlSchemeKind.KeyboardMouse)
                 {
                     ICameraFrame frame = CameraFrame;
                     Transform origin = AimOrigin;

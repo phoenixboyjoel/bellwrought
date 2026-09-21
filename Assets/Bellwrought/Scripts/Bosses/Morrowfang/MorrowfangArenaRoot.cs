@@ -61,10 +61,24 @@ namespace Bellwrought.Bosses.Morrowfang
 
         public void AuthorSerializedReferences(BossEncounter bossEncounter, MorrowfangDriver driverComponent, MorrowfangAnchors arenaAnchors)
         {
+            AuthorSerializedReferences(bossEncounter, driverComponent, arenaAnchors, false);
+        }
+
+        /// <summary>
+        /// Generator overload. <paramref name="beginFightOnBind"/> is authored explicitly and is FALSE for the shipped
+        /// arena: real play begins when the player crosses the threshold (ArenaSceneRoot), never when the scene binds.
+        /// Only capture and test scenes, which have no player walking in, pass true.
+        /// </summary>
+        public void AuthorSerializedReferences(BossEncounter bossEncounter, MorrowfangDriver driverComponent, MorrowfangAnchors arenaAnchors, bool beginFightOnBind)
+        {
             encounter = bossEncounter;
             bossDriver = driverComponent;
             anchors = arenaAnchors;
+            beginOnBind = beginFightOnBind;
         }
+
+        /// <summary>True when this arena would start the fight the moment it binds (never true in the shipped arena).</summary>
+        public bool BeginsOnBind => beginOnBind;
 
         /// <summary>Attach the fight to the simulation. Idempotent; safe before the player or camera exist.</summary>
         public void Bind(SimulationDriver driver)

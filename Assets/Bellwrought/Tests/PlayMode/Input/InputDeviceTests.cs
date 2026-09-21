@@ -137,6 +137,11 @@ namespace Bellwrought.Tests.PlayMode.Input
         [UnityTest]
         public IEnumerator Pause_DisablesEverythingExceptPause_AndClearsTheQueue()
         {
+            // Wave D: Pause no longer travels the tick queue. At Time.timeScale 0 no tick runs, so a queued pause press
+            // could open the menu and could never close it (PLAYABLE_SPEC D-2). It is raised off-tick instead, and this
+            // test now proves both halves: the raise arrives, and the queue stays empty.
+            int pauseRaises = 0;
+            _rig.PauseToggled += () => pauseRaises++;
             yield return null;
             Press(_keyboard.spaceKey);
             yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
@@ -152,21 +157,21 @@ namespace Bellwrought.Tests.PlayMode.Input
             Assert.AreEqual(0, _rig.Drain(into), "Phial is disabled while paused");
             Press(_keyboard.escapeKey);
             yield return null;
-            int n = _rig.Drain(into);
-            Assert.AreEqual(1, n, "Pause stays live so the menu can close");
-            Assert.AreEqual(PlayerAction.Pause, into[0].Action);
+            Assert.AreEqual(1, pauseRaises, "Pause stays live while paused so the menu can close");
+            Assert.AreEqual(0, _rig.Drain(into), "and it never enters the tick queue, which cannot run at timeScale 0");
             Release(_keyboard.escapeKey);
             yield return null;
+            Assert.AreEqual(1, pauseRaises, "the release is not a second toggle");
             Release(_keyboard.rKey);
             yield return null;
             _driver.SetPaused(false);
             yield return null;
             Assert.IsTrue(_rig.IsGameplayEnabled);
-            _rig.Drain(into); // discard the Released edges of Esc/R that became drainable with the clock
+            _rig.Drain(into); // discard the Released edge of R that became drainable with the clock
             Press(_keyboard.spaceKey);
             yield return null;
-            n = _rig.Drain(into);
-            Assert.AreEqual(1, n);
+            int resumed = _rig.Drain(into);
+            Assert.AreEqual(1, resumed);
             Assert.AreEqual(PlayerAction.Dodge, into[0].Action);
             Release(_keyboard.spaceKey);
             yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update

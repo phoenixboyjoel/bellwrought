@@ -36,9 +36,17 @@ namespace Bellwrought.Hub
     /// <summary>One warden's immutable door data.</summary>
     public readonly struct WardenEntry
     {
-        /// <summary>Save id and arena scene id: `ScenePaths.BossArena(SceneId)` → Assets/Bellwrought/Scenes/Bosses/&lt;SceneId&gt;.unity.</summary>
+        /// <summary>Arena scene id: `ScenePaths.BossArena(SceneId)` → Assets/Bellwrought/Scenes/Bosses/&lt;SceneId&gt;.unity.</summary>
         public readonly WardenId Id;
         public readonly string SceneId;
+        /// <summary>
+        /// The id GAMEPLAY writes for this warden: the boss's own id (MorrowfangIds.BossId = "morrowfang"), lowercase,
+        /// the same vocabulary Capture's ScenarioCatalog uses. Wave D, D-6: the hub used to parse SaveData.bossesDefeated
+        /// by <see cref="SceneId"/> alone, which is PascalCase, so a real clear written by MorrowfangProgress arrived as
+        /// "morrowfang", failed an ordinal compare against "Morrowfang", and was logged as an unknown warden and dropped.
+        /// A boss owns its id; the door has to recognise it. <see cref="Parse"/> accepts both, this one first.
+        /// </summary>
+        public readonly string SaveId;
         public readonly string DisplayName;
         public readonly string Epithet;
         /// <summary>Degrees clockwise from +Z (north) where this door stands in the cloister ring.</summary>
@@ -48,10 +56,11 @@ namespace Bellwrought.Hub
         /// <summary>The §14.3 rule, written for the door plate ("" for Morrowfang, which is open from the first breath).</summary>
         public readonly string UnlockRuleText;
 
-        public WardenEntry(WardenId id, string sceneId, string displayName, string epithet, float doorAngleDegrees, bool hasAuthoredFight, string unlockRuleText)
+        public WardenEntry(WardenId id, string sceneId, string saveId, string displayName, string epithet, float doorAngleDegrees, bool hasAuthoredFight, string unlockRuleText)
         {
             Id = id;
             SceneId = sceneId;
+            SaveId = saveId;
             DisplayName = displayName;
             Epithet = epithet;
             DoorAngleDegrees = doorAngleDegrees;
@@ -73,12 +82,16 @@ namespace Bellwrought.Hub
         /// </summary>
         private static readonly WardenEntry[] s_entries =
         {
-            new WardenEntry(WardenId.Morrowfang, "Morrowfang", "Morrowfang", "Hound of the First Toll", 30f, true, ""),
-            new WardenEntry(WardenId.DameAvel, "DameAvel", "Dame Avel", "Keeper of Measure", 90f, false, "Opens when Morrowfang falls."),
-            new WardenEntry(WardenId.RootCrownedBehemoth, "RootCrownedBehemoth", "The Root-Crowned Behemoth", "", 150f, false, "Opens when Morrowfang falls."),
-            new WardenEntry(WardenId.MourningPair, "MourningPair", "Orra and Pell", "the Mourning Pair", 210f, false, "Opens when Avel or the Behemoth falls."),
-            new WardenEntry(WardenId.CardinalVeyr, "CardinalVeyr", "Cardinal Veyr", "the Glass Litany", 270f, false, "Opens when three wardens have fallen."),
-            new WardenEntry(WardenId.Odran, "Odran", "Odran", "the Unrung King", 330f, false, "Opens when five wardens have fallen."),
+            // saveId column = the boss's own id. Morrowfang's is MorrowfangIds.BossId; the other five match the boss-id
+            // vocabulary Bellwrought.Capture's ScenarioCatalog already uses (avel, behemoth, pair, veyr, odran). Hub may not
+            // reference a per-boss assembly (SHARED_CONTRACTS section 9), so the strings are repeated here and pinned by
+            // Tests/EditMode/Bosses/Morrowfang/MorrowfangWardenIdTests, which can see both sides.
+            new WardenEntry(WardenId.Morrowfang, "Morrowfang", "morrowfang", "Morrowfang", "Hound of the First Toll", 30f, true, ""),
+            new WardenEntry(WardenId.DameAvel, "DameAvel", "avel", "Dame Avel", "Keeper of Measure", 90f, false, "Opens when Morrowfang falls."),
+            new WardenEntry(WardenId.RootCrownedBehemoth, "RootCrownedBehemoth", "behemoth", "The Root-Crowned Behemoth", "", 150f, false, "Opens when Morrowfang falls."),
+            new WardenEntry(WardenId.MourningPair, "MourningPair", "pair", "Orra and Pell", "the Mourning Pair", 210f, false, "Opens when Avel or the Behemoth falls."),
+            new WardenEntry(WardenId.CardinalVeyr, "CardinalVeyr", "veyr", "Cardinal Veyr", "the Glass Litany", 270f, false, "Opens when three wardens have fallen."),
+            new WardenEntry(WardenId.Odran, "Odran", "odran", "Odran", "the Unrung King", 330f, false, "Opens when five wardens have fallen."),
         };
 
         /// <summary>The six rows in door order. Never mutated; callers index it.</summary>
@@ -94,20 +107,33 @@ namespace Bellwrought.Hub
             return default(WardenEntry);
         }
 
-        /// <summary>SaveData id → warden. Unknown or empty strings return None (a save from a future build never throws).</summary>
-        public static WardenId Parse(string sceneId)
+        /// <summary>
+        /// SaveData id → warden. Accepts the boss's own id (what gameplay writes) and the arena scene id (what the hub has
+        /// always written, and what older saves therefore carry). Ordinal on both, so nothing depends on culture; unknown or
+        /// empty strings return None, so a save from a future build never throws.
+        /// </summary>
+        public static WardenId Parse(string id)
         {
-            if (string.IsNullOrEmpty(sceneId)) return WardenId.None;
+            if (string.IsNullOrEmpty(id)) return WardenId.None;
             for (int i = 0; i < s_entries.Length; i++)
-                if (string.Equals(s_entries[i].SceneId, sceneId, StringComparison.Ordinal)) return s_entries[i].Id;
+                if (string.Equals(s_entries[i].SaveId, id, StringComparison.Ordinal)) return s_entries[i].Id;
+            for (int i = 0; i < s_entries.Length; i++)
+                if (string.Equals(s_entries[i].SceneId, id, StringComparison.Ordinal)) return s_entries[i].Id;
             return WardenId.None;
         }
 
-        /// <summary>The id written into SaveData.bossesDefeated / doorsUnlocked ("" for None).</summary>
+        /// <summary>The arena scene id: what ScenePaths.BossArena() builds a path from, and the alias older saves carry ("" for None).</summary>
         public static string SceneIdOf(WardenId id)
         {
             WardenEntry e = Get(id);
             return e.IsNone ? "" : e.SceneId;
+        }
+
+        /// <summary>The boss's own id: the canonical form of this warden in SaveData.bossesDefeated ("" for None).</summary>
+        public static string SaveIdOf(WardenId id)
+        {
+            WardenEntry e = Get(id);
+            return e.IsNone ? "" : e.SaveId;
         }
 
         /// <summary>Full plate line: "Morrowfang, Hound of the First Toll" (no comma when the warden has no epithet).</summary>

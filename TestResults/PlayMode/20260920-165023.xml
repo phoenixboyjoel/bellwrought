@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.262067">
+  <test-suite type="TestSuite" id="1234" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="144" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.262067" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1005" name="Bellwrought.Tests.PlayMode.Arena.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Arena.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.252840" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="15508" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1006" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.252205" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1007" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.251935" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1008" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.251744" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1009" name="Arena" fullname="Bellwrought.Tests.PlayMode.Arena" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.251525" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1001" name="ArenaEntryTests" fullname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests" classname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:51:05Z" duration="20.250476" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Arena" />
+                </properties>
+                <test-case id="1002" name="BootstrapToHubToArena_ThePlayerCameraHudAndFightAllExist" fullname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests.BootstrapToHubToArena_ThePlayerCameraHudAndFightAllExist" methodname="BootstrapToHubToArena_ThePlayerCameraHudAndFightAllExist" classname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests" runstate="Runnable" seed="2045474610" result="Passed" start-time="2026-09-20 23:50:44Z" end-time="2026-09-20 23:50:45Z" duration="0.596511" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="300000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-arena-dd338be3710847dca1e7628f32a79abb
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+[Scene] ready Hub (Hub)
+[Hub] entering Morrowfang through the Warden Door
+[Scene] unloaded Hub
+[Arena] wired (Bootstrap driver, Morrowfang, Hound of the First Toll, camera Arena, live vcam CM_Arena, HUD present, threshold 9.0 m, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.0795080959796906 s)
+[Scene] ready Morrowfang (Arena)
+[Arena] threshold crossed at 8.0 m; the fight begins (attempt 1)
+]]></output>
+                </test-case>
+                <test-case id="1003" name="PlayerDeath_RetriesInPlaceWithoutASceneReload" fullname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests.PlayerDeath_RetriesInPlaceWithoutASceneReload" methodname="PlayerDeath_RetriesInPlaceWithoutASceneReload" classname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests" runstate="Runnable" seed="1341433023" result="Passed" start-time="2026-09-20 23:50:45Z" end-time="2026-09-20 23:50:47Z" duration="1.586688" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="300000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-arena-3ff6e5e4d9ca4d88b7372536eb8355c4
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+[Hub] entering Morrowfang through the Warden Door
+[Scene] unloaded Hub
+[Arena] wired (Bootstrap driver, Morrowfang, Hound of the First Toll, camera Arena, live vcam CM_Arena, HUD present, threshold 9.0 m, warnings 0)
+[Scene] ready Morrowfang (Arena)
+[Arena] threshold crossed at 8.0 m; the fight begins (attempt 1)
+[Arena] the player fell on attempt 1; retrying in place in 1.5 s
+[Arena] retry ready (attempt 2, seed 2); cross the threshold to begin
+[Arena] threshold crossed at 8.0 m; the fight begins (attempt 2)
+]]></output>
+                </test-case>
+                <test-case id="1004" name="Victory_RecordsTheClearAndReturnsToTheCloister" fullname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests.Victory_RecordsTheClearAndReturnsToTheCloister" methodname="Victory_RecordsTheClearAndReturnsToTheCloister" classname="Bellwrought.Tests.PlayMode.Arena.ArenaEntryTests" runstate="Runnable" seed="792611411" result="Passed" start-time="2026-09-20 23:50:47Z" end-time="2026-09-20 23:51:05Z" duration="18.052205" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="600000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-arena-7271deb417e549618cc42ffcb5b36ddb
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+[Hub] entering Morrowfang through the Warden Door
+[Scene] unloaded Hub
+[Arena] wired (Bootstrap driver, Morrowfang, Hound of the First Toll, camera Arena, live vcam CM_Arena, HUD present, threshold 9.0 m, warnings 0)
+[Scene] ready Morrowfang (Arena)
+[Arena] threshold crossed at 8.0 m; the fight begins (attempt 1)
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-arena-7271deb417e549618cc42ffcb5b36ddb\vessel.json
+[Arena] cleared in 15.0 s on attempt 1 (phase 2, breaks 0); returning to the cloister
+[Scene] unloaded Morrowfang
+[Hub] save lists an unknown warden 'morrowfang'; ignored
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

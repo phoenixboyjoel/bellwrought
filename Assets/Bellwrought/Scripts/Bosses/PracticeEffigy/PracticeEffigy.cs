@@ -10,15 +10,22 @@
 // window open/close (BossStateChanged Stagger→RiposteWindow, BreakEnded) and keeps BreakMeterChanged consistent with the
 // meter (decay and the reset-to-0 at window end are published), refills health only through EffigyRefillModel (10 s idle,
 // never inside a Break, 3 s grace after the window), and accepts scenario placement (PlaceAt) + start state (SetScenarioStart).
+//
+// D-6 (Wave D): the effigy now also implements Bellwrought.Combat.IAttackTrackSource, so its telegraphed swing actually
+// reaches the CombatResolver. Until Wave D the swing published a hitbox, played its tell and could not touch the player -
+// Docs/PLAYING.md told the player the effigy could be guarded, perfect guarded and dodged, and none of it was true,
+// because nothing ever turned the swing into a HitRequest. It travels the player's own HitDetection path now.
 using System;
 using System.Collections.Generic;
+using Bellwrought.Combat;
 using Bellwrought.Core;
 using UnityEngine;
 
 namespace Bellwrought.Bosses
 {
     [DisallowMultipleComponent]
-    public sealed class PracticeEffigy : MonoBehaviour, IDamageable, IBreakable, IHitReceiver, ILockTarget, IActiveHitShapeSource, ISimulationStep, IEncounterReset, ISeedable, IBossEncounter
+    public sealed class PracticeEffigy : MonoBehaviour, IDamageable, IBreakable, IHitReceiver, ILockTarget, IActiveHitShapeSource, IAttackTrackSource,
+        ISimulationStep, IEncounterReset, ISeedable, IBossEncounter
     {
         /// <summary>Decay republish cadence for BreakMeterChanged (0.1 s); reaching 0 and the window-end reset always publish.</summary>
         public const int MeterPublishIntervalTicks = 6;
@@ -70,6 +77,11 @@ namespace Bellwrought.Bosses
         private GuardDamageClass[] _guardTableClasses = new GuardDamageClass[0];
         private int _swingAttackIdHash;
         private int _trainerAttackIdHash;
+        // D-6: the Combat definitions behind the two swing ids, and the window the resolver is told about.
+        private AttackDefinition _swingAttack;
+        private AttackDefinition _trainerAttack;
+        private AttackDefinition[] _attacks = Array.Empty<AttackDefinition>();
+        private long _activeWindowStartTick;
         private uint _seed = 1u;
         private bool _built;
         private bool _bound;
@@ -232,6 +244,9 @@ namespace Bellwrought.Bosses
         private void OnDestroy()
         {
             if (_bound && driver != null) driver.Unregister(SimulationPhase.BossBrains, this);
+            BossAttackFactory.Destroy(_attacks);
+            _swingAttack = null;
+            _trainerAttack = null;
         }
 
         private bool EnsureBuilt()
@@ -248,6 +263,7 @@ namespace Bellwrought.Bosses
             _health = definition.maxHealth;
             _swingAttackIdHash = StableHash.Of(PracticeEffigyDefinition.SwingAttackId);
             _trainerAttackIdHash = StableHash.Of(PracticeEffigyDefinition.TrainerAttackId);
+            BuildAttackDefinitions();
             int n = definition.guardClassTable == null ? 0 : definition.guardClassTable.Length;
             _guardTableHashes = new int[n];
             _guardTableClasses = new GuardDamageClass[n];
@@ -259,6 +275,52 @@ namespace Bellwrought.Bosses
             _built = true;
             return true;
         }
+
+        /// <summary>
+        /// The two swings as Combat AttackDefinitions, so HitDetection can sweep them and the CombatResolver can decide
+        /// their outcome. Every number is the definition asset's own; the geometry is the placeholder swept capsule the
+        /// effigy has always drawn (chest, bodyRadius to bodyRadius+reach, across the authored arc), now expressed as the
+        /// root-space track HitDetection reads instead of a second per-query capsule nobody swept.
+        /// </summary>
+        private void BuildAttackDefinitions()
+        {
+            int activeTicks = Sim.TicksFromSeconds(definition.swingActiveSeconds);
+            if (activeTicks < 1) activeTicks = 1;
+            BossHitVolume volume = BossHitVolume.Frontal(definition.chestHeight, definition.bodyRadius, definition.swingReach,
+                definition.swingCapsuleRadius, definition.swingArcDegrees, ContactBand.Head);
+            _swingAttack = BossAttackFactory.Create(SwingSpec(PracticeEffigyDefinition.SwingAttackId, definition.swingDeflectable, activeTicks, volume));
+            // The trainer swing is the same swing with a guaranteed perfect-guard window (CurrentDeflectable says so).
+            _trainerAttack = BossAttackFactory.Create(SwingSpec(PracticeEffigyDefinition.TrainerAttackId, DeflectableBy.PerfectGuard, activeTicks, volume));
+            _attacks = new[] { _swingAttack, _trainerAttack };
+        }
+
+        private BossAttackSpec SwingSpec(string id, DeflectableBy deflectable, int activeTicks, BossHitVolume volume)
+        {
+            return new BossAttackSpec
+            {
+                Id = id,
+                BossId = PracticeEffigyDefinition.EffigyId,
+                ActiveTicks = activeTicks,
+                Damage = definition.swingDamage,
+                GuardPressure = definition.swingGuardPressure,
+                PerfectGuardBreak = 0f,               // the effigy has no Break meter of its own to take from a deflect
+                Guardable = true,
+                Deflectable = deflectable,
+                DamageClass = definition.swingDamageClass,
+                InterruptClass = definition.swingInterruptClass,
+                PunishClass = PunishClass.Medium,
+                KnockbackMetres = 0.4f,
+                KnockbackSeconds = 0.16f,
+                HitStopSeconds = 0.05f,
+                CameraImpulse = 0.2f,
+                AccessibilityCueId = id == PracticeEffigyDefinition.TrainerAttackId ? PracticeEffigyDefinition.TrainerCueId : PracticeEffigyDefinition.SwingCueId,
+                Volume = volume,
+            };
+        }
+
+        /// <summary>The two swing definitions, so a composition root can register them with the resolver by id.</summary>
+        public int AttackDefinitionCount => _attacks.Length;
+        public AttackDefinition AttackDefinitionAt(int index) => _attacks[index];
 
         // ---------------------------------------------------------------- ISimulationStep
 
@@ -370,20 +432,18 @@ namespace Bellwrought.Bosses
         {
             _instanceSequence++;
             _activeInstance = AttackInstanceId.Mint(_id, _instanceSequence);
+            _activeWindowStartTick = tick;
             EnterPhase(EffigyAttackPhase.Active, tick);
-            if (_publisher != null)
-            {
-                Capsule c; ContactBand band;
-                GetActiveHitShape(0, tick, 0f, out c, out band);
-                _publisher.Publish(new HitboxActivated(tick, _id, CurrentAttackIdHash, _activeInstance, c));
-                _publisher.Publish(new AttackStarted(tick, _id, CurrentAttackIdHash, _activeInstance, 0f));
-            }
+            // HitboxActivated / HitboxDeactivated are HitDetection's now, exactly as they are for the player: whatever
+            // actually sweeps the capsule announces it, so an overlay can never show a hitbox nothing is sweeping.
+            if (_publisher != null) _publisher.Publish(new AttackStarted(tick, _id, CurrentAttackIdHash, _activeInstance, 0f));
         }
 
         private void EndActive(long tick)
         {
             if (_activeInstance.IsNone) return;
-            if (_publisher != null) _publisher.Publish(new HitboxDeactivated(tick, _id, _activeInstance));
+            // The effigy ticks in BossBrains, ahead of HitDetection, so dropping the instance here closes the swept
+            // window on this same tick and HitDetection publishes HitboxDeactivated for it.
             _activeInstance = AttackInstanceId.None;
         }
 
@@ -585,13 +645,53 @@ namespace Bellwrought.Bosses
             return true;
         }
 
+        // ---- IAttackTrackSource (SHARED_CONTRACTS section 8): the surface HitDetection sweeps.
+
+        /// <summary>The running swing's definition, null outside the active window.</summary>
+        public AttackDefinition ActiveDefinition => _phase == EffigyAttackPhase.Active ? (SwingIsTrainer ? _trainerAttack : _swingAttack) : null;
+
+        public long ActiveAttackStartTick => _activeWindowStartTick;
+        public AttackInstanceId ParentInstance => _activeInstance;
+        public AttackInstanceId InstanceForWindow(int windowIndex) => _activeInstance;
+
+        /// <summary>The effigy is bolted to the floor: one pose, no history to keep.</summary>
+        public void GetRootPose(long tick, out Vector3 position, out float yawDegrees)
+        {
+            position = _position;
+            yawDegrees = _yaw;
+        }
+
         public int ActiveHitShapeCount => _phase == EffigyAttackPhase.Active ? 1 : 0;
 
-        /// <summary>Sweep: a chest-height capsule from the effigy toward `reach`, rotating across the authored arc over the active window (sub-tick interpolated).</summary>
+        /// <summary>
+        /// The swept capsule for a tick, read out of the very track HitDetection sweeps: a chest-height capsule from
+        /// bodyRadius to bodyRadius + reach, rotating across the authored arc over the active window. At subTick 0 this is
+        /// the same capsule this method returned before D-6; above 0 it interpolates between track samples the way the
+        /// sweep does, instead of rotating the angle independently.
+        /// </summary>
         public void GetActiveHitShape(int index, long tick, float subTick, out Capsule capsule, out ContactBand band)
         {
+            AttackDefinition def = ActiveDefinition;
+            HitShapeTrack track = def != null ? def.HitShapes : null;
+            if (track != null && !track.IsEmpty)
+            {
+                int local = (int)(tick - _activeWindowStartTick);
+                if (local < 0) local = 0;
+                Capsule here;
+                if (track.TryGetLocal(local, 0, out here, out band))
+                {
+                    capsule = CapsuleMath.ToWorld(in here, _position, _yaw);
+                    if (subTick > 0f)
+                    {
+                        Capsule next; ContactBand nextBand;
+                        if (track.TryGetLocal(local + 1, 0, out next, out nextBand))
+                            capsule = CapsuleMath.Lerp(in capsule, CapsuleMath.ToWorld(in next, _position, _yaw), subTick > 1f ? 1f : subTick);
+                    }
+                    return;
+                }
+            }
             int activeTicks = Sim.TicksFromSeconds(definition.swingActiveSeconds);
-            float progress = activeTicks <= 0 ? 1f : Mathf.Clamp01(((tick - _phaseEnteredTick) + subTick) / activeTicks);
+            float progress = activeTicks <= 0 ? 1f : Mathf.Clamp01(((tick - _activeWindowStartTick) + subTick) / activeTicks);
             float angle = -definition.swingArcDegrees * 0.5f + definition.swingArcDegrees * progress;
             Vector3 dir = Quaternion.Euler(0f, _yaw + angle, 0f) * Vector3.forward;
             Vector3 chest = ChestPoint;

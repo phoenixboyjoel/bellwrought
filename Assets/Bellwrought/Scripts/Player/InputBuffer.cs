@@ -94,7 +94,11 @@ namespace Bellwrought.Player
         public bool HardLockPressed { get; private set; }
         public bool TargetSwitchPressed { get; private set; }
         public bool InteractPressed { get; private set; }
-        public bool PausePressed { get; private set; }
+        // There is deliberately no PausePressed. Pause cannot be read from the tick buffer: at Time.timeScale 0 no tick
+        // runs, so a tick-read flag could set pause and could never clear it (Docs/WaveD/PLAYABLE_SPEC.md D-2). Pause is
+        // raised off-tick — InputSystemSource.PauseToggled / InputRig.PauseToggled, and the Gameplay/Pause action's own
+        // performed callback, which is what Bellwrought.Menus subscribes to. A PlayerAction.Pause intent arriving from a
+        // recorded .bwrec is swallowed in Ingest so playback cannot resurrect the tick path.
         public long LastGuardReleaseTick { get; private set; } = -1;
 
         public long Now => _now;
@@ -113,7 +117,7 @@ namespace Bellwrought.Player
         public void Tick(long tick)
         {
             _now = tick;
-            HardLockPressed = false; TargetSwitchPressed = false; InteractPressed = false; PausePressed = false;
+            HardLockPressed = false; TargetSwitchPressed = false; InteractPressed = false;
             Span<InputIntent> chunk = stackalloc InputIntent[DrainChunk];
             int guard = 0;
             while (guard++ < 8)
@@ -156,7 +160,7 @@ namespace Bellwrought.Player
                 case PlayerAction.HardLock: HardLockPressed = true; return;
                 case PlayerAction.TargetSwitch: TargetSwitchPressed = true; return;
                 case PlayerAction.Interact: InteractPressed = true; return;
-                case PlayerAction.Pause: PausePressed = true; return;
+                case PlayerAction.Pause: return; // off-tick only; see the note on the immediate-action block above
             }
             if (intent.Action == PlayerAction.Guard) GuardHeld = true;
             if (intent.Action == PlayerAction.Heavy) HeavyHeld = true;

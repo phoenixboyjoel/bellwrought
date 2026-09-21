@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="10" result="Passed" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.6566778">
+  <test-suite type="TestSuite" id="1259" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="161" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.656678" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1251" name="Bellwrought.Tests.PlayMode.Settings.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Settings.dll" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.649098" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="52816" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1252" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.648438" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1253" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.648163" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1254" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.647941" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1255" name="Settings" fullname="Bellwrought.Tests.PlayMode.Settings" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.647692" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1240" name="SettingsApplyTests" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:44Z" duration="16.646287" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Settings" />
+                </properties>
+                <test-case id="1244" name="ADisplayChangeReachesTheBackendAndOnlyWindowChangesRedoTheWindow" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.ADisplayChangeReachesTheBackendAndOnlyWindowChangesRedoTheWindow" methodname="ADisplayChangeReachesTheBackendAndOnlyWindowChangesRedoTheWindow" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="366096977" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:28Z" duration="0.047843" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-d965fc0cf2bb49f18fef519721f22e69\settings.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-d965fc0cf2bb49f18fef519721f22e69\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1243" name="AnAccessibilityChangeReachesTheLiveService" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.AnAccessibilityChangeReachesTheLiveService" methodname="AnAccessibilityChangeReachesTheLiveService" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="1955264647" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:28Z" duration="0.005779" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-38866ac227e34120809345301f836199\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1246" name="AnAccessibilityServiceBornLaterAdoptsTheDocument" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.AnAccessibilityServiceBornLaterAdoptsTheDocument" methodname="AnAccessibilityServiceBornLaterAdoptsTheDocument" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="843809351" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:28Z" duration="0.012208" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-aacd53cc43454bd7b3af9ec8491a008c\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1242" name="AnAudioChangeReachesTheLiveRouter" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.AnAudioChangeReachesTheLiveRouter" methodname="AnAudioChangeReachesTheLiveRouter" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="1730358105" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:28Z" duration="0.006760" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-098c965dcab14d8c8bc40f67ddb61ee6\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1241" name="BindingTheServiceAppliesEverythingOnce" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.BindingTheServiceAppliesEverythingOnce" methodname="BindingTheServiceAppliesEverythingOnce" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="795654062" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:28Z" duration="0.002587" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1250" name="KeepingTheDisplayModeStopsTheCountdown" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.KeepingTheDisplayModeStopsTheCountdown" methodname="KeepingTheDisplayModeStopsTheCountdown" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="1108024561" result="Passed" start-time="2026-09-21 00:43:28Z" end-time="2026-09-21 00:43:29Z" duration="1.511938" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1249" name="TheDisplayRevertFiresAtTimeScaleZero" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.TheDisplayRevertFiresAtTimeScaleZero" methodname="TheDisplayRevertFiresAtTimeScaleZero" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="1175621572" result="Passed" start-time="2026-09-21 00:43:29Z" end-time="2026-09-21 00:43:44Z" duration="15.003817" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1245" name="TheEventBusSubscriptionIsLiveWhenAFlowIsPresent" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.TheEventBusSubscriptionIsLiveWhenAFlowIsPresent" methodname="TheEventBusSubscriptionIsLiveWhenAFlowIsPresent" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="531206651" result="Passed" start-time="2026-09-21 00:43:44Z" end-time="2026-09-21 00:43:44Z" duration="0.022999" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-d773f245c56d48478d2a795cb2f9ec6e\flow
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-d773f245c56d48478d2a795cb2f9ec6e\flow\settings.json
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1248" name="ThereIsNoSeparateAccessibilityFileOnDisk" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.ThereIsNoSeparateAccessibilityFileOnDisk" methodname="ThereIsNoSeparateAccessibilityFileOnDisk" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="1717379369" result="Passed" start-time="2026-09-21 00:43:44Z" end-time="2026-09-21 00:43:44Z" duration="0.004645" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-9f5dd34ad0724f1f8bf2305995000fc4\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1247" name="WritingThroughPresentationLandsInTheDocumentAndStops" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.WritingThroughPresentationLandsInTheDocumentAndStops" methodname="WritingThroughPresentationLandsInTheDocumentAndStops" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="643597687" result="Passed" start-time="2026-09-21 00:43:44Z" end-time="2026-09-21 00:43:44Z" duration="0.013888" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-547a1d99868f43e9b44db0602fedcb9b\settings.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-547a1d99868f43e9b44db0602fedcb9b\settings.json
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

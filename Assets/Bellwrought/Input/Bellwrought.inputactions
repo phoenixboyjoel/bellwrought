@@ -149,6 +149,42 @@
                                          "processors":  "",
                                          "interactions":  "",
                                          "initialStateCheck":  false
+                                     },
+                                     {
+                                         "name":  "CameraOrbit",
+                                         "type":  "Value",
+                                         "id":  "b55bf557-61c9-5a8e-ac68-5b541a9dd63e",
+                                         "expectedControlType":  "Vector2",
+                                         "processors":  "",
+                                         "interactions":  "",
+                                         "initialStateCheck":  true
+                                     },
+                                     {
+                                         "name":  "CameraZoom",
+                                         "type":  "Value",
+                                         "id":  "ca0aa7a8-fd18-5bce-b82f-a9af490cc4ce",
+                                         "expectedControlType":  "Axis",
+                                         "processors":  "",
+                                         "interactions":  "",
+                                         "initialStateCheck":  false
+                                     },
+                                     {
+                                         "name":  "CameraRecenter",
+                                         "type":  "Button",
+                                         "id":  "80c6c4d7-c496-5a26-933a-f3a812220288",
+                                         "expectedControlType":  "Button",
+                                         "processors":  "",
+                                         "interactions":  "",
+                                         "initialStateCheck":  false
+                                     },
+                                     {
+                                         "name":  "CameraModifier",
+                                         "type":  "Button",
+                                         "id":  "1b0ba59f-d187-5ed2-8acc-dac6e88bd1c3",
+                                         "expectedControlType":  "Button",
+                                         "processors":  "",
+                                         "interactions":  "",
+                                         "initialStateCheck":  false
                                      }
                                  ],
                      "bindings":  [
@@ -419,7 +455,7 @@
                                       {
                                           "name":  "",
                                           "id":  "9a761357-b63d-41bd-afe6-78bf6322fe91",
-                                          "path":  "<Keyboard>/e",
+                                          "path":  "<Keyboard>/g",
                                           "interactions":  "",
                                           "processors":  "",
                                           "groups":  ";Keyboard&Mouse",
@@ -567,6 +603,149 @@
                                           "processors":  "",
                                           "groups":  ";Gamepad",
                                           "action":  "Pause",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name":  "OrbitKeys",
+                                          "id":  "e36ecf64-5858-53c7-b245-dab4ecc7fbdb",
+                                          "path":  "2DVector",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  "",
+                                          "action":  "CameraOrbit",
+                                          "isComposite":  true,
+                                          "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name":  "left",
+                                          "id":  "c7daf01e-a021-5fff-8095-9aee74d0c1c2",
+                                          "path":  "<Keyboard>/z",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Keyboard&Mouse",
+                                          "action":  "CameraOrbit",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  true
+                                      },
+                                      {
+                                          "name":  "right",
+                                          "id":  "ff49af0d-0804-5493-ae5a-a05baa9a853f",
+                                          "path":  "<Keyboard>/x",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Keyboard&Mouse",
+                                          "action":  "CameraOrbit",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  true
+                                      },
+                                      {
+                                          "name":  "OrbitDpad",
+                                          "id":  "eae23f4c-76e3-519e-a546-25bf2ac9ac1d",
+                                          "path":  "2DVector",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  "",
+                                          "action":  "CameraOrbit",
+                                          "isComposite":  true,
+                                          "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name":  "left",
+                                          "id":  "306ca971-d2d6-526a-9d62-4a0bbf573e64",
+                                          "path":  "<Gamepad>/dpad/left",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Gamepad",
+                                          "action":  "CameraOrbit",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  true
+                                      },
+                                      {
+                                          "name":  "right",
+                                          "id":  "69c725bc-1f86-50dc-b0c9-dd67e9379500",
+                                          "path":  "<Gamepad>/dpad/right",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Gamepad",
+                                          "action":  "CameraOrbit",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  true
+                                      },
+                                      {
+                                          "name":  "",
+                                          "id":  "20e48d1a-8c7c-5669-a19a-1b2e703a9523",
+                                          "path":  "<Mouse>/scroll/y",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Keyboard&Mouse",
+                                          "action":  "CameraZoom",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name":  "ZoomKeys",
+                                          "id":  "81313605-0a88-5023-87e0-3ca82ba25e5b",
+                                          "path":  "1DAxis",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  "",
+                                          "action":  "CameraZoom",
+                                          "isComposite":  true,
+                                          "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name":  "negative",
+                                          "id":  "ebdcef85-3c4b-5f28-9b36-c7b1fd474b80",
+                                          "path":  "<Keyboard>/minus",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Keyboard&Mouse",
+                                          "action":  "CameraZoom",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  true
+                                      },
+                                      {
+                                          "name":  "positive",
+                                          "id":  "3f549eb0-fe23-589e-bb37-f76563ceb423",
+                                          "path":  "<Keyboard>/equals",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Keyboard&Mouse",
+                                          "action":  "CameraZoom",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  true
+                                      },
+                                      {
+                                          "name":  "",
+                                          "id":  "27580e37-08df-53ff-b825-75630046e495",
+                                          "path":  "<Mouse>/middleButton",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Keyboard&Mouse",
+                                          "action":  "CameraRecenter",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name":  "",
+                                          "id":  "ac3a639e-4bf9-529d-acbd-07167d84c058",
+                                          "path":  "<Gamepad>/leftStickPress",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Gamepad",
+                                          "action":  "CameraRecenter",
+                                          "isComposite":  false,
+                                          "isPartOfComposite":  false
+                                      },
+                                      {
+                                          "name":  "",
+                                          "id":  "2cf38890-d191-5a70-bd0c-237e24879621",
+                                          "path":  "<Gamepad>/leftTrigger",
+                                          "interactions":  "",
+                                          "processors":  "",
+                                          "groups":  ";Gamepad",
+                                          "action":  "CameraModifier",
                                           "isComposite":  false,
                                           "isPartOfComposite":  false
                                       }
@@ -818,7 +997,7 @@
                                       {
                                           "name":  "",
                                           "id":  "dab9eddc-857e-4fe1-98b4-abca7efd2607",
-                                          "path":  "<Keyboard>/escape",
+                                          "path":  "<Keyboard>/backspace",
                                           "interactions":  "",
                                           "processors":  "",
                                           "groups":  ";Keyboard&Mouse",
@@ -873,7 +1052,7 @@
                                       {
                                           "name":  "",
                                           "id":  "d47a1d14-2d22-40ac-a0ce-cd191c548da3",
-                                          "path":  "<Keyboard>/q",
+                                          "path":  "<Keyboard>/pageUp",
                                           "interactions":  "",
                                           "processors":  "",
                                           "groups":  ";Keyboard&Mouse",
@@ -895,7 +1074,7 @@
                                       {
                                           "name":  "",
                                           "id":  "462da065-ddf8-470c-8a7a-4f8026040d3d",
-                                          "path":  "<Keyboard>/e",
+                                          "path":  "<Keyboard>/pageDown",
                                           "interactions":  "",
                                           "processors":  "",
                                           "groups":  ";Keyboard&Mouse",

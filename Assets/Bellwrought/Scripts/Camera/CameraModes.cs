@@ -30,6 +30,22 @@ namespace Bellwrought.Camera
     [Serializable]
     public sealed class CameraModeProfile
     {
+        /// <summary>
+        /// Spec §11.1's "optional small horizontal orbit only if it improves controller aiming and does not compromise
+        /// readability", expressed as the combat bound on |yaw offset| and capped by <see cref="CombatOrbitCeilingDegrees"/>.
+        /// 12° is what CameraOrbitSafeFrameTests proves safe against the boss's own off-screen gate; do not raise it
+        /// without re-running that sweep (R-033).
+        /// </summary>
+        public const float CombatOrbitAllowanceDegrees = 12f;
+        /// <summary>Hard ceiling on a combat profile's rotation allowance (spec §11.1 "small").</summary>
+        public const float CombatOrbitCeilingDegrees = 15f;
+        /// <summary>
+        /// The Hub is a navigation space (§14.2), not an arena, and its camera has to reach a 13.2 m ring of doors from the
+        /// centre. §11.1's 14–22 m zoom band is an arena rule, so the hub band is checked against its own ceiling — set at
+        /// 26 m, 3 m above the 23.0 m orbit-reachability threshold measured in CameraHubFramingTests.
+        /// </summary>
+        public const float HubZoomCeilingMetres = 26f;
+
         public CameraMode mode;
         [Tooltip("Player-to-camera distance in metres (spec 15–19).")] public float distance = 17f;
         [Tooltip("Zoom range the HUD-safe solver may dolly within when allowDolly is on (per boss; Morrowfang 15.5–18.5).")] public float zoomMin = 15.5f;
@@ -50,6 +66,9 @@ namespace Bellwrought.Camera
         [Tooltip("Let the HUD-safe solver dolly inside [zoomMin, zoomMax] when the pair cannot fit at the mode distance (lock framing rule, §7).")] public bool allowDolly = false;
         [Tooltip("True: screenPosition is where the centre of the actor pair should sit (lock modes). False: where the player's feet should sit.")] public bool preferPairCentre = false;
         [Tooltip("Reserve the HUD band at the top and keep the target's top below it (critic cycle 1, defect 8).")] public bool hudSafe = true;
+        [Tooltip("Hub navigation (O-D1): the yaw orbit wraps the full circle and the player drives the dolly inside [zoomMin, zoomMax]. Combat profiles never set this — a fight keeps the authored distance.")] public bool freeOrbit = false;
+        [Tooltip("Seconds the manual yaw offset is held after the last orbit input before the auto-recenter ease begins.")] public float recenterHoldSeconds = 0.45f;
+        [Tooltip("Time constant of the ease back to the authored yaw, seconds. 0 snaps.")] public float recenterSeconds = 0.55f;
 
         public CameraModeProfile Clone()
         {
@@ -63,9 +82,24 @@ namespace Bellwrought.Camera
             switch (mode)
             {
                 case CameraMode.Hub:
-                    p.distance = 19f; p.zoomMin = 18f; p.zoomMax = 20f; p.fieldOfView = 32f;
+                    // Wave D / D-3. The shipped band (18–20 m, allowDolly off) could not see the cloister it stood in:
+                    // from dead centre the HUD-safe frame reaches 6.45 m up-screen and 12.36 m into its top corners, and
+                    // the Warden Doors sit at 13.2 m with their plaques at 12.21 m, so NO door was ever on screen. The
+                    // arithmetic that fixes it is measured, not guessed (CameraHubFramingTests):
+                    //   * a fixed frame that holds all six doors at once needs 62.0 m at this pitch and FOV, where the
+                    //     0.15 m inscription renders 4.1 px tall — "all six legible at once from the centre" is
+                    //     impossible, not merely expensive, and no zoom band can deliver it;
+                    //   * 23.0 m is the threshold at which EVERY door can be brought inside the HUD-safe band by the yaw
+                    //     orbit (at 22.5 m none can, at any offset). zoomMax 24 m keeps 1 m of margin and leaves the
+                    //     worst orbit-framed inscription at 10.1 px;
+                    //   * zoomMin 16 m is the reading end, below the authored distance: the inscription that measures
+                    //     14.8–15.7 px at 19 m only gets taller as the player pulls in.
+                    // distance stays the authored 19 m, so arriving in the hub looks exactly as it did.
+                    p.distance = 19f; p.zoomMin = 16f; p.zoomMax = 24f; p.fieldOfView = 32f;
                     p.damping = new Vector3(0.6f, 0.6f, 0.8f); p.aimLeadFraction = 0f; p.transitionSeconds = 1.0f;
                     p.deadZone = new Vector2(0.06f, 0.05f); p.shakeBudgetScale = 0.5f;
+                    p.allowDolly = true;
+                    p.freeOrbit = true; p.rotationAllowanceDegrees = 180f; p.recenterHoldSeconds = 0f; p.recenterSeconds = 0.45f;
                     break;
                 case CameraMode.ArenaIntro:
                     p.distance = 18.5f; p.damping = new Vector3(1.0f, 1.0f, 1.2f); p.aimLeadFraction = 0f;
@@ -78,15 +112,19 @@ namespace Bellwrought.Camera
                     // kit's widest separation (player −7.3 m, effigy +1.7 m) the pair does not fit between the top HUD band and
                     // the bottom cluster at 17 m: without the dolly the player's feet are forced to row 983 of 1080.
                     p.targetWeight = 0.2f; p.allowDolly = true;
+                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees;
                     break;
                 case CameraMode.SoftLockCombat:
                     p.targetWeight = 0.35f; p.allowDolly = true;
+                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees;
                     break;
                 case CameraMode.HardLockCombat:
                     p.targetWeight = 1f; p.allowDolly = true; p.preferPairCentre = true; // the pair's midpoint, centred (§7 lock framing)
                     p.zoomMax = 19f; // lock frames the whole pair, so it gets the full spec §11.1 distance range (15–19 m)
                     p.screenPosition = new Vector2(0f, 0.04f);
                     p.damping = new Vector3(0.3f, 0.3f, 0.45f); p.transitionSeconds = 0.35f;
+                    // A hard lock is an act of framing, so it takes the offset back faster than the free camera does.
+                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees; p.recenterHoldSeconds = 0.25f; p.recenterSeconds = 0.30f;
                     break;
                 case CameraMode.BossTransition:
                     p.distance = 18f; p.targetWeight = 1f; p.playerWeight = 0.3f; p.allowDolly = true; p.preferPairCentre = true;
@@ -110,6 +148,7 @@ namespace Bellwrought.Camera
                     break;
                 case CameraMode.PracticeReplay:
                     p.targetWeight = 0.35f; p.uiVisible = false;
+                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees;
                     break;
             }
             return p;
@@ -122,18 +161,35 @@ namespace Bellwrought.Camera
             return all;
         }
 
-        /// <summary>Spec §11.1 ranges; used by the generator and the EditMode test.</summary>
+        /// <summary>
+        /// Spec §11.1 ranges; used by the generator and the EditMode test. Mode-aware since Wave D: §11.1 constrains the
+        /// ARENA camera, so the zoom-band ceiling and the orbit ceiling are the arena's for every mode except Hub, which
+        /// is checked against the documented hub navigation band instead. Everything else — distance, FOV, aim lead,
+        /// weights — is unchanged for every mode including Hub.
+        /// </summary>
         public bool IsWithinSpec(out string problem)
         {
+            bool hub = mode == CameraMode.Hub;
+            float zoomCeiling = hub ? HubZoomCeilingMetres : 22f;
             if (distance < 15f || distance > 19f) { problem = mode + ": distance " + distance + " outside 15–19 m"; return false; }
             if (fieldOfView < 24f || fieldOfView > 32f) { problem = mode + ": FOV " + fieldOfView + " outside 24–32°"; return false; }
             if (aimLeadFraction < 0f || aimLeadFraction > 0.08f) { problem = mode + ": aim lead " + aimLeadFraction + " above 8% of width"; return false; }
-            if (zoomMin > zoomMax || zoomMin < 14f || zoomMax > 22f) { problem = mode + ": zoom range " + zoomMin + "–" + zoomMax + " invalid"; return false; }
-            if (rotationAllowanceDegrees < 0f || rotationAllowanceDegrees > 15f) { problem = mode + ": rotation allowance " + rotationAllowanceDegrees; return false; }
+            if (zoomMin > zoomMax || zoomMin < 14f || zoomMax > zoomCeiling) { problem = mode + ": zoom range " + zoomMin + "–" + zoomMax + " invalid (ceiling " + zoomCeiling + " m)"; return false; }
+            if (freeOrbit && !hub) { problem = mode + ": freeOrbit is a hub navigation rule; a fight keeps the authored angle (O-D1)"; return false; }
+            float orbitCeiling = freeOrbit ? 180f : CombatOrbitCeilingDegrees;
+            if (rotationAllowanceDegrees < 0f || rotationAllowanceDegrees > orbitCeiling) { problem = mode + ": rotation allowance " + rotationAllowanceDegrees + " outside 0–" + orbitCeiling + "°"; return false; }
+            if (recenterHoldSeconds < 0f || recenterSeconds < 0f) { problem = mode + ": recenter timings must be ≥ 0"; return false; }
             if (allowDolly && (distance < zoomMin || distance > zoomMax)) { problem = mode + ": distance " + distance + " outside its own zoom range " + zoomMin + "–" + zoomMax; return false; }
             if (targetWeight < 0f || playerWeight <= 0f) { problem = mode + ": group weights must be ≥ 0 (target) and > 0 (player)"; return false; }
             problem = null;
             return true;
+        }
+
+        /// <summary>The orbit rules this profile hands <see cref="CameraOrbitState"/>, with the player's autoRecenter setting folded in.</summary>
+        public CameraOrbitTuning OrbitTuning(bool autoRecenter)
+        {
+            if (rotationAllowanceDegrees <= 0f) return CameraOrbitTuning.Locked;
+            return new CameraOrbitTuning(rotationAllowanceDegrees, freeOrbit, recenterHoldSeconds, recenterSeconds, autoRecenter);
         }
     }
 

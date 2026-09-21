@@ -209,11 +209,13 @@ namespace Bellwrought.Tests.EditMode.Hub
                 service.SetClearedMask(Mask(WardenId.Morrowfang, WardenId.RootCrownedBehemoth));
                 SaveData data = new SaveData();
                 service.WriteSave(data);
-                CollectionAssert.Contains(data.bossesDefeated, "Morrowfang");
-                CollectionAssert.Contains(data.bossesDefeated, "RootCrownedBehemoth");
-                Assert.AreEqual(2, data.bossesDefeated.Count);
-                CollectionAssert.Contains(data.doorsUnlocked, "DameAvel", "the derived unlock list is written for inspection");
-                CollectionAssert.DoesNotContain(data.doorsUnlocked, "Odran");
+                // The written vocabulary is the warden SaveId (the boss's own id), not the arena scene id: one id per
+                // warden, the same one gameplay writes. Literals on purpose - this is the on-disk format.
+                CollectionAssert.Contains(data.bossesDefeated, "morrowfang");
+                CollectionAssert.Contains(data.bossesDefeated, "behemoth");
+                Assert.AreEqual(2, data.bossesDefeated.Count, "one id per cleared warden, with no scene-id alias beside it");
+                CollectionAssert.Contains(data.doorsUnlocked, "avel", "the derived unlock list is written for inspection");
+                CollectionAssert.DoesNotContain(data.doorsUnlocked, "odran");
 
                 GameObject other = new GameObject("progression2");
                 try
@@ -224,6 +226,35 @@ namespace Bellwrought.Tests.EditMode.Hub
                     Assert.IsTrue(reloaded.IsUnlocked(WardenId.MourningPair));
                 }
                 finally { Object.DestroyImmediate(other); }
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>
+        /// Wave D, D-6 follow-up. A save written before the hub wrote canonical ids carries the arena scene id.
+        /// WardenTable.Parse still reads it, and the next write replaces it with the boss's own id rather than
+        /// listing the warden twice - which is also what lets an un-clear remove the clear for good.
+        /// </summary>
+        [Test]
+        public void ALegacySceneIdIsReadThenRewrittenAsTheCanonicalId()
+        {
+            GameObject go = new GameObject("progression");
+            try
+            {
+                HubProgressionService service = go.AddComponent<HubProgressionService>();
+                SaveData data = new SaveData();
+                data.bossesDefeated.Add("Morrowfang");                  // as a pre-D-6 vessel.json has it
+                service.ReadSave(data);
+                Assert.IsTrue(service.IsCleared(WardenId.Morrowfang), "an older save must still read as a clear");
+
+                service.WriteSave(data);
+                CollectionAssert.AreEqual(new[] { "morrowfang" }, data.bossesDefeated,
+                    "the write migrates the alias instead of listing Morrowfang twice");
+
+                service.SetClearedMask(0);
+                service.WriteSave(data);
+                CollectionAssert.IsEmpty(data.bossesDefeated,
+                    "an un-clear must remove the id, or the next load resurrects the clear from the alias");
             }
             finally { Object.DestroyImmediate(go); }
         }

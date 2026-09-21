@@ -5,7 +5,7 @@
 //     FramingGroup            CinemachineTargetGroup (player + lock target [+ cue anchor])
 //     CM_Lab                  CinemachineCamera, CinemachinePositionComposer, CinemachineGroupFraming (disabled), CinemachineImpulseListener
 //     CM_Arena                as CM_Lab + CinemachineDeoccluder (CameraCollision layer)
-//     CM_Hub                  CinemachineCamera, CinemachinePositionComposer, CinemachineImpulseListener
+//     CM_Hub                  as CM_Lab minus group framing + CinemachineDeoccluder (Wave D / D-3)
 //     CueProbe                empty transform (reframe anchor for cues known only by world position)
 using Unity.Cinemachine;
 using UnityEngine;
@@ -48,7 +48,13 @@ namespace Bellwrought.Camera
 
             CinemachineCamera lab = BuildVcam(root, CameraRigRoot.LabCameraName, true, false);
             CinemachineCamera arena = BuildVcam(root, CameraRigRoot.ArenaCameraName, true, true);
-            CinemachineCamera hub = BuildVcam(root, CameraRigRoot.HubCameraName, false, false);
+            // The hub profile has always said collision = true, and until Wave D that was a silent no-op: CameraModeService
+            // .Apply toggles `deoccluder.enabled` on whatever CinemachineDeoccluder the live vcam has, and CM_Hub had none.
+            // It is not decorative. Standing at the south-west Warden Door (210°) the camera→player segment passes through
+            // that door's own 4 m volume at y = 3.16 m, and at the 270° door at y = 3.30 m: at two of the six doors the
+            // player is drawn behind their own door, at every dolly distance (the crossing height follows the fixed camera
+            // direction, not the distance). The other four are clear. Measured in CameraHubFramingTests.
+            CinemachineCamera hub = BuildVcam(root, CameraRigRoot.HubCameraName, false, true, true);
 
             GameObject probe = Child(root, CameraRigRoot.CueProbeName);
 
@@ -78,7 +84,49 @@ namespace Bellwrought.Camera
             return go;
         }
 
+        /// <summary>
+        /// The obstacle-avoidance rules, which differ by context because the geometry does.
+        /// <para>
+        /// ARENA (<paramref name="hubProfile"/> false) keeps <c>PullCameraForward</c>: the courtyard wall is 2.4 m and the
+        /// fight happens inside it, so a pull is short and the authored 2.5D angle survives — which matters, because the
+        /// boss's own off-screen gate reads the pose the deoccluder produces (R-033).
+        /// </para>
+        /// <para>
+        /// HUB uses <c>PreserveCameraDistance</c>. Measured (CameraHubFramingTests): standing at the south-west Warden Door
+        /// the camera→player segment passes through the door's 4 m volume at y = 3.16 m, and a plain pull-forward resolves
+        /// that by dragging the camera from 19.0 m to 2.4 m — a 16.6 m zoom lurch every time the player walks up to a door,
+        /// which is a worse defect than the one it fixes. PreserveCameraDistance clears the leaf and restores the distance, so the
+        /// camera rides over the obstruction instead of diving at the player. MinimumOcclusionTime keeps a one-frame sliver
+        /// (a colonnade column, a plaque post) from moving anything at all.
+        /// </para>
+        /// </summary>
+        public static CinemachineDeoccluder AddDeoccluder(GameObject go, bool hubProfile)
+        {
+            CinemachineDeoccluder deocc = go.AddComponent<CinemachineDeoccluder>();
+            int layer = LayerMask.NameToLayer(LayerNames.CameraCollision);
+            deocc.CollideAgainst = layer >= 0 ? (LayerMask)(1 << layer) : (LayerMask)0;
+            deocc.MinimumDistanceFromTarget = hubProfile ? 1.0f : 0.3f;
+            CinemachineDeoccluder.ObstacleAvoidance avoid = deocc.AvoidObstacles;
+            avoid.Enabled = true;
+            avoid.Strategy = hubProfile
+                ? CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PreserveCameraDistance
+                : CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
+            avoid.CameraRadius = hubProfile ? 0.35f : 0.4f;
+            avoid.DistanceLimit = 0f;
+            avoid.MinimumOcclusionTime = hubProfile ? 0.12f : 0f;
+            avoid.SmoothingTime = hubProfile ? 0.3f : 0.2f;
+            avoid.Damping = hubProfile ? 0.5f : 0.4f;
+            avoid.DampingWhenOccluded = hubProfile ? 0.15f : 0.1f;
+            deocc.AvoidObstacles = avoid;
+            return deocc;
+        }
+
         private static CinemachineCamera BuildVcam(GameObject parent, string name, bool groupFraming, bool deoccluder)
+        {
+            return BuildVcam(parent, name, groupFraming, deoccluder, false);
+        }
+
+        private static CinemachineCamera BuildVcam(GameObject parent, string name, bool groupFraming, bool deoccluder, bool hubProfile)
         {
             GameObject go = Child(parent, name);
             go.transform.rotation = Quaternion.Euler(52f, 45f, 0f); // spec §11.1 starting pitch/yaw; CameraModeService.SetArenaOrientation overrides
@@ -117,23 +165,7 @@ namespace Bellwrought.Camera
                 framing.DollyRange = new Vector2(-1.5f, 1.5f);
             }
 
-            if (deoccluder)
-            {
-                CinemachineDeoccluder deocc = go.AddComponent<CinemachineDeoccluder>();
-                int layer = LayerMask.NameToLayer(LayerNames.CameraCollision);
-                deocc.CollideAgainst = layer >= 0 ? (LayerMask)(1 << layer) : (LayerMask)0;
-                deocc.MinimumDistanceFromTarget = 0.3f;
-                CinemachineDeoccluder.ObstacleAvoidance avoid = deocc.AvoidObstacles;
-                avoid.Enabled = true;
-                avoid.Strategy = CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
-                avoid.CameraRadius = 0.4f;
-                avoid.DistanceLimit = 0f;
-                avoid.MinimumOcclusionTime = 0f;
-                avoid.SmoothingTime = 0.2f;
-                avoid.Damping = 0.4f;
-                avoid.DampingWhenOccluded = 0.1f;
-                deocc.AvoidObstacles = avoid;
-            }
+            if (deoccluder) AddDeoccluder(go, hubProfile);
 
             CinemachineImpulseListener listener = go.AddComponent<CinemachineImpulseListener>();
             CameraImpulseService.ConfigureListener(listener);

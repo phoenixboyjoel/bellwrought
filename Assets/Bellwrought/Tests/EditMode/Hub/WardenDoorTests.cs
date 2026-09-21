@@ -245,7 +245,15 @@ namespace Bellwrought.Tests.EditMode.Hub
             SettingsAlcove settings = settingsGo.AddComponent<SettingsAlcove>();
             settings.ConfigureReach(Vector3.zero, CloisterLayout.InteractRadius);
             settings.Bind(_context);
-            StringAssert.Contains("READ-ONLY", settings.StatusLine, "§14.2 station 7 has no editable menu yet and must say so");
+            // D3 (Wave D) built the editable menu, so the alcove stopped advertising READ-ONLY — that claim is now
+            // false and a test asserting it would be pinning a defect. What it must still do is be honest when there
+            // is nothing behind it: this fixture builds no GameFlow, so there is no settings document to read and no
+            // screen to open, and the plate says exactly that instead of offering a dead prompt.
+            StringAssert.DoesNotContain("READ-ONLY", settings.StatusLine, "§14.2 station 7 has an editable menu as of D3");
+            StringAssert.Contains("No SettingsService", settings.StatusLine, "with no GameFlow there is nothing to show");
+            Assert.IsFalse(settings.CanInteract, "nothing to open and nothing to page through");
+            Assert.IsFalse(settings.CanOpenScreen, "no menu stack registered an opener in this fixture");
+            Assert.AreEqual("", settings.PromptLine);
         }
 
         [Test]

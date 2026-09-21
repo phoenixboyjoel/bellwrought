@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="22" result="Passed" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:48Z" duration="23.0887008">
+  <test-suite type="TestSuite" id="1260" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="162" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:48Z" duration="23.088701" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1220" name="Bellwrought.Tests.PlayMode.Menus.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Menus.dll" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:31Z" duration="6.475047" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="45348" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1221" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:31Z" duration="6.474561" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1222" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:31Z" duration="6.474266" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1223" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:31Z" duration="6.474002" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1224" name="Menus" fullname="Bellwrought.Tests.PlayMode.Menus" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:31Z" duration="6.473697" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1207" name="MenuInputTests" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:27Z" duration="2.573695" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Menus" />
+                </properties>
+                <test-case id="1208" name="EscapeTogglesThePauseMenuExactlyOncePerPress" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.EscapeTogglesThePauseMenuExactlyOncePerPress" methodname="EscapeTogglesThePauseMenuExactlyOncePerPress" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="1724040809" result="Passed" start-time="2026-09-21 00:46:24Z" end-time="2026-09-21 00:46:26Z" duration="1.421330" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-de29ed4e0358480a89aed5700865c8fb
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Sim] catch-up dropped after 4 steps (real delta 0.0740998983383179 s)
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1210" name="KeyboardAndPadBothMoveTheFocusAndSubmitTheRow" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.KeyboardAndPadBothMoveTheFocusAndSubmitTheRow" methodname="KeyboardAndPadBothMoveTheFocusAndSubmitTheRow" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="709881526" result="Passed" start-time="2026-09-21 00:46:26Z" end-time="2026-09-21 00:46:26Z" duration="0.382931" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-f38909acf79745ecab5df1808b8ae98a
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1211" name="PausingDoesNotSwallowTheFirstPressAfterUnpause" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.PausingDoesNotSwallowTheFirstPressAfterUnpause" methodname="PausingDoesNotSwallowTheFirstPressAfterUnpause" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="902720186" result="Passed" start-time="2026-09-21 00:46:26Z" end-time="2026-09-21 00:46:27Z" duration="0.378973" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-a0c224b064694ba1b000408bf02fd8d3
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1209" name="StartOnThePadOpensTheSameMenu" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.StartOnThePadOpensTheSameMenu" methodname="StartOnThePadOpensTheSameMenu" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="2124457940" result="Passed" start-time="2026-09-21 00:46:27Z" end-time="2026-09-21 00:46:27Z" duration="0.380235" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-67bc32e6c03b4acf8796ecc487d509a3
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1212" name="PauseMenuTests" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 00:46:27Z" end-time="2026-09-21 00:46:31Z" duration="3.898878" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Menus" />
+                </properties>
+                <test-case id="1214" name="EscapeOpensThePauseMenuFreezesTheClockAndResumesCleanly" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.EscapeOpensThePauseMenuFreezesTheClockAndResumesCleanly" methodname="EscapeOpensThePauseMenuFreezesTheClockAndResumesCleanly" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="629725324" result="Passed" start-time="2026-09-21 00:46:27Z" end-time="2026-09-21 00:46:28Z" duration="1.420297" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-eb73aa9ca80e4706beddffd49356e5ad
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1216" name="ResumeClosesEverythingFromASubScreen" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.ResumeClosesEverythingFromASubScreen" methodname="ResumeClosesEverythingFromASubScreen" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="2131915206" result="Passed" start-time="2026-09-21 00:46:28Z" end-time="2026-09-21 00:46:29Z" duration="0.318984" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-493b0ac11a07409795ddaa15d99bc846
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1217" name="ReturnToHubFromTheArenaAsksFirstAndThenGoesHome" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.ReturnToHubFromTheArenaAsksFirstAndThenGoesHome" methodname="ReturnToHubFromTheArenaAsksFirstAndThenGoesHome" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="1052525226" result="Passed" start-time="2026-09-21 00:46:29Z" end-time="2026-09-21 00:46:29Z" duration="0.491728" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="300000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-0869eeea64ac4065a22af383f37f8796
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+
+IgnoreFailingMessages:true
+[Scene] unloaded Title
+[Arena] wired (Bootstrap driver, Morrowfang, Hound of the First Toll, camera Arena, live vcam CM_Arena, HUD present, threshold 9.0 m, warnings 0)
+[Scene] ready Morrowfang (Arena)
+[Scene] unloaded Morrowfang
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1215" name="SettingsPushesAndEscapeBacksOutOneLevelAtATime" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.SettingsPushesAndEscapeBacksOutOneLevelAtATime" methodname="SettingsPushesAndEscapeBacksOutOneLevelAtATime" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="370936517" result="Passed" start-time="2026-09-21 00:46:29Z" end-time="2026-09-21 00:46:30Z" duration="0.324933" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-6e2a1f0c2cc04729a565bea5dbe59ca5
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1218" name="TheCurtainCoversTheTransitionInsteadOfCuttingToIt" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.TheCurtainCoversTheTransitionInsteadOfCuttingToIt" methodname="TheCurtainCoversTheTransitionInsteadOfCuttingToIt" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="1694228290" result="Passed" start-time="2026-09-21 00:46:30Z" end-time="2026-09-21 00:46:31Z" duration="0.898668" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-15b7f4a75d8c4001a10c06efbd0baf66
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1219" name="TheStackIsTheOnlyOneAndItSurvivesEveryContentScene" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.TheStackIsTheOnlyOneAndItSurvivesEveryContentScene" methodname="TheStackIsTheOnlyOneAndItSurvivesEveryContentScene" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="562386040" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:31Z" duration="0.320560" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-4305fd49d2a6422f8b0adc0c5de5b585
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+[Hub] wired (Bootstrap driver, 16 stations, warnings 0)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1213" name="TheTitleScreenIsUpOnTheTitleState" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.TheTitleScreenIsUpOnTheTitleState" methodname="TheTitleScreenIsUpOnTheTitleState" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="1747959458" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:31Z" duration="0.121651" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-9771baacab6140dba82f1cfc5a3ba4e6
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+[Scene] ready Title (Title)
+[Boot] Title ready
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1252" name="Bellwrought.Tests.PlayMode.Settings.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Settings.dll" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:48Z" duration="16.606385" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="45348" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1253" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:48Z" duration="16.606054" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1254" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:48Z" duration="16.605805" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1255" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:48Z" duration="16.605565" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1256" name="Settings" fullname="Bellwrought.Tests.PlayMode.Settings" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:48Z" duration="16.605305" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1240" name="SettingsApplyTests" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:48Z" duration="16.604977" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Settings" />
+                </properties>
+                <test-case id="1244" name="ADisplayChangeReachesTheBackendAndOnlyWindowChangesRedoTheWindow" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.ADisplayChangeReachesTheBackendAndOnlyWindowChangesRedoTheWindow" methodname="ADisplayChangeReachesTheBackendAndOnlyWindowChangesRedoTheWindow" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="878934459" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:31Z" duration="0.016902" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-4af7127df3af474591eb31cd3b35a480\settings.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-4af7127df3af474591eb31cd3b35a480\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1243" name="AnAccessibilityChangeReachesTheLiveService" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.AnAccessibilityChangeReachesTheLiveService" methodname="AnAccessibilityChangeReachesTheLiveService" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="661608919" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:31Z" duration="0.003412" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-3337063798304c30866674a69e5acbf7\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1246" name="AnAccessibilityServiceBornLaterAdoptsTheDocument" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.AnAccessibilityServiceBornLaterAdoptsTheDocument" methodname="AnAccessibilityServiceBornLaterAdoptsTheDocument" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="690910458" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:31Z" duration="0.005274" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-f35ba2efda1d483d993b4030ff1be8e4\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1242" name="AnAudioChangeReachesTheLiveRouter" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.AnAudioChangeReachesTheLiveRouter" methodname="AnAudioChangeReachesTheLiveRouter" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="2104760027" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:31Z" duration="0.003941" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-de92e513c9054de5a75769508c7ef81c\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1241" name="BindingTheServiceAppliesEverythingOnce" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.BindingTheServiceAppliesEverythingOnce" methodname="BindingTheServiceAppliesEverythingOnce" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="2000357412" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:31Z" duration="0.001761" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1251" name="KeepingTheDisplayModeStopsTheCountdown" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.KeepingTheDisplayModeStopsTheCountdown" methodname="KeepingTheDisplayModeStopsTheCountdown" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="567201256" result="Passed" start-time="2026-09-21 00:46:31Z" end-time="2026-09-21 00:46:32Z" duration="1.504391" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1249" name="TheDisplayRevertFiresAtTimeScaleZero" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.TheDisplayRevertFiresAtTimeScaleZero" methodname="TheDisplayRevertFiresAtTimeScaleZero" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="564431085" result="Passed" start-time="2026-09-21 00:46:32Z" end-time="2026-09-21 00:46:47Z" duration="15.003795" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1245" name="TheEventBusSubscriptionIsLiveWhenAFlowIsPresent" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.TheEventBusSubscriptionIsLiveWhenAFlowIsPresent" methodname="TheEventBusSubscriptionIsLiveWhenAFlowIsPresent" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="842963396" result="Passed" start-time="2026-09-21 00:46:47Z" end-time="2026-09-21 00:46:48Z" duration="0.012743" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-761d384e44e944d99ef4557ebad43e1c\flow
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-761d384e44e944d99ef4557ebad43e1c\flow\settings.json
+[Title] Bootstrap (GameFlow) is not loaded: the title renders but Continue/Settings/Quit are unavailable in this session
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1250" name="TheGeneratedBootstrapOpensTheRealScreenFromTheHubAlcove" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.TheGeneratedBootstrapOpensTheRealScreenFromTheHubAlcove" methodname="TheGeneratedBootstrapOpensTheRealScreenFromTheHubAlcove" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="466680488" result="Passed" start-time="2026-09-21 00:46:48Z" end-time="2026-09-21 00:46:48Z" duration="0.031857" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 Development b8f7d6c* 2026-09-07 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-8fd65b6e36934fb4b9630b8238e02439\boot
+[Settings] duplicate SettingsRuntime in scene 'Bootstrap' destroyed; Bootstrap owns it
+[Flow] pause refused in state Boot (transitioning)
+[Title] ready (v0.1.0 Development b8f7d6c* 2026-09-07)
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1248" name="ThereIsNoSeparateAccessibilityFileOnDisk" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.ThereIsNoSeparateAccessibilityFileOnDisk" methodname="ThereIsNoSeparateAccessibilityFileOnDisk" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="648187422" result="Passed" start-time="2026-09-21 00:46:48Z" end-time="2026-09-21 00:46:48Z" duration="0.004655" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-8ae07ea6a9c14749b6f3fee1b0567fc6\settings.json
+]]></output>
+                </test-case>
+                <test-case id="1247" name="WritingThroughPresentationLandsInTheDocumentAndStops" fullname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests.WritingThroughPresentationLandsInTheDocumentAndStops" methodname="WritingThroughPresentationLandsInTheDocumentAndStops" classname="Bellwrought.Tests.PlayMode.Settings.SettingsApplyTests" runstate="Runnable" seed="525574898" result="Passed" start-time="2026-09-21 00:46:48Z" end-time="2026-09-21 00:46:48Z" duration="0.013748" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-b972769f925f477b80e62693e21fd5b2\settings.json
+[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-d3-b972769f925f477b80e62693e21fd5b2\settings.json
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

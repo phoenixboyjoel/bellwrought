@@ -194,6 +194,19 @@ namespace Bellwrought.Combat
             return false;
         }
 
+        /// <summary>
+        /// True once this attack instance has registered a hit on ANY target. D-7: this is the "after contact" fact the
+        /// boss motion rules ask about ("the boss slides no more than 0.5 m after contact", spec §16.5). It is simulation
+        /// state, not a presentation event, so an attacker's motor can read it without subscribing to the bus and without
+        /// a second copy of the truth.
+        /// </summary>
+        public bool HasHitAnything(AttackInstanceId instance)
+        {
+            if (instance.IsNone) return false;
+            ref InstanceRecord r = ref RecordFor(instance, false);
+            return r.Id == instance && r.HitCount > 0;
+        }
+
         public bool HasDeflected(AttackInstanceId instance, CombatantId target)
         {
             if (instance.IsNone) return false;
@@ -386,7 +399,14 @@ namespace Bellwrought.Combat
             if (breakOnDeflect && breakable != null && attack.PerfectGuardBreakDamage > 0f && !breakable.BreakLocked && _director.BreakAllowed(attacker.Id, now))
             {
                 bool lockedBefore = breakable.BreakLocked;
-                breakDealt = breakable.ApplyBreak(attack.PerfectGuardBreakDamage, in ctx);
+                // D-6: the Break goes to the ATTACKER, and no hurtbox of the attacker was touched — the guard was. Passing
+                // the contact's hurtbox index (the GUARDIAN's) made an attacker-side IBreakable scale the deflect Break by
+                // whichever of its own hurtboxes happened to share that index: Morrowfang's authored 18 arrived as 22.5,
+                // because the player's body is hurtbox 0 and so is the hound's head (×1.25). Latent until D-6, because no
+                // NPC attack could ever be deflected. -1 is "no hurtbox", which every IBreakable already treats as ×1.
+                HitContext attackerCtx = new HitContext(ctx.Tick, ctx.Instance, ctx.Attacker, ctx.Target, ctx.AttackIdHash,
+                    ctx.ChargeFraction, ctx.Zone, ctx.Surface, ctx.Band, ctx.Point, ctx.Normal, -1);
+                breakDealt = breakable.ApplyBreak(attack.PerfectGuardBreakDamage, in attackerCtx);
                 if (!lockedBefore && breakable.BreakLocked) GrantBreakToll(target, request.Instance, now);
             }
             float toll = 0f;

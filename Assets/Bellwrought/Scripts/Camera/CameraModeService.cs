@@ -21,6 +21,11 @@ namespace Bellwrought.Camera
     [DefaultExecutionOrder(-1400)]
     public sealed class CameraModeService : MonoBehaviour
     {
+        /// <summary>Spec §11.1 starting yaw (42–48°). The authored azimuth every fixed-angle prop in the hub is built for.</summary>
+        public const float DefaultArenaYawDegrees = 45f;
+        /// <summary>Spec §11.1 starting pitch (48–56°).</summary>
+        public const float DefaultArenaPitchDegrees = 52f;
+
         public const float PlayerGroupRadius = 0.6f;
         public const float TargetGroupRadius = 1.2f;
         public const float CueGroupRadius = 1.0f;
@@ -47,6 +52,24 @@ namespace Bellwrought.Camera
         public const float FramingSmoothSeconds = 0.22f;
         /// <summary>Hard lock re-frames faster than the free camera: the lock press must read as an act (§7 lock framing).</summary>
         public const float LockFramingSmoothSeconds = 0.10f;
+        /// <summary>Degrees of yaw per unit of mouse delta at sensitivity 1 (a 400 px flick sweeps the hub camera about a quarter turn).</summary>
+        public const float MouseOrbitDegreesPerUnit = 0.22f;
+        /// <summary>Degrees of yaw per second at full stick deflection and sensitivity 1.</summary>
+        public const float PadOrbitDegreesPerSecond = 140f;
+        /// <summary>Normalized zoom bias per second at full axis deflection (about 1.4 s from the authored distance to either end of the band).</summary>
+        public const float ZoomBiasPerSecond = 0.7f;
+        /// <summary>Normalized zoom bias per mouse-wheel notch at sensitivity 1 (four notches crosses the band).</summary>
+        public const float MouseZoomBiasPerNotch = 0.25f;
+        /// <summary>Safe-frame margin the combat orbit governor adds on top of the profile's, to cover the composer's damping lag (R-033).</summary>
+        public const float OrbitSafetyMarginBonus = 0.04f;
+        /// <summary>Resolution of the governor's walk from the requested offset down to zero (12 steps = 1° at the shipped allowance).</summary>
+        public const int OrbitSafetySteps = 12;
+        /// <summary>
+        /// BossPerception.SafeFrameMargin — the margin the boss's own attack gate uses. Duplicated here rather than
+        /// referenced because Bellwrought.Bosses must never be visible from Camera (SHARED_CONTRACTS §9), and it is the
+        /// FLOOR the governor falls back to, never a value it relaxes past.
+        /// </summary>
+        public const float GateSafeFrameMargin = 0.06f;
 
         [SerializeField, Tooltip("One profile per CameraMode, indexed by the enum value.")]
         private CameraModeProfile[] profiles = CameraModeProfile.Defaults();
@@ -59,8 +82,8 @@ namespace Bellwrought.Camera
         [SerializeField, Tooltip("Rig-owned transform moved to a cue's world position when a reframe has no registered anchor.")]
         private Transform cueProbe;
         [SerializeField] private CameraContext context = CameraContext.Lab;
-        [SerializeField, Tooltip("Spec §11.1 yaw 42–48°.")] private float arenaYawDegrees = 45f;
-        [SerializeField, Tooltip("Spec §11.1 pitch 48–56°.")] private float arenaPitchDegrees = 52f;
+        [SerializeField, Tooltip("Spec §11.1 yaw 42–48°.")] private float arenaYawDegrees = DefaultArenaYawDegrees;
+        [SerializeField, Tooltip("Spec §11.1 pitch 48–56°.")] private float arenaPitchDegrees = DefaultArenaPitchDegrees;
         [SerializeField, Tooltip("Settings: soft-lock strength > 0 (mouse/keyboard default).")] private bool softLockEnabled = true;
 
         private struct LockTarget
@@ -92,6 +115,19 @@ namespace Bellwrought.Camera
         private bool _framingSeeded;
         private FramingSolution _lastFraming;
         private bool _hasFraming;
+
+        // ---- player camera control (O-D1) and the settings that shape it. Every one of these had zero consumers before
+        // Wave D: SettingsData.camera was a document nothing read (D-5).
+        private CameraOrbitState _orbit;
+        private float _appliedOrbitYaw;
+        private float _mouseSensitivity = 1f;
+        private float _padSensitivityX = 1f;
+        private float _padSensitivityY = 1f;
+        private bool _invertX;
+        private bool _invertY;
+        private bool _autoRecenter = true;
+        private float _aimLeadScale = 1f;
+        private float _bossFramingIntensity = 1f;
 
         /// <summary>from, to, reason.</summary>
         public event Action<CameraMode, CameraMode, CameraModeReason> ModeChanged;
@@ -140,6 +176,31 @@ namespace Bellwrought.Camera
             return profiles[i];
         }
 
+        /// <summary>
+        /// Per-boss zoom band (§16.3), validated before it is committed. Scene generators should use this rather than
+        /// mutating the object <see cref="ProfileFor"/> hands back: that returns a LIVE reference into this service's own
+        /// profile array, so an in-place edit is a write to whatever object the caller happens to be holding — safe today
+        /// only because the arena generator instantiates the rig prefab first, and one refactor away from writing the
+        /// shared asset. This overload clones, applies, validates and only then commits, and reports the rejection.
+        /// </summary>
+        public bool SetZoomBand(CameraMode mode, float zoomMin, float zoomMax, out string problem)
+        {
+            CameraModeProfile current = ProfileFor(mode);
+            if (Mathf.Approximately(current.zoomMin, zoomMin) && Mathf.Approximately(current.zoomMax, zoomMax))
+            {
+                problem = null;
+                return false; // already there: nothing to record
+            }
+            CameraModeProfile candidate = current.Clone();
+            candidate.zoomMin = zoomMin;
+            candidate.zoomMax = zoomMax;
+            candidate.distance = Mathf.Clamp(candidate.distance, zoomMin, zoomMax);
+            if (!candidate.IsWithinSpec(out problem)) return false;
+            profiles[(int)mode] = candidate;
+            if (mode == _mode) Apply(_mode);
+            return true;
+        }
+
         public CinemachineCamera LiveCamera
         {
             get
@@ -177,6 +238,10 @@ namespace Bellwrought.Camera
             context = ctx;
             if (ctx == CameraContext.Hub && !CameraModeRules.IsTerminal(_mode)) _mode = CameraMode.Hub;
             else if (ctx != CameraContext.Hub && _mode == CameraMode.Hub) _mode = BaseCombatMode();
+            // A context change is a new room: the player's orbit and dolly do not follow them through the door.
+            _orbit.SnapToCentre();
+            ApplyOrientation();
+            PullSettings();
             Apply(_mode);
         }
 
@@ -296,6 +361,136 @@ namespace Bellwrought.Camera
             if (CameraModeRules.IsCombat(_mode)) RequestMode(BaseCombatMode(), CameraModeReason.LockChanged);
         }
 
+        // ------------------------------------------------------------------ player camera control (O-D1)
+        //
+        // The three names below are the surface Wave D fixed for the input lane (D5: CameraOrbit Vector2, CameraZoom Axis,
+        // CameraRecenter Button). They are ABSOLUTE setters — degrees and a normalized bias — so a test can put the camera
+        // exactly where it wants it. Input is a rate, not a position, so the lane should drive OrbitFromInput/ZoomFromInput
+        // instead: those are the ones that consume mouseSensitivity, controllerSensitivityX/Y and invertX/Y, and a caller
+        // that goes straight to SetOrbit silently bypasses every one of those settings.
+
+        /// <summary>Yaw offset from the authored arena angle, degrees. Clamped to the live mode's allowance (free in the hub).</summary>
+        public void SetOrbit(float yawOffsetDegrees)
+        {
+            _orbit.SetYaw(yawOffsetDegrees, OrbitTuning());
+            ApplyOrientation();
+        }
+
+        /// <summary>Dolly bias across the mode's zoom range: −1 = zoomMin, 0 = the authored distance, +1 = zoomMax. Hub only; a fight keeps the authored distance.</summary>
+        public void SetZoomBias(float bias)
+        {
+            _orbit.SetZoomBias(bias, OrbitTuning());
+        }
+
+        /// <summary>Put the camera back behind the authored angle and distance (the CameraRecenter button).</summary>
+        public void Recenter()
+        {
+            _orbit.Recenter();
+        }
+
+        /// <summary>
+        /// The orbit path the input lane should use: a raw look vector, whether it came from a mouse delta (pixels, already
+        /// frame-scaled) or a stick (−1..1, integrated over time), and the frame's delta time. Applies sensitivity and
+        /// inversion from SettingsData.camera. Only the X axis moves: spec §11.1 forbids user-controlled vertical orbit.
+        /// </summary>
+        public void OrbitFromInput(Vector2 look, bool fromMouse, float deltaSeconds)
+        {
+            CameraOrbitTuning t = OrbitTuning();
+            if (t.YawLimitDegrees <= 0f) return;
+            float x = _invertX ? -look.x : look.x;
+            float degrees = fromMouse
+                ? x * MouseOrbitDegreesPerUnit * _mouseSensitivity
+                : x * PadOrbitDegreesPerSecond * _padSensitivityX * Mathf.Max(0f, deltaSeconds);
+            if (Mathf.Abs(degrees) < 1e-5f) return;
+            _orbit.AddYaw(degrees, t);
+            ApplyOrientation();
+        }
+
+        /// <summary>
+        /// ICameraControl.ZoomFromInput. <paramref name="axis"/> is positive for CLOSER, which is the opposite sign to the
+        /// dolly bias (+1 = zoomMax = further out), so it is negated here. A wheel notch is an impulse and is NOT
+        /// multiplied by frame time; a held axis is a rate and is.
+        /// <para>
+        /// controllerSensitivityY scales it because the pad binding is a Y axis, but invertY deliberately does not: that
+        /// setting means "invert vertical LOOK", and inverting a zoom because the player prefers inverted look would be a
+        /// surprise, not a preference.
+        /// </para>
+        /// </summary>
+        public void ZoomFromInput(float axis, bool fromMouse, float deltaSeconds)
+        {
+            if (Mathf.Abs(axis) < 1e-5f) return;
+            float delta = fromMouse
+                ? -axis * MouseZoomBiasPerNotch * _mouseSensitivity
+                : -axis * ZoomBiasPerSecond * _padSensitivityY * Mathf.Max(0f, deltaSeconds);
+            _orbit.AddZoomBias(delta, OrbitTuning());
+        }
+
+        /// <summary>Degrees the player has orbited away from the authored arena yaw (what they asked for).</summary>
+        public float OrbitYawDegrees => _orbit.YawOffsetDegrees;
+        /// <summary>Degrees the camera actually took, after the combat safe-frame governor. Equal to <see cref="OrbitYawDegrees"/> in the hub.</summary>
+        public float AppliedOrbitYawDegrees => _appliedOrbitYaw;
+        /// <summary>Normalized dolly bias, −1..+1.</summary>
+        public float ZoomBias => _orbit.ZoomBias;
+        /// <summary>The live mode's bound on |orbit yaw|. 180 in the hub, <see cref="CameraModeProfile.CombatOrbitAllowanceDegrees"/> in a fight, 0 where the camera is the author's.</summary>
+        public float OrbitLimitDegrees => OrbitTuning().YawLimitDegrees;
+        /// <summary>True while the yaw offset is easing back to the authored angle.</summary>
+        public bool IsRecentering => _orbit.IsRecentering;
+        /// <summary>The camera distance the framing request starts from, after the dolly bias.</summary>
+        public float BiasedDistance
+        {
+            get
+            {
+                CameraModeProfile p = ProfileFor(_mode);
+                return _orbit.DistanceFor(p.distance, Mathf.Min(p.zoomMin, p.distance), Mathf.Max(p.zoomMax, p.distance));
+            }
+        }
+
+        private CameraOrbitTuning OrbitTuning()
+        {
+            return ProfileFor(_mode).OrbitTuning(_autoRecenter);
+        }
+
+        // ------------------------------------------------------------------ settings (SettingsData.camera finally has a reader)
+
+        /// <summary>
+        /// Applies the camera section of the settings document. Before Wave D every field here was written to disk, clamped,
+        /// versioned, migrated — and read by nothing but a hub plaque that printed it (D-5). The shake percent and reduced
+        /// motion go to the impulse budget, the sensitivities and inversion to the orbit, autoRecenter to the ease,
+        /// softLockStrength to the combat mode, aimLead to the composer offset and bossFramingIntensity to the framing pull.
+        /// </summary>
+        public void ApplyCameraSettings(SettingsData settings)
+        {
+            if (settings == null) return;
+            settings.NormalizeSections();
+            SettingsData.CameraSettings c = settings.camera;
+            _mouseSensitivity = Mathf.Clamp(c.mouseSensitivity, 0.1f, 5f);
+            _padSensitivityX = Mathf.Clamp(c.controllerSensitivityX, 0.1f, 5f);
+            _padSensitivityY = Mathf.Clamp(c.controllerSensitivityY, 0.1f, 5f);
+            _invertX = c.invertX;
+            _invertY = c.invertY;
+            _autoRecenter = c.autoRecenter;
+            _aimLeadScale = Mathf.Clamp01(c.aimLead);
+            _bossFramingIntensity = Mathf.Clamp01(c.bossFramingIntensity);
+            if (impulseService != null)
+            {
+                impulseService.SetShakeScale(Mathf.Clamp01(c.cameraShakePercent / 100f));
+                impulseService.SetReducedMotion(settings.accessibility != null && settings.accessibility.reducedMotion);
+            }
+            bool soft = c.softLockStrength > 0f;
+            if (soft != softLockEnabled) SetSoftLockEnabled(soft);
+            else Apply(_mode);
+        }
+
+        /// <summary>Pulls the current settings document from the flow's SettingsService, if one exists yet. Safe in tests and in scenes opened on their own.</summary>
+        private void PullSettings()
+        {
+            GameFlow flow = GameFlow.Current;
+            if (flow == null) return;
+            SettingsService service = flow.Settings;
+            if (service == null || service.Current == null) return;
+            ApplyCameraSettings(service.Current);
+        }
+
         // ------------------------------------------------------------------ authority
 
         /// <summary>The single entry point for mode changes. Returns false when the rules refuse the request.</summary>
@@ -321,6 +516,8 @@ namespace Bellwrought.Camera
             _reframeAnchor = null;
             _reframeUntilTick = long.MinValue;
             _pendingCueId = null;
+            _orbit.SnapToCentre();
+            ApplyOrientation();
             RequestMode(context == CameraContext.Hub ? CameraMode.Hub : BaseCombatMode(), CameraModeReason.Reset);
         }
 
@@ -390,18 +587,78 @@ namespace Bellwrought.Camera
 
         // ------------------------------------------------------------------ apply
 
+        /// <summary>
+        /// Writes the authored arena angle plus the player's yaw orbit onto every vcam. Pitch is never touched: §11.1's
+        /// "no user-controlled vertical orbit during combat" is enforced by there being no vertical orbit at all.
+        /// <para>
+        /// The composer derives the camera POSITION from this rotation, so writing yaw here is the whole orbit: the camera
+        /// swings around the tracking point at the current dolly distance, the framing solver re-solves against the new
+        /// rotation on the same frame (it reads <c>live.transform.rotation</c>), and CameraFrameService snapshots the pose
+        /// that actually rendered — which is why the orbit bound, not the safe-frame margin, is what keeps R-033 closed.
+        /// </para>
+        /// </summary>
         private void ApplyOrientation()
         {
-            Quaternion rot = Quaternion.Euler(arenaPitchDegrees, arenaYawDegrees, 0f);
+            _appliedOrbitYaw = ResolveAppliedOrbit(_orbit.YawOffsetDegrees);
+            Quaternion rot = RotationFor(_appliedOrbitYaw);
             if (labCamera != null) labCamera.transform.rotation = rot;
             if (arenaCamera != null) arenaCamera.transform.rotation = rot;
             if (hubCamera != null) hubCamera.transform.rotation = rot;
+        }
+
+        /// <summary>The authored arena angle with a yaw offset applied. Pitch is never a function of input.</summary>
+        public Quaternion RotationFor(float yawOffsetDegrees)
+        {
+            return Quaternion.Euler(arenaPitchDegrees, arenaYawDegrees + yawOffsetDegrees, 0f);
+        }
+
+        /// <summary>
+        /// How much of the player's requested orbit the camera may actually take, given that the boss's own attack gate
+        /// reads the resulting frame (R-033).
+        /// <para>
+        /// The bound in <see cref="CameraModeProfile.rotationAllowanceDegrees"/> is not sufficient on its own, and the
+        /// sweep in CameraOrbitSafeFrameTests is what says so: at the wider separations the 12.5 m court allows, the
+        /// authored framing is already within a degree or two of losing the boss, so a FIXED allowance safe for every
+        /// pair would have to be 0–1° — not a camera. So the allowance is the ceiling and this is the governor: the
+        /// requested offset is walked down toward zero until the frame it produces still holds the boss. The player keeps
+        /// the full swing at melee range (measured: 2 460 of 2 460 pairs inside 6 m) and loses it only while the pair is
+        /// stretched across the court, which is exactly when the authored angle should be governing anyway (O-D1).
+        /// </para>
+        /// <para>
+        /// The margin used here is deliberately stricter than the brain's (0.06) and than the profile's (0.08): the
+        /// composer damps toward the solved pose, so the pose that actually renders lags the one solved here, and the
+        /// headroom is what covers that lag. The gate's own margin is never touched.
+        /// </para>
+        /// </summary>
+        private float ResolveAppliedOrbit(float requested)
+        {
+            if (Mathf.Abs(requested) < 1e-4f) return 0f;
+            CameraModeProfile p = ProfileFor(_mode);
+            if (p.freeOrbit) return requested;              // the hub has no boss to lose
+            if (p.targetWeight <= 0f) return requested;     // nothing is being gated on this frame
+            LockTarget t;
+            if (!TryCurrentTarget(out t) || t.Point == null) return requested;
+            CinemachineCamera live = LiveCamera;
+            CinemachinePositionComposer composer;
+            if (live == null || _playerRoot == null || !live.TryGetComponent(out composer)) return requested;
+
+            float margin = Mathf.Min(0.45f, p.safeFrameMargin + OrbitSafetyMarginBonus);
+            Vector3 lockPoint = t.Point.position;
+            Vector3 feet = lockPoint - Vector3.up * t.Below;   // the point BossPerception hands the gate is the boss ROOT
+            FramingRequest r;
+            // Every field of the request except Rotation is rotation-independent, so it is built once and the governor
+            // overrides the rotation per candidate.
+            if (!TryBuildFramingRequest(p, live, composer, RotationFor(requested), out r)) return requested;
+            return CameraOrbitGovernor.Resolve(r, arenaPitchDegrees, arenaYawDegrees, requested, lockPoint, feet,
+                margin, GateSafeFrameMargin, OrbitSafetySteps);
         }
 
         /// <summary>Writes the mode profile into the live CinemachineCamera and its pipeline. Idempotent.</summary>
         public void Apply(CameraMode mode)
         {
             CameraModeProfile p = ProfileFor(mode);
+            // The new mode may bound the orbit more tightly than the old one did (hub 180° → combat 12°).
+            _orbit.ClampTo(p.OrbitTuning(_autoRecenter));
             CinemachineCamera live = LiveCamera;
             SetLive(labCamera, live == labCamera);
             SetLive(arenaCamera, live == arenaCamera);
@@ -467,7 +724,14 @@ namespace Bellwrought.Camera
             list.Clear();
             list.Add(new CinemachineTargetGroup.Target { Object = _playerRoot, Weight = Mathf.Max(0.01f, p.playerWeight), Radius = PlayerGroupRadius });
             if (target != null && p.targetWeight > 0f)
-                list.Add(new CinemachineTargetGroup.Target { Object = target, Weight = p.targetWeight, Radius = TargetGroupRadius });
+            {
+                // SettingsData.camera.bossFramingIntensity scales how hard the boss DRAGS the tracked point, and nothing
+                // else. It deliberately cannot remove the boss from the framing subjects (TryBuildFramingRequest keys that
+                // off the AUTHORED weight), because a setting that let the player stop framing the boss would be a setting
+                // that switched the boss's attacks off through its own off-screen gate — R-033 by the back door.
+                float weight = Mathf.Max(0.01f, p.targetWeight * _bossFramingIntensity);
+                list.Add(new CinemachineTargetGroup.Target { Object = target, Weight = weight, Radius = TargetGroupRadius });
+            }
             if (_reframeAnchor != null)
                 list.Add(new CinemachineTargetGroup.Target { Object = _reframeAnchor, Weight = CueGroupWeight, Radius = CueGroupRadius });
         }
@@ -508,13 +772,14 @@ namespace Bellwrought.Camera
             CinemachinePositionComposer composer;
             if (!live.TryGetComponent(out composer)) return;
             CameraModeProfile p = ProfileFor(_mode);
-            if (_player == null || p.aimLeadFraction <= 0f || live.Target.TrackingTarget != _playerRoot)
+            float leadFraction = Mathf.Min(p.aimLeadFraction, 0.08f) * _aimLeadScale; // SettingsData.camera.aimLead, 0–1
+            if (_player == null || leadFraction <= 0f || live.Target.TrackingTarget != _playerRoot)
             {
                 if (composer.TargetOffset != Vector3.zero) composer.TargetOffset = Vector3.zero;
                 return;
             }
             float visibleWidth = 2f * p.distance * Mathf.Tan(p.fieldOfView * 0.5f * Mathf.Deg2Rad) * CameraFrameMath.SafeAspect;
-            float leadMetres = Mathf.Min(p.aimLeadFraction, 0.08f) * visibleWidth;
+            float leadMetres = leadFraction * visibleWidth;
             Vector3 fwd = _player.Forward;
             fwd.y = 0f;
             if (fwd.sqrMagnitude < 1e-6f) return;
@@ -528,6 +793,10 @@ namespace Bellwrought.Camera
         /// </summary>
         private void LateUpdate()
         {
+            // Scaled deltaTime on purpose: at timeScale 0 (pause) the camera must stop where it is, and the brain is
+            // already configured with IgnoreTimeScale = false so its blends freeze too.
+            _orbit.Tick(Time.deltaTime, OrbitTuning());
+            ApplyOrientation();
             UpdateFraming();
         }
 
@@ -545,7 +814,7 @@ namespace Bellwrought.Camera
 
             CameraModeProfile p = ProfileFor(_mode);
             FramingRequest r;
-            if (!TryBuildFramingRequest(p, live, composer, out r)) return;
+            if (!TryBuildFramingRequest(p, live, composer, RotationFor(_appliedOrbitYaw), out r)) return;
 
             FramingSolution s = CameraFramingSolver.Solve(in r);
             _lastFraming = s;
@@ -561,7 +830,7 @@ namespace Bellwrought.Camera
             composer.CameraDistance = _dolly;
         }
 
-        private bool TryBuildFramingRequest(CameraModeProfile p, CinemachineCamera live, CinemachinePositionComposer composer, out FramingRequest r)
+        private bool TryBuildFramingRequest(CameraModeProfile p, CinemachineCamera live, CinemachinePositionComposer composer, Quaternion rotation, out FramingRequest r)
         {
             r = default;
             Transform tracking = live.Target.TrackingTarget;
@@ -574,15 +843,17 @@ namespace Bellwrought.Camera
             UnityEngine.Camera output = brain != null ? brain.OutputCamera : null;
             float aspect = output != null && output.aspect > 0.01f ? output.aspect : CameraFrameMath.SafeAspect;
 
-            r.Rotation = live.transform.rotation;
+            r.Rotation = rotation;
             r.FieldOfView = p.fieldOfView;
             r.Aspect = aspect;
             r.TrackingPoint = tracking.position + tracking.rotation * composer.TargetOffset;
             r.PreferredScreenPosition = p.screenPosition;
             r.PreferPairCentre = p.preferPairCentre;
-            r.Distance = p.distance;
             r.MinDistance = Mathf.Min(p.zoomMin, p.distance);
             r.MaxDistance = Mathf.Max(p.zoomMax, p.distance);
+            // The player's dolly bias moves the distance the solver STARTS from; the solver may still pull further out to
+            // fit the pair, never further in than the bias asked for. In a fight the bias is pinned to 0 (O-D1).
+            r.Distance = _orbit.DistanceFor(p.distance, r.MinDistance, r.MaxDistance);
             r.AllowDolly = p.allowDolly;
             r.Player = new FramingSubject(_playerRoot.position, PlayerGroupRadius, PlayerFramingAbove, PlayerFramingBelow);
 
@@ -638,7 +909,9 @@ namespace Bellwrought.Camera
                 events.Subscribe<ControlReturn>(OnControlReturn),
                 events.Subscribe<TelegraphStarted>(OnTelegraphStarted),
                 events.Subscribe<BossAudioCue>(OnBossAudioCue),
+                events.Subscribe<SettingsChanged>(OnSettingsChanged),
             };
+            PullSettings();
         }
 
         private void Unsubscribe()
@@ -695,6 +968,16 @@ namespace Bellwrought.Camera
         private void OnBossAudioCue(BossAudioCue e)
         {
             TryResolvePendingReframe(e.CueId, e.WorldPos);
+        }
+
+        /// <summary>
+        /// SettingsService applied a change. The event carries only which sections moved, so the document itself is pulled
+        /// from the flow's service; Camera and Accessibility are the two sections that reach this rig.
+        /// </summary>
+        private void OnSettingsChanged(SettingsChanged e)
+        {
+            if ((e.Sections & (SettingsSection.Camera | SettingsSection.Accessibility)) == SettingsSection.None) return;
+            PullSettings();
         }
 
         private void TryResolvePendingReframe(string cueId, Vector3 worldPos)

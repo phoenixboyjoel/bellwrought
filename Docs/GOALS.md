@@ -54,11 +54,25 @@ all six warden doors present and the unlock progression wired (section 14.3), wi
 doors honestly marked as not yet built - the shape of the whole game to walk around, one real fight inside it. Faking five
 bosses to fill the doors would be exactly the "graybox bosses" the spec forbids (section 2.5).
 
+**Wave D status, 2026-09-20** (opened from Joel's play session on b8f7d6c; see `Docs/WaveD/PLAYABLE_SPEC.md`). Three
+reported defects were root-caused and four lanes have landed. The important correction to this ledger is R-035:
+**nothing in the game could damage the player** - `CombatResolver.Resolve` has one caller, reachable only for
+`IAttackTrackSource`, whose only implementer is `PlayerCombatant`; bosses expose attacks through
+`IActiveHitShapeSource`, which the Combat assembly never read. So every condition below about *beating* Morrowfang
+was not merely unmet, it was unreachable, and any earlier impression that the fight worked was measuring a boss that
+could not connect. A lane is on it. Until it lands and is verified, no row below about beating the boss may be ticked.
+
 - [ ] The Unrung Cloister: circular cloister ~28 m, the Silent Bell, the Three Reliquaries (weapon selection), a Practice
       Effigy, six Warden Doors, the Echo Ledger, the Return plinth, settings/accessibility alcove. Any active station
       reachable within 12 s (section 14.2)
-- [ ] Scene flow: Hub <-> boss arena <-> Combat Lab without a full reload stall; death to regaining control under 5 s;
+- [x] Scene flow: Hub <-> boss arena <-> Combat Lab without a full reload stall; death to regaining control under 5 s;
       hub to selected boss under 12 s (section 2.4)
+      **Met 2026-09-20 (Wave D, D1).** `ArenaSceneRoot` performs the handshake that nothing performed before, so the
+      arena is no longer an inert scene: entering through the Warden Door logs `[Arena] wired (Bootstrap driver,
+      Morrowfang, Hound of the First Toll, camera Arena, live vcam CM_Arena, HUD present, threshold 9.0 m, warnings 0)`.
+      Retry is in place with no scene reload; victory records the clear and returns to the cloister. Verified by PlayMode
+      tests that fail against the previous code, and corroborated independently by a menus-lane test that had no reason to
+      care. NOT verified in a player build yet, and the death path is still exercised synthetically because of R-035.
 - [ ] Boss access progression wired per section 14.3 (Morrowfang open immediately; the rest gated behind clears)
 - [ ] Morrowfang: final model, rig, clips, materials, boss brain on the shared framework, complete attack set with honest
       telegraphs and recoveries, two phases (section 15.8: a phase is not the same moves faster), arena, camera profile,

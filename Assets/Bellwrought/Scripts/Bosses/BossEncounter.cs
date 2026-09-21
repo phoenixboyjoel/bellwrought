@@ -2,8 +2,16 @@
 // as the BossBrains simulation step, builds the snapshot each tick, and exposes the Contracts faces (IBossEncounter,
 // IEncounterReset, ISeedable, ILockTarget, IHitReceiver, IActiveHitShapeSource). BossHealth is the IDamageable/IBreakable the
 // resolver talks to (Health property). No FindObjectOfType: the scene generator (B6) wires the driver or calls Bind().
+//
+// D-6 (Wave D): the encounter also implements Bellwrought.Combat.IAttackTrackSource, which is what SHARED_CONTRACTS section 8
+// says a boss body implements and what makes a boss attack reach the CombatResolver at all. HitDetection sweeps the running
+// AttackDefinition's track exactly as it sweeps the player's weapon - same broadphase, same sub-tick sub-sampling, same
+// per-instance HasHit table, same single Resolve() call - so there is no second hit path that can drift from the first.
+// IActiveHitShapeSource stays for the QA TrackSampler, and that accessor now reads the SAME track, so the overlay and the
+// analysis ledger cannot disagree with what actually swept.
 using System;
 using System.Collections.Generic;
+using Bellwrought.Combat;
 using Bellwrought.Core;
 using UnityEngine;
 
@@ -11,7 +19,7 @@ namespace Bellwrought.Bosses
 {
     [DisallowMultipleComponent]
     public sealed class BossEncounter : MonoBehaviour, IBossEncounter, IEncounterReset, ISeedable, ISimulationStep, IBossBody, IBossStateListener,
-        IActiveHitShapeSource, ILockTarget, IHitReceiver
+        IActiveHitShapeSource, IAttackTrackSource, ISpawnsHostileVolumes, ILockTarget, IHitReceiver
     {
         [SerializeField] private BossDefinition definition;
         [SerializeField, Tooltip("Stable per-encounter combatant id (player = 1 by convention).")] private int combatantId = 2;
@@ -42,6 +50,17 @@ namespace Bellwrought.Bosses
         private bool _bound;
         private readonly List<string> _problems = new List<string>();
 
+        // D-6: the step ids this boss can run, resolved to Combat AttackDefinitions (SHARED_CONTRACTS section 8).
+        // D-7: plus, per step, the volume that step LEAVES BEHIND (BossHazard) when its own window closes.
+        private BossAttackBundle _bundle = BossAttackBundle.Empty;
+        private int[] _attackHashes = Array.Empty<int>();
+        private bool _ownsAttacks;
+        private AttackDefinition _activeDefinition;
+        private long _activeWindowStartTick;
+        private readonly List<int> _missingAttackWarned = new List<int>(4);
+        private BossHazardField _hazards;
+        private ICombatantRegistry _registry;
+
         // ---------------------------------------------------------------- wiring
 
         public BossDefinition Definition => definition;
@@ -63,6 +82,88 @@ namespace Bellwrought.Bosses
             if (_built) return;
             definition = value;
             combatantId = id;
+        }
+
+        /// <summary>
+        /// The AttackDefinition for every step id this boss can run (SHARED_CONTRACTS section 8), plus the volume each
+        /// step leaves behind. Installed automatically from an <see cref="IBossAttackTable"/> component on the same
+        /// GameObject when the encounter builds; tests and tools may call it directly.
+        /// <paramref name="owned"/> = this encounter destroys them with itself.
+        /// </summary>
+        public void SetAttackTable(BossAttackBundle bundle, bool owned)
+        {
+            if (_ownsAttacks) BossAttackFactory.Destroy(_bundle);
+            if (_hazards != null) _hazards.RetireAll();
+            _bundle = bundle ?? BossAttackBundle.Empty;
+            _attackHashes = new int[_bundle.Count];
+            for (int i = 0; i < _bundle.Count; i++) _attackHashes[i] = _bundle.Steps[i] != null ? _bundle.Steps[i].IdHash : 0;
+            _ownsAttacks = owned && _bundle.Count > 0;
+            _missingAttackWarned.Clear();
+        }
+
+        /// <summary>Definitions with no spawned volumes behind them (tests and tools that only care about the steps).</summary>
+        public void SetAttackTable(AttackDefinition[] definitions, bool owned)
+        {
+            AttackDefinition[] steps = definitions ?? Array.Empty<AttackDefinition>();
+            SetAttackTable(new BossAttackBundle(steps, new AttackDefinition[steps.Length], new int[steps.Length], new int[steps.Length], new bool[steps.Length]), owned);
+        }
+
+        /// <summary>The definition registered for a step id hash, or null. Public so a composition root can register them with the resolver.</summary>
+        public AttackDefinition FindAttack(int attackIdHash)
+        {
+            int i = IndexOfAttack(attackIdHash);
+            return i < 0 ? null : _bundle.Steps[i];
+        }
+
+        private int IndexOfAttack(int attackIdHash)
+        {
+            for (int i = 0; i < _attackHashes.Length; i++) if (_attackHashes[i] == attackIdHash) return i;
+            return -1;
+        }
+
+        public int AttackDefinitionCount => _bundle.Count;
+        public AttackDefinition AttackDefinitionAt(int index) => _bundle.Steps[index];
+        /// <summary>The volume spawned behind step <paramref name="index"/>, or null. Diagnostics and tests.</summary>
+        public AttackDefinition HazardDefinitionAt(int index) => index >= 0 && index < _bundle.Hazards.Length ? _bundle.Hazards[index] : null;
+        /// <summary>Live spawned volumes, and how many spawns this encounter has had to refuse (a non-zero refusal count is a finding).</summary>
+        public int LiveHazardCount => _hazards != null ? _hazards.LiveCount : 0;
+        public int HazardRefusals => _hazards != null ? _hazards.Refusals : 0;
+
+        // ---- ISpawnsHostileVolumes (D-7): CombatWorld.Register hands the encounter the world it was registered in, so
+        // a ring it throws joins the same kernel without any composition root having to know rings exist.
+        void ISpawnsHostileVolumes.AttachCombatRegistry(ICombatantRegistry registry)
+        {
+            _registry = registry;
+            EnsureHazardField();
+            if (_hazards != null) _hazards.AttachRegistry(registry);
+        }
+
+        /// <summary>
+        /// The field cannot exist before the encounter has built (it needs the boss's own projectile budget), and the
+        /// registry can arrive before or after that - CombatWorld.Register is called by the scene root and Awake order is
+        /// not ours to assume. So both paths call this, and whichever runs second hands the field the registry it kept.
+        /// </summary>
+        private void EnsureHazardField()
+        {
+            if (_projectiles == null) return;
+            if (_hazards == null)
+                _hazards = new BossHazardField(_projectiles, BossHazardField.CombatantIdBase + (_id.Value & 0xF) * BossHazardField.Capacity, BossId);
+            if (_registry != null) _hazards.AttachRegistry(_registry);
+        }
+
+        /// <summary>
+        /// D-7: "after contact" as §16.5 means it — this attack instance has actually hit something — read from the one
+        /// resolver rather than guessed from "the active window opened". Motors use it to decide when the authored
+        /// post-contact slide budget starts applying. False when the encounter is not registered in a world.
+        /// </summary>
+        public bool ActiveAttackHasContacted
+        {
+            get
+            {
+                if (_registry == null || _machine == null) return false;
+                CombatResolver resolver = _registry.Resolver;
+                return resolver != null && resolver.HasHitAnything(_machine.ActiveInstance);
+            }
         }
 
         /// <summary>Attach to the driver: registers in the BossBrains phase, takes the clock and publisher. Idempotent.</summary>
@@ -96,7 +197,10 @@ namespace Bellwrought.Bosses
 
         private void OnDestroy()
         {
+            if (_hazards != null) _hazards.RetireAll();
             if (_bound && driver != null) driver.Unregister(SimulationPhase.BossBrains, this);
+            if (_ownsAttacks) BossAttackFactory.Destroy(_bundle);
+            _ownsAttacks = false;
         }
 
         private bool EnsureBuilt()
@@ -127,6 +231,12 @@ namespace Bellwrought.Bosses
             _attackIds = new string[_rt.Branches.Length];
             for (int i = 0; i < _attackIds.Length; i++) _attackIds[i] = _rt.Branches[i].Id;
             _built = true;
+            EnsureHazardField();
+            if (_bundle.Count == 0)
+            {
+                IBossAttackTable table = GetComponent<IBossAttackTable>();
+                if (table != null) SetAttackTable(table.BuildAttackTable(_rt), true);
+            }
             return true;
         }
 
@@ -140,6 +250,9 @@ namespace Bellwrought.Bosses
         public void Tick(long tick)
         {
             if (!_bound) return;
+            // D-7: retire what expired on the previous tick (HitDetection has closed its windows since) and expire what
+            // ends now, BEFORE the machine can spawn anything new this tick.
+            if (_hazards != null) _hazards.Tick(tick);
             _motor.BeginTick();
             SelectionSnapshot.Builder b = SelectionSnapshot.Builder.Neutral(tick);
             _perception.Build(ref b, tick, _motor.Position, _motor.Forward, _health.Health, _health.MaxHealth);
@@ -168,18 +281,45 @@ namespace Bellwrought.Bosses
         void IBossStateListener.OnStepActiveStart(int stepIndex, StepRuntime step, AttackInstanceId instance, long tick)
         {
             _motor.LockFacing(true);
-            if (_publisher != null)
-            {
-                Capsule c; ContactBand band;
-                GetActiveHitShape(0, tick, 0f, out c, out band);
-                _publisher.Publish(new HitboxActivated(tick, _id, step.AttackIdHash, instance, c));
-                _publisher.Publish(new AttackStarted(tick, _id, step.AttackIdHash, instance, 0f));
-            }
+            // HitboxActivated / HitboxDeactivated belong to HitDetection now, exactly as they do for the player: whatever
+            // actually sweeps announces itself, so the overlay can never show a hitbox that nothing is sweeping.
+            int index = IndexOfAttack(step.AttackIdHash);
+            _activeDefinition = index < 0 ? null : _bundle.Steps[index];
+            _activeWindowStartTick = tick;
+            if (_activeDefinition == null) WarnMissingAttack(step);
+            SpawnStepHazard(index, instance, tick);
+            if (_publisher != null) _publisher.Publish(new AttackStarted(tick, _id, step.AttackIdHash, instance, 0f));
         }
 
         void IBossStateListener.OnStepActiveEnd(int stepIndex, StepRuntime step, AttackInstanceId instance, long tick)
         {
-            if (_publisher != null) _publisher.Publish(new HitboxDeactivated(tick, _id, instance));
+            // BossBrains runs before HitDetection, so clearing the definition here closes the window on this same tick.
+            _activeDefinition = null;
+        }
+
+        /// <summary>
+        /// D-7: a step whose damage volume leaves the body (a floor ring, a shard lane) spawns it here, at the tick its
+        /// window opens, carrying the step's own AttackDefinition numbers and the step's own AttackInstanceId
+        /// (SHARED_CONTRACTS section 4: a spawned ring shares the parent instance). If there is no room the spawn is
+        /// refused and said out loud; it is never quietly treated as though it happened.
+        /// </summary>
+        private void SpawnStepHazard(int index, AttackInstanceId instance, long tick)
+        {
+            if (index < 0 || _hazards == null) return;
+            if (index >= _bundle.Hazards.Length) return;
+            AttackDefinition hazard = _bundle.Hazards[index];
+            if (hazard == null) return;
+            _hazards.Spawn(hazard, instance, tick, _bundle.HazardTicks[index], _bundle.HazardProjectiles[index],
+                _bundle.HazardUsesPeakBudget[index], _motor.Position, _motor.YawDegrees);
+        }
+
+        /// <summary>A step with no AttackDefinition cannot hurt anything. Say so once per id, loudly - silence here is the D-6 defect.</summary>
+        private void WarnMissingAttack(StepRuntime step)
+        {
+            for (int i = 0; i < _missingAttackWarned.Count; i++) if (_missingAttackWarned[i] == step.AttackIdHash) return;
+            _missingAttackWarned.Add(step.AttackIdHash);
+            Debug.LogWarning("[Boss] " + BossId + ": step '" + step.AttackId + "' has no AttackDefinition, so it emits no HitRequest and cannot damage anything. "
+                + "Give the boss an IBossAttackTable component beside the encounter, or call SetAttackTable.", this);
         }
 
         void IBossStateListener.OnBranchCancelled(BranchCancelReason reason, int stepIndex, long tick) { _motor.LockFacing(false); }
@@ -255,6 +395,7 @@ namespace Bellwrought.Bosses
             attemptSeed = newAttemptSeed;
             long tick = _clock != null ? _clock.Tick : 0;
             _cosmeticRng.Reseed(SeedDerivation.ForStream(newAttemptSeed, SeedDerivation.CosmeticStream));
+            if (_hazards != null) _hazards.RetireAll();   // D-7: every spawned volume returns before the seed changes
             _machine.Reset(newAttemptSeed, tick);   // reseeds the selection stream, clears pool/audit/break/projectiles/token
             _health.Reset();
             _perception.Reset();
@@ -297,7 +438,11 @@ namespace Bellwrought.Bosses
             capsule = new Capsule(p + Vector3.up * _rt.BodyRadius, p + Vector3.up * (_rt.ChestHeight + _rt.BodyRadius), _rt.BodyRadius);
         }
 
-        // ---------------------------------------------------------------- IAttackSource / IActiveHitShapeSource (boss attacks emit HitRequests via HitDetection)
+        // ---------------------------------------------------------------- IAttackSource / IAttackTrackSource / IActiveHitShapeSource
+        // Boss attacks emit HitRequests through HitDetection, which sweeps ActiveDefinition's track between GetRootPose(tick-1)
+        // and GetRootPose(tick). ActiveDefinition is non-null only while the state machine holds an active window open, and the
+        // definition's single window is [0, activeTicks) in ticks, so the swept window IS the machine's window - not a second
+        // schedule that can drift away from it.
 
         CombatantId ICombatant.Id => _id;
         bool ICombatant.IsDead => _health != null && _health.IsDead;
@@ -329,20 +474,121 @@ namespace Bellwrought.Bosses
             return true;
         }
 
-        public int ActiveHitShapeCount => _machine != null && _machine.StepActive ? 1 : 0;
+        // ---- IAttackTrackSource (SHARED_CONTRACTS section 8): the surface HitDetection sweeps.
+
+        /// <summary>The running step's definition, null outside an open active window. Null also means "this step cannot hit".</summary>
+        public AttackDefinition ActiveDefinition => _machine != null && _machine.StepActive ? _activeDefinition : null;
+
+        /// <summary>The tick the machine opened the active window, so local tick 0 is the window's first tick.</summary>
+        public long ActiveAttackStartTick => _activeWindowStartTick;
+
+        public AttackInstanceId ParentInstance => _machine != null ? _machine.ActiveInstance : AttackInstanceId.None;
+
+        /// <summary>One active window per step, so every window carries the step's own instance.</summary>
+        public AttackInstanceId InstanceForWindow(int windowIndex) => ParentInstance;
 
         /// <summary>
-        /// TODO(F1-05 → F2): placeholder frontal capsule (chest → chest + reach) until B2's baked HitShapeTrack per boss clip is
-        /// consumable from Bellwrought.Combat; the framework's contract (instance ids, active windows, step facts) is final,
-        /// only the capsule geometry source changes.
+        /// Sim root pose. BossMotor keeps the current and the previous tick, which is exactly the pair HitDetection asks for
+        /// (tick-1 and tick); anything older clamps to the previous pose, anything newer to the current one.
+        /// </summary>
+        public void GetRootPose(long tick, out Vector3 position, out float yawDegrees)
+        {
+            long now = _clock != null ? _clock.Tick : 0;
+            if (tick < now) { position = _motor.PreviousPosition; yawDegrees = _motor.PreviousYawDegrees; }
+            else { position = _motor.Position; yawDegrees = _motor.YawDegrees; }
+        }
+
+        /// <summary>
+        /// Every capsule this boss is presenting right now: the running step's own track PLUS whatever it has spawned and
+        /// not yet retired. D-7: a floor ring is sixteen capsules and a shard volley is twelve, and both are swept by
+        /// HitDetection as their own combatants, so an accessor that still answered "1" would put the QA sampler and the
+        /// analysis ledger in disagreement with what actually swept.
+        /// </summary>
+        public int ActiveHitShapeCount
+        {
+            get
+            {
+                int n = BodyShapeCount;
+                if (_hazards != null) n += _hazards.ActiveShapeCount;
+                return n;
+            }
+        }
+
+        /// <summary>
+        /// Capsules the BODY is presenting. A step whose definition carries a track reports that track's chain; a step
+        /// whose damage volume is entirely the thing it SPAWNED reports none; and only a step with no definition at all
+        /// falls back to the one framework placeholder, which is also the case that warns that it cannot hit.
+        /// </summary>
+        private int BodyShapeCount
+        {
+            get
+            {
+                if (_machine == null || !_machine.StepActive) return 0;
+                AttackDefinition def = ActiveDefinition;
+                if (def == null) return 1;
+                HitShapeTrack track = def.HitShapes;
+                return track == null || track.IsEmpty ? 0 : track.ChainLength;
+            }
+        }
+
+        /// <summary>
+        /// PLACEHOLDER HIT GEOMETRY, per attack since D-7 (a bite, a paw sweep, a landing, a charging shoulder, a dragged
+        /// chain, a floor ring, a shard lane) and still synthesized until per-clip tracks are baked. What is NOT
+        /// placeholder is the path: every capsule below is read out of the very track HitDetection sweeps - the body's
+        /// from the running step, the rest from the live spawned volumes - so the QA sampler, the overlay and the
+        /// resolver can only ever see one geometry.
+        ///
+        /// Contract: the shape at local tick (tick - the owner's own start tick) on the root pose at
+        /// <paramref name="tick"/>, advanced by <paramref name="subTick"/> toward the next track sample. subTick 0 is
+        /// exactly HitDetection's own end-of-tick capsule for that tick.
         /// </summary>
         public void GetActiveHitShape(int index, long tick, float subTick, out Capsule capsule, out ContactBand band)
         {
-            Vector3 chest = Vector3.Lerp(_motor.PreviousPosition, _motor.Position, subTick) + Vector3.up * _rt.ChestHeight;
-            Vector3 fwd = Quaternion.Euler(0f, Mathf.LerpAngle(_motor.PreviousYawDegrees, _motor.YawDegrees, subTick), 0f) * Vector3.forward;
-            float reach = _rt.BodyRadius + 1.0f;
-            capsule = new Capsule(chest, chest + fwd * reach, 0.45f);
-            band = ContactBand.Head;
+            int body = BodyShapeCount;
+            if (index >= body && _hazards != null && index - body < _hazards.ActiveShapeCount)
+            {
+                // Inside the spawned range: answer from there and stop. Falling through to the body would report a
+                // frontal capsule for a shard that has not launched yet, which is a phantom, not a placeholder.
+                _hazards.TryGetActiveShape(index - body, tick, subTick, out capsule, out band);
+                return;
+            }
+
+            Vector3 pos; float yaw;
+            GetRootPose(tick, out pos, out yaw);
+            AttackDefinition def = ActiveDefinition;
+            HitShapeTrack track = def != null ? def.HitShapes : null;
+            if (track != null && !track.IsEmpty)
+            {
+                if (index < 0 || index >= track.ChainLength) { capsule = default; band = ContactBand.Head; return; }
+                int local = (int)(tick - _activeWindowStartTick);
+                if (local < 0) local = 0;
+                Capsule here;
+                if (track.TryGetLocal(local, index, out here, out band))
+                {
+                    capsule = CapsuleMath.ToWorld(in here, pos, yaw);
+                    if (subTick > 0f)
+                    {
+                        Capsule next; ContactBand nextBand;
+                        if (track.TryGetLocal(local + 1, index, out next, out nextBand))
+                            capsule = CapsuleMath.Lerp(in capsule, CapsuleMath.ToWorld(in next, pos, yaw), subTick > 1f ? 1f : subTick);
+                    }
+                    return;
+                }
+                // The track HAS this capsule and it is absent at this tick - a shard that has not launched, a ring past
+                // its maximum radius. Absent is the honest answer; the framework placeholder below is for a step that has
+                // no definition at all, and reporting it here drew nine phantom capsules per tick of a shard volley
+                // (caught by TheQaViewAndTheSweptView_ReportTheSameCapsules, 2026-09-20).
+                capsule = default;
+                band = track.BandOf(index);
+                return;
+            }
+            // No definition for this step: report the framework placeholder so the overlay still draws the intended shape,
+            // while ActiveDefinition stays null and the step honestly hits nothing (and warns that it cannot).
+            BossHitVolume v = BossHitVolume.From(_rt);
+            Vector3 chest = pos + Vector3.up * v.Height;
+            Vector3 fwd = CapsuleMath.YawToForward(yaw);
+            capsule = new Capsule(chest + fwd * v.InnerMetres, chest + fwd * (v.InnerMetres + v.ReachMetres), v.CapsuleRadius);
+            band = v.Band;
         }
 
         public bool TryGetActiveStepFacts(out DeflectableBy deflectable, out DamageClass damageClass, out InterruptClass interruptClass)

@@ -39,6 +39,10 @@ namespace Bellwrought.Tests.EditMode.Core
         private const string Bosses = "Bellwrought.Bosses";
         private const string Presentation = "Bellwrought.Presentation";
         private const string Hub = "Bellwrought.Hub";
+        private const string Menus = "Bellwrought.Menus";
+        private const string SettingsAsm = "Bellwrought.Settings";
+        private const string ArenaAsm = "Bellwrought.Arena";
+        private const string Morrowfang = "Bellwrought.Bosses.Morrowfang";
         private const string Diagnostics = "Bellwrought.Diagnostics";
         private const string Capture = "Bellwrought.Capture";
         private const string EditorAsm = "Bellwrought.Editor";
@@ -60,8 +64,33 @@ namespace Bellwrought.Tests.EditMode.Core
             // and the HUD into one walkable space, so it may reference them. Nothing references Hub in return.
             { Hub, new[] { Contracts, CoreAsm, Combat, Player, Bosses, Input, Camera, Presentation,
                            "Unity.InputSystem", "Unity.Cinemachine", "Unity.TextMeshPro", "UnityEngine.UI" } },
+            // Wave D, D-1 (PLAYABLE_SPEC §3): the boss arena's composition root. The same kind of layer as Hub and
+            // allowed the same set, plus the per-boss assembly whose MorrowfangArenaRoot handshake it performs. It
+            // exists because SHARED_CONTRACTS §9 forbids Bellwrought.Bosses from referencing Player, Input or Camera —
+            // the arena root needs all three, so it cannot live in a boss assembly. Nothing references Arena in return.
+            // It also reaches Menus, one way, to answer MenuScreenStack.SetFightInProgressProbe — a seam D2 published
+            // for D1 by name, because only the arena root knows whether the encounter is actually live. Arena → Menus
+            // adds no cycle: Menus references neither Arena, Bosses, Player nor Camera.
+            { ArenaAsm, new[] { Contracts, CoreAsm, Combat, Player, Bosses, Morrowfang, Input, Camera, Presentation, Menus,
+                           "Unity.InputSystem", "Unity.Cinemachine", "Unity.TextMeshPro", "UnityEngine.UI" } },
             { Presentation, new[] { Contracts, CoreAsm, "UnityEngine.UI", "Unity.TextMeshPro",
                                     "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime" } },
+            // D2 (Wave D): the Bootstrap-hosted screen stack, pause router, title screen and the scenes' menus. A
+            // composition layer in the same sense as Hub — it assembles Presentation's canvas conventions with the
+            // Gameplay/Pause action owned by Input, because pause must be read off-tick (at Time.timeScale 0 no tick
+            // ever runs again, so a tick-read flag can pause the game and never un-pause it). Only Bellwrought.Arena
+            // references Menus, one way, to register its fight-in-progress probe (see the Arena row).
+            { Menus, new[] { Contracts, CoreAsm, Input, Presentation,
+                             "Unity.InputSystem", "Unity.TextMeshPro", "UnityEngine.UI" } },
+            // D3 (Wave D): the settings screen and the subscriber that makes settings apply. A composition layer of
+            // the same kind as Hub, Arena and Menus — it is the ONE place allowed to know about Core's document, the
+            // Presentation services that consume accessibility, the Input rig that consumes controls, and the Menus
+            // stack the screen is pushed onto, precisely so none of those four has to know about the others. It
+            // reaches URP for the two render-pipeline knobs a display setting owns (render scale, MSAA). Nothing
+            // references Settings in return; the hub alcove opens the screen through Core's SettingsScreenLink.
+            { SettingsAsm, new[] { Contracts, CoreAsm, Input, Presentation, Menus,
+                                   "Unity.TextMeshPro", "UnityEngine.UI",
+                                   "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime" } },
         };
 
         private static readonly string[] NonRuntime = { Diagnostics, Capture, EditorAsm };

@@ -9,7 +9,7 @@ namespace Bellwrought.Combat
 {
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-900)]
-    public sealed class CombatWorld : MonoBehaviour
+    public sealed class CombatWorld : MonoBehaviour, ICombatantRegistry
     {
         [SerializeField, Tooltip("The SimulationDriver that steps the kernel. Defaults to a driver on the same GameObject.")]
         private SimulationDriver driver;
@@ -66,11 +66,17 @@ namespace Bellwrought.Combat
             EnsureCreated();
             _resolver.RegisterCombatant(combatant);
             _detection.Register(combatant);
+            // D-7: an attacker that spawns hostile volumes (rings, shard lanes, debris) learns its world here, so no
+            // composition root has to know those volumes exist and none of them can end up outside the one kernel.
+            ISpawnsHostileVolumes spawner = combatant as ISpawnsHostileVolumes;
+            if (spawner != null) spawner.AttachCombatRegistry(this);
         }
 
         public void Unregister(ICombatant combatant)
         {
             if (!_created) return;
+            ISpawnsHostileVolumes spawner = combatant as ISpawnsHostileVolumes;
+            if (spawner != null) spawner.AttachCombatRegistry(null);
             _resolver.UnregisterCombatant(combatant);
             _detection.Unregister(combatant);
         }

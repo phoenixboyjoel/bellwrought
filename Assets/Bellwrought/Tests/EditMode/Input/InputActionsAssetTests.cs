@@ -31,7 +31,8 @@ namespace Bellwrought.Tests.EditMode.Input
             Assert.IsNotNull(_asset.FindActionMap(InputActionNames.DeveloperMap, false));
             for (int i = 0; i < InputActionNames.IntentActions.Length; i++)
                 Assert.IsNotNull(_asset.FindAction(InputActionNames.GameplayMap + "/" + InputActionNames.IntentActions[i], false), InputActionNames.IntentActions[i]);
-            string[] others = { InputActionNames.Move, InputActionNames.Aim, InputActionNames.AimPointer, InputActionNames.WeaponSwitch, InputActionNames.Records };
+            string[] others = { InputActionNames.Move, InputActionNames.Aim, InputActionNames.AimPointer, InputActionNames.WeaponSwitch, InputActionNames.Records,
+                InputActionNames.CameraOrbit, InputActionNames.CameraZoom, InputActionNames.CameraRecenter, InputActionNames.CameraModifier };
             for (int i = 0; i < others.Length; i++) Assert.IsNotNull(_asset.FindAction(InputActionNames.GameplayMap + "/" + others[i], false), others[i]);
             string[] ui = { InputActionNames.Navigate, InputActionNames.Submit, InputActionNames.Cancel, InputActionNames.Point, InputActionNames.Click, InputActionNames.ScrollWheel, InputActionNames.TabLeft, InputActionNames.TabRight };
             for (int i = 0; i < ui.Length; i++) Assert.IsNotNull(_asset.FindAction(InputActionNames.UiMap + "/" + ui[i], false), ui[i]);
@@ -54,7 +55,7 @@ namespace Bellwrought.Tests.EditMode.Input
                 for (int a = 0; a < maps[m].actions.Count; a++) { Assert.AreNotEqual(Guid.Empty, maps[m].actions[a].id); Assert.IsTrue(ids.Add(maps[m].actions[a].id), maps[m].actions[a].name); total++; }
                 for (int b = 0; b < maps[m].bindings.Count; b++) { Assert.AreNotEqual(Guid.Empty, maps[m].bindings[b].id); Assert.IsTrue(ids.Add(maps[m].bindings[b].id), maps[m].bindings[b].path); total++; }
             }
-            Assert.AreEqual(105, total, "3 maps + 32 actions + 70 bindings");
+            Assert.AreEqual(122, total, "3 maps + 36 actions + 83 bindings");
         }
 
         [Test]
@@ -70,8 +71,12 @@ namespace Bellwrought.Tests.EditMode.Input
             AssertPath("Gameplay/Dodge", ControlSchemeKind.Gamepad, "<Gamepad>/buttonEast");
             AssertPath("Gameplay/HardLock", ControlSchemeKind.KeyboardMouse, "<Keyboard>/q");
             AssertPath("Gameplay/HardLock", ControlSchemeKind.Gamepad, "<Gamepad>/rightStickPress");
-            AssertPath("Gameplay/WeaponArt", ControlSchemeKind.KeyboardMouse, "<Keyboard>/e");
+            // Wave D: E became Interact only, so the Weapon Art moved to a free key. The pad binding did not move —
+            // buttonNorth was never in conflict and MASTER_PROMPT 12.1 fixes Y / Triangle = Weapon Art.
+            AssertPath("Gameplay/WeaponArt", ControlSchemeKind.KeyboardMouse, "<Keyboard>/g");
             AssertPath("Gameplay/WeaponArt", ControlSchemeKind.Gamepad, "<Gamepad>/buttonNorth");
+            AssertPath("Gameplay/Interact", ControlSchemeKind.KeyboardMouse, "<Keyboard>/e");
+            AssertPath("Gameplay/Interact", ControlSchemeKind.Gamepad, "<Gamepad>/buttonSouth");
             AssertPath("Gameplay/Utility", ControlSchemeKind.KeyboardMouse, "<Keyboard>/f");
             AssertPath("Gameplay/Utility", ControlSchemeKind.Gamepad, "<Gamepad>/buttonWest");
             AssertPath("Gameplay/Phial", ControlSchemeKind.KeyboardMouse, "<Keyboard>/r");
@@ -81,6 +86,30 @@ namespace Bellwrought.Tests.EditMode.Input
             AssertPath("Gameplay/Pause", ControlSchemeKind.KeyboardMouse, "<Keyboard>/escape");
             AssertPath("Gameplay/Pause", ControlSchemeKind.Gamepad, "<Gamepad>/start");
             AssertPath("Gameplay/TargetSwitch", ControlSchemeKind.KeyboardMouse, "<Mouse>/scroll/y");
+            // Wave D camera actions. CameraZoom's first keyboard binding is the wheel it shares with TargetSwitch; the
+            // '-' / '=' axis is the alternate. CameraZoom has no pad binding of its own: on a pad it is LT + right stick,
+            // routed in InputSystemSource, because four free pad controls cannot cover orbit +/-, zoom +/- and recenter.
+            AssertPath("Gameplay/CameraZoom", ControlSchemeKind.KeyboardMouse, "<Mouse>/scroll/y");
+            AssertPath("Gameplay/CameraRecenter", ControlSchemeKind.KeyboardMouse, "<Mouse>/middleButton");
+            AssertPath("Gameplay/CameraRecenter", ControlSchemeKind.Gamepad, "<Gamepad>/leftStickPress");
+            AssertPath("Gameplay/CameraModifier", ControlSchemeKind.Gamepad, "<Gamepad>/leftTrigger");
+            AssertPartPaths("Gameplay/CameraOrbit", "<Keyboard>/z", "<Keyboard>/x", "<Gamepad>/dpad/left", "<Gamepad>/dpad/right");
+            AssertPartPaths("Gameplay/CameraZoom", "<Keyboard>/minus", "<Keyboard>/equals");
+            // Escape reaches exactly one action, or one press is two pause toggles (D-2). UI/Cancel moved to Backspace.
+            AssertPath("Gameplay/Pause", ControlSchemeKind.KeyboardMouse, "<Keyboard>/escape");
+            AssertPath("UI/Cancel", ControlSchemeKind.KeyboardMouse, "<Keyboard>/backspace");
+            AssertPath("UI/TabLeft", ControlSchemeKind.KeyboardMouse, "<Keyboard>/pageUp");
+            AssertPath("UI/TabRight", ControlSchemeKind.KeyboardMouse, "<Keyboard>/pageDown");
+        }
+
+        /// <summary>Every composite part path on the action, in binding order.</summary>
+        private void AssertPartPaths(string action, params string[] expected)
+        {
+            InputAction a = _asset.FindAction(action, true);
+            List<string> parts = new List<string>();
+            for (int i = 0; i < a.bindings.Count; i++)
+                if (a.bindings[i].isPartOfComposite) parts.Add(a.bindings[i].effectivePath);
+            CollectionAssert.AreEqual(expected, parts, action + " composite parts");
         }
 
         private void AssertPath(string action, ControlSchemeKind scheme, string expected)
@@ -127,7 +156,12 @@ namespace Bellwrought.Tests.EditMode.Input
                     for (int b = 0; b < bindings.Count; b++)
                     {
                         InputBinding binding = bindings[b];
-                        if (binding.isComposite) { Assert.AreEqual("2DVector", binding.path, "only the 2DVector composite is used"); continue; }
+                        if (binding.isComposite)
+                        {
+                            Assert.IsTrue(binding.path == "2DVector" || binding.path == "1DAxis",
+                                "only 2DVector (Move, Navigate, CameraOrbit) and 1DAxis (CameraZoom keys) composites are used, found " + binding.path);
+                            continue;
+                        }
                         string layout = InputControlPath.TryGetDeviceLayout(binding.path);
                         InputDevice device = layout == "Keyboard" ? keyboard : layout == "Mouse" ? (InputDevice)mouse : layout == "Gamepad" ? gamepad : null;
                         Assert.IsNotNull(device, "unexpected device layout in " + binding.path);
@@ -135,7 +169,7 @@ namespace Bellwrought.Tests.EditMode.Input
                         checkedPaths++;
                     }
                 }
-                Assert.AreEqual(66, checkedPaths);
+                Assert.AreEqual(76, checkedPaths);
             }
             finally
             {

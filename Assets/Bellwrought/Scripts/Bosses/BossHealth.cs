@@ -1,6 +1,13 @@
 // Bellwrought.Bosses — the single authority for boss HP, Break, phase floors and invulnerability (SHARED_CONTRACTS §1, §5.2;
 // A4 §2.4). Called by CombatResolver only. Never subtracts health on its own initiative; never reads input or time.
+//
+// D-6 (Wave D): BossHealth is also the object the scene roots hand to CombatWorld.Register, which makes it the boss's
+// ICombatant - the one the resolver finds by id and the one HitDetection iterates. So it has to carry the ATTACKER face
+// too, or a boss can be hit and can never hit back: HitDetection reaches attackers through IAttackTrackSource, and
+// before Wave D the only object implementing it was the player's. One combatant object wearing every face is exactly
+// how PlayerCombatant works. The faces themselves are the encounter's; this class forwards them.
 using System;
+using Bellwrought.Combat;
 using UnityEngine;
 
 namespace Bellwrought.Bosses
@@ -17,10 +24,14 @@ namespace Bellwrought.Bosses
         long CurrentTick { get; }
     }
 
-    public sealed class BossHealth : IDamageable, IBreakable
+    public sealed class BossHealth : IDamageable, IBreakable, IAttackTrackSource, ISpawnsHostileVolumes
     {
         private readonly BossRuntime _rt;
         private readonly IBossBody _body;
+        /// <summary>The same object as <see cref="_body"/> when it can attack (BossEncounter); null for a pose-only fake in tests.</summary>
+        private readonly IAttackTrackSource _attacker;
+        /// <summary>The same object again when it can also leave volumes behind (D-7); null for a pose-only fake.</summary>
+        private readonly ISpawnsHostileVolumes _spawner;
         private readonly BreakMeterModel _break;
         private readonly BossStateMachine _machine;
         private readonly IPresentationEventPublisher _publisher;
@@ -35,6 +46,8 @@ namespace Bellwrought.Bosses
         {
             _rt = runtime ?? throw new ArgumentNullException(nameof(runtime));
             _body = body ?? throw new ArgumentNullException(nameof(body));
+            _attacker = body as IAttackTrackSource;
+            _spawner = body as ISpawnsHostileVolumes;
             _break = breakMeter ?? throw new ArgumentNullException(nameof(breakMeter));
             _machine = machine ?? throw new ArgumentNullException(nameof(machine));
             _id = id;
@@ -136,6 +149,40 @@ namespace Bellwrought.Bosses
                 _machine.NotifyBreak(ctx.Tick);
             }
             return applied;
+        }
+
+        // ---- IAttackTrackSource (D-6). The boss's attacks reach the CombatResolver through the same HitDetection sweep the
+        // player's weapons use: same broadphase, same sub-tick sub-sampling, same per-instance HasHit table, one Resolve call.
+        // Everything here is the encounter's answer; BossHealth only wears the face, because it is the registered combatant.
+
+        public AttackInstanceId CurrentInstance => _attacker != null ? _attacker.CurrentInstance : AttackInstanceId.None;
+        /// <summary>Bosses never deal Break to the player: there is no player Break meter (D-009).</summary>
+        public float BreakMultiplier => 1f;
+
+        public bool TryGetActiveAttack(out ActiveAttackView view)
+        {
+            if (_attacker != null) return _attacker.TryGetActiveAttack(out view);
+            view = default;
+            return false;
+        }
+
+        public AttackDefinition ActiveDefinition => _attacker != null ? _attacker.ActiveDefinition : null;
+        public long ActiveAttackStartTick => _attacker != null ? _attacker.ActiveAttackStartTick : 0L;
+        public AttackInstanceId ParentInstance => _attacker != null ? _attacker.ParentInstance : AttackInstanceId.None;
+        public AttackInstanceId InstanceForWindow(int windowIndex) => _attacker != null ? _attacker.InstanceForWindow(windowIndex) : AttackInstanceId.None;
+
+        public void GetRootPose(long tick, out Vector3 position, out float yawDegrees)
+        {
+            if (_attacker != null) { _attacker.GetRootPose(tick, out position, out yawDegrees); return; }
+            position = _body.SimPosition;
+            yawDegrees = _body.FacingYawDegrees;
+        }
+
+        // ---- ISpawnsHostileVolumes (D-7). BossHealth is the object a scene root hands to CombatWorld.Register, so it is
+        // also where the world reaches the encounter behind it. Same reason as the block above: it wears the face.
+        void ISpawnsHostileVolumes.AttachCombatRegistry(ICombatantRegistry registry)
+        {
+            if (_spawner != null) _spawner.AttachCombatRegistry(registry);
         }
 
         // ---- phase / lifecycle (encounter-side)

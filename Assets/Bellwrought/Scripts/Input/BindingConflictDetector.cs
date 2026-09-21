@@ -12,7 +12,16 @@ namespace Bellwrought.Input
     {
         /// <summary>Same map, both actions can be live together: the player must resolve it.</summary>
         Hard,
-        /// <summary>Different maps (Gameplay vs UI): tolerated because the maps are not enabled together, reported for the UI.</summary>
+        /// <summary>
+        /// Different maps (Gameplay vs UI). <b>Both maps are enabled for the whole session</b> — <c>InputSystemSource.Bind</c>
+        /// enables Gameplay and UI together and never swaps them, because disabling an action while its control is held
+        /// leaves a stale press cache and swallows the first press after unpause (verified in PlayMode, 2026-09-05).
+        /// A shared control is therefore safe only because the Gameplay side is suppressed by
+        /// <c>InputSystemSource.GameplayEnabled</c> while a menu is up, so the UI side is the only one that acts then.
+        /// That does <b>not</b> hold for <c>Gameplay/Pause</c>, which is deliberately exempt from that gate: a control
+        /// shared between Pause and any UI action fires twice. Wave D moved <c>UI/Cancel</c> off Escape for that reason.
+        /// Reported, never fatal, so the rebinding UI can show it.
+        /// </summary>
         CrossMap,
         /// <summary>Same map but the pair is declared context-exclusive in InputActionNames.AllowedSharedPairs.</summary>
         Allowed,

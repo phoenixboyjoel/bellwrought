@@ -9,7 +9,8 @@ namespace Bellwrought.Presentation
     public sealed class AccessibilitySettings
     {
         public const int CurrentVersion = 1;
-        public const float MinUiScale = 0.8f;
+        /// <summary>0.75, not 0.8: SettingsRanges.UiScaleMin is the one legal floor and Core clamps the document to it (D3).</summary>
+        public const float MinUiScale = 0.75f;
         public const float MaxUiScale = 1.5f;
         private static readonly float[] CaptionSizes = { 24f, 32f, 40f }; // S / M / L at 1080p (A6 §5)
 

@@ -42,7 +42,12 @@ namespace Bellwrought.Presentation
             entries = value ?? new Entry[0];
         }
 
-        /// <summary>Default KBM + Xbox-family table (starting values; B3 owns the real bindings).</summary>
+        /// <summary>
+        /// Default KBM + Xbox-family table. Every row is transcribed from a binding that actually exists in
+        /// Assets/Bellwrought/Input/Bellwrought.inputactions, and GlyphTableMatchesBindings (EditMode) fails if the two
+        /// drift apart. They had drifted before Wave D: Utility read "Q" (it is F), WeaponArt read "F"/"LT" (it was E,
+        /// now G, and Y on the pad), Phial read "Y" on the pad (it is D-pad Down) and HardLock read "MMB" (it is Q).
+        /// </summary>
         public static Entry[] DefaultEntries()
         {
             return new Entry[]
@@ -51,10 +56,10 @@ namespace Bellwrought.Presentation
                 E(SchemeKeyboardMouse, PlayerAction.Heavy, "RMB"), E(SchemeGamepad, PlayerAction.Heavy, "RT"),
                 E(SchemeKeyboardMouse, PlayerAction.Dodge, "Space"), E(SchemeGamepad, PlayerAction.Dodge, "B"),
                 E(SchemeKeyboardMouse, PlayerAction.Guard, "Shift"), E(SchemeGamepad, PlayerAction.Guard, "LB"),
-                E(SchemeKeyboardMouse, PlayerAction.Utility, "Q"), E(SchemeGamepad, PlayerAction.Utility, "X"),
-                E(SchemeKeyboardMouse, PlayerAction.WeaponArt, "F"), E(SchemeGamepad, PlayerAction.WeaponArt, "LT"),
-                E(SchemeKeyboardMouse, PlayerAction.Phial, "R"), E(SchemeGamepad, PlayerAction.Phial, "Y"),
-                E(SchemeKeyboardMouse, PlayerAction.HardLock, "MMB"), E(SchemeGamepad, PlayerAction.HardLock, "RS"),
+                E(SchemeKeyboardMouse, PlayerAction.Utility, "F"), E(SchemeGamepad, PlayerAction.Utility, "X"),
+                E(SchemeKeyboardMouse, PlayerAction.WeaponArt, "G"), E(SchemeGamepad, PlayerAction.WeaponArt, "Y"),
+                E(SchemeKeyboardMouse, PlayerAction.Phial, "R"), E(SchemeGamepad, PlayerAction.Phial, "D-pad Down"),
+                E(SchemeKeyboardMouse, PlayerAction.HardLock, "Q"), E(SchemeGamepad, PlayerAction.HardLock, "RS"),
                 E(SchemeKeyboardMouse, PlayerAction.TargetSwitch, "Wheel"), E(SchemeGamepad, PlayerAction.TargetSwitch, "RS Flick"),
                 E(SchemeKeyboardMouse, PlayerAction.Interact, "E"), E(SchemeGamepad, PlayerAction.Interact, "A"),
                 E(SchemeKeyboardMouse, PlayerAction.Pause, "Esc"), E(SchemeGamepad, PlayerAction.Pause, "Menu"),

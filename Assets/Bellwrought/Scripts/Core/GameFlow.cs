@@ -19,6 +19,12 @@ namespace Bellwrought.Core
         public const string TitleReadyLine = "[Boot] Title ready";
         private const string BootTag = "[Boot]";
         private const string SceneTag = "[Scene]";
+        /// <summary>
+        /// Longest the FadeBegin phase may be held waiting for a fade gate, in REAL seconds. A curtain that never
+        /// covers (destroyed mid-transition, a disabled canvas, a zero-length fade that never ran an Update) must not
+        /// be able to wedge scene flow; after this the transition proceeds uncovered, exactly as it did before D2.
+        /// </summary>
+        public const float MaxFadeHoldSeconds = 0.75f;
 
         private enum Phase : byte { Idle, FadeBegin, Unloading, Loading, Activating }
 
@@ -42,6 +48,8 @@ namespace Bellwrought.Core
         private AsyncOperation _op;
         private string _scenarioRoute;
         private float _smokeExitAt = -1f;
+        private Func<bool> _fadeGate;
+        private float _fadeHoldUntil = -1f;
 #if BELLWROUGHT_DEV
         // Read only by the Development auto-route below, so they are compiled out elsewhere (otherwise CS0414/CS0169
         // make -WarnAsError fail for Core and every dependant).
@@ -97,6 +105,27 @@ namespace Bellwrought.Core
             return SetPaused(!_paused);
         }
 
+        /// <summary>
+        /// Presentation's loading curtain registers here (D2). While a gate is set the transition waits at the
+        /// FadeBegin phase until it returns true, so the fade has real frames to run in — GameFlow otherwise allows
+        /// exactly one rendered frame there, which is not a fade. The wait is capped by
+        /// <see cref="MaxFadeHoldSeconds"/> of REAL time (a transition may be requested from a paused menu, where
+        /// Time.timeScale is 0 and scaled time is frozen), and a null gate restores the old behaviour exactly.
+        /// </summary>
+        public void SetFadeGate(Func<bool> gate)
+        {
+            _fadeGate = gate;
+        }
+
+        /// <summary>Clears the gate if <paramref name="gate"/> is the one currently set (a curtain unbinding itself).</summary>
+        public void ClearFadeGate(Func<bool> gate)
+        {
+            if (gate == null || ReferenceEquals(_fadeGate, gate)) _fadeGate = null;
+        }
+
+        /// <summary>True while a fade gate is holding, or would hold, the FadeBegin phase.</summary>
+        public bool HasFadeGate => _fadeGate != null;
+
         public bool GoToTitle() => RequestScene(GameFlowState.Title, ScenePaths.Title);
         public bool GoToHub() => RequestScene(GameFlowState.Hub, ScenePaths.Hub);
         public bool EnterCombatLab() => RequestScene(GameFlowState.CombatLab, ScenePaths.CombatLab);
@@ -130,6 +159,7 @@ namespace Bellwrought.Core
             _pendingState = state;
             _pendingPath = scenePath;
             _phase = Phase.FadeBegin;
+            _fadeHoldUntil = -1f;
             Publish(SceneFlowKind.FadeBegin, ScenePaths.NameOf(scenePath));
             return true;
         }
@@ -240,7 +270,15 @@ namespace Bellwrought.Core
 #endif
                     return;
                 case Phase.FadeBegin:
-                    // one rendered frame between FadeBegin and the unload so presentation can start its fade
+                    // At least one rendered frame between FadeBegin and the unload so presentation can start its fade.
+                    // With a curtain registered (SetFadeGate) the phase is held until the screen is actually covered,
+                    // capped at MaxFadeHoldSeconds of real time; with no gate this is the single frame it always was.
+                    if (_fadeGate != null)
+                    {
+                        if (_fadeHoldUntil < 0f) _fadeHoldUntil = Time.realtimeSinceStartup + MaxFadeHoldSeconds;
+                        if (!_fadeGate() && Time.realtimeSinceStartup < _fadeHoldUntil) return;
+                    }
+                    _fadeHoldUntil = -1f;
                     BeginUnload();
                     return;
                 case Phase.Unloading:

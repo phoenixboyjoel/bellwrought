@@ -6,24 +6,40 @@
 // 9 m as the player's distance reference, shallow non-hazardous wax channels at the edge, and the entrance at south.
 // Nothing tall stands inside the combat floor (§16.3), and nothing here has collision that is not doing a job.
 //
-// WHAT THIS SCENE DOES NOT CONTAIN, and why: the player, the HUD, the input rig, the audio and VFX services and the
-// simulation driver. Bootstrap owns the driver and the flow; the hub agent owns the run. This scene exposes
-// MorrowfangArenaRoot.Bind/SetPlayer/SetCamera/RegisterWithSave as the entire handshake, which is documented in
-// Docs/WaveC/C2_morrowfang_report.md. Building a second copy of the run here would fork scene flow.
+// WAVE D (D-1) CHANGED THIS. The header used to say the scene deliberately contained no player, no HUD, no input rig and
+// no audio, and exposed MorrowfangArenaRoot.Bind/SetPlayer/SetCamera/RegisterWithSave "as the entire handshake". Nothing
+// in the shipped game ever called that handshake, so the arena loaded, activated, and rendered a grey screen: no live
+// CinemachineCamera, no player, no HUD, no AudioListener, BossEncounter.Begin() never called. The scene now instantiates
+// the player, the input rig and the HUD alongside the camera rig, and an ArenaSceneRoot (Bellwrought.Arena, execution
+// order -2000) performs the handshake at Awake exactly as HubSceneRoot does for the cloister.
+// Bootstrap still owns the driver and the flow; ArenaSceneRoot resolves it at runtime and never serializes it.
 using System.Collections.Generic;
 using System.IO;
+using Bellwrought.Arena;
 using Bellwrought.Camera;
+using Bellwrought.Combat;
 using Bellwrought.Core;
 using Bellwrought.Editor;
+using Bellwrought.Input;
+using Bellwrought.Player;
+using Bellwrought.Presentation;
+using Bellwrought.Presentation.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace Bellwrought.Bosses.Morrowfang.Editor
 {
+    using UnityCamera = UnityEngine.Camera;
+
     public static class MorrowfangArenaSceneGenerator
     {
+        public const string PlayerPrefabPath = "Assets/Bellwrought/Prefabs/Player/TheUnfinished.prefab";
+        public const string RulesPath = "Assets/Bellwrought/Data/Weapons/rules/CombatRules.asset";
+        /// <summary>Planar radius the player must cross inward for the fight to begin (the outermost authored inlay ring).</summary>
+        public const float ThresholdRadius = 9f;
         public const string StoneMaterialPath = MorrowfangIds.ArenaMaterialFolder + "/m_courtyard_stone.mat";
         public const string WallMaterialPath = MorrowfangIds.ArenaMaterialFolder + "/m_courtyard_wall.mat";
         public const string InlayMaterialPath = MorrowfangIds.ArenaMaterialFolder + "/m_courtyard_inlay.mat";
@@ -103,27 +119,144 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             boss.name = "Morrowfang";
             boss.transform.position = intro.position;
             boss.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
-            arenaRoot.AuthorSerializedReferences(boss.GetComponent<BossEncounter>(), boss.GetComponent<MorrowfangDriver>(), anchors);
+            BossEncounter encounter = boss.GetComponent<BossEncounter>();
+            // false: the shipped arena NEVER starts the fight on bind. ArenaSceneRoot begins it at the threshold.
+            arenaRoot.AuthorSerializedReferences(encounter, boss.GetComponent<MorrowfangDriver>(), anchors, false);
+            Transform bossLock = boss.transform.Find("LockOn");
+            if (bossLock == null)
+            {
+                ctx.Warn("MorrowfangArenaScene: the boss prefab has no LockOn child; the camera frames the boss root instead");
+                bossLock = boss.transform;
+            }
 
-            int cameraNote = BuildCamera(ctx);
+            // ---------------------------------------------------------------- the run (D-1)
+            // Everything below this line is what the arena was missing. The order mirrors HubSceneGenerator: prefabs by
+            // path with warn-not-fail, then the kernel host, then the presentation stack, then the composition root.
+            int missingPrefabs = 0;
+            CameraRigRoot cameraRig;
+            int cameraNote = BuildCamera(ctx, out cameraRig);
+            UnityCamera mainCamera = cameraRig != null ? cameraRig.OutputCamera : null;
+            if (mainCamera != null)
+            {
+                UniversalAdditionalCameraData camData = mainCamera.GetUniversalAdditionalCameraData();
+                if (camData != null) camData.renderPostProcessing = true;
+            }
 
+            CombatRulesDefinition combatRules = AssetDatabase.LoadAssetAtPath<CombatRulesDefinition>(RulesPath);
+            if (combatRules == null) ctx.Warn("MorrowfangArenaScene: " + RulesPath + " missing (WeaponData generator has not run); the CombatWorld stays without rules");
+
+            Vector3 spawn = entrance.position;
+            GameObject playerGo = InstantiatePrefabAt(ctx, scene, PlayerPrefabPath, "player", spawn, 0f, ref missingPrefabs);
+            PlayerController playerController = playerGo != null ? playerGo.GetComponent<PlayerController>() : null;
+            if (playerGo != null && playerController == null) ctx.Warn("MorrowfangArenaScene: the player prefab has no PlayerController on its root");
+
+            GameObject inputGo = InstantiatePrefabAt(ctx, scene, InputRig.PrefabPath, "input rig", Vector3.zero, 0f, ref missingPrefabs);
+            InputRig inputRig = inputGo != null ? inputGo.GetComponent<InputRig>() : null;
+
+            GameObject combatGo = new GameObject("Combat");
+            CombatWorld world = combatGo.AddComponent<CombatWorld>();
+            if (combatRules != null) SetObjectReference(world, "rules", combatRules);
+
+            GameObject presentationGo = new GameObject("Presentation");
+            PresentationContext presentation = presentationGo.AddComponent<PresentationContext>();
+            presentation.Configure(null, null, encounter, encounter, null, mainCamera, MorrowfangIds.DisplayName);
+            AudioRouter router = presentationGo.AddComponent<AudioRouter>();
+            AudioCueLibrary audioLib = AssetDatabase.LoadAssetAtPath<AudioCueLibrary>(PresentationEditorPaths.AudioLibraryPath);
+            if (audioLib != null) router.SetLibrary(audioLib);
+            else ctx.Warn("MorrowfangArenaScene: " + PresentationEditorPaths.AudioLibraryPath + " missing (AudioCueLibrary generator); the arena is silent");
+            if (mainCamera != null) router.SetListener(mainCamera.transform);
+            CombatAudioBinder audioBinder = presentationGo.AddComponent<CombatAudioBinder>();
+            audioBinder.Bind(presentation, router);
+
+            GameObject hudGo = InstantiatePrefabAt(ctx, scene, PresentationEditorPaths.HudPrefabPath, "HUD", Vector3.zero, 0f, ref missingPrefabs);
+            HudView hud = null;
+            AccessibilityService accessibility = null;
+            if (hudGo != null)
+            {
+                hud = hudGo.GetComponent<HudView>();
+                accessibility = hudGo.GetComponent<AccessibilityService>();
+                if (hud != null) hud.SetContext(presentation);
+                CaptionLine caption = hudGo.GetComponent<CaptionLine>();
+                if (caption != null) caption.SetContext(presentation);
+                PromptGlyphSlot prompt = hudGo.GetComponent<PromptGlyphSlot>();
+                if (prompt != null) prompt.SetContext(presentation);
+                if (hud == null) ctx.Warn("MorrowfangArenaScene: " + PresentationEditorPaths.HudPrefabPath + " has no HudView on its root");
+            }
+            if (accessibility == null) accessibility = presentationGo.AddComponent<AccessibilityService>();
+            VfxPoolService vfxPools = presentationGo.AddComponent<VfxPoolService>();
+            VfxLibrary vfxLib = AssetDatabase.LoadAssetAtPath<VfxLibrary>(PresentationEditorPaths.VfxLibraryPath);
+            if (vfxLib == null) ctx.Warn("MorrowfangArenaScene: " + PresentationEditorPaths.VfxLibraryPath + " missing (VfxPrefabs generator); no effects spawn in the arena");
+            vfxPools.Bind(vfxLib, accessibility);
+            CombatVfxBinder vfxBinder = presentationGo.AddComponent<CombatVfxBinder>();
+            vfxBinder.Bind(presentation, vfxPools);
+
+            // The boss body is moved by BossMotor, which is simulation state; nothing was copying it onto the transform,
+            // so Morrowfang would have stood at its intro anchor for the whole fight while the sim walked away from it.
+            SimPoseInterpolator bossPose = boss.GetComponent<SimPoseInterpolator>();
+            if (bossPose == null) bossPose = boss.AddComponent<SimPoseInterpolator>();
+            bossPose.Bind(presentation, encounter, boss.transform);
+
+            GameObject rootGo = new GameObject("ArenaRoot");
+            ArenaSceneRoot sceneRoot = rootGo.AddComponent<ArenaSceneRoot>();
+            sceneRoot.Configure(presentation, world, combatRules, playerController, playerGo != null ? playerGo.transform : null,
+                inputRig, cameraRig, router, hud, arenaRoot, bossLock,
+                spawn, 0f, 0f, ThresholdRadius);
+            rootGo.transform.SetSiblingIndex(0);
+
+            // §28.2 gate over the geometry THIS generator authored. The player, HUD, input and camera prefabs are other
+            // generators' output and carry their own material gates; scanning them here would fail the arena for a
+            // defect it cannot fix.
             int badMaterials = 0;
             int renderers = 0;
-            GameObject[] roots = scene.GetRootGameObjects();
-            for (int i = 0; i < roots.Length; i++)
+            GameObject[] authored = { geometry, boss, anchorRoot, arenaRootGo };
+            for (int i = 0; i < authored.Length; i++)
             {
+                if (authored[i] == null) continue;
                 int r;
-                badMaterials += MorrowfangEditorPaths.ReportDefaultMaterials(ctx, roots[i], "MorrowfangArenaScene", out r);
+                badMaterials += MorrowfangEditorPaths.ReportDefaultMaterials(ctx, authored[i], "MorrowfangArenaScene", out r);
                 renderers += r;
             }
             if (badMaterials > 0) return;
 
             if (!Save(ctx, scene, MorrowfangIds.ScenePath,
                 "Courtyard of the First Toll (" + (MorrowfangTuning.ArenaRadius * 2f) + " m court, " + WallSegments + "-segment broken cloister, bell arch at north, inlay rings at 3/6/9 m, "
-                + renderers + " renderers on 6 authored materials, " + cameraNote + " camera profile(s) set to " + CameraZoomMin + "-" + CameraZoomMax + " m)"))
+                + renderers + " renderers on 6 authored materials, " + cameraNote + " camera profile(s) set to " + CameraZoomMin + "-" + CameraZoomMax + " m, "
+                + (missingPrefabs == 0 ? "player/input/HUD/camera bound" : missingPrefabs + " prefab(s) missing")
+                + ", ArenaSceneRoot wires the run, fight begins at " + ThresholdRadius + " m)"))
             {
                 return;
             }
+        }
+
+        /// <summary>Instantiates a prefab into the scene by path. Warns and counts, never fails the generator (HubSceneGenerator precedent).</summary>
+        private static GameObject InstantiatePrefabAt(ContentContext ctx, Scene scene, string path, string what, Vector3 position, float yaw, ref int missing)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                missing++;
+                ctx.Warn("MorrowfangArenaScene: " + what + " prefab missing at " + path + "; the arena ships without it");
+                return null;
+            }
+            GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            if (inst == null)
+            {
+                missing++;
+                ctx.Warn("MorrowfangArenaScene: could not instantiate " + path);
+                return null;
+            }
+            inst.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            return inst;
+        }
+
+        /// <summary>Assigns a private [SerializeField] object reference through SerializedObject (the generator never reaches into private fields by reflection).</summary>
+        private static void SetObjectReference(Object target, string field, Object value)
+        {
+            SerializedObject so = new SerializedObject(target);
+            SerializedProperty p = so.FindProperty(field);
+            if (p == null) return;
+            p.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---------------------------------------------------------------- floor
@@ -276,21 +409,31 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
         /// §16.3's camera profile, applied to the existing camera mode system: zoom 15.5-18.5 m in every combat mode.
         /// The chest/shoulder target and the retained lock through cross-screen passes come from the boss side, which
         /// already publishes LockPoint at chestHeight (BossEncounter) — this only narrows the zoom band to the spec's.
+        ///
+        /// D4's Wave D request, applied here because D1 owns this file: the band is Morrowfang's, so it is written as a
+        /// PREFAB INSTANCE OVERRIDE in this scene and never onto Prefabs/Camera/CameraRig.prefab, which every other
+        /// scene instantiates. EditorUtility.SetDirty(modes) is gone — on a prefab instance it marks the wrong object
+        /// and does not record the property modification; RecordPrefabInstancePropertyModifications is the call that
+        /// does. The prefab asset's own bytes are re-checked afterwards and the generator errors if they moved.
         /// Returns how many profiles were changed, for the content report.
         /// </summary>
-        private static int BuildCamera(ContentContext ctx)
+        private static int BuildCamera(ContentContext ctx, out CameraRigRoot root)
         {
+            root = null;
             GameObject rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraRigRoot.PrefabPath);
             if (rigPrefab == null)
             {
                 ctx.Warn("MorrowfangArenaScene: camera rig prefab missing at " + CameraRigRoot.PrefabPath + " (CameraRigGenerator runs at order 200); the arena ships without a camera");
                 return 0;
             }
+            string prefabFull = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? "", CameraRigRoot.PrefabPath.Replace('/', Path.DirectorySeparatorChar));
+            string prefabBefore = File.Exists(prefabFull) ? File.ReadAllText(prefabFull) : null;
+
             GameObject rig = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab);
             if (rig == null) { ctx.Warn("MorrowfangArenaScene: could not instantiate the camera rig"); return 0; }
             rig.transform.position = Vector3.zero;
 
-            CameraRigRoot root = rig.GetComponent<CameraRigRoot>();
+            root = rig.GetComponent<CameraRigRoot>();
             CameraModeService modes = root != null ? root.Modes : rig.GetComponentInChildren<CameraModeService>(true);
             if (modes == null) { ctx.Warn("MorrowfangArenaScene: the camera rig has no CameraModeService; zoom band not applied"); return 0; }
 
@@ -311,8 +454,17 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
                 changed++;
                 notes.Add(combat[i].ToString());
             }
-            EditorUtility.SetDirty(modes);
-            if (changed > 0) ctx.Add(MorrowfangIds.ScenePath, "camera: zoom band " + CameraZoomMin + "-" + CameraZoomMax + " m (§16.3) applied to " + string.Join(", ", notes));
+            if (changed > 0)
+            {
+                PrefabUtility.RecordPrefabInstancePropertyModifications(modes);
+                ctx.Add(MorrowfangIds.ScenePath, "camera: zoom band " + CameraZoomMin + "-" + CameraZoomMax + " m (§16.3) applied to " + string.Join(", ", notes) + " as a scene-local prefab override");
+            }
+
+            // The whole point of the change: prove the shared prefab did not move.
+            AssetDatabase.SaveAssets();
+            string prefabAfter = File.Exists(prefabFull) ? File.ReadAllText(prefabFull) : null;
+            if (prefabBefore != null && prefabAfter != null && !string.Equals(prefabBefore, prefabAfter, System.StringComparison.Ordinal))
+                ctx.Error("MorrowfangArenaScene: " + CameraRigRoot.PrefabPath + " changed while authoring the arena's camera band; Morrowfang's profile must stay a scene-local override (SHARED_CONTRACTS §7)");
             return changed;
         }
 

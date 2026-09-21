@@ -17,6 +17,7 @@
 // this tick when this code reads it. The one place that ordering matters is the early facing lock: locking during Motors
 // of tick T suppresses the encounter's turn from tick T+1, so the lock is armed one tick early and lands exactly on the
 // authored tick. That is deliberate and is asserted by the EditMode tests.
+using Bellwrought.Combat;
 using Bellwrought.Core;
 using UnityEngine;
 
@@ -24,7 +25,7 @@ namespace Bellwrought.Bosses.Morrowfang
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(BossEncounter))]
-    public sealed class MorrowfangDriver : MonoBehaviour, ISimulationStep
+    public sealed class MorrowfangDriver : MonoBehaviour, ISimulationStep, IBossAttackTable
     {
         [SerializeField] private BossEncounter encounter;
         [SerializeField, Tooltip("Wired by the scene generator; otherwise call Bind().")] private SimulationDriver driver;
@@ -63,6 +64,16 @@ namespace Bellwrought.Bosses.Morrowfang
         public void SetEncounter(BossEncounter value)
         {
             encounter = value;
+        }
+
+        /// <summary>
+        /// IBossAttackTable (D-6): the encounter asks its own GameObject for the Combat AttackDefinitions behind its step
+        /// ids while it builds, so nothing in the scene composition has to know they exist and no arena can forget to
+        /// install them. The numbers come from MorrowfangAttackTable, the hit geometry is the framework placeholder.
+        /// </summary>
+        public BossAttackBundle BuildAttackTable(BossRuntime runtime)
+        {
+            return MorrowfangAttackDefinitions.Build(runtime);
         }
 
         public void Bind(SimulationDriver simulationDriver)
@@ -288,7 +299,11 @@ namespace Bellwrought.Bosses.Morrowfang
             if (m == null || m.Kind == MorrowfangMotionKind.None) return;
             if (sinceBody < m.StartSecondsAfterTell) return;
 
-            if (machine.StepActive) _contactSeen = true;
+            // D-7: "after contact" is the resolver's fact, not "the active window opened". Treating window-open as
+            // contact clamped EVERY authored lunge to its post-contact slide budget the moment it began — Foreclaw Rake
+            // advanced 0.22 m of its authored 0.9 m and could not reach the far end of its own 0–3.4 m band. Measured
+            // 2026-09-20 (MorrowfangBranchReachTests: 0 requests at 3.40 m, first contact at 2.80 m for the rake-bite).
+            if (encounter.ActiveAttackHasContacted) _contactSeen = true;
 
             switch (m.Kind)
             {
@@ -311,6 +326,13 @@ namespace Bellwrought.Bosses.Morrowfang
             delta = ClampSlide(m, delta);
             if (delta.sqrMagnitude <= 1e-8f) return;
             bool wall = encounter.Motor.Displace(delta);
+            // A4 §6: sweepAroundBody attacks "rotate along their authored path". Until D-7 the flag was authored on both
+            // arc steps and read by nothing, so a hound running a 225° circle kept a frozen facing and crab-walked, and
+            // anything defined relative to its body (the dragged chain) pointed at a fixed compass direction all the way
+            // round. The yaw here comes from the displacement this tick — a pure function of the path frozen at the lock
+            // tick — never from where the player is now, so the §15.5 tracking rules are untouched.
+            if (_step.Tracking.SweepAroundBody && delta.sqrMagnitude > 1e-6f)
+                encounter.Motor.SetPathYaw(Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg);
             if (wall && m.StaggersOnWall) machine.NotifyImpact(tick);
         }
 

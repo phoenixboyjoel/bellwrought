@@ -60,6 +60,15 @@ namespace Bellwrought.Bosses
         /// <summary>Tracking lock (A4 §6): once locked, the facing no longer follows the target until unlocked at Recover.</summary>
         public void LockFacing(bool locked) { _facingLocked = locked; }
 
+        /// <summary>
+        /// Rotate the body along an attack's own authored path (A4 §6: sweepAroundBody attacks "rotate along their
+        /// authored path; the path itself was fixed at selection"). This deliberately ignores the facing lock, because
+        /// the lock exists to stop the boss TRACKING the player and this is not tracking: the path was frozen at the
+        /// step's lock tick and this yaw is a pure function of it. Nothing may call this with a value derived from the
+        /// player's current position.
+        /// </summary>
+        public void SetPathYaw(float yawDegrees) { _yaw = yawDegrees; }
+
         /// <summary>Turn toward the target at the given rate scale (Acquisition / Commitment stages); no-op while locked.</summary>
         public void TurnToward(Vector3 target, float rateScale)
         {

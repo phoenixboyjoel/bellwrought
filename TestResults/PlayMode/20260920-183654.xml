@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.3197032">
+  <test-suite type="TestSuite" id="1265" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="165" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.319703" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1056" name="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.309653" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="44600" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1057" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.308796" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1058" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.308319" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1059" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.307946" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1060" name="Bosses" fullname="Bellwrought.Tests.PlayMode.Bosses" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.307595" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestSuite" id="1061" name="Morrowfang" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.307185" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-suite type="TestFixture" id="1038" name="MorrowfangDamageProfileTests" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDamageProfileTests" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDamageProfileTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.305566" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                  <properties>
+                    <property name="Category" value="F2" />
+                    <property name="Category" value="Morrowfang" />
+                  </properties>
+                  <test-case id="1039" name="APassivePlayer_TakesAMeasuredAmountOfDamagePerMinute" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDamageProfileTests.APassivePlayer_TakesAMeasuredAmountOfDamagePerMinute" methodname="APassivePlayer_TakesAMeasuredAmountOfDamagePerMinute" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangDamageProfileTests" runstate="Runnable" seed="2141694311" result="Passed" start-time="2026-09-21 01:37:14Z" end-time="2026-09-21 01:37:14Z" duration="0.293923" asserts="0">
+                    <properties>
+                      <property name="_JOINTYPE" value="UnityCombinatorial" />
+                      <property name="Timeout" value="1800000" />
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                    <output><![CDATA[
+EVIDENCE D-7 damage profile - autonomous Morrowfang vs a player who never moves, guards or dodges
+
+| phase | stand m | seed | s | windows | reqs | landed | damage | dmg/min | deaths | mean s to death |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 3.25 | 1 | 90 | 56 | 50 | 51 | 874 | 582.7 | 8 | 10.5 |
+| 1 | 3.25 | 7 | 90 | 2 | 1 | 1 | 22 | 14.7 | 0 | - |
+| 1 | 3.25 | 23 | 90 | 56 | 53 | 53 | 900 | 600.0 | 9 | 10.0 |
+| 1 | 7.00 | 1 | 90 | 58 | 54 | 55 | 937 | 624.7 | 9 | 9.6 |
+| 1 | 7.00 | 7 | 90 | 60 | 53 | 55 | 937 | 624.7 | 9 | 9.6 |
+| 1 | 7.00 | 23 | 90 | 57 | 55 | 55 | 937 | 624.7 | 9 | 9.5 |
+| 2 | 3.25 | 1 | 90 | 2 | 0 | 0 | 0 | 0.0 | 0 | - |
+| 2 | 3.25 | 7 | 90 | 12 | 6 | 5 | 100 | 66.7 | 1 | 13.0 |
+| 2 | 3.25 | 23 | 90 | 2 | 0 | 0 | 0 | 0.0 | 0 | - |
+| 2 | 7.00 | 1 | 90 | 9 | 4 | 3 | 64 | 42.7 | 0 | - |
+| 2 | 7.00 | 7 | 90 | 59 | 51 | 51 | 874 | 582.7 | 8 | 10.3 |
+| 2 | 7.00 | 23 | 90 | 10 | 4 | 3 | 64 | 42.7 | 0 | - |
+
+| step | hits | damage |
+|---|---|---|
+| collar_toll_ring_one | 6 | 108 |
+| collar_toll_ring_two | 6 | 104 |
+| chain_pounce | 6 | 168 |
+| rake_bite_delay_rake | 45 | 906 |
+| rake_bite_delay_bite | 33 | 417 |
+| bell_jaw_snap | 132 | 1841 |
+| foreclaw_rake | 90 | 1837 |
+| shoulder_rush | 4 | 128 |
+| broken_toll_ring_one | 4 | 72 |
+| broken_toll_ring_two | 4 | 72 |
+| twin_pounce_first | 2 | 56 |
+
+SUMMARY 12 runs x 90 s: 5709 damage, 53 deaths, mean 317.2 damage per minute.
+SILENT RUNS (the boss did nothing for the whole window):
+  phase 2 @ 3.25 m seed 1 -> ended in Reposition at 3.50 m; last decision: bell_jaw_snap=Distance, foreclaw_rake=Distance, rake_bite_delay=Distance, chain_pounce=Distance, dragging_circle=NoConsecutive, collar_toll=NotInPhasePool, shoulder_rush=Distance, twin_pounce=Distance, broken_toll=Distance, chain_reversal=NoConsecutive, first_toll_frenzy=CulminationSpent
+  phase 2 @ 3.25 m seed 23 -> ended in Reposition at 3.50 m; last decision: bell_jaw_snap=Distance, foreclaw_rake=Distance, rake_bite_delay=Distance, chain_pounce=Distance, dragging_circle=NoConsecutive, collar_toll=NotInPhasePool, shoulder_rush=Distance, twin_pounce=Distance, broken_toll=Distance, chain_reversal=NoConsecutive, first_toll_frenzy=CulminationSpent
+
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                  </test-case>
+                </test-suite>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

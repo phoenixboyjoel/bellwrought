@@ -1,10 +1,17 @@
 // Bellwrought.Tests.PlayMode.Bosses — the Break dummy as a real component under the real SimulationDriver (GOALS F1 "Break
 // Dummy: IDamageable/IBreakable target with guard pressure, Break window, and posture recovery"). Ticks are stepped through
 // ICombatClockControl.Step so no wall time is involved; events are observed through the driver's EventBus.
+//
+// D-6 (Wave D): HitboxActivated / HitboxDeactivated are published by HitDetection now, not by the attacker, so that the
+// event means "a capsule is being swept" instead of "an attacker believes it is swinging" - the effigy used to announce
+// a hitbox that nothing in the game ever swept. The fixture therefore carries a real CombatWorld, and the swing test
+// registers the effigy with it, which is what makes the measured window the swept one.
 using System.Collections;
 using Bellwrought;
 using Bellwrought.Bosses;
+using Bellwrought.Combat;
 using Bellwrought.Core;
+using Bellwrought.Tests.Combat.Support;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -19,6 +26,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses
         private GameObject _driverGo;
         private GameObject _effigyGo;
         private SimulationDriver _driver;
+        private CombatWorld _world;
         private PracticeEffigy _effigy;
         private PracticeEffigyDefinition _def;
 
@@ -26,7 +34,12 @@ namespace Bellwrought.Tests.PlayMode.Bosses
         public void SetUp()
         {
             _driverGo = new GameObject("SimulationDriver");
+            _driverGo.SetActive(false);
             _driver = _driverGo.AddComponent<SimulationDriver>();
+            _world = _driverGo.AddComponent<CombatWorld>();
+            _world.Bind(_driver, CombatHarness.SharedCatalog.Rules, new PlanarFakeWorldQuery(),
+                PlanarFakeWorldQuery.SolidMask, PlanarFakeWorldQuery.LowMask);
+            _driverGo.SetActive(true);
             _def = ScriptableObject.CreateInstance<PracticeEffigyDefinition>();
             _effigyGo = new GameObject("PracticeEffigy");
             _effigyGo.SetActive(false);
@@ -163,6 +176,7 @@ namespace Bellwrought.Tests.PlayMode.Bosses
             using (_driver.Events.Subscribe<HitboxActivated>(e => { activations++; activeTick = e.Tick; }))
             using (_driver.Events.Subscribe<HitboxDeactivated>(e => deactivateTick = e.Tick))
             {
+                _world.Register(_effigy);   // only a swept capsule announces itself (D-6)
                 _def.swingTellSeconds = 0.6f;
                 _def.swingIntervalSeconds = 1.0f;
                 _effigy.SetBehaviour(EffigyBehaviour.TelegraphedSwing);

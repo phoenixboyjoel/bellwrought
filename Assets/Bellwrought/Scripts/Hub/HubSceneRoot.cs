@@ -131,7 +131,13 @@ namespace Bellwrought.Hub
             if (inputRig != null)
             {
                 inputRig.Bind(_driver);
-                if (cameraRig != null) inputRig.SetCameraFrame(cameraRig.CameraFrame);
+                if (cameraRig != null)
+                {
+                    inputRig.SetCameraFrame(cameraRig.CameraFrame);
+                    // The camera's control face (orbit / zoom / recenter). Both ends of this shipped separately and
+                    // nothing joined them, so the orbit was unreachable in play until this line existed.
+                    inputRig.SetCameraControl(cameraRig.CameraControl);
+                }
                 if (playerVisualRoot != null) inputRig.SetAimOrigin(playerVisualRoot);
                 inputRig.SetFloorY(CloisterLayout.FloorY);
             }

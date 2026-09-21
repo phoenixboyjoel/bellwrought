@@ -128,7 +128,14 @@ namespace Bellwrought.Combat
             for (int i = 0; i < _count; i++)
             {
                 IAttackTrackSource source = _combatants[i] as IAttackTrackSource;
-                if (source == null || source.IsDead) continue;
+                if (source == null) continue;
+                // A dead attacker's window is closed, not abandoned: every HitboxActivated owes a HitboxDeactivated, and the
+                // close-call track it opened owes the player its answer (D-6; previously a death mid-swing leaked both).
+                if (source.IsDead)
+                {
+                    CloseOpenWindows(source, tick);
+                    continue;
+                }
                 AttackDefinition def = source.ActiveDefinition;
                 if (def == null)
                 {

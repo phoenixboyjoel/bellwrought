@@ -1,0 +1,441 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="50" result="Passed" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.3293122">
+  <test-suite type="TestSuite" id="1000" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="481" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.329312" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1272" name="Bellwrought.Tests.EditMode.Camera.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.Camera.dll" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.318211" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="24340" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1273" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.317167" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1274" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.316716" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1275" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.316291" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1276" name="Camera" fullname="Bellwrought.Tests.EditMode.Camera" runstate="Runnable" testcasecount="50" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.315823" total="50" passed="50" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1221" name="CameraFrameMathTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests" classname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.028255" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1223" name="CursorProjection_CentrePixelHitsTheTarget_AndIsDeterministic" fullname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests.CursorProjection_CentrePixelHitsTheTarget_AndIsDeterministic" methodname="CursorProjection_CentrePixelHitsTheTarget_AndIsDeterministic" classname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests" runstate="Runnable" seed="1769653865" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.014585" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1224" name="CursorProjection_FailsWhenRayCannotReachFloor" fullname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests.CursorProjection_FailsWhenRayCannotReachFloor" methodname="CursorProjection_FailsWhenRayCannotReachFloor" classname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests" runstate="Runnable" seed="1244423395" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000648" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1225" name="SafeFrame_TargetInside_FarPointOutside_BehindFalse" fullname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests.SafeFrame_TargetInside_FarPointOutside_BehindFalse" methodname="SafeFrame_TargetInside_FarPointOutside_BehindFalse" classname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests" runstate="Runnable" seed="1788666231" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000573" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1226" name="SafeFrame_UltrawideKeepsCentral16x9Band" fullname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests.SafeFrame_UltrawideKeepsCentral16x9Band" methodname="SafeFrame_UltrawideKeepsCentral16x9Band" classname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests" runstate="Runnable" seed="1604201995" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000390" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1222" name="SpecPose_PlanarYawIs45" fullname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests.SpecPose_PlanarYawIs45" methodname="SpecPose_PlanarYawIs45" classname="Bellwrought.Tests.EditMode.Camera.CameraFrameMathTests" runstate="Runnable" seed="430626150" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000315" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1232" name="CameraFramingSolverTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" classname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.006756" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1237" name="HardLock_CentresThePairInsteadOfThePlayersFeet" fullname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests.HardLock_CentresThePairInsteadOfThePlayersFeet" methodname="HardLock_CentresThePairInsteadOfThePlayersFeet" classname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" runstate="Runnable" seed="1978205654" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.002195" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1238" name="HudSafeOff_AllowsTheFullFrame" fullname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests.HudSafeOff_AllowsTheFullFrame" methodname="HudSafeOff_AllowsTheFullFrame" classname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" runstate="Runnable" seed="1786067602" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000266" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1233" name="PredictedPose_MatchesTheComposerScreenPositionModel" fullname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests.PredictedPose_MatchesTheComposerScreenPositionModel" methodname="PredictedPose_MatchesTheComposerScreenPositionModel" classname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" runstate="Runnable" seed="2035357242" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000379" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1235" name="Solver_KeepsTheTargetTopBelowTheHudBand_AtEveryKitPosition" fullname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests.Solver_KeepsTheTargetTopBelowTheHudBand_AtEveryKitPosition" methodname="Solver_KeepsTheTargetTopBelowTheHudBand_AtEveryKitPosition" classname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" runstate="Runnable" seed="1802258060" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.001235" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1236" name="Solver_NeverLeavesTheModeZoomRange_AndNeverTouchesTheFieldOfView" fullname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests.Solver_NeverLeavesTheModeZoomRange_AndNeverTouchesTheFieldOfView" methodname="Solver_NeverLeavesTheModeZoomRange_AndNeverTouchesTheFieldOfView" classname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" runstate="Runnable" seed="1970086943" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.001043" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1234" name="WithoutTheSolver_TheKitParksTheTargetInsideTheHudBand" fullname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests.WithoutTheSolver_TheKitParksTheTargetInsideTheHudBand" methodname="WithoutTheSolver_TheKitParksTheTargetInsideTheHudBand" classname="Bellwrought.Tests.EditMode.Camera.CameraFramingSolverTests" runstate="Runnable" seed="737372821" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000254" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1243" name="CameraHubFramingTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.018671" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1245" name="AllSixDoorsAtOnce_NeedsADistanceThatMakesTheInscriptionsUnreadable" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.AllSixDoorsAtOnce_NeedsADistanceThatMakesTheInscriptionsUnreadable" methodname="AllSixDoorsAtOnce_NeedsADistanceThatMakesTheInscriptionsUnreadable" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="1121915072" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.003296" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1249" name="FacingTheCamera_LiftsEveryInscriptionToTheSameHeight" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.FacingTheCamera_LiftsEveryInscriptionToTheSameHeight" methodname="FacingTheCamera_LiftsEveryInscriptionToTheSameHeight" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="447766627" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.001093" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[title height in 1080p px, standing at each station's own reach point:
+  The Silent Bell                   inward  12.2   facing  15.0
+  Vigil Reliquary                   inward  10.7   facing  15.1
+  Maul Reliquary                    inward   7.9   facing  15.2
+  Glaive Reliquary                  inward   4.8   facing  15.3
+  The Practice Effigy               inward   4.8   facing  15.6
+  Rehearsal Arch                    inward   2.0   facing  15.5
+  The Echo Ledger                   inward  14.6   facing  15.0
+  The Vow Table                     inward  12.2   facing  15.0
+  Settings and Accessibility        inward   2.7   facing  15.3
+  The Return Plinth                 inward   1.9   facing  15.4
+  Morrowfang                        inward  14.5   facing  14.8
+  Dame Avel                         inward  12.2   facing  14.9
+  The Root-Crowned Behemoth         inward   2.7   facing  15.4
+  Orra and Pell                     inward   4.9   facing  15.7
+  Cardinal Veyr                     inward   2.0   facing  15.6
+  Odran                             inward   7.9   facing  15.1
+]]></output>
+                </test-case>
+                <test-case id="1250" name="FacingTheCamera_SurvivesTheOrbit" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.FacingTheCamera_SurvivesTheOrbit" methodname="FacingTheCamera_SurvivesTheOrbit" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="837596227" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000407" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1248" name="HubProfile_IsWithinSpec_AndTheDollyIsOn" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.HubProfile_IsWithinSpec_AndTheDollyIsOn" methodname="HubProfile_IsWithinSpec_AndTheDollyIsOn" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="1156660335" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000614" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1247" name="HubZoomMax_ReachesEverySixWardenDoors_ByOrbit_AndKeepsThemReadable" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.HubZoomMax_ReachesEverySixWardenDoors_ByOrbit_AndKeepsThemReadable" methodname="HubZoomMax_ReachesEverySixWardenDoors_ByOrbit_AndKeepsThemReadable" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="1512876309" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.001251" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[orbit offsets that frame each Warden Door from the cloister centre at 24.0 m:
+  Morrowfang                        +42°  title 10.1 px
+  Dame Avel                         -12°  title 10.1 px
+  The Root-Crowned Behemoth         +40°  title 10.5 px
+  Orra and Pell                     +100°  title 10.5 px
+  Cardinal Veyr                     -70°  title 10.5 px
+  Odran                             -10°  title 10.5 px
+]]></output>
+                </test-case>
+                <test-case id="1246" name="HubZoomMax_SitsJustAboveTheMeasuredOrbitReachabilityThreshold" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.HubZoomMax_SitsJustAboveTheMeasuredOrbitReachabilityThreshold" methodname="HubZoomMax_SitsJustAboveTheMeasuredOrbitReachabilityThreshold" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="177441919" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.003405" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1252" name="PullingTheCameraForwardWouldBeWorseThanTheOcclusionItFixes" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.PullingTheCameraForwardWouldBeWorseThanTheOcclusionItFixes" methodname="PullingTheCameraForwardWouldBeWorseThanTheOcclusionItFixes" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="1446767515" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.001086" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[a pull-forward resolution at the 210° door would drop the camera from 19.0 m to 2.4 m
+]]></output>
+                </test-case>
+                <test-case id="1244" name="ShippedBand_FramedNoWardenDoorFromTheCentre_AtAnyYaw" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.ShippedBand_FramedNoWardenDoorFromTheCentre_AtAnyYaw" methodname="ShippedBand_FramedNoWardenDoorFromTheCentre_AtAnyYaw" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="1978247696" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.002704" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1251" name="TheSouthWestWardenDoor_StandsBetweenTheCameraAndThePlayer" fullname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests.TheSouthWestWardenDoor_StandsBetweenTheCameraAndThePlayer" methodname="TheSouthWestWardenDoor_StandsBetweenTheCameraAndThePlayer" classname="Bellwrought.Tests.EditMode.Camera.CameraHubFramingTests" runstate="Runnable" seed="1809721224" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.003117" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[camera→player segment against each Warden Door's own volume:
+  Morrowfang                        clear
+  Dame Avel                         clear
+  The Root-Crowned Behemoth         clear
+  Orra and Pell                     OCCLUDED at y = 3.16 m
+  Cardinal Veyr                     OCCLUDED at y = 3.30 m
+  Odran                             clear
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1214" name="CameraImpulseBudgetTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.002993" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1215" name="CategoryCaps_MatchSpecTable" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests.CategoryCaps_MatchSpecTable" methodname="CategoryCaps_MatchSpecTable" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" runstate="Runnable" seed="1165834383" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000345" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1219" name="Decay_ReleasesBudget" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests.Decay_ReleasesBudget" methodname="Decay_ReleasesBudget" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" runstate="Runnable" seed="2031328745" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000384" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1217" name="MaxBlend_LightAfterHeavyAddsNothing_HeavyAfterLightAddsIncrement" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests.MaxBlend_LightAfterHeavyAddsNothing_HeavyAfterLightAddsIncrement" methodname="MaxBlend_LightAfterHeavyAddsNothing_HeavyAfterLightAddsIncrement" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" runstate="Runnable" seed="97931914" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000572" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1216" name="Request_ClampedToCategoryCap" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests.Request_ClampedToCategoryCap" methodname="Request_ClampedToCategoryCap" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" runstate="Runnable" seed="362088403" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000115" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1220" name="ShakeZero_ReducedMotion_ModeScale_ZeroTheOutput" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests.ShakeZero_ReducedMotion_ModeScale_ZeroTheOutput" methodname="ShakeZero_ReducedMotion_ModeScale_ZeroTheOutput" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" runstate="Runnable" seed="2014693392" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000229" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1218" name="StackedRequests_NeverExceedHardCap" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests.StackedRequests_NeverExceedHardCap" methodname="StackedRequests_NeverExceedHardCap" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseBudgetTests" runstate="Runnable" seed="422200670" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000301" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1239" name="CameraImpulseLegibilityTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.001570" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1241" name="EveryCategoryCapProducesALegibleButBoundedKick" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests.EveryCategoryCapProducesALegibleButBoundedKick" methodname="EveryCategoryCapProducesALegibleButBoundedKick" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests" runstate="Runnable" seed="1416775360" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000350" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1242" name="ShakeSettingsStillHardZeroTheKick" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests.ShakeSettingsStillHardZeroTheKick" methodname="ShakeSettingsStillHardZeroTheKick" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests" runstate="Runnable" seed="1780665150" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000151" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1240" name="SpecPixelsPerMetre_MatchesTheSpecPose" fullname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests.SpecPixelsPerMetre_MatchesTheSpecPose" methodname="SpecPixelsPerMetre_MatchesTheSpecPose" classname="Bellwrought.Tests.EditMode.Camera.CameraImpulseLegibilityTests" runstate="Runnable" seed="68601978" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000093" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1227" name="CameraModeRulesTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests" classname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.001859" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1230" name="CombatModes_SwitchFreely" fullname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests.CombatModes_SwitchFreely" methodname="CombatModes_SwitchFreely" classname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests" runstate="Runnable" seed="587933316" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000262" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1228" name="Death_IsTerminalUntilReset" fullname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests.Death_IsTerminalUntilReset" methodname="Death_IsTerminalUntilReset" classname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests" runstate="Runnable" seed="1156024971" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000142" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1231" name="Priorities_AreStrictlyOrdered_AndDefaultsWithinSpec" fullname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests.Priorities_AreStrictlyOrdered_AndDefaultsWithinSpec" methodname="Priorities_AreStrictlyOrdered_AndDefaultsWithinSpec" classname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests" runstate="Runnable" seed="1931486417" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000558" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1229" name="StickyModes_ResistLowerRequests_YieldToHigher" fullname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests.StickyModes_ResistLowerRequests_YieldToHigher" methodname="StickyModes_ResistLowerRequests_YieldToHigher" classname="Bellwrought.Tests.EditMode.Camera.CameraModeRulesTests" runstate="Runnable" seed="1364577586" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:13Z" duration="0.000142" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1253" name="CameraOrbitSafeFrameTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:23Z" duration="10.249496" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1255" name="ARawOrbitWouldGateAttacks_FromAboutSixMetresOut" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests.ARawOrbitWouldGateAttacks_FromAboutSixMetresOut" methodname="ARawOrbitWouldGateAttacks_FromAboutSixMetresOut" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" seed="1624159626" result="Passed" start-time="2026-09-21 00:00:13Z" end-time="2026-09-21 00:00:14Z" duration="0.405618" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pairs a raw ±12° orbit would gate, by separation:
+  0.0–1.5 m : 0 / 159
+  1.5–3.0 m : 0 / 648
+  3.0–4.5 m : 0 / 588
+  4.5–6.0 m : 0 / 655
+  6.0–7.5 m : 1 / 574
+  7.5–9.0 m : 41 / 356
+  9.0–10.5 m : 38 / 345
+  10.5–12.0 m : 30 / 267
+  12.0–13.5 m : 63 / 195
+  13.5–15.0 m : 19 / 111
+  15.0–16.5 m : 20 / 47
+  16.5–18.0 m : 6 / 15
+  18.0–19.5 m : 6 / 6
+]]></output>
+                </test-case>
+                <test-case id="1254" name="NoFixedOrbitAllowanceIsSafe_WhichIsWhyTheGovernorExists" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests.NoFixedOrbitAllowanceIsSafe_WhichIsWhyTheGovernorExists" methodname="NoFixedOrbitAllowanceIsSafe_WhichIsWhyTheGovernorExists" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" seed="463239671" result="Passed" start-time="2026-09-21 00:00:14Z" end-time="2026-09-21 00:00:18Z" duration="4.487755" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[largest FIXED yaw offset that never gates a boss the authored framing was holding:
+  FreeCombat        0°   (first pair that breaks is 13.5 m apart)
+  SoftLockCombat    1°   (first pair that breaks is 13.5 m apart)
+  HardLockCombat    0°   (first pair that breaks is 15.0 m apart)
+  PracticeReplay    0°   (first pair that breaks is 15.0 m apart)
+]]></output>
+                </test-case>
+                <test-case id="1259" name="TheArenaCameraClearsItsOwnPerimeter_SoItsDeoccluderIsInertButHarmless" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests.TheArenaCameraClearsItsOwnPerimeter_SoItsDeoccluderIsInertButHarmless" methodname="TheArenaCameraClearsItsOwnPerimeter_SoItsDeoccluderIsInertButHarmless" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" seed="97320938" result="Passed" start-time="2026-09-21 00:00:18Z" end-time="2026-09-21 00:00:18Z" duration="0.030318" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[lowest camera→player crossing of the arena perimeter: 2.40 m (playerR 11.0 bearing 220 dolly 17); visible wall top 1.05 m
+]]></output>
+                </test-case>
+                <test-case id="1256" name="TheGovernedOrbit_NeverTakesTheBossOutOfTheBrainsSafeFrame" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests.TheGovernedOrbit_NeverTakesTheBossOutOfTheBrainsSafeFrame" methodname="TheGovernedOrbit_NeverTakesTheBossOutOfTheBrainsSafeFrame" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" seed="1649463073" result="Passed" start-time="2026-09-21 00:00:18Z" end-time="2026-09-21 00:00:23Z" duration="5.117125" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[R-033: 15714 (player, boss) pairs across 4 combat profiles were in the brain's safe frame at offset 0; every one of them stayed there under the governed orbit at every request in ±12°
+]]></output>
+                </test-case>
+                <test-case id="1257" name="TheGovernorGivesThePlayerTheWholeSwing_AtMeleeRange" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests.TheGovernorGivesThePlayerTheWholeSwing_AtMeleeRange" methodname="TheGovernorGivesThePlayerTheWholeSwing_AtMeleeRange" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" seed="1346800968" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.049950" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[inside 6 m: 2460 / 2460 pairs keep the full ±12°
+]]></output>
+                </test-case>
+                <test-case id="1258" name="TheGovernorUsesAStricterMarginThanTheGateItProtects" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests.TheGovernorUsesAStricterMarginThanTheGateItProtects" methodname="TheGovernorUsesAStricterMarginThanTheGateItProtects" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" seed="1640879318" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.156816" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1260" name="TheHubOrbitIsUngoverned_BecauseThereIsNothingToGate" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests.TheHubOrbitIsUngoverned_BecauseThereIsNothingToGate" methodname="TheHubOrbitIsUngoverned_BecauseThereIsNothingToGate" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitSafeFrameTests" runstate="Runnable" seed="2101841203" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000280" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1261" name="CameraOrbitStateTests" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.004323" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <test-case id="1266" name="AutoRecenterOff_HoldsTheOffsetButKeepsTheBound" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.AutoRecenterOff_HoldsTheOffsetButKeepsTheBound" methodname="AutoRecenterOff_HoldsTheOffsetButKeepsTheBound" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="1368889793" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000588" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1264" name="CinematicModesGiveThePlayerNoCameraAtAll" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.CinematicModesGiveThePlayerNoCameraAtAll" methodname="CinematicModesGiveThePlayerNoCameraAtAll" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="272117276" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000340" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1265" name="CombatEasesBackAfterTheHold_AndTheHubDoesNot" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.CombatEasesBackAfterTheHold_AndTheHubDoesNot" methodname="CombatEasesBackAfterTheHold_AndTheHubDoesNot" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="69555383" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000488" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1263" name="CombatOrbitIsBoundedToTheSpecAllowance" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.CombatOrbitIsBoundedToTheSpecAllowance" methodname="CombatOrbitIsBoundedToTheSpecAllowance" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="767985532" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000203" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1262" name="HubOrbitIsFreeAndWraps" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.HubOrbitIsFreeAndWraps" methodname="HubOrbitIsFreeAndWraps" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="36221562" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000196" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1270" name="NaNAndDegenerateInputsCannotMoveTheCamera" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.NaNAndDegenerateInputsCannotMoveTheCamera" methodname="NaNAndDegenerateInputsCannotMoveTheCamera" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="341861610" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000136" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1267" name="RecenterReturnsBothTheYawAndTheDolly" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.RecenterReturnsBothTheYawAndTheDolly" methodname="RecenterReturnsBothTheYawAndTheDolly" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="1042662923" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000267" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1268" name="WalkingFromTheHubIntoAFight_FoldsAStandingOffsetIntoTheCombatBound" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.WalkingFromTheHubIntoAFight_FoldsAStandingOffsetIntoTheCombatBound" methodname="WalkingFromTheHubIntoAFight_FoldsAStandingOffsetIntoTheCombatBound" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="738434961" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000138" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1271" name="Wrap180IsExactAtTheSeam" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.Wrap180IsExactAtTheSeam" methodname="Wrap180IsExactAtTheSeam" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="579401079" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000095" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1269" name="ZoomBiasIsHubOnly_AndMapsOntoTheBand" fullname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests.ZoomBiasIsHubOnly_AndMapsOntoTheBand" methodname="ZoomBiasIsHubOnly_AndMapsOntoTheBand" classname="Bellwrought.Tests.EditMode.Camera.CameraOrbitStateTests" runstate="Runnable" seed="2013309718" result="Passed" start-time="2026-09-21 00:00:23Z" end-time="2026-09-21 00:00:23Z" duration="0.000274" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

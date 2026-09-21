@@ -53,23 +53,29 @@ namespace Bellwrought.Tests.EditMode.Input
             Assert.GreaterOrEqual(idx, 0, "Dodge has a Keyboard&Mouse binding");
             Assert.AreEqual("<Keyboard>/space", dodge.bindings[idx].effectivePath);
 
-            // Conflict: E is Weapon Art (and, by design, Interact) in the same map and scheme.
+            // Conflict: since Wave D, E is Interact and nothing else, in the same map and scheme.
             List<BindingConflict> conflicts = new List<BindingConflict>();
             int hard = svc.WouldConflict(dodge, idx, "<Keyboard>/e", conflicts);
             Assert.GreaterOrEqual(hard, 1, "rebinding Dodge to E must report a Hard conflict");
+            bool anyInteract = false;
             bool anyWeaponArt = false;
-            for (int i = 0; i < conflicts.Count; i++) if (conflicts[i].ActionA == "WeaponArt" || conflicts[i].ActionB == "WeaponArt") anyWeaponArt = true;
-            Assert.IsTrue(anyWeaponArt, "the conflict names WeaponArt");
+            for (int i = 0; i < conflicts.Count; i++)
+            {
+                if (conflicts[i].ActionA == "Interact" || conflicts[i].ActionB == "Interact") anyInteract = true;
+                if (conflicts[i].ActionA == "WeaponArt" || conflicts[i].ActionB == "WeaponArt") anyWeaponArt = true;
+            }
+            Assert.IsTrue(anyInteract, "the conflict names Interact");
+            Assert.IsFalse(anyWeaponArt, "WeaponArt left E in Wave D; if this fires, E is triple-bound again");
             Assert.IsFalse(svc.TryApplyOverride(dodge, idx, "<Keyboard>/e", false, null), "refused without force");
             Assert.AreEqual("<Keyboard>/space", dodge.bindings[idx].effectivePath, "refused override leaves the binding untouched");
             Assert.AreEqual(0, store.Writes, "nothing persisted for a refused override");
 
-            // Non-conflicting override persists.
-            Assert.IsTrue(svc.TryApplyOverride(dodge, idx, "<Keyboard>/g", false, null));
-            Assert.AreEqual("<Keyboard>/g", dodge.bindings[idx].effectivePath);
+            // Non-conflicting override persists. C is free: G became the Weapon Art in Wave D.
+            Assert.IsTrue(svc.TryApplyOverride(dodge, idx, "<Keyboard>/c", false, null));
+            Assert.AreEqual("<Keyboard>/c", dodge.bindings[idx].effectivePath);
             string json;
             Assert.IsTrue(store.TryRead(BindingStoreKeys.Bindings, out json));
-            StringAssert.Contains("<Keyboard>/g", json);
+            StringAssert.Contains("<Keyboard>/c", json);
 
             // Dead zone lives in settings, not in the asset (parameter overrides are not persisted with the asset, A6 §4.4).
             ControlsSettings cs = new ControlsSettings { deadZoneMin = 0.2f, deadZoneMax = 0.9f };
@@ -80,10 +86,10 @@ namespace Bellwrought.Tests.EditMode.Input
             BindingOverrideService svc2 = new BindingOverrideService(b, store);
             Assert.IsTrue(svc2.Load(), "stored overrides apply to a fresh asset");
             InputAction dodge2 = b.FindAction("Gameplay/Dodge", true);
-            Assert.AreEqual("<Keyboard>/g", dodge2.bindings[idx].effectivePath);
+            Assert.AreEqual("<Keyboard>/c", dodge2.bindings[idx].effectivePath);
             int padIdx = BindingOverrideService.FindBindingIndex(dodge2, ControlSchemeKind.Gamepad);
             Assert.AreEqual("<Gamepad>/buttonEast", dodge2.bindings[padIdx].effectivePath, "other bindings untouched");
-            Assert.AreEqual("<Keyboard>/e", b.FindAction("Gameplay/WeaponArt", true).bindings[0].effectivePath);
+            Assert.AreEqual("<Keyboard>/g", b.FindAction("Gameplay/WeaponArt", true).bindings[0].effectivePath, "WeaponArt default is untouched by the Dodge override");
             ControlsSettings loaded = ControlsSettings.Load(store);
             Assert.AreEqual(0.2f, loaded.deadZoneMin, 1e-6f);
             Assert.AreEqual(0.9f, loaded.deadZoneMax, 1e-6f);

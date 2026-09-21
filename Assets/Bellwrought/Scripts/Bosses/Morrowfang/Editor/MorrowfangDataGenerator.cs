@@ -75,14 +75,19 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
         /// <summary>
         /// Every Morrowfang attack as a Combat catalog row, written as JSON in the schema AttackDefinition.Apply consumes.
         ///
-        /// The .asset files are NOT generated yet, and deliberately so. Two blockers own that, and neither is this agent's
-        /// to fix (both are listed as shared-contract change requests in Docs/WaveC/C2_morrowfang_report.md):
-        ///   1. AttackValidator.IdPattern is ^[a-z]+\.[a-z0-9]+(\.[a-z0-9]+)*$ — no underscores — while IdRules (Bosses)
-        ///      allows them and the spec's own ids are snake_case (morrowfang.p1.bell_jaw_snap). Generating assets now
-        ///      would produce rows that fail V-18 on every id.
-        ///   2. V-7 requires a HitShapeTrack for any attack with active windows, and Morrowfang has no clips to bake from
-        ///      yet (the art agent owns them). A synthesised track would be a placeholder presented as done.
-        /// The JSON is complete and exact, so the moment either blocker lifts this becomes a two-line change.
+        /// The .asset files are NOT generated, and deliberately so. ONE blocker owns that now:
+        ///   V-7 requires a HitShapeTrack for any attack with active windows, and Morrowfang has no clips to bake from
+        ///   yet (the art agent owns them). A synthesised track written to disk would be a placeholder presented as done,
+        ///   and the shipping validator would wave it through as finished data. That refusal stands.
+        ///
+        /// The SECOND blocker this comment used to claim is gone, and saying otherwise cost a Wave D lane its time:
+        /// AttackValidator.IdPattern is ^[a-z]+(\.[a-z0-9_]+)+$ and has allowed underscores since 4b29e5c. Verified
+        /// against AttackValidator.cs:15 and SHARED_CONTRACTS §4 on 2026-09-20; all 20 Morrowfang step ids match it, so
+        /// the V-18 count this method used to warn about is now structurally zero and the warning has been deleted rather
+        /// than left standing for a condition that can no longer occur.
+        ///
+        /// Runtime is not blocked by either: MorrowfangAttackDefinitions builds the same rows in memory from the same
+        /// table, with per-shape synthesized placeholder geometry, so the fight works while the assets stay unwritten.
         /// </summary>
         private static void WriteAttackCatalog(ContentContext ctx)
         {
@@ -101,16 +106,9 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             AssetDatabase.ImportAsset(AttacksJsonPath);
             ctx.Add(AttacksJsonPath, (existed ? "updated" : "created") + " (" + attacks.Count + " boss attack rows)");
 
-            int badIds = 0;
-            for (int i = 0; i < attacks.Count; i++) if (!AttackValidator.IdPattern.IsMatch(attacks[i].id)) badIds++;
-            if (badIds > 0)
-            {
-                ctx.Warn("MorrowfangData: " + badIds + " of " + attacks.Count + " boss attack ids contain underscores, which AttackValidator.IdPattern rejects (V-18) "
-                    + "while Bosses/IdRules allows them and the spec authors them. AttackDefinition assets are NOT generated until that is reconciled; "
-                    + "the rows are complete in " + AttacksJsonPath + ". See Docs/WaveC/C2_morrowfang_report.md, shared-contract request 1.");
-            }
-            ctx.Warn("MorrowfangData: boss AttackDefinition assets also need a baked HitShapeTrack (V-7) and Morrowfang has no clips yet; "
-                + "boss hit geometry is the framework's placeholder capsule until the art lands. See shared-contract request 2.");
+            ctx.Warn("MorrowfangData: boss AttackDefinition assets need a baked HitShapeTrack (V-7) and Morrowfang has no clips yet; "
+                + "boss hit geometry is a per-attack SYNTHESIZED placeholder built at runtime by MorrowfangAttackDefinitions (D-7) "
+                + "and nothing is written to disk that a validator could mistake for finished data. See shared-contract request 2.");
         }
 
         private static CatalogAttack RowFor(MorrowfangBranch branch, MorrowfangStep step)

@@ -32,6 +32,7 @@ namespace Bellwrought.Hub.Editor
 {
     using Camera = UnityEngine.Camera;
     using CameraRigRoot = Bellwrought.Camera.CameraRigRoot;
+    using CameraModeService = Bellwrought.Camera.CameraModeService;
 
     public static class HubSceneGenerator
     {
@@ -58,6 +59,8 @@ namespace Bellwrought.Hub.Editor
             public readonly List<Renderer> Authored = new List<Renderer>();
             public int MissingPrefabs;
             public int MissingFonts;
+            /// <summary>The rig's rendering camera, handed to every inscription so it never depends on Camera.main.</summary>
+            public Transform FacingCamera;
         }
 
         [ContentGenerator(300, Name = "HubScene")]
@@ -109,13 +112,14 @@ namespace Bellwrought.Hub.Editor
             if (mainCamera == null) mainCamera = FallbackCamera(ctx);
             UniversalAdditionalCameraData camData = mainCamera.GetUniversalAdditionalCameraData();
             if (camData != null) camData.renderPostProcessing = true;
+            b.FacingCamera = mainCamera != null ? mainCamera.transform : null;
 
             // ---- combat kernel host (the effigy is a real target in the cloister, not scenery)
             GameObject combatGo = new GameObject("Combat");
             CombatWorld world = combatGo.AddComponent<CombatWorld>();
             if (rules != null) SetObjectReference(world, "rules", rules);
 
-            // ---- presentation stack (no HUD: Prefabs/UI is another agent's, and the cloister reads from its own inscriptions)
+            // ---- presentation stack
             GameObject presentationGo = new GameObject("Presentation");
             PresentationContext context = presentationGo.AddComponent<PresentationContext>();
             context.Configure(null, null, null, null, null, mainCamera, "");
@@ -126,7 +130,25 @@ namespace Bellwrought.Hub.Editor
             if (mainCamera != null) router.SetListener(mainCamera.transform);
             CombatAudioBinder audioBinder = presentationGo.AddComponent<CombatAudioBinder>();
             audioBinder.Bind(context, router);
-            AccessibilityService accessibility = presentationGo.AddComponent<AccessibilityService>();
+
+            // The cloister shipped with NO HUD, on the reasoning that it "reads from its own inscriptions". Wave D
+            // retires that reasoning: D5's HubInteractor names the selected station through PromptGlyphSlot, and with no
+            // HUD in the scene there is no slot, so the prompt is inert — which is exactly how the player came to press
+            // the Return Plinth believing it was a Warden Door (D-1). The arena instantiates the same prefab the same way.
+            GameObject hudGo = InstantiatePrefab(ctx, scene, PresentationEditorPaths.HudPrefabPath, "HUD", Vector3.zero, 0f, ref b.MissingPrefabs);
+            AccessibilityService accessibility = hudGo != null ? hudGo.GetComponent<AccessibilityService>() : null;
+            if (hudGo != null)
+            {
+                HudView hud = hudGo.GetComponent<HudView>();
+                if (hud != null) hud.SetContext(context);
+                else ctx.Warn(Label + ": " + PresentationEditorPaths.HudPrefabPath + " has no HudView on its root");
+                CaptionLine caption = hudGo.GetComponent<CaptionLine>();
+                if (caption != null) caption.SetContext(context);
+                PromptGlyphSlot prompt = hudGo.GetComponent<PromptGlyphSlot>();
+                if (prompt != null) prompt.SetContext(context);
+                else ctx.Warn(Label + ": the HUD prefab carries no PromptGlyphSlot; station prompts stay silent in the cloister");
+            }
+            if (accessibility == null) accessibility = presentationGo.AddComponent<AccessibilityService>();
             VfxPoolService vfxPools = presentationGo.AddComponent<VfxPoolService>();
             VfxLibrary vfxLib = AssetDatabase.LoadAssetAtPath<VfxLibrary>(PresentationEditorPaths.VfxLibraryPath);
             if (vfxLib == null) ctx.Warn(Label + ": " + PresentationEditorPaths.VfxLibraryPath + " missing (VfxPrefabs generator); no effects spawn in the cloister");
@@ -206,6 +228,7 @@ namespace Bellwrought.Hub.Editor
             // perimeter wall with a bay at every door angle
             GameObject walls = new GameObject("Wall");
             walls.transform.SetParent(cloister.transform, false);
+            GameObject blockers = NewCameraBlockerGroup(ctx, cloister.transform);
             float segLength = 2f * Mathf.PI * CloisterLayout.WallRadius / WallSegments;
             for (int i = 0; i < WallSegments; i++)
             {
@@ -216,6 +239,9 @@ namespace Bellwrought.Hub.Editor
                     new Vector3(segLength * 1.04f, CloisterLayout.WallHeight, 0.55f), deg, b.Mat.Stone);
                 if (solid >= 0) w.layer = solid;
                 Static(w);
+                CameraBlocker(blockers, "WallBlocker_" + i.ToString("00"),
+                    CloisterLayout.OnCircle(deg, CloisterLayout.WallRadius) + Vector3.up * (CloisterLayout.WallHeight * 0.5f),
+                    new Vector3(segLength * 1.04f, CloisterLayout.WallHeight, 0.55f), deg);
             }
 
             // colonnade: twelve columns between the door bays and the inner stations, plus the architrave they carry
@@ -248,6 +274,44 @@ namespace Bellwrought.Hub.Editor
                 Static(beam);
             }
             if (low >= 0) { /* the low layer is reserved for the arenas; the cloister wall is full-height solid */ }
+        }
+
+        /// <summary>
+        /// The parent of the invisible <c>CameraCollision</c> proxies.
+        /// <para>
+        /// Until Wave D nothing in the project was ever assigned this layer — not the hub, not the arena — so every
+        /// <c>CinemachineDeoccluder</c> in the game collided with nothing and every profile's <c>collision = true</c> was a
+        /// no-op twice over (CM_Hub had no deoccluder at all; CM_Arena had one pointed at an empty layer). A GameObject has
+        /// exactly one layer and the cloister shell has to stay on <c>ArenaSolid</c> for the movement queries, so the camera
+        /// gets its own collider-only duplicates of the two things that actually stand between it and the player: the
+        /// perimeter wall and the Warden Door assemblies.
+        /// </para>
+        /// <para>
+        /// The colonnade is deliberately NOT a blocker. Its columns are 0.68 m across at 12.6 m and the ray crosses one for
+        /// a fraction of a second; resolving that would move the camera more than the sliver ever hid.
+        /// </para>
+        /// </summary>
+        private static GameObject NewCameraBlockerGroup(ContentContext ctx, Transform parent)
+        {
+            GameObject group = new GameObject("CameraBlockers");
+            group.transform.SetParent(parent, false);
+            if (LayerMask.NameToLayer(LayerNames.CameraCollision) < 0)
+                ctx.Warn(Label + ": layer " + LayerNames.CameraCollision + " is not defined in TagManager; the hub deoccluder collides with nothing and the camera keeps looking through the south-west Warden Door");
+            return group;
+        }
+
+        /// <summary>One invisible box on the CameraCollision layer. No renderer, no shadow, no movement effect.</summary>
+        private static GameObject CameraBlocker(GameObject group, string name, Vector3 worldPosition, Vector3 size, float yaw)
+        {
+            int layer = LayerMask.NameToLayer(LayerNames.CameraCollision);
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(group.transform, true);
+            go.transform.SetPositionAndRotation(worldPosition, Quaternion.Euler(0f, yaw, 0f));
+            BoxCollider box = go.AddComponent<BoxCollider>();
+            box.size = size;
+            if (layer >= 0) go.layer = layer;
+            Static(go);
+            return go;
         }
 
         private static bool IsDoorBay(float degrees)
@@ -515,6 +579,9 @@ namespace Bellwrought.Hub.Editor
         {
             GameObject group = new GameObject("WardenDoors");
             group.transform.SetParent(parent, false);
+            // The door leaf is the one measured occluder in the cloister: standing at the south-west door (210°) the
+            // camera→player ray crosses the 4 m leaf at y ≈ 2.8 m, so the player is drawn behind their own door.
+            GameObject blockers = NewCameraBlockerGroup(ctx, group.transform);
             StationPlacement[] all = CloisterLayout.BuildAll();
             for (int i = 0; i < all.Length; i++)
             {
@@ -551,6 +618,11 @@ namespace Bellwrought.Hub.Editor
                 door.ConfigureReach(p.Reach, p.Radius);
                 AddPlaque(b, door, p);
                 b.Stations.Add(door);
+
+                // One box across leaf + jambs + lintel: the camera does not need the door modelled, only kept out of it.
+                CameraBlocker(blockers, "DoorBlocker_" + e.SceneId,
+                    p.Prop + Vector3.up * ((CloisterLayout.DoorHeight + 0.80f) * 0.5f),
+                    new Vector3(CloisterLayout.DoorWidth + 1.04f, CloisterLayout.DoorHeight + 0.80f, 0.90f), p.AngleDegrees);
             }
         }
 
@@ -561,30 +633,25 @@ namespace Bellwrought.Hub.Editor
         /// under the 2.5D camera's pitch), carrying the name in Alegreya SC and the state in Inter. §14.1 asks for
         /// "short inscriptions"; this is where every station's honesty is printed.
         /// </summary>
-        /// <summary>Where the plaque sits between a station's prop and the spot the player stands, as a fraction of that gap.</summary>
-        private const float PlaqueGapFraction = 0.55f;
-        private const float PlaqueWidth = 2.30f;
-        private const float PlaqueHeight = 0.88f;
-        /// <summary>Height of the post the inscription stone is mounted on (reading height, not floating).</summary>
-        private const float PlaqueMountHeight = 0.62f;
+        // The stone's own dimensions live on StationPlaque so the framing tests measure the plaque this generator builds
+        // rather than a second copy of the numbers.
+        private const float PlaqueWidth = StationPlaque.Width;
+        private const float PlaqueHeight = StationPlaque.Height;
+        private const float PlaqueMountHeight = StationPlaque.MountHeight;
 
         private static void AddPlaque(Build b, HubStation station, StationPlacement p)
         {
-            // Direction from the prop toward where the player stands. Derived from the placement rather than from the
-            // world origin: the Silent Bell's prop IS the origin, and a "toward the centre" vector there is degenerate —
-            // the first render put the Bell's slab straight through the Bell.
-            Vector3 gap = p.Reach - p.Prop;
-            gap.y = 0f;
-            float gapLength = gap.magnitude;
-            Vector3 outward = gapLength > 1e-4f ? gap / gapLength : Vector3.back;
-            if (gapLength < 1e-4f) gapLength = 1.8f;
-            float distance = gapLength * PlaqueGapFraction;
             // The Bell's prop is a 1.1 m plinth at the origin: 55% of the gap would stand the stone in the plinth.
-            if (p.Kind == StationKind.SilentBell) distance = Mathf.Max(distance, CloisterLayout.BellPlinthRadius + 0.75f);
-            Vector3 position = p.Prop + outward * distance + Vector3.up * PlaqueMountHeight;
-            // Euler(-55, PropYaw, 0) puts the stone's face normal at 0.574*inward + 0.819*up: leaning back toward the
-            // reader standing between the prop and the cloister centre, at a lectern angle the 2.5D camera can read.
-            Quaternion rotation = Quaternion.Euler(-55f, p.PropYaw, 0f);
+            float minimumGap = p.Kind == StationKind.SilentBell ? CloisterLayout.BellPlinthRadius + 0.75f : 0f;
+            Vector3 position = StationPlaque.PositionFor(p.Prop, p.Reach, minimumGap);
+            // The lean is unchanged and was never the problem: a face normal 55° above horizontal under a 52° camera pitch
+            // reads at dot 0.999. The YAW was. Authoring it at PropYaw pointed every stone at the cloister CENTRE while the
+            // camera sits at one fixed azimuth, so the near south-west arc went nearly edge-on and the 0.15 m title fell
+            // from 14.6 rendered px (Echo Ledger) to 1.9 (Return Plinth) — a blank slab, which is what the "signs are out
+            // of view oddly" report looks like from inside the cloister.
+            // The stone is now authored facing the camera's azimuth, and StationPlaque turns it on its post to keep facing
+            // it through the hub's free orbit (D-3, O-D1). The post below stays on the placement's own yaw.
+            Quaternion rotation = Quaternion.Euler(StationPlaque.DefaultLeanDegrees, CameraModeService.DefaultArenaYawDegrees + 180f, 0f);
 
             // A post from the floor to the stone, so the inscription reads as mounted rather than floating (the first
             // render showed blank slabs hanging in the air). It is a child of the station, not of the tilted plaque.
@@ -620,7 +687,10 @@ namespace Bellwrought.Hub.Editor
                 new Color(1.00f, 0.82f, 0.45f, 1f), TextAlignmentOptions.Top, 0.75f);
 
             StationPlaque plaque = plaqueGo.AddComponent<StationPlaque>();
-            plaque.Configure(station, title, status, prompt, glow);
+            plaque.Configure(station, title, status, prompt, glow, StationPlaque.DefaultLeanDegrees, true);
+            // Wired, not resolved through Camera.main: the Title scene also tags a MainCamera, and a plaque that picks
+            // the wrong camera turns its face to a wall.
+            if (b.FacingCamera != null) plaque.SetFacingCamera(b.FacingCamera);
         }
 
         /// <summary>
