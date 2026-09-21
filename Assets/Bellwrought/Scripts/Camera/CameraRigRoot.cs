@@ -13,7 +13,8 @@ namespace Bellwrought.Camera
         public const string PrefabPath = "Assets/Bellwrought/Prefabs/Camera/CameraRig.prefab";
         public const string RootName = "CameraRig";
         public const string MainCameraName = "MainCamera";
-        public const string FramingGroupName = "FramingGroup";
+        /// <summary>Wave E: the CinemachineTargetGroup is gone; this transform is parked on the orbit aim point instead.</summary>
+        public const string OrbitPivotName = "OrbitPivot";
         public const string LabCameraName = "CM_Lab";
         public const string ArenaCameraName = "CM_Arena";
         public const string HubCameraName = "CM_Hub";
@@ -59,14 +60,25 @@ namespace Bellwrought.Camera
             if (modeService != null) modeService.SetContext(context);
         }
 
-        // ---- player camera control (O-D1). The input lane binds CameraOrbit / CameraZoom / CameraRecenter to these.
+        // ---- player camera control. The input lane binds CameraOrbit / CameraZoom / CameraRecenter to these.
         // OrbitFromInput/ZoomFromInput are the ones that read SettingsData.camera (sensitivity, inversion); the absolute
         // setters below are the test and scripting surface and deliberately bypass those settings.
+        //
+        // WAVE E, FOR LANE E2. SetOrbit's argument is now an ABSOLUTE WORLD YAW, not an offset from an authored arena
+        // angle — there is no authored angle left to offset from (D-024b). OrbitFromInput's look.y, documented as
+        // unused, is now the PITCH axis (positive looks up). The signatures did not change, so nothing breaks at the
+        // seam; the ICameraControl doc comments are E2's to update, and SetPitch is the one member E2 may want to add.
 
-        /// <summary>Absolute yaw offset from the authored arena angle, degrees; clamped to the live mode's allowance.</summary>
-        public void SetOrbit(float yawOffsetDegrees)
+        /// <summary>Absolute camera yaw in world degrees. Wraps; a mode the player cannot drive ignores it.</summary>
+        public void SetOrbit(float yawDegrees)
         {
-            if (modeService != null) modeService.SetOrbit(yawOffsetDegrees);
+            if (modeService != null) modeService.SetOrbit(yawDegrees);
+        }
+
+        /// <summary>Absolute camera pitch in degrees, positive looking DOWN, clamped to the live mode's band.</summary>
+        public void SetPitch(float pitchDegrees)
+        {
+            if (modeService != null) modeService.SetPitch(pitchDegrees);
         }
 
         /// <summary>Absolute dolly bias, −1 (zoomMin) … +1 (zoomMax). Hub only.</summary>
@@ -81,7 +93,7 @@ namespace Bellwrought.Camera
             if (modeService != null) modeService.Recenter();
         }
 
-        /// <summary>Rate-style orbit from the CameraOrbit action, with sensitivity and inversion applied.</summary>
+        /// <summary>Rate-style orbit from the CameraOrbit action: .x is yaw, .y is pitch (positive looks up). Sensitivity and inversion applied.</summary>
         public void OrbitFromInput(Vector2 look, bool fromMouse, float deltaSeconds)
         {
             if (modeService != null) modeService.OrbitFromInput(look, fromMouse, deltaSeconds);
@@ -93,10 +105,15 @@ namespace Bellwrought.Camera
             if (modeService != null) modeService.ZoomFromInput(axis, fromMouse, deltaSeconds);
         }
 
-        /// <summary>Degrees the player has orbited away from the authored angle.</summary>
+        /// <summary>Absolute camera yaw in world degrees.</summary>
         public float OrbitYawDegrees => modeService != null ? modeService.OrbitYawDegrees : 0f;
-        /// <summary>The live mode's bound on |orbit yaw|: 180 in the hub, 12 in a fight, 0 where the camera is the author's.</summary>
-        public float OrbitLimitDegrees => modeService != null ? modeService.OrbitLimitDegrees : 0f;
+        /// <summary>Absolute camera pitch in degrees, positive looking down.</summary>
+        public float OrbitPitchDegrees => modeService != null ? modeService.OrbitPitchDegrees : 0f;
+        /// <summary>The live mode's pitch clamp, degrees.</summary>
+        public float PitchMinDegrees => modeService != null ? modeService.PitchMinDegrees : 0f;
+        public float PitchMaxDegrees => modeService != null ? modeService.PitchMaxDegrees : 0f;
+        /// <summary>The orbit radius in metres the camera is using this frame, after the dolly bias.</summary>
+        public float OrbitRadiusMetres => modeService != null ? modeService.OrbitRadiusMetres : 0f;
 
         /// <summary>Applies the camera and accessibility sections of a settings document to this rig.</summary>
         public void ApplyCameraSettings(SettingsData settings)

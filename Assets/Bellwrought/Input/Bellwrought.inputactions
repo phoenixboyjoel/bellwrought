@@ -16,7 +16,7 @@
                                          "initialStateCheck":  true
                                      },
                                      {
-                                         "name":  "Aim",
+                                         "name":  "Look",
                                          "type":  "Value",
                                          "id":  "83ad2518-fe09-4e78-a39f-96a5f10cbd85",
                                          "expectedControlType":  "Vector2",
@@ -25,13 +25,13 @@
                                          "initialStateCheck":  true
                                      },
                                      {
-                                         "name":  "AimPointer",
+                                         "name":  "LookDelta",
                                          "type":  "PassThrough",
                                          "id":  "f0b30f81-8860-4e64-865f-9024666a22ea",
                                          "expectedControlType":  "Vector2",
                                          "processors":  "",
                                          "interactions":  "",
-                                         "initialStateCheck":  true
+                                         "initialStateCheck":  false
                                      },
                                      {
                                          "name":  "Light",
@@ -151,15 +151,6 @@
                                          "initialStateCheck":  false
                                      },
                                      {
-                                         "name":  "CameraOrbit",
-                                         "type":  "Value",
-                                         "id":  "b55bf557-61c9-5a8e-ac68-5b541a9dd63e",
-                                         "expectedControlType":  "Vector2",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  true
-                                     },
-                                     {
                                          "name":  "CameraZoom",
                                          "type":  "Value",
                                          "id":  "ca0aa7a8-fd18-5bce-b82f-a9af490cc4ce",
@@ -172,15 +163,6 @@
                                          "name":  "CameraRecenter",
                                          "type":  "Button",
                                          "id":  "80c6c4d7-c496-5a26-933a-f3a812220288",
-                                         "expectedControlType":  "Button",
-                                         "processors":  "",
-                                         "interactions":  "",
-                                         "initialStateCheck":  false
-                                     },
-                                     {
-                                         "name":  "CameraModifier",
-                                         "type":  "Button",
-                                         "id":  "1b0ba59f-d187-5ed2-8acc-dac6e88bd1c3",
                                          "expectedControlType":  "Button",
                                          "processors":  "",
                                          "interactions":  "",
@@ -316,18 +298,18 @@
                                           "interactions":  "",
                                           "processors":  "",
                                           "groups":  ";Gamepad",
-                                          "action":  "Aim",
+                                          "action":  "Look",
                                           "isComposite":  false,
                                           "isPartOfComposite":  false
                                       },
                                       {
                                           "name":  "",
                                           "id":  "c70b2354-bc9a-4b07-b7c0-4daf5dc1557f",
-                                          "path":  "<Mouse>/position",
+                                          "path":  "<Mouse>/delta",
                                           "interactions":  "",
                                           "processors":  "",
                                           "groups":  ";Keyboard&Mouse",
-                                          "action":  "AimPointer",
+                                          "action":  "LookDelta",
                                           "isComposite":  false,
                                           "isPartOfComposite":  false
                                       },
@@ -607,83 +589,6 @@
                                           "isPartOfComposite":  false
                                       },
                                       {
-                                          "name":  "OrbitKeys",
-                                          "id":  "e36ecf64-5858-53c7-b245-dab4ecc7fbdb",
-                                          "path":  "2DVector",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "CameraOrbit",
-                                          "isComposite":  true,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "left",
-                                          "id":  "c7daf01e-a021-5fff-8095-9aee74d0c1c2",
-                                          "path":  "<Keyboard>/z",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  ";Keyboard&Mouse",
-                                          "action":  "CameraOrbit",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "right",
-                                          "id":  "ff49af0d-0804-5493-ae5a-a05baa9a853f",
-                                          "path":  "<Keyboard>/x",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  ";Keyboard&Mouse",
-                                          "action":  "CameraOrbit",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "OrbitDpad",
-                                          "id":  "eae23f4c-76e3-519e-a546-25bf2ac9ac1d",
-                                          "path":  "2DVector",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  "",
-                                          "action":  "CameraOrbit",
-                                          "isComposite":  true,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "left",
-                                          "id":  "306ca971-d2d6-526a-9d62-4a0bbf573e64",
-                                          "path":  "<Gamepad>/dpad/left",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  ";Gamepad",
-                                          "action":  "CameraOrbit",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "right",
-                                          "id":  "69c725bc-1f86-50dc-b0c9-dd67e9379500",
-                                          "path":  "<Gamepad>/dpad/right",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  ";Gamepad",
-                                          "action":  "CameraOrbit",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  true
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "20e48d1a-8c7c-5669-a19a-1b2e703a9523",
-                                          "path":  "<Mouse>/scroll/y",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  ";Keyboard&Mouse",
-                                          "action":  "CameraZoom",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
                                           "name":  "ZoomKeys",
                                           "id":  "81313605-0a88-5023-87e0-3ca82ba25e5b",
                                           "path":  "1DAxis",
@@ -735,17 +640,6 @@
                                           "processors":  "",
                                           "groups":  ";Gamepad",
                                           "action":  "CameraRecenter",
-                                          "isComposite":  false,
-                                          "isPartOfComposite":  false
-                                      },
-                                      {
-                                          "name":  "",
-                                          "id":  "2cf38890-d191-5a70-bd0c-237e24879621",
-                                          "path":  "<Gamepad>/leftTrigger",
-                                          "interactions":  "",
-                                          "processors":  "",
-                                          "groups":  ";Gamepad",
-                                          "action":  "CameraModifier",
                                           "isComposite":  false,
                                           "isPartOfComposite":  false
                                       }

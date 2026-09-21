@@ -33,11 +33,27 @@ namespace Bellwrought.Tests.PlayMode.Input
         {
             public float Yaw;
             public float PlanarYawDegrees => Yaw;
-            public bool TryProjectCursorToFloor(Vector2 screen, float floorY, out Vector3 world)
+        }
+
+        /// <summary>Records what the input lane hands the camera, so the rig's wiring can be asserted without a real rig.</summary>
+        private sealed class RecordingCamera : ICameraControl
+        {
+            public Vector2 MouseLook, StickLook;
+            public int MouseCalls, StickCalls, Recenters;
+            public float LastDelta;
+
+            public void SetOrbit(float yawOffsetDegrees) { }
+            public void SetZoomBias(float bias) { }
+            public void Recenter() { Recenters++; }
+
+            public void OrbitFromInput(Vector2 look, bool fromMouse, float deltaSeconds)
             {
-                world = new Vector3(screen.x / 100f, floorY, screen.y / 100f);
-                return true;
+                LastDelta = deltaSeconds;
+                if (fromMouse) { MouseLook += look; MouseCalls++; }
+                else { StickLook += look; StickCalls++; }
             }
+
+            public void ZoomFromInput(float axis, bool fromMouse, float deltaSeconds) { }
         }
 
         public override void Setup()
@@ -215,51 +231,77 @@ namespace Bellwrought.Tests.PlayMode.Input
         }
 
         [UnityTest]
-        public IEnumerator MoveAndAim_AreCameraRelative_AndIndependent()
+        public IEnumerator Move_IsCameraRelative_AndTheMouseNeverTurnsThePlayer()
         {
             yield return null;
             FakeFrame frame = new FakeFrame { Yaw = 0f };
             _rig.SetCameraFrame(frame);
-            GameObject origin = new GameObject("AimOrigin");
-            try
-            {
-                _rig.SetAimOrigin(origin.transform);
-                Vector3 move, aim; bool guard, heavy;
-                Press(_keyboard.wKey);
-                yield return null;
-                _rig.PollHeld(out move, out aim, out guard, out heavy);
-                Assert.AreEqual(1f, move.z, 1e-4f); Assert.AreEqual(0f, move.x, 1e-4f);
-                frame.Yaw = 90f;
-                _rig.PollHeld(out move, out aim, out guard, out heavy);
-                Assert.AreEqual(1f, move.x, 1e-4f, "W follows the camera yaw"); Assert.AreEqual(0f, move.z, 1e-4f);
-                Release(_keyboard.wKey);
-                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
-                frame.Yaw = 0f;
+            Vector3 move, aim; bool guard, heavy;
 
-                // Mouse aim: the cursor projects to (x/100, 0, y/100); from the origin that is a pure +X direction.
-                Set(_mouse.position, new Vector2(300f, 0f));
-                yield return null;
-                _rig.PollHeld(out move, out aim, out guard, out heavy);
-                Assert.AreEqual(1f, aim.x, 1e-4f); Assert.AreEqual(0f, aim.z, 1e-4f);
-                Assert.AreEqual(0f, move.magnitude, 1e-6f, "aim did not move the player");
-                Set(_mouse.position, new Vector2(10f, 10f)); // inside the 0.35 m deadband: previous aim kept
-                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
-                _rig.PollHeld(out move, out aim, out guard, out heavy);
-                Assert.AreEqual(1f, aim.x, 1e-4f);
+            Press(_keyboard.wKey);
+            yield return null;
+            _rig.PollHeld(out move, out aim, out guard, out heavy);
+            Assert.AreEqual(1f, move.z, 1e-4f); Assert.AreEqual(0f, move.x, 1e-4f);
 
-                // Right stick overrides the cursor and switches the scheme.
-                Set(_gamepad.rightStick, new Vector2(0f, 1f));
-                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
-                _rig.PollHeld(out move, out aim, out guard, out heavy);
-                Assert.AreEqual(1f, aim.z, 1e-3f);
-                Assert.AreEqual(ControlSchemeKind.Gamepad, _rig.CurrentScheme);
-                Set(_gamepad.rightStick, Vector2.zero);
-                yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
-            }
-            finally
-            {
-                UnityEngine.Object.Destroy(origin);
-            }
+            frame.Yaw = 90f;
+            _rig.PollHeld(out move, out aim, out guard, out heavy);
+            Assert.AreEqual(1f, move.x, 1e-4f, "W follows the camera yaw"); Assert.AreEqual(0f, move.z, 1e-4f);
+            Assert.AreEqual(Vector3.zero, aim, "movement is the only direction the input lane publishes (D-024c)");
+            Release(_keyboard.wKey);
+            yield return null; // fixture input is queue-only inside a [UnityTest]; it lands on the next Input System update
+
+            // The mouse is the camera: it neither moves the player nor points them anywhere.
+            Set(_mouse.position, new Vector2(300f, 0f));
+            Set(_mouse.delta, new Vector2(25f, 0f));
+            yield return null;
+            _rig.PollHeld(out move, out aim, out guard, out heavy);
+            Assert.AreEqual(Vector3.zero, aim, "the cursor did not turn the player");
+            Assert.AreEqual(0f, move.magnitude, 1e-6f);
+        }
+
+        [UnityTest]
+        public IEnumerator Look_ReachesTheCamera_AsMouseImpulseAndStickRate()
+        {
+            yield return null;
+            RecordingCamera cam = new RecordingCamera();
+            _rig.SetCameraControl(cam);
+
+            Set(_mouse.delta, new Vector2(20f, -8f));
+            yield return null; // the rig hands the camera one frame of intent from its own Update
+            Assert.GreaterOrEqual(cam.MouseCalls, 1, "the mouse delta reaches the camera with no modifier held");
+            Assert.Greater(cam.MouseLook.x, 0f);
+            Assert.Less(cam.MouseLook.y, 0f, "pitch travels in y (D-024 supersedes the §11.1 ban on vertical orbit)");
+            Assert.AreEqual(0, cam.StickCalls, "and it is not mistaken for a stick rate");
+
+            Set(_gamepad.rightStick, new Vector2(0f, 1f));
+            yield return null;
+            Assert.GreaterOrEqual(cam.StickCalls, 1, "the right stick reaches the camera as a rate");
+            Assert.Greater(cam.StickLook.y, 0f);
+            Assert.Greater(cam.LastDelta, 0f, "a rate needs the frame time; the mouse impulse must not be scaled by it");
+            Set(_gamepad.rightStick, Vector2.zero);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Cursor_IsCapturedWhilePlaying_AndHandedBackOnPause()
+        {
+            yield return null;
+            // Batchmode has no window, so the focus premise is stated rather than waited for (the real game gets it from
+            // OnApplicationFocus). The assertions read the rig's DECISION, not UnityEngine.Cursor: the write does happen
+            // in play mode, but a batchmode run has no window for it to land on, so reading it back would prove nothing.
+            _rig.SetWindowFocused(true);
+            Assert.IsTrue(_rig.IsGameplayEnabled);
+            Assert.IsTrue(_rig.CursorRequest.Locked, "the mouse is the camera, so the cursor is captured while playing");
+            Assert.IsFalse(_rig.CursorRequest.Visible);
+
+            _driver.SetPaused(true);
+            yield return null; // the rig applies pause coherence, and the cursor policy with it, on its Update
+            Assert.IsFalse(_rig.CursorRequest.Locked, "a menu is up: the pointer is the player's again");
+            Assert.IsTrue(_rig.CursorRequest.Visible);
+
+            _driver.SetPaused(false);
+            yield return null;
+            Assert.IsTrue(_rig.CursorRequest.Locked, "and it is taken back on resume");
         }
     }
 }

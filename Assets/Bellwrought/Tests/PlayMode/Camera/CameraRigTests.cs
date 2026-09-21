@@ -1,5 +1,7 @@
-// Bellwrought.Tests.PlayMode.Camera — the generated rig at runtime: fixed 2.5D framing keeps the follow target in the safe
-// frame, the frame snapshot is stable within a frame, impulses stay under the hard cap, and mode authority follows events.
+// Bellwrought.Tests.PlayMode.Camera — the generated rig at runtime, Wave E. The framing cases that used to prove the
+// HUD-safe composer solve are gone with the composer; what replaces them proves the orbit keeps both actors on screen
+// at every position the Combat Lab kit reaches. The impulse budget and the mode-authority cases are unchanged in
+// substance: neither was ever about the lens.
 using System.Collections;
 using Bellwrought.Camera;
 using Bellwrought.Core;
@@ -51,35 +53,52 @@ namespace Bellwrought.Tests.PlayMode.Camera
             Object.Destroy(_driverGo);
         }
 
-        /// <summary>Places the kit's two actors and re-solves the framing for this instant (group first: it publishes in its own LateUpdate).</summary>
+        /// <summary>
+        /// Places the kit's two actors and re-solves the pose for this instant. SnapFollowToPlayer drops the follow lag:
+        /// teleporting an actor and then measuring a camera that is still easing toward where they used to be would
+        /// measure the test harness rather than the camera.
+        /// </summary>
         private void PlaceKit(float playerZ)
         {
             _player.transform.position = new Vector3(0f, 0f, playerZ);
             _boss.transform.position = EffigyLockPoint;
-            CameraModeService modes = _rig.Modes;
-            if (modes.FramingGroup != null) modes.FramingGroup.DoUpdate();
-            modes.UpdateFraming();
+            _rig.Modes.SnapFollowToPlayer();
         }
 
-        private static float RowFromTop(float ndcY)
+        private CameraPose SolvedPose()
         {
-            return (1f - CameraFramingSolver.NdcToFractionFromBottom(ndcY)) * FramingLimits.ReferenceHeightPixels;
+            CameraModeProfile p = _rig.Modes.ProfileFor(_rig.Modes.Current);
+            return CameraProjection.ToPose(_rig.Modes.LastPose, p.fieldOfView, CameraFrameMath.SafeAspect);
         }
 
         [UnityTest]
-        public IEnumerator Framing_KeepsPlayerInSafeFrame_AtSpecDistanceAndYaw()
+        public IEnumerator TheRenderedCameraSitsWhereTheOrbitPutIt()
         {
             for (int i = 0; i < 30; i++) yield return null;
+            CameraModeProfile p = _rig.Modes.ProfileFor(_rig.Modes.Current);
             Assert.IsTrue(_rig.Frame.HasPose, "frame snapshot exists");
-            Assert.IsTrue(_rig.CameraFrameQuery.IsInSafeFrame(_player.transform.position, 0.1f));
-            Assert.AreEqual(45f, _rig.CameraFrame.PlanarYawDegrees, 0.5f);
-            float dist = Vector3.Distance(_rig.OutputCamera.transform.position, _player.transform.position);
-            Assert.That(dist, Is.InRange(15f, 19f), "spec §11.1 player-to-camera distance");
-            Assert.AreEqual(28f, _rig.OutputCamera.fieldOfView, 0.5f);
-            Vector3 hit;
-            Assert.IsTrue(_rig.CameraFrame.TryProjectCursorToFloor(new Vector2(_rig.OutputCamera.pixelWidth * 0.5f, _rig.OutputCamera.pixelHeight * 0.5f), 0f, out hit));
-            Assert.Less(Vector3.Distance(new Vector3(hit.x, 0f, hit.z), new Vector3(_player.transform.position.x, 0f, _player.transform.position.z)), 2.5f,
-                "the screen centre projects near the player (player sits ~45% from the bottom)");
+
+            // Through the REAL query on the REAL rendered pose, at the player's chest. Deliberately not their feet:
+            // at the new pose the feet project to about NDC -0.75, a hand's width off the bottom of the frame, so a
+            // feet-plus-10%-margin assertion measures the batchmode window's aspect ratio more than it measures the
+            // camera. The feet are checked against the solved pose at a stated margin in
+            // BothActorsStayOnScreen_AtEveryKitPosition_InEveryCombatMode instead.
+            Vector3 chest = _player.transform.position + Vector3.up * p.pivotHeightMetres;
+            Assert.IsTrue(_rig.CameraFrameQuery.IsInSafeFrame(chest, 0.05f), "the player is on screen");
+            CameraPose solved = SolvedPose();
+            Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in solved, _player.transform.position, 0.02f), "feet included");
+            Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in solved, _player.transform.position + Vector3.up * 1.7f, 0.02f), "and their head");
+
+            Vector3 pivot = _player.transform.position + Vector3.up * p.pivotHeightMetres;
+            float radius = Vector3.Distance(_rig.OutputCamera.transform.position, pivot);
+            Assert.That(radius, Is.InRange(CameraModeProfile.MinRadiusMetres, CameraModeProfile.MaxCombatRadiusMetres),
+                "D-024a orbit radius envelope");
+            Assert.AreEqual(p.distance, radius, 0.2f, "and specifically the profile's radius, with nothing occluding it");
+            Assert.AreEqual(p.fieldOfView, _rig.OutputCamera.fieldOfView, 0.5f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _rig.CameraFrame.PlanarYawDegrees), 1.5f,
+                "arriving in a room seats the camera behind the player, whose forward is +Z here");
+            Assert.Greater(_rig.OutputCamera.transform.position.y, _player.transform.position.y + 1f, "the camera is above head height, looking slightly down");
+            Assert.Less(_rig.OutputCamera.transform.position.y, _player.transform.position.y + 3.5f, "but nowhere near the retired 2.5D lens");
         }
 
         [UnityTest]
@@ -115,16 +134,15 @@ namespace Bellwrought.Tests.PlayMode.Camera
                 if (off > maxOffset) maxOffset = off;
             }
             Assert.Greater(maxOffset, 0f, "the impulse reached the camera");
-            Assert.LessOrEqual(maxOffset, CameraImpulseBudget.MaxDisplacementMetres * 2f, "shake can never exceed the hard cap (2× allowance for damping overshoot)");
+            Assert.LessOrEqual(maxOffset, CameraImpulseBudget.MaxDisplacementMetres * 2f, "shake can never exceed the hard cap (2x allowance for damping overshoot)");
             impulses.SetShakeScale(0f);
             Assert.IsFalse(impulses.Request(1, 0.38f, Vector3.zero, _driver.Clock.Tick + 60), "camera shake 0 hard-zeroes the budget");
         }
 
         /// <summary>
-        /// Critic cycle 1, E12: "the floor is pixel-identical across the vigil heavy contact although CAMREQ 0.38 was logged;
-        /// the admitted 0.038 m does not appear at all". The old test only asserted the offset was non-zero, so any amplitude
-        /// passed. This one measures it: a heavy contact must displace the frame by a legible number of pixels on the contact
-        /// frame, then decay monotonically to nothing inside the impulse duration, never exceeding the hard cap.
+        /// Critic cycle 1, E12: "the floor is pixel-identical across the vigil heavy contact although CAMREQ 0.38 was logged".
+        /// A heavy contact must displace the frame by a legible number of pixels on the contact frame, then decay
+        /// monotonically to nothing inside the impulse duration, never exceeding the hard cap.
         /// </summary>
         [UnityTest]
         public IEnumerator HeavyContact_ProducesABoundedDecayingCameraOffset()
@@ -140,7 +158,6 @@ namespace Bellwrought.Tests.PlayMode.Camera
             Assert.IsTrue(impulses.Request(heavy, trauma, Vector3.forward, _driver.Clock.Tick), "the heavy contact is admitted");
             Assert.AreEqual(trauma, impulses.LastAdmittedTrauma, 1e-4f, "the whole heavy cap is admitted on a clean budget");
 
-            // Recoil starts at full amplitude on the contact frame: sampled at t = 0 this is exact and frame-rate independent.
             Vector3 atContact;
             Assert.IsTrue(impulses.TrySampleOffset(out atContact), "the impulse is live on the channel the listeners mask to");
             float peak = atContact.magnitude;
@@ -153,8 +170,7 @@ namespace Bellwrought.Tests.PlayMode.Camera
             bool sawCameraMove = false;
             bool returnedToZero = false;
             int frames = 0;
-            // A batchmode PlayMode frame is about a millisecond (R-024 / D-020), so 60 frames is ~0.06 s and could never
-            // outlast the impulse's own decay. Wait on real time, with a frame cap only as a backstop.
+            // A batchmode PlayMode frame is about a millisecond (R-024 / D-020), so a frame count buys almost no time.
             float deadline = UnityEngine.Time.realtimeSinceStartup + (CameraImpulseService.ImpulseDurationSeconds * 4f) + 1f;
             while (UnityEngine.Time.realtimeSinceStartup < deadline && frames++ < 100000)
             {
@@ -173,20 +189,17 @@ namespace Bellwrought.Tests.PlayMode.Camera
         }
 
         /// <summary>
-        /// Critic cycle 1, defects 8/11 (E5/E6): "after two backsteps the free camera parks the target under the HUD". Every
-        /// position the kit reaches is walked in all three combat modes; both actors are projected through the pose the composer
-        /// converges to and the target's crown must stay below the reserved HUD band.
+        /// The orbit-era replacement for "the target must stay below the HUD band". That rule was a composer policy; the
+        /// orbit has no composition to steer. What a fight still has to guarantee is that both actors are ON SCREEN at
+        /// every position the kit reaches, in all three combat modes, with the camera seated behind the player.
         /// </summary>
         [UnityTest]
-        public IEnumerator Framing_KeepsTheTargetBelowTheHudBand_AtEveryKitPosition()
+        public IEnumerator BothActorsStayOnScreen_AtEveryKitPosition_InEveryCombatMode()
         {
             CameraModeService modes = _rig.Modes;
             CombatantId effigy = new CombatantId(11);
             modes.RegisterLockTarget(effigy, _boss.transform);
             yield return null;
-
-            float hudRow = FramingLimits.Default.TopReserved * FramingLimits.ReferenceHeightPixels;
-            float hardBottomRow = (1f - FramingLimits.Default.HardBottom) * FramingLimits.ReferenceHeightPixels;
 
             for (int pass = 0; pass < 3; pass++)
             {
@@ -201,30 +214,31 @@ namespace Bellwrought.Tests.PlayMode.Camera
                 for (int i = 0; i < KitPlayerZ.Length; i++)
                 {
                     PlaceKit(KitPlayerZ[i]);
-                    Assert.IsTrue(modes.HasFraming, "the solver ran for " + expected + " at z " + KitPlayerZ[i]);
-                    FramingSolution s = modes.LastFraming;
-                    string where = expected + " at playerZ " + KitPlayerZ[i].ToString("0.###");
+                    // A hard lock re-aims over its own time constant, so give it real time to arrive.
+                    if (expected == CameraMode.HardLockCombat) yield return new WaitForSeconds(0.5f);
+                    Assert.IsTrue(modes.HasPose, "the orbit solved for " + expected + " at z " + KitPlayerZ[i]);
 
-                    float topRow = RowFromTop(s.BoxMaxY);
-                    Assert.GreaterOrEqual(topRow, hudRow - 1f,
-                        where + ": the target's crown must sit below the HUD band (row " + hudRow.ToString("0.0") + "); it was at row " + topRow.ToString("0.0"));
-                    float feetRow = RowFromTop(s.PlayerFeetY);
-                    Assert.LessOrEqual(feetRow, hardBottomRow + 1f, where + ": the player's feet stay on screen (row " + feetRow.ToString("0.0") + ")");
+                    CameraPose pose = SolvedPose();
+                    string where = expected + " at playerZ " + KitPlayerZ[i].ToString("0.###");
+                    Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, _player.transform.position, 0.02f), where + ": the player's feet are on screen");
+                    Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, _player.transform.position + Vector3.up * CameraModeService.PlayerFramingAbove, 0.02f),
+                        where + ": and the top of their silhouette");
+                    Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, _boss.transform.position, 0.02f), where + ": the effigy is on screen");
 
                     CameraModeProfile p = modes.ProfileFor(expected);
-                    Assert.GreaterOrEqual(s.Distance, Mathf.Min(p.zoomMin, p.distance) - 1e-3f, where + ": dolly inside the mode zoom range");
-                    Assert.LessOrEqual(s.Distance, Mathf.Max(p.zoomMax, p.distance) + 1e-3f, where + ": dolly inside the mode zoom range");
-                    Assert.AreEqual(p.fieldOfView, _rig.OutputCamera.fieldOfView, 0.5f, where + ": framing never changes the FOV");
+                    Assert.AreEqual(p.distance, Vector3.Distance(modes.LastPose.Position, modes.LastPose.Pivot), 1e-2f,
+                        where + ": a fight keeps the authored radius (no dolly)");
+                    Assert.AreEqual(p.fieldOfView, _rig.OutputCamera.fieldOfView, 0.5f, where + ": the orbit never changes the FOV");
                 }
             }
         }
 
         /// <summary>
-        /// Critic cycle 1, defect 8 (E6): "hard lock neither reframes nor marks the target". The lock has to change the framing
-        /// measurably and publish the target so presentation can draw a marker on it.
+        /// Critic cycle 1, defect 8 (E6): "hard lock neither reframes nor marks the target". D-024d makes the reframe the
+        /// whole camera: the lock press swings the camera onto the bearing to the target, which is impossible to miss.
         /// </summary>
         [UnityTest]
-        public IEnumerator HardLock_ReframesVisibly_AndPublishesTheLockedTarget()
+        public IEnumerator HardLock_SwingsTheCamera_AndPublishesTheLockedTarget()
         {
             CameraModeService modes = _rig.Modes;
             CombatantId effigy = new CombatantId(11);
@@ -236,15 +250,16 @@ namespace Bellwrought.Tests.PlayMode.Camera
 
             modes.RegisterLockTarget(effigy, _boss.transform);
             PlaceKit(-3.65f); // one backstep: where cycle 1 measured the lock press
+            _rig.SetOrbit(140f);   // and pointed somewhere else entirely
             yield return null;
             Assert.AreEqual(CameraMode.SoftLockCombat, modes.Current);
             Assert.IsTrue(modes.LockedTargetId.IsNone, "soft framing is not a lock");
             Assert.IsNull(modes.LockedTargetPoint);
-            PlaceKit(-3.65f);
-            FramingSolution soft = modes.LastFraming;
+            float before = modes.OrbitYawDegrees;
 
             _driver.Publisher.Publish(new LockChanged(_driver.Clock.Tick, effigy, true, LockChangeReason.Toggle));
-            yield return null;
+            yield return new WaitForSeconds(1f);
+
             Assert.AreEqual(CameraMode.HardLockCombat, modes.Current);
             Assert.AreEqual(1, events, "engaging the lock publishes exactly once");
             Assert.AreEqual(effigy, seenId);
@@ -254,14 +269,13 @@ namespace Bellwrought.Tests.PlayMode.Camera
             Assert.AreSame(_boss.transform, modes.LockedTargetPoint);
             Assert.AreEqual(effigy, modes.FramedTargetId);
 
-            PlaceKit(-3.65f);
-            FramingSolution locked = modes.LastFraming;
-            float softCentre = 0.5f * (soft.BoxMinY + soft.BoxMaxY);
-            float lockedCentre = 0.5f * (locked.BoxMinY + locked.BoxMaxY);
-            float movedPixels = Mathf.Abs(softCentre - lockedCentre) * 0.5f * FramingLimits.ReferenceHeightPixels;
-            Assert.Greater(movedPixels, 40f, "the lock reframe has to be visible; the pair's centre moved only " + movedPixels.ToString("0.0") + " px");
-            Assert.Less(Mathf.Abs(lockedCentre + 2f * modes.ProfileFor(CameraMode.HardLockCombat).screenPosition.y), 0.05f,
-                "hard lock composes on the centre of the pair (§7 lock framing)");
+            float bearing = CameraOrbitSolver.LockYawDegrees(_player.transform.position,
+                modes.ProfileFor(CameraMode.HardLockCombat).pivotHeightMetres, _boss.transform.position);
+            Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(before, modes.OrbitYawDegrees)), 30f, "the lock press moved the camera, visibly");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(bearing, modes.OrbitYawDegrees), 2f, "onto the bearing to the target");
+
+            CameraPose pose = SolvedPose();
+            Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, _boss.transform.position, 0.06f), "with the target in frame");
 
             _driver.Publisher.Publish(new LockChanged(_driver.Clock.Tick, effigy, false, LockChangeReason.Toggle));
             yield return null;
@@ -286,8 +300,8 @@ namespace Bellwrought.Tests.PlayMode.Camera
             _driver.Publisher.Publish(in locked);
             yield return null; // flushed by the driver's Update
             Assert.AreEqual(CameraMode.HardLockCombat, modes.Current);
-            Assert.AreEqual(modes.FramingGroup.transform, modes.LiveCamera.Target.TrackingTarget, "hard lock frames player and target through the group");
-            Assert.AreEqual(2, modes.FramingGroup.Targets.Count);
+            Assert.AreEqual(CameraRigRoot.OrbitPivotName, modes.LiveCamera.Target.TrackingTarget.name,
+                "the vcam tracks the rig's orbit pivot — the point the deoccluder protects — never a target group");
 
             PlayerStateChanged died = new PlayerStateChanged(_driver.Clock.Tick, PlayerState.HurtHeavy, PlayerState.Death, 0, AttackInstanceId.None, Vector3.zero);
             _driver.Publisher.Publish(in died);

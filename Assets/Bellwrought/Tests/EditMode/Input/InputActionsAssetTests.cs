@@ -31,8 +31,8 @@ namespace Bellwrought.Tests.EditMode.Input
             Assert.IsNotNull(_asset.FindActionMap(InputActionNames.DeveloperMap, false));
             for (int i = 0; i < InputActionNames.IntentActions.Length; i++)
                 Assert.IsNotNull(_asset.FindAction(InputActionNames.GameplayMap + "/" + InputActionNames.IntentActions[i], false), InputActionNames.IntentActions[i]);
-            string[] others = { InputActionNames.Move, InputActionNames.Aim, InputActionNames.AimPointer, InputActionNames.WeaponSwitch, InputActionNames.Records,
-                InputActionNames.CameraOrbit, InputActionNames.CameraZoom, InputActionNames.CameraRecenter, InputActionNames.CameraModifier };
+            string[] others = { InputActionNames.Move, InputActionNames.Look, InputActionNames.LookDelta, InputActionNames.WeaponSwitch, InputActionNames.Records,
+                InputActionNames.CameraZoom, InputActionNames.CameraRecenter };
             for (int i = 0; i < others.Length; i++) Assert.IsNotNull(_asset.FindAction(InputActionNames.GameplayMap + "/" + others[i], false), others[i]);
             string[] ui = { InputActionNames.Navigate, InputActionNames.Submit, InputActionNames.Cancel, InputActionNames.Point, InputActionNames.Click, InputActionNames.ScrollWheel, InputActionNames.TabLeft, InputActionNames.TabRight };
             for (int i = 0; i < ui.Length; i++) Assert.IsNotNull(_asset.FindAction(InputActionNames.UiMap + "/" + ui[i], false), ui[i]);
@@ -55,7 +55,62 @@ namespace Bellwrought.Tests.EditMode.Input
                 for (int a = 0; a < maps[m].actions.Count; a++) { Assert.AreNotEqual(Guid.Empty, maps[m].actions[a].id); Assert.IsTrue(ids.Add(maps[m].actions[a].id), maps[m].actions[a].name); total++; }
                 for (int b = 0; b < maps[m].bindings.Count; b++) { Assert.AreNotEqual(Guid.Empty, maps[m].bindings[b].id); Assert.IsTrue(ids.Add(maps[m].bindings[b].id), maps[m].bindings[b].path); total++; }
             }
-            Assert.AreEqual(122, total, "3 maps + 36 actions + 83 bindings");
+            Assert.AreEqual(112, total, "3 maps + 34 actions + 75 bindings");
+        }
+
+        /// <summary>
+        /// The Wave E scheme, stated as the asset: the camera is the mouse and the right stick, with no modifier and no
+        /// cursor. Each of these was a real control in the Wave D build, and each one moving is a decision (D-024).
+        /// </summary>
+        [Test]
+        public void Asset_CameraIsTheMouseAndTheRightStick_WithNoModifierAndNoCursor()
+        {
+            AssertPath("Gameplay/Look", ControlSchemeKind.Gamepad, "<Gamepad>/rightStick");
+            AssertPath("Gameplay/LookDelta", ControlSchemeKind.KeyboardMouse, "<Mouse>/delta");
+            // Right-stick PRESS stays lock-on: the stick moving the camera must not have cost us the lock button.
+            AssertPath("Gameplay/HardLock", ControlSchemeKind.Gamepad, "<Gamepad>/rightStickPress");
+
+            Assert.IsNull(_asset.FindAction("Gameplay/CameraOrbit", false), "CameraOrbit is gone: Z / X and the D-pad do not turn the camera");
+            Assert.IsNull(_asset.FindAction("Gameplay/CameraModifier", false), "CameraModifier is gone: LT is the parry button, not a camera key");
+            Assert.IsNull(_asset.FindAction("Gameplay/Aim", false), "free aim retired (D-024c)");
+            Assert.IsNull(_asset.FindAction("Gameplay/AimPointer", false), "cursor aim retired (D-024c)");
+
+            CollectionAssert.IsEmpty(BoundTo("<Gamepad>/leftTrigger"), "LT must be free for the parry / offhand button");
+            CollectionAssert.IsEmpty(BoundTo("<Keyboard>/z"), "Joel: \"dont make Z/X rotate the camera\"");
+            CollectionAssert.IsEmpty(BoundTo("<Keyboard>/x"));
+            CollectionAssert.IsEmpty(BoundTo("<Gamepad>/dpad/left"), "the D-pad no longer orbits");
+            CollectionAssert.IsEmpty(BoundTo("<Gamepad>/dpad/right"));
+            // <Mouse>/position survives in the UI map (pointing at menus) and nowhere in Gameplay.
+            CollectionAssert.AreEqual(new[] { "UI/Point" }, BoundTo("<Mouse>/position"));
+        }
+
+        /// <summary>
+        /// The wheel is TargetSwitch's alone now. That is what empties <see cref="InputActionNames.AllowedSharedPairs"/>,
+        /// and the empty list is only true while no other action claims scroll/y.
+        /// </summary>
+        [Test]
+        public void Asset_WheelBelongsToTargetSwitchAlone_AndZoomIsTheMinusEqualsAxis()
+        {
+            CollectionAssert.AreEqual(new[] { "Gameplay/TargetSwitch" }, BoundTo("<Mouse>/scroll/y"));
+            AssertPartPaths("Gameplay/CameraZoom", "<Keyboard>/minus", "<Keyboard>/equals");
+            Assert.AreEqual(0, InputActionNames.AllowedSharedPairs.Length,
+                "no same-map control share is left to arbitrate; adding one means arguing for it in AllowedSharedPairs");
+        }
+
+        /// <summary>Every map/action pair bound to a path, sorted. Composite headers ("2DVector") are not controls.</summary>
+        private string[] BoundTo(string path)
+        {
+            List<string> hits = new List<string>();
+            ReadOnlyArray<InputActionMap> maps = _asset.actionMaps;
+            for (int m = 0; m < maps.Count; m++)
+            {
+                ReadOnlyArray<InputBinding> bindings = maps[m].bindings;
+                for (int b = 0; b < bindings.Count; b++)
+                    if (!bindings[b].isComposite && bindings[b].effectivePath == path)
+                        hits.Add(maps[m].name + "/" + bindings[b].action);
+            }
+            hits.Sort();
+            return hits.ToArray();
         }
 
         [Test]
@@ -86,14 +141,10 @@ namespace Bellwrought.Tests.EditMode.Input
             AssertPath("Gameplay/Pause", ControlSchemeKind.KeyboardMouse, "<Keyboard>/escape");
             AssertPath("Gameplay/Pause", ControlSchemeKind.Gamepad, "<Gamepad>/start");
             AssertPath("Gameplay/TargetSwitch", ControlSchemeKind.KeyboardMouse, "<Mouse>/scroll/y");
-            // Wave D camera actions. CameraZoom's first keyboard binding is the wheel it shares with TargetSwitch; the
-            // '-' / '=' axis is the alternate. CameraZoom has no pad binding of its own: on a pad it is LT + right stick,
-            // routed in InputSystemSource, because four free pad controls cannot cover orbit +/-, zoom +/- and recenter.
-            AssertPath("Gameplay/CameraZoom", ControlSchemeKind.KeyboardMouse, "<Mouse>/scroll/y");
+            // Camera (Wave E, D-024). Zoom is the '-' / '=' axis and has no pad binding at all: a Dark Souls 3 camera
+            // holds its distance, and the hub keeps the keys only because its profile still allows a dolly.
             AssertPath("Gameplay/CameraRecenter", ControlSchemeKind.KeyboardMouse, "<Mouse>/middleButton");
             AssertPath("Gameplay/CameraRecenter", ControlSchemeKind.Gamepad, "<Gamepad>/leftStickPress");
-            AssertPath("Gameplay/CameraModifier", ControlSchemeKind.Gamepad, "<Gamepad>/leftTrigger");
-            AssertPartPaths("Gameplay/CameraOrbit", "<Keyboard>/z", "<Keyboard>/x", "<Gamepad>/dpad/left", "<Gamepad>/dpad/right");
             AssertPartPaths("Gameplay/CameraZoom", "<Keyboard>/minus", "<Keyboard>/equals");
             // Escape reaches exactly one action, or one press is two pause toggles (D-2). UI/Cancel moved to Backspace.
             AssertPath("Gameplay/Pause", ControlSchemeKind.KeyboardMouse, "<Keyboard>/escape");
@@ -159,7 +210,7 @@ namespace Bellwrought.Tests.EditMode.Input
                         if (binding.isComposite)
                         {
                             Assert.IsTrue(binding.path == "2DVector" || binding.path == "1DAxis",
-                                "only 2DVector (Move, Navigate, CameraOrbit) and 1DAxis (CameraZoom keys) composites are used, found " + binding.path);
+                                "only 2DVector (Move, Navigate) and 1DAxis (CameraZoom keys) composites are used, found " + binding.path);
                             continue;
                         }
                         string layout = InputControlPath.TryGetDeviceLayout(binding.path);
@@ -169,7 +220,7 @@ namespace Bellwrought.Tests.EditMode.Input
                         checkedPaths++;
                     }
                 }
-                Assert.AreEqual(76, checkedPaths);
+                Assert.AreEqual(70, checkedPaths);
             }
             finally
             {

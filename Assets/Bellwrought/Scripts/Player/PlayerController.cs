@@ -197,7 +197,10 @@ namespace Bellwrought.Player
         private void OnStateEntered(PlayerState state, AttackDefinition attack, long tick)
         {
             bool moving = _core.Motor.Velocity.sqrMagnitude > 0.01f;
-            string clip = PlayerClipTable.ClipFor(state, attack, _core.Weapon, moving);
+            // D-024f: a roll picks one of B4's four authored dodges from its travel direction measured against body
+            // facing. The state machine captured both at acceptance; this is clip selection only.
+            float dodgeRelativeYaw = state == PlayerState.Dodge ? _core.StateMachine.DodgeRelativeYaw : 0f;
+            string clip = PlayerClipTable.ClipFor(state, attack, _core.Weapon, moving, dodgeRelativeYaw);
             int ticks = attack != null ? attack.Ticks.RecoveryEnd : 0;
             bool loop = PlayerClipTable.IsLoop(clip);
             // D-019: Presentation drives the Animator from the bus (PlayerAnimationCue); local drivers stay for the placeholder prefab.
@@ -215,10 +218,35 @@ namespace Bellwrought.Player
             t.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             float rate = world.Driver.Clock.Rate;
             bool moving = _core.StateMachine.State == PlayerState.Locomotion && _core.Motor.Velocity.sqrMagnitude > 0.01f;
-            float speedNorm = _core.Motor.Velocity.magnitude / Mathf.Max(0.01f, baseline.BaseMoveSpeed);
+            float baseSpeed = Mathf.Max(0.01f, baseline.BaseMoveSpeed);
+            float speedNorm = _core.Motor.Velocity.magnitude / baseSpeed;
+            // D-024f: the planar velocity decomposed into the body frame the clips were authored in (x = the character's
+            // right, y = forward), normalised by the baseline speed so the blend tree is a true velocity space. The
+            // weapon move multiplier is deliberately NOT divided out: with the Maul the player really is slower and the
+            // feet really should step slower. PlayerMotor uses the same right axis for authored lateral displacement.
+            Vector3 v = _core.Motor.Velocity;
+            v.y = 0f;
+            Vector3 fwd = _core.Motor.Forward;
+            Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+            float strafeX = Vector3.Dot(v, right) / baseSpeed;
+            float strafeY = Vector3.Dot(v, fwd) / baseSpeed;
+            // Authored motion (a roll travels 3.35 m in under half a second, a leap further) is not locomotion, and the
+            // blend tree has no sample out there. Bound the pose at the kit's own top walking speed so the frame the
+            // Locomotion state is cross-faded back into is a pose the tree can actually produce.
+            float ceiling = Mathf.Max(0.01f, _core.Motor.MoveSpeedMultiplier);
+            float magnitude = Mathf.Sqrt(strafeX * strafeX + strafeY * strafeY);
+            if (magnitude > ceiling)
+            {
+                float k = ceiling / magnitude;
+                strafeX *= k;
+                strafeY *= k;
+            }
+            float locomotionRate = PlayerLocomotion.PlaybackRate(strafeX, strafeY, baseSpeed);
+            bool locked = _core.Lock.Locked;
             for (int i = 0; i < _animation.Length; i++)
             {
                 _animation[i].SetRate(rate);
+                _animation[i].SetLocomotion(strafeX, strafeY, speedNorm, locked, locomotionRate);
                 if (_core.StateMachine.State == PlayerState.Locomotion && moving != _lastMoving) _animation[i].OnLocomotion(moving, speedNorm);
             }
             _lastMoving = moving;

@@ -33,10 +33,20 @@ namespace Bellwrought.Input
         public float deadZoneMax = 0.925f;   // 0.80–1.00
         /// <summary>Magnitude response exponent after the dead zone: 1 linear, 2 quadratic, 3 cubic (spec §12.3 "acceleration settings").</summary>
         public float stickResponseExponent = 1.0f; // 1–3
-        /// <summary>Right-stick magnitude that starts steering aim (A3 §3.2, proposed 0.25).</summary>
+        // The three fields below all served free aim, which D-024c retired. NOTHING IN THE INPUT LANE READS THEM NOW.
+        // They stay because they are the projection of SettingsData.ControlSettings / SettingsData.camera and this type
+        // round-trips that document (ReadFrom / WriteInto); deleting them here would silently drop the player's saved
+        // camera inversion on the next Save. Retiring the two dead settings ROWS is a Settings-UI change, requested of
+        // that lane rather than done from here.
+        /// <summary>Dead: was the right-stick magnitude that started steering aim (A3 §3.2). The right stick is the camera now.</summary>
         public float aimStickThreshold = 0.25f;
-        /// <summary>Cursor closer than this to the player on the floor plane keeps the previous aim (A3 §3.2, proposed 0.35 m).</summary>
+        /// <summary>Dead: was the cursor-to-player floor distance below which aim was kept (A3 §3.2). There is no cursor aim.</summary>
         public float mouseAimDeadbandMetres = 0.35f;
+        /// <summary>
+        /// The player's camera inversion, mirrored from <c>SettingsData.camera.invertX/Y</c> (one control, one meaning).
+        /// Input passes look values through UNCHANGED and the camera applies these — applying them in both places would
+        /// cancel out, which is why the old aim path reading them was safe and the new look path must not.
+        /// </summary>
         public bool invertAimX = false;
         public bool invertAimY = false;
 

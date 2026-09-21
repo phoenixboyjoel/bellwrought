@@ -135,12 +135,29 @@ are starting values unless a capture/playtest changed them (then the evidence is
 ## D-016 Outline and art-direction production rules (2026-09-05, from A5)
 - Decision: game outline = URP 17 full-screen Render Graph edge pass (depth + normal
   discontinuity, `Full Screen Pass Renderer Feature`, injection before transparents, width
-  `clamp(2.0 × 17 / linearDepth, 1.5, 3.0) × screenHeight/1080`); accessibility high-contrast
+  a fixed 1.4 px at 1080p — see the amendment below); accessibility high-contrast
   outline = player-only inverted hull (UV2-encoded smooth normals; fallback stencil-masked second
   pass). Value bands: floors dark (Y ≤ 0.16) or pale (Y ≥ 0.38), never mid; player pale masses
   Y 0.55–0.62, dark masses Y 0.01–0.09; hostile cue core ≥ 0.75 / edge ≤ 0.02; ≤ 3 emitters per
   arena; bloom threshold ≥ 1.2; no full-screen flash; Neutral tonemapping. Minimum silhouette
-  feature 0.12 m; no texture detail below 0.04 m (measured 169/127/99 px per m at 1080p).
+  feature **0.063 m**; no texture detail below **0.021 m** — see the amendment below.
+
+**Amendment, 2026-09-20 (Wave E lane E5, under D-024).** Two numbers in the decision above were wrong and one was
+fiction. Recording all three rather than silently editing them, because this decision is cited by art briefs.
+- **The width formula `clamp(2.0 × 17 / linearDepth, 1.5, 3.0)` was never implemented.** The shipped `Outline.shader`
+  has always used a fixed 1.4 px. The retired 17 m camera distance survived only in this prose, where it was then
+  cited back at the code as though the code obeyed it. A design doc that describes behaviour the code does not have is
+  worse than no doc: it was quoted into a lane brief this wave and cost real time.
+- **The detail floor loosens 1.9x** with D-024's camera, measured 127 -> 244 px per metre at the player (my own estimate
+  of 3x was wrong, and E5 measured it rather than accepting it). Minimum silhouette feature 0.12 -> **0.063 m**;
+  texture detail floor 0.04 -> **0.021 m**. This grants permission, it does not require re-authoring: nothing already
+  built becomes wrong, and no asset was re-cut for it.
+- **The value bands are unchanged and must stay unchanged.** Floors dark (Y <= 0.16) or pale (Y >= 0.38), player masses
+  Y 0.55-0.62 / 0.01-0.09, cue core >= 0.75 / edge <= 0.02. They are viewing-angle independent, they survived the
+  camera change intact, and they are what caught the black-floor defect: the floor measured Y 0.076-0.110 the whole
+  time, correctly inside its band, while the outline pass drew over it. A fix that had raised ambient until the black
+  lifted would have broken these bands, which is precisely why a control surface that got 4 percent DARKER is the proof
+  the real cause was found.
 - Rejected: inverted hull as the only outline (splits on hard edges, no creases); ACES
   tonemapping (desaturates the painted palette); runtime cloth/PhysX chains (baked secondary
   motion instead).
@@ -198,6 +215,43 @@ are starting values unless a capture/playtest changed them (then the evidence is
 - Why: each of these was a real defect found only by executing in the editor (see R-023/R-024 and the commit
   messages 882df8f, f439a0f); offline compiles cannot see them, which is the reason root runs every suite.
 - Consequences: 220 EditMode + 70 PlayMode tests green; the Input System behaviour is recorded for Wave C agents.
+
+## D-024 The camera becomes Dark Souls 3's, and that is an identity change (2026-09-20)
+- Context: after playing the Wave D build Joel asked, in his words, to "holistically rework the combat camera angle and
+  flow of the game to be a LOT more in line with Dark Souls 3 (one of my favorite games of all time)". He was offered three
+  depths with their costs stated - full 3D over-the-shoulder, DS3 flow at the existing elevated angle, or controls only -
+  and **chose the deepest knowingly**, declining an interim build. Full analysis: `Docs/WaveE/SOULSLIKE_CAMERA_SPEC.md`.
+- **This supersedes the master prompt's fixed-camera 2.5D identity.** MASTER_PROMPT.txt is preserved unedited as the
+  contract; this entry is the divergence record. It is the largest deviation taken in the project so far and it was the
+  owner's call, made with the costs on the table, not an agent's convenience.
+- Sub-decisions fixed so five lanes cannot disagree:
+  - **a. The pose.** Roughly 3.5-4.5 m behind, ~1.5 m eye height, FOV ~55-60 degrees, 2-DOF yaw AND pitch under player
+    control with pitch clamped, real collision. `CameraModeProfile.IsWithinSpec` rejects every one of those numbers today
+    and is rewritten, not tuned - validation must survive, just express a different envelope.
+  - **b. The rotation model inverts.** Today rotation is an INPUT: `ApplyOrientation` writes a fixed Euler onto the vcam
+    each LateUpdate and Cinemachine's `PositionComposer` derives position from it. A DS3 camera orbits position around the
+    player and derives look-at. `CameraFramingSolver.PredictPose` models that composer exactly and dies with it; its pure
+    projection helpers survive.
+  - **c. Unlocked facing follows movement, not the mouse.** Cursor aim retires. `TryProjectCursorToFloor` returns false
+    above the horizon and the input layer then silently keeps the previous aim, so at a DS3 pitch aim would FREEZE rather
+    than error - a silent failure, which is the worst kind.
+  - **d. Lock-on drives the camera**, which it has never done (cycle 1 filed "hard lock does nothing visible"). The data
+    was already published with zero subscribers: `LockTargetChanged`, `LockedTargetPoint`, `RegisterLockTarget`. Lock also
+    gains a maximum distance and a real line-of-sight test, neither of which existed - `BossPerception.cs:80` hard-codes
+    `LineOfSight = true`.
+  - **e. The boss gate stops meaning "inside the camera frustum"** (R-042). Section 15.4's intent was FAIRNESS - never be
+    hit by something you had no chance to read. That intent must survive in a form a player cannot switch off by turning
+    the camera.
+  - **f. The twelve authored directional clips finally get used.** An 8-way walk set and four directional dodges have been
+    imported and unreferenced by any line of code; the animator's `StrafeX`/`StrafeY`/`Locked` parameters are written every
+    frame and read by nothing. A locked strafe currently plays a forward run sideways.
+- What was NOT free, and is recorded rather than discovered later: R-042 (the gate), R-043 (neither arena has a sky, a
+  ceiling or an exterior, and camera collision exists only in the hub), the full input rewrite (the right stick is `Aim`
+  and there is no mouse-look binding at all), and roughly 45 of 65 camera test cases changing or dying.
+- What was already correct and must not be rebuilt: camera-relative movement, dodge in the stick direction, attacks
+  auto-facing the locked target, flick and wheel target switching, and emergent locked strafing.
+- Not verified at decision time: whether the pose feels like DS3, whether 55-60 degrees is the right FOV, and whether the
+  arenas read as places once they have a sky. All three need Joel at the keyboard and the wave is not done until he says so.
 
 ## D-023 Wave D: the camera moves, and the arena gets a composition root (2026-09-20)
 - Context: Joel played build b8f7d6c and reported three defects - a camera that cannot see the cloister, no Escape menu,
@@ -292,3 +346,51 @@ are starting values unless a capture/playtest changed them (then the evidence is
   A1 also owns the four research documents; A2 owns `TECHNICAL_SOURCE_LOG.md`.
 - Consequences: root reconciles into `SHARED_CONTRACTS.md`, `TASK_LEDGER.md`, `QA_MATRIX.md`,
   `ASSET_MANIFEST.md`, `BALANCE.md`, `CAPTURE_INDEX.md` after all six return.
+
+## D-025 The centre of the frame belongs to the fight, and the off-screen mark is a compass (2026-09-20)
+- Context: lane E4 deleted the rule that stopped Morrowfang attacking while it was outside the camera frame - under
+  D-024's free orbit it was a switch the player held - and measured that the boss now attacks identically at all 24
+  camera yaws. Section 11 line 1277 always answered an off-frame boss with an INDICATOR; the boss could never
+  legitimately be off frame before, so the indicator was never written (R-049). Separately, lane E1 measured that under
+  a hard lock at long range the player's feet sit about 60 rows into the 144-row bottom HUD reservation and deliberately
+  pinned it as a measurement rather than inventing a threshold.
+- **Decision 1 - the HUD moves, not the camera and not the reservation.** The bottom cluster (Toll ring, Toll value, Art
+  glyph, weapon icon, weapon label, guard-break) moves from bottom-CENTRE to bottom-LEFT. E1's guess that the cluster
+  "is in the corners, so they are probably not actually occluded" was true of the old 17 m lens and false here: the Toll
+  ring was anchored at (0.5, 0) and occupied x 912..1008, rows 40..136 from the bottom, while at the worst lock the
+  player's feet render at about row 91 inside a silhouette 136 px wide either side of centre. The ring sat inside the
+  player; so did the whole cluster. It now ends at x 396, 424 px clear, asserted by the generator itself. This also
+  lands on the Dark Souls 3 / Elden Ring arrangement - every player readout in the left column - which is a
+  convergence, not a compromise.
+- **Decision 2 - the off-screen mark is a COMPASS, not a projection.** The first build placed it along the target's own
+  projected direction, which is the obvious rule and is what most off-screen indicators do. A test written to prove it
+  carried a bearing proved the opposite: measured at 9 m through the shipped 58 deg / 16:9 lens, azimuths 45 / 90 / 135
+  map to screen bearings 102.6 / 99.0 / 102.6 - **90 degrees of real bearing compressed into 3.6 degrees of screen**,
+  about 37 px of travel. It told the player which SIDE and nothing else. What shipped is keyed on the player-relative
+  yaw: up is ahead, right is 90 deg right, bottom-centre is directly behind you, and outside the horizontal cone the
+  mark's clock position IS the bearing to 0.01 deg. Bearing is measured from the PLAYER, visibility from the CAMERA,
+  because the two differ by the 4.30 m boom and each question belongs to a different origin.
+- **Decision 3 - no global Records screen is built, and the binding stays.** `Gameplay/Records` (Tab, View/Select) is
+  bound and has zero subscribers - but the surface it would open is NOT missing. `Scripts/Hub/EchoLedgerStation.cs` is
+  a live hub station: walk up, interact, page through the six wardens, reading the real `SaveData.records` that
+  `MorrowfangProgress` writes. It declares itself a STUB in every status line because only five of section 14.6's
+  thirteen columns are collected and five of the six wardens have no encounter to write anything yet. A Tab screen
+  would therefore be a SECOND copy of an existing surface stacked on an admitted stub; the honest order is to finish
+  the columns on the station first, which is `Scripts/Hub/**` and `Scripts/UI/Menus/**` work and not E6's. Unbinding
+  instead would edit lane E2's closed files. What is removed is the third state - bound, undocumented, undecided:
+  `Docs/PLAYING.md` now tells the player where their records ARE readable. R-052 carries it.
+  *(E6 initially wrote this entry as "Records stays unbuilt" and corrected it on finding `EchoLedgerStation` in the
+  working tree. The grep that missed it searched for `RecordsPressed`, which is the INPUT event, not for the feature.)*
+- Alternatives rejected: moving the CAMERA to lift the player clear of the bottom band (a 4.3 m camera that did so would
+  be looking at the player's knees - E1's own point); narrowing `FramingLimits.BottomReservedFraction` to make the
+  measurement go away (it is E1's file, nothing steers by it, and narrowing a limit to pass is the failure mode this
+  project keeps a register for); a third visual state on the marker to resolve the projection's front/back ambiguity
+  (the compass removes the ambiguity instead of decorating it).
+- Consequences: `FramingLimits.BottomReservedFraction = 0.14` now describes a band only the left corner occupies;
+  E1 is asked to narrow it or document it as a corner reservation (nothing breaks either way). The caption line moved
+  from row 216 to 300 and narrowed to 920 so the marker's track can reach the lower bearings without crossing text -
+  both numbers derived from the track, and `HudPrefabGenerator.MarkerTrackIsClear` sweeps 720 half-degree steps and
+  FAILS the generator if any HUD rect is touched. It already earned its keep: it caught a collision at bearing 118 deg
+  the moment the marker grew from 56 px to 88.
+- Not verified: whether the mark communicates a bearing to a player under pressure, and whether the bell-mouth
+  silhouette reads at 88 px on a real screen at a real viewing distance. Both are Joel-at-the-keyboard questions.

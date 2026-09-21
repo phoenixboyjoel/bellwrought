@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="28" result="Passed" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.1768842">
+  <test-suite type="TestSuite" id="1000" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="583" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.176884" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1639" name="Bellwrought.Tests.EditMode.Player.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.Player.dll" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.168409" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="65424" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1640" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.167783" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1641" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.167405" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1642" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.167146" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1643" name="Player" fullname="Bellwrought.Tests.EditMode.Player" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.166784" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1607" name="PlayerBlendWeightTests" fullname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests" classname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.079821" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Content" />
+                </properties>
+                <test-case id="1612" name="EM_Blend_DiagonalUsesTheDiagonalClip" fullname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests.EM_Blend_DiagonalUsesTheDiagonalClip" methodname="EM_Blend_DiagonalUsesTheDiagonalClip" classname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests" runstate="Runnable" seed="1597765159" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.062529" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[StrafeX 0.707 StrafeY 0.707 locked -> unfinished_walk_ne_loop 0.615, unfinished_run_loop 0.385
+]]></output>
+                </test-case>
+                <test-case id="1608" name="EM_Blend_FullSpeedForwardIsTheRunClip" fullname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests.EM_Blend_FullSpeedForwardIsTheRunClip" methodname="EM_Blend_FullSpeedForwardIsTheRunClip" classname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests" runstate="Runnable" seed="862438715" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.001384" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[StrafeX 0 StrafeY 1 free -> unfinished_run_loop 1.000
+]]></output>
+                </test-case>
+                <test-case id="1610" name="EM_Blend_LockedBackpedalIsTheBackwardWalk" fullname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests.EM_Blend_LockedBackpedalIsTheBackwardWalk" methodname="EM_Blend_LockedBackpedalIsTheBackwardWalk" classname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests" runstate="Runnable" seed="1301933196" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.001009" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[StrafeX 0 StrafeY -1 locked -> unfinished_walk_s_loop 1.000
+]]></output>
+                </test-case>
+                <test-case id="1609" name="EM_Blend_LockedStrafeIsTheLateralWalkNotTheRun" fullname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests.EM_Blend_LockedStrafeIsTheLateralWalkNotTheRun" methodname="EM_Blend_LockedStrafeIsTheLateralWalkNotTheRun" classname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests" runstate="Runnable" seed="1367919229" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.001045" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[StrafeX 1 StrafeY 0 locked -> unfinished_walk_e_loop 1.000
+StrafeX -1 StrafeY 0 locked -> unfinished_walk_w_loop 1.000
+]]></output>
+                </test-case>
+                <test-case id="1611" name="EM_Blend_StandingStillIsTheIdle" fullname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests.EM_Blend_StandingStillIsTheIdle" methodname="EM_Blend_StandingStillIsTheIdle" classname="Bellwrought.Tests.EditMode.Player.PlayerBlendWeightTests" runstate="Runnable" seed="631021756" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.001080" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[StrafeX 0 StrafeY 0 free -> unfinished_idle_loop 1.000
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1613" name="PlayerFlowTests" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.065210" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <test-case id="1618" name="EM_Flow_AnUndirectedTargetSwitchPassesNoDirectionAtAll" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_AnUndirectedTargetSwitchPassesNoDirectionAtAll" methodname="EM_Flow_AnUndirectedTargetSwitchPassesNoDirectionAtAll" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="1524101893" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.050820" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1621" name="EM_Flow_CurvedLockedRollActuallyCirclesTheTarget" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_CurvedLockedRollActuallyCirclesTheTarget" methodname="EM_Flow_CurvedLockedRollActuallyCirclesTheTarget" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="232802709" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.006377" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1620" name="EM_Flow_CurvedLockedRollSpendsExactlyTheAuthoredTravel" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_CurvedLockedRollSpendsExactlyTheAuthoredTravel" methodname="EM_Flow_CurvedLockedRollSpendsExactlyTheAuthoredTravel" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="77646522" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000690" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1624" name="EM_Flow_CurveSignFollowsTheSideTheRollStartedOn" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_CurveSignFollowsTheSideTheRollStartedOn" methodname="EM_Flow_CurveSignFollowsTheSideTheRollStartedOn" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="1999593898" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000575" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1622" name="EM_Flow_CurvingARollChangesNoTiming" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_CurvingARollChangesNoTiming" methodname="EM_Flow_CurvingARollChangesNoTiming" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="1002801504" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000478" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1616" name="EM_Flow_LockedStrafeKeepsFacingTheTargetWhileMovingSideways" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_LockedStrafeKeepsFacingTheTargetWhileMovingSideways" methodname="EM_Flow_LockedStrafeKeepsFacingTheTargetWhileMovingSideways" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="338779447" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000731" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1619" name="EM_Flow_RollPicksTheAuthoredClipForItsTravelDirection" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_RollPicksTheAuthoredClipForItsTravelDirection" methodname="EM_Flow_RollPicksTheAuthoredClipForItsTravelDirection" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="892237590" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.001145" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1623" name="EM_Flow_RollsThatAreNotLockedAndLateralStayStraight" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_RollsThatAreNotLockedAndLateralStayStraight" methodname="EM_Flow_RollsThatAreNotLockedAndLateralStayStraight" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="1255135403" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000691" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1617" name="EM_Flow_TargetSwitchUsesTheGestureDirectionNotTheWalkDirection" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_TargetSwitchUsesTheGestureDirectionNotTheWalkDirection" methodname="EM_Flow_TargetSwitchUsesTheGestureDirectionNotTheWalkDirection" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="1177467221" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000687" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1614" name="EM_Flow_UnlockedFacingFollowsMovementNotTheCursor" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_UnlockedFacingFollowsMovementNotTheCursor" methodname="EM_Flow_UnlockedFacingFollowsMovementNotTheCursor" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="745224065" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000386" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1615" name="EM_Flow_UnlockedNeutralStickHoldsFacing" fullname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests.EM_Flow_UnlockedNeutralStickHoldsFacing" methodname="EM_Flow_UnlockedNeutralStickHoldsFacing" classname="Bellwrought.Tests.EditMode.Player.PlayerFlowTests" runstate="Runnable" seed="994176533" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000325" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1625" name="PlayerLocomotionControllerTests" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.008638" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Content" />
+                </properties>
+                <test-case id="1628" name="EM_Animator_FourDirectionalDodgeStatesExist" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests.EM_Animator_FourDirectionalDodgeStatesExist" methodname="EM_Animator_FourDirectionalDodgeStatesExist" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests" runstate="Runnable" seed="1368871652" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.002502" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1626" name="EM_Animator_LocomotionIsABlendTreeOverTheEightAuthoredWalks" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests.EM_Animator_LocomotionIsABlendTreeOverTheEightAuthoredWalks" methodname="EM_Animator_LocomotionIsABlendTreeOverTheEightAuthoredWalks" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests" runstate="Runnable" seed="1255733040" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.002707" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1627" name="EM_Animator_LocomotionRateDrivesTheStateSpeedAndDefaultsToOne" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests.EM_Animator_LocomotionRateDrivesTheStateSpeedAndDefaultsToOne" methodname="EM_Animator_LocomotionRateDrivesTheStateSpeedAndDefaultsToOne" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionControllerTests" runstate="Runnable" seed="845801987" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.002431" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1629" name="PlayerLocomotionTests" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.011397" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Content" />
+                </properties>
+                <test-case id="1630" name="EM_Locomotion_BaseMoveSpeedUsedHereIsTheOneTheMotorUses" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_BaseMoveSpeedUsedHereIsTheOneTheMotorUses" methodname="EM_Locomotion_BaseMoveSpeedUsedHereIsTheOneTheMotorUses" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="1841844064" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000162" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1633" name="EM_Locomotion_BlendSamplesAreTheAuthoredVelocityInBaseSpeedUnits" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_BlendSamplesAreTheAuthoredVelocityInBaseSpeedUnits" methodname="EM_Locomotion_BlendSamplesAreTheAuthoredVelocityInBaseSpeedUnits" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="793454989" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000324" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1638" name="EM_Locomotion_ClipTableRoutesTheDodgeStateToTheDirectionalClips" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_ClipTableRoutesTheDodgeStateToTheDirectionalClips" methodname="EM_Locomotion_ClipTableRoutesTheDodgeStateToTheDirectionalClips" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="255509194" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000155" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1637" name="EM_Locomotion_DodgeClipFollowsTravelRelativeToFacing" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_DodgeClipFollowsTravelRelativeToFacing" methodname="EM_Locomotion_DodgeClipFollowsTravelRelativeToFacing" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="965190624" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000205" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1631" name="EM_Locomotion_FootSpeedsAndDirectionsMatchTheDeliveredArt" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_FootSpeedsAndDirectionsMatchTheDeliveredArt" methodname="EM_Locomotion_FootSpeedsAndDirectionsMatchTheDeliveredArt" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="1448402373" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.007037" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1635" name="EM_Locomotion_RateAtFullSpeedIsTheClipsJsonRule" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_RateAtFullSpeedIsTheClipsJsonRule" methodname="EM_Locomotion_RateAtFullSpeedIsTheClipsJsonRule" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="1687433322" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000276" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1634" name="EM_Locomotion_RateIsOneInsideTheWalkRing" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_RateIsOneInsideTheWalkRing" methodname="EM_Locomotion_RateIsOneInsideTheWalkRing" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="1504769295" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000128" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1636" name="EM_Locomotion_RingFootSpeedIsExactAtEveryAuthoredSample" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_RingFootSpeedIsExactAtEveryAuthoredSample" methodname="EM_Locomotion_RingFootSpeedIsExactAtEveryAuthoredSample" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="950619818" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.000238" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1632" name="EM_Locomotion_TwelveDirectionalClipsAreDelivered" fullname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests.EM_Locomotion_TwelveDirectionalClipsAreDelivered" methodname="EM_Locomotion_TwelveDirectionalClipsAreDelivered" classname="Bellwrought.Tests.EditMode.Player.PlayerLocomotionTests" runstate="Runnable" seed="1178320829" result="Passed" start-time="2026-09-21 04:35:52Z" end-time="2026-09-21 04:35:52Z" duration="0.001613" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

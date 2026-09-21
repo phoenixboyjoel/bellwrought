@@ -104,10 +104,12 @@ namespace Bellwrought.Player.Editor
                 animator.applyRootMotion = false;
                 animator.updateMode = AnimatorUpdateMode.Normal;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                animator.runtimeAnimatorController = BuildController(ctx, weapons[StartWeaponIndex]);
+                bool blendTree;
+                animator.runtimeAnimatorController = BuildController(ctx, weapons[StartWeaponIndex], baseline, out blendTree);
 
                 PlayerAnimatorDriver driver = root.AddComponent<PlayerAnimatorDriver>();
                 driver.Animator = animator;
+                driver.UseLocomotionBlendTree = blendTree;
                 controller.Configure(baseline, rules, dodge, phial, weapons, StartWeaponIndex, null, 1, 0f);
                 AttachWeapons(ctx, root, visual, weapons, StartWeaponIndex);
 
@@ -195,8 +197,9 @@ namespace Bellwrought.Player.Editor
         }
 
         /// <summary>One state per imported clip, named exactly like the clip, so PlayerAnimatorDriver plays by name hash.</summary>
-        private static RuntimeAnimatorController BuildController(ContentContext ctx, WeaponDefinition startWeapon)
+        private static RuntimeAnimatorController BuildController(ContentContext ctx, WeaponDefinition startWeapon, PlayerBaselineDefinition baseline, out bool blendTreeBuilt)
         {
+            blendTreeBuilt = false;
             AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             if (controller == null)
             {
@@ -205,11 +208,14 @@ namespace Bellwrought.Player.Editor
             }
             if (controller.layers.Length == 0) controller.AddLayer("Base");
             // Parameters Presentation's PlayerAnimationDriver writes every frame (B6 AnimHashes); absent parameters would log warnings.
-            EnsureParameter(controller, "Speed", AnimatorControllerParameterType.Float);
-            EnsureParameter(controller, "StrafeX", AnimatorControllerParameterType.Float);
-            EnsureParameter(controller, "StrafeY", AnimatorControllerParameterType.Float);
-            EnsureParameter(controller, "ChargeFraction", AnimatorControllerParameterType.Float);
-            EnsureParameter(controller, "Locked", AnimatorControllerParameterType.Bool);
+            EnsureParameter(controller, PlayerLocomotion.ParamSpeed, AnimatorControllerParameterType.Float, 0f);
+            EnsureParameter(controller, PlayerLocomotion.ParamStrafeX, AnimatorControllerParameterType.Float, 0f);
+            EnsureParameter(controller, PlayerLocomotion.ParamStrafeY, AnimatorControllerParameterType.Float, 0f);
+            EnsureParameter(controller, "ChargeFraction", AnimatorControllerParameterType.Float, 0f);
+            EnsureParameter(controller, PlayerLocomotion.ParamLocked, AnimatorControllerParameterType.Bool, 0f);
+            // D-024f: the locomotion state's speed multiplier, so the clips.json foot-speed rule never touches attacks
+            // and never fights animator.speed (the combat clock). Defaults to 1 so an undriven controller is not frozen.
+            EnsureParameter(controller, PlayerLocomotion.ParamLocomotionRate, AnimatorControllerParameterType.Float, 1f);
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
             HashSet<string> existing = new HashSet<string>(StringComparer.Ordinal);
             ChildAnimatorState[] states = sm.states;
@@ -243,8 +249,8 @@ namespace Bellwrought.Player.Editor
             // IPlayerAnimationDriver until Contracts carries a clip cue (see the B2 report, shared-contract request).
             string[][] aliases =
             {
-                new[] { "Locomotion", PlayerClipTable.IdleLoop }, new[] { "ControlLocked", PlayerClipTable.IdleLoop },
-                new[] { "Dodge", PlayerClipTable.Subject + "_dodge" }, new[] { "GuardBreak", PlayerClipTable.Subject + "_guard_break" },
+                new[] { "ControlLocked", PlayerClipTable.IdleLoop },
+                new[] { "Dodge", PlayerLocomotion.DodgeForwardClip }, new[] { "GuardBreak", PlayerClipTable.Subject + "_guard_break" },
                 new[] { "Heal", PlayerClipTable.Subject + "_heal" }, new[] { "HurtLight", PlayerClipTable.Subject + "_hurt_light" },
                 new[] { "HurtHeavy", PlayerClipTable.Subject + "_hurt_heavy" }, new[] { "Grabbed", PlayerClipTable.Subject + "_grabbed" },
                 new[] { "Death", PlayerClipTable.Subject + "_death" }, new[] { "Victory", PlayerClipTable.Subject + "_victory" },
@@ -263,9 +269,13 @@ namespace Bellwrought.Player.Editor
             // state added the default, and the clip scan adds states in asset order — unfinished_death sorted first, so the
             // player knelt and went prone over two seconds at rest with no input. The old guard only ran when defaultState
             // was null, which it never is after the first AddState. The default is now set explicitly, every time.
-            AnimatorState idle = FindState(sm, PlayerClipTable.IdleLoopFor(startWeapon));
+            // D-024f: the real 8-way locomotion blend tree, over B4's authored walk set plus the idle and the run.
+            AnimatorState locomotion = BuildLocomotionState(ctx, controller, sm, byName, baseline, ref added, out blendTreeBuilt);
+
+            AnimatorState idle = blendTreeBuilt ? locomotion : null;
+            if (idle == null) idle = FindState(sm, PlayerClipTable.IdleLoopFor(startWeapon));
             if (idle == null) idle = FindState(sm, PlayerClipTable.IdleLoop);
-            if (idle == null) idle = FindState(sm, "Locomotion");
+            if (idle == null) idle = FindState(sm, PlayerLocomotion.LocomotionStateName);
             if (idle != null)
             {
                 sm.defaultState = idle;
@@ -283,6 +293,97 @@ namespace Bellwrought.Player.Editor
             return controller;
         }
 
+        /// <summary>
+        /// The locomotion state and its blend tree (D-024f). A 2D Freeform Directional tree over StrafeX / StrafeY, with
+        /// every sample placed at its own authored velocity divided by the baseline move speed — the idle at the origin,
+        /// the eight walk loops on a ring whose radius per direction is that clip's authored foot speed
+        /// (Docs/ASSET_MANIFEST.json: N/S 1.875, the diagonals 1.625, E/W 1.375 m/s), and the run loop straight ahead at
+        /// 3.833 m/s. The state's speed is driven by LocomotionRate, which PlayerAnimatorDriver fills from the
+        /// clips.json rule.
+        /// **Cartesian, not Directional, and that is a measurement rather than a preference.** Unity's docs point at
+        /// 2D Freeform Directional for a set holding two samples in the same direction (walk_n and run_loop), so this was
+        /// built that way first and then read back out of a live Animator by PlayerBlendWeightTests. Directional smeared
+        /// a full-speed right strafe across four clips - walk_ne 0.302, walk_e 0.263, walk_se 0.302, run_loop 0.133 -
+        /// because it weighs angle against magnitude and the run sample sits at 0.824 while the whole walk ring sits
+        /// between 0.296 and 0.403, so at a parameter magnitude of 1.0 the run clip is the nearest thing in magnitude
+        /// even 90 degrees away. That is a forward-leaning shuffle, not a side-step. Freeform Cartesian resolves the same
+        /// point to walk_e alone, because in this velocity space the E sample genuinely lies between the input and every
+        /// other sample. Forward, backward and idle are clean under both.
+        /// The tree deliberately does NOT branch on Locked, although the driver writes it. Two reasons: under D-024c an
+        /// unlocked player faces the way they are moving, so (StrafeX, StrafeY) collapses onto the forward axis by itself
+        /// and a second tree would be the same tree; and B4 shipped no locked combat-stance variants to switch to - there
+        /// is one idle per kit and one walk set. Locked stays declared and written, so a stance layer can use it later.
+        /// Falls back to the flat idle alias (and returns false) if any of the ten clips is missing, so a partial art
+        /// delivery degrades to the old behaviour instead of producing an empty tree.
+        /// </summary>
+        private static AnimatorState BuildLocomotionState(ContentContext ctx, AnimatorController controller, AnimatorStateMachine sm,
+            Dictionary<string, AnimationClip> byName, PlayerBaselineDefinition baseline, ref int added, out bool built)
+        {
+            built = false;
+            AnimatorState state = FindState(sm, PlayerLocomotion.LocomotionStateName);
+            AnimationClip idleClip, runClip;
+            byName.TryGetValue(PlayerLocomotion.IdleClip, out idleClip);
+            byName.TryGetValue(PlayerLocomotion.RunClip, out runClip);
+            AnimationClip[] walk = new AnimationClip[PlayerLocomotion.DirectionCount];
+            int missing = 0;
+            for (int i = 0; i < PlayerLocomotion.DirectionCount; i++)
+            {
+                if (!byName.TryGetValue(PlayerLocomotion.WalkClips[i], out walk[i]) || walk[i] == null) missing++;
+            }
+            if (idleClip == null || runClip == null || missing > 0)
+            {
+                ctx.Warn("PlayerPrefab: locomotion blend tree not built (" + missing + " of 8 walk clips, idle " +
+                         (idleClip != null ? "ok" : "missing") + ", run " + (runClip != null ? "ok" : "missing") +
+                         "); falling back to the flat idle/run states");
+                if (state == null && idleClip != null)
+                {
+                    state = sm.AddState(PlayerLocomotion.LocomotionStateName);
+                    state.motion = idleClip;
+                    added++;
+                }
+                return state;
+            }
+
+            float baseSpeed = baseline != null && baseline.BaseMoveSpeed > 0f ? baseline.BaseMoveSpeed : 1f;
+            if (state == null)
+            {
+                state = sm.AddState(PlayerLocomotion.LocomotionStateName);
+                added++;
+            }
+            else
+            {
+                // Regenerating over an existing controller: drop the previous tree sub-asset instead of orphaning it.
+                BlendTree old = state.motion as BlendTree;
+                if (old != null)
+                {
+                    state.motion = null;
+                    AssetDatabase.RemoveObjectFromAsset(old);
+                    UnityEngine.Object.DestroyImmediate(old, true);
+                }
+            }
+
+            BlendTree tree = new BlendTree();
+            tree.name = PlayerLocomotion.LocomotionStateName;
+            tree.hideFlags = HideFlags.HideInHierarchy;   // a sub-asset of the controller, as CreateBlendTreeInController does
+            AssetDatabase.AddObjectToAsset(tree, controller);
+            tree.blendType = BlendTreeType.FreeformCartesian2D;
+            tree.blendParameter = PlayerLocomotion.ParamStrafeX;
+            tree.blendParameterY = PlayerLocomotion.ParamStrafeY;
+            tree.useAutomaticThresholds = false;
+            tree.AddChild(idleClip, Vector2.zero);
+            for (int i = 0; i < PlayerLocomotion.DirectionCount; i++) tree.AddChild(walk[i], PlayerLocomotion.WalkSample(i, baseSpeed));
+            tree.AddChild(runClip, PlayerLocomotion.RunSample(baseSpeed));
+
+            state.motion = tree;
+            state.speedParameterActive = true;
+            state.speedParameter = PlayerLocomotion.ParamLocomotionRate;
+            EditorUtility.SetDirty(state);
+            built = true;
+            Debug.Log("[Content] PlayerPrefab: locomotion blend tree built (idle + 8 walk + run) against baseMoveSpeed " +
+                      baseSpeed.ToString("0.###") + " m/s");
+            return state;
+        }
+
         private static AnimatorState FindState(AnimatorStateMachine sm, string name)
         {
             if (sm == null || string.IsNullOrEmpty(name)) return null;
@@ -291,11 +392,26 @@ namespace Bellwrought.Player.Editor
             return null;
         }
 
-        private static void EnsureParameter(AnimatorController controller, string name, AnimatorControllerParameterType type)
+        private static void EnsureParameter(AnimatorController controller, string name, AnimatorControllerParameterType type, float defaultFloat)
         {
             AnimatorControllerParameter[] ps = controller.parameters;
-            for (int i = 0; i < ps.Length; i++) if (ps[i].name == name) return;
-            controller.AddParameter(name, type);
+            for (int i = 0; i < ps.Length; i++)
+            {
+                if (ps[i].name != name) continue;
+                // A parameter left over from an earlier generate keeps its old default; LocomotionRate must be 1 or the
+                // locomotion state would play at speed 0 until the driver's first frame.
+                if (ps[i].type == type && ps[i].defaultFloat != defaultFloat)
+                {
+                    ps[i].defaultFloat = defaultFloat;
+                    controller.parameters = ps;
+                }
+                return;
+            }
+            AnimatorControllerParameter added = new AnimatorControllerParameter();
+            added.name = name;
+            added.type = type;
+            added.defaultFloat = defaultFloat;
+            controller.AddParameter(added);
         }
 
         /// <summary>Reads clips.json (or a_*.meta.json sidecars) and warns when a required clip is missing or its tick length disagrees with the attack data.</summary>

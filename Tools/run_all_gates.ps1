@@ -48,6 +48,13 @@ try {
         Gate 'validate_art' 'validate_art.ps1' ($common + @(('-Strict', '')[$Fencepost -lt 5])) 3600
     }
     Gate 'regenerate_unity_content' 'regenerate_unity_content.ps1' ($common + $unityCommon) 2400
+    # R-034. EditorBuildSettings.asset drifted to Bootstrap-only for two weeks and no gate noticed, because the only
+    # thing that checked the scene list was the generator that maintains it - and Unity 6 hands that generator the
+    # ACTIVE BUILD PROFILE'S list while the .asset file serializes globalScenes, so it compared the profile against
+    # itself and reported "already matches". This gate is Unity-free and reads the YAML and the filesystem directly,
+    # so it can disagree with the generator. It runs immediately AFTER regenerate, which is the moment the file is
+    # supposed to be correct; put anywhere later and a failure would be reported against the wrong cause.
+    Gate 'verify_scene_list' 'verify_scene_list.ps1' $common 300
     Gate 'run_editmode_tests' 'run_editmode_tests.ps1' ($common + $unityCommon) 4200
     Gate 'run_playmode_tests' 'run_playmode_tests.ps1' ($common + $unityCommon) 6000
     Gate 'build_windows_Development' 'build_windows.ps1' ($common + $unityCommon + @('-Profile', 'Development')) 4200

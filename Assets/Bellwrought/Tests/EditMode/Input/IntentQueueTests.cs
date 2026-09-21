@@ -96,7 +96,7 @@ namespace Bellwrought.Tests.EditMode.Input
             HeldState held = new HeldState(Vector3.zero, Vector3.forward, false, false);
             q.Drain(clock, into, in held, false);
             Assert.AreEqual(hint, into[0].AimWorld, "target switch keeps its flick/wheel direction");
-            Assert.AreEqual(Vector3.forward, into[1].AimWorld, "other actions carry the polled aim");
+            Assert.AreEqual(Vector3.forward, into[1].AimWorld, "other actions carry the polled value, which live input leaves zero since D-024c");
         }
 
         [Test]

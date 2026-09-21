@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="16" result="Failed(Child)" total="16" passed="14" failed="2" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:27Z" duration="15.363497">
+  <test-suite type="TestSuite" id="1283" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="181" result="Failed" site="Child" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:27Z" duration="15.363497" total="16" passed="14" failed="2" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1094" name="Bellwrought.Tests.PlayMode.Camera.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Camera.dll" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:27Z" duration="15.354672" total="16" passed="14" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="48080" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1095" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:27Z" duration="15.353943" total="16" passed="14" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1096" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:27Z" duration="15.353627" total="16" passed="14" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1097" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:27Z" duration="15.353360" total="16" passed="14" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1098" name="Camera" fullname="Bellwrought.Tests.PlayMode.Camera" runstate="Runnable" testcasecount="16" result="Failed" site="Child" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:27Z" duration="15.353075" total="16" passed="14" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1076" name="CameraOrbitRigTests" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" testcasecount="8" result="Failed" site="Child" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:21Z" duration="9.125910" total="8" passed="7" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1082" name="CombatEasesBackBehindThePlayer_AndTheRoomChangeReSeatsTheCamera" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.CombatEasesBackBehindThePlayer_AndTheRoomChangeReSeatsTheCamera" methodname="CombatEasesBackBehindThePlayer_AndTheRoomChangeReSeatsTheCamera" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="1507805260" result="Passed" start-time="2026-09-21 04:25:12Z" end-time="2026-09-21 04:25:17Z" duration="5.080462" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1077" name="EveryVcamCarriesNoBodyComponent_SoTheSolvedPoseIsThePoseThatRenders" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.EveryVcamCarriesNoBodyComponent_SoTheSolvedPoseIsThePoseThatRenders" methodname="EveryVcamCarriesNoBodyComponent_SoTheSolvedPoseIsThePoseThatRenders" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="1032166306" result="Passed" start-time="2026-09-21 04:25:17Z" end-time="2026-09-21 04:25:17Z" duration="0.004598" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1078" name="EveryVcamDeoccludesByPullingForward_BecauseFourMetresIsNotNineteen" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.EveryVcamDeoccludesByPullingForward_BecauseFourMetresIsNotNineteen" methodname="EveryVcamDeoccludesByPullingForward_BecauseFourMetresIsNotNineteen" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="1426278061" result="Passed" start-time="2026-09-21 04:25:17Z" end-time="2026-09-21 04:25:17Z" duration="0.004622" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1083" name="HardLock_SwingsTheCameraOntoTheTarget" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.HardLock_SwingsTheCameraOntoTheTarget" methodname="HardLock_SwingsTheCameraOntoTheTarget" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="1471396686" result="Failed" start-time="2026-09-21 04:25:17Z" end-time="2026-09-21 04:25:18Z" duration="1.008868" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Expected: 0.0d +/- 2.0d
+  But was:  9.9900054931640625d
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests+<HardLock_SwingsTheCameraOntoTheTarget>d__15.MoveNext () [0x001d3] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Camera\CameraOrbitRigTests.cs:216
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                </test-case>
+                <test-case id="1081" name="HubZoom_MovesTheRadius_InsideTheBand_AndDoesNotDriftBack" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.HubZoom_MovesTheRadius_InsideTheBand_AndDoesNotDriftBack" methodname="HubZoom_MovesTheRadius_InsideTheBand_AndDoesNotDriftBack" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="1933351551" result="Passed" start-time="2026-09-21 04:25:18Z" end-time="2026-09-21 04:25:21Z" duration="3.003001" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1080" name="PitchReachesTheCamera_AndStopsAtTheBand" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.PitchReachesTheCamera_AndStopsAtTheBand" methodname="PitchReachesTheCamera_AndStopsAtTheBand" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="1129300384" result="Passed" start-time="2026-09-21 04:25:21Z" end-time="2026-09-21 04:25:21Z" duration="0.003015" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1084" name="SettingsReachTheRig" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.SettingsReachTheRig" methodname="SettingsReachTheRig" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="674890168" result="Passed" start-time="2026-09-21 04:25:21Z" end-time="2026-09-21 04:25:21Z" duration="0.002681" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1079" name="TheSolvedPoseReachesTheLiveCamera_AtEveryYaw" fullname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests.TheSolvedPoseReachesTheLiveCamera_AtEveryYaw" methodname="TheSolvedPoseReachesTheLiveCamera_AtEveryYaw" classname="Bellwrought.Tests.PlayMode.Camera.CameraOrbitRigTests" runstate="Runnable" seed="1369785296" result="Passed" start-time="2026-09-21 04:25:21Z" end-time="2026-09-21 04:25:21Z" duration="0.003968" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1085" name="CameraRigTests" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" testcasecount="8" result="Failed" site="Child" start-time="2026-09-21 04:25:21Z" end-time="2026-09-21 04:25:27Z" duration="6.225935" total="8" passed="7" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Camera" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1093" name="BossTransition_IsStickyUntilItEnds" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.BossTransition_IsStickyUntilItEnds" methodname="BossTransition_IsStickyUntilItEnds" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="991795374" result="Passed" start-time="2026-09-21 04:25:21Z" end-time="2026-09-21 04:25:21Z" duration="0.003273" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1090" name="BothActorsStayOnScreen_AtEveryKitPosition_InEveryCombatMode" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.BothActorsStayOnScreen_AtEveryKitPosition_InEveryCombatMode" methodname="BothActorsStayOnScreen_AtEveryKitPosition_InEveryCombatMode" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="314487318" result="Passed" start-time="2026-09-21 04:25:21Z" end-time="2026-09-21 04:25:26Z" duration="5.005564" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1087" name="FrameSnapshot_IsStableWithinAFrame_AndAdvancesPerFrame" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.FrameSnapshot_IsStableWithinAFrame_AndAdvancesPerFrame" methodname="FrameSnapshot_IsStableWithinAFrame_AndAdvancesPerFrame" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="262208743" result="Passed" start-time="2026-09-21 04:25:26Z" end-time="2026-09-21 04:25:26Z" duration="0.002851" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1091" name="HardLock_SwingsTheCamera_AndPublishesTheLockedTarget" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.HardLock_SwingsTheCamera_AndPublishesTheLockedTarget" methodname="HardLock_SwingsTheCamera_AndPublishesTheLockedTarget" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="1581971268" result="Passed" start-time="2026-09-21 04:25:26Z" end-time="2026-09-21 04:25:27Z" duration="1.004775" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1089" name="HeavyContact_ProducesABoundedDecayingCameraOffset" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.HeavyContact_ProducesABoundedDecayingCameraOffset" methodname="HeavyContact_ProducesABoundedDecayingCameraOffset" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="1030016578" result="Passed" start-time="2026-09-21 04:25:27Z" end-time="2026-09-21 04:25:27Z" duration="0.185939" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1088" name="Impulses_AreBudgeted_AndDisplacementStaysUnderTheCap" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.Impulses_AreBudgeted_AndDisplacementStaysUnderTheCap" methodname="Impulses_AreBudgeted_AndDisplacementStaysUnderTheCap" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="1714051671" result="Passed" start-time="2026-09-21 04:25:27Z" end-time="2026-09-21 04:25:27Z" duration="0.011218" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1092" name="ModeAuthority_FollowsLockAndDeathEvents" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.ModeAuthority_FollowsLockAndDeathEvents" methodname="ModeAuthority_FollowsLockAndDeathEvents" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="1220638525" result="Passed" start-time="2026-09-21 04:25:27Z" end-time="2026-09-21 04:25:27Z" duration="0.003712" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1086" name="TheRenderedCameraSitsWhereTheOrbitPutIt" fullname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests.TheRenderedCameraSitsWhereTheOrbitPutIt" methodname="TheRenderedCameraSitsWhereTheOrbitPutIt" classname="Bellwrought.Tests.PlayMode.Camera.CameraRigTests" runstate="Runnable" seed="1709662203" result="Failed" start-time="2026-09-21 04:25:27Z" end-time="2026-09-21 04:25:27Z" duration="0.006405" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  the player is on screen
+  Expected: True
+  But was:  False
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Camera.CameraRigTests+<TheRenderedCameraSitsWhereTheOrbitPutIt>d__12.MoveNext () [0x0009a] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Camera\CameraRigTests.cs:80
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

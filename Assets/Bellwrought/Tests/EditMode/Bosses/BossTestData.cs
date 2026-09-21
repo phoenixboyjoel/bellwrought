@@ -149,6 +149,9 @@ namespace Bellwrought.Tests.EditMode.Bosses
             public readonly List<string> Events = new List<string>();
             public int ActiveStarts, ActiveEnds, Cancels, Completions, PhaseEntries, Repositions;
             public BranchCancelReason LastCancel = BranchCancelReason.None;
+            public RepositionGoal LastRepositionGoal = RepositionGoal.None;
+            /// <summary>The distance the brain asked the motor to walk to, or negative for "no opinion" (R-040).</summary>
+            public float LastRepositionDistance = -1f;
 
             public void OnStateChanged(BossState from, BossState to, StaggerKind stagger, long tick) { Events.Add(tick + " " + from + "→" + to); }
             public void OnBranchFrozen(in BranchInstance branch, BranchRuntime runtime, in SelectionSnapshot snapshot) { Events.Add(snapshot.Tick + " freeze " + runtime.Id); }
@@ -156,7 +159,12 @@ namespace Bellwrought.Tests.EditMode.Bosses
             public void OnStepActiveEnd(int stepIndex, StepRuntime step, AttackInstanceId instance, long tick) { ActiveEnds++; }
             public void OnBranchCancelled(BranchCancelReason reason, int stepIndex, long tick) { Cancels++; LastCancel = reason; Events.Add(tick + " cancel " + reason); }
             public void OnBranchCompleted(in BranchInstance branch, long tick) { Completions++; }
-            public void OnRepositionRequested(RepositionGoal goal, long tick) { Repositions++; }
+            public void OnRepositionRequested(RepositionGoal goal, float desiredDistanceMetres, long tick)
+            {
+                Repositions++;
+                LastRepositionGoal = goal;
+                LastRepositionDistance = desiredDistanceMetres;
+            }
             public void OnPhaseEntered(int phaseIndex, bool viaTransition, long tick) { PhaseEntries++; Events.Add(tick + " phase " + phaseIndex + (viaTransition ? " (transition)" : "")); }
         }
 

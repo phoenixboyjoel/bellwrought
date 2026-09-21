@@ -35,6 +35,10 @@ namespace Bellwrought.Player
             Resources = new PlayerResources(baseline, rules, publisher, id);
             Motor = new PlayerMotor(baseline, publisher, world, blockingMask, id);
             Lock = new LockState(baseline, publisher);
+            // D-024d (lane E4): lock-on's maximum distance and line-of-sight test need the same static-geometry world and
+            // the same ArenaSolid mask the CombatResolver uses, so a wall means one thing across lock, damage and the
+            // boss's own gate. Fail-open by design: a fixture with no resolver keeps the old always-clear behaviour.
+            if (resolver != null) Lock.SetWorld(world, resolver.ArenaSolidMask);
             StateMachine = new PlayerStateMachine(baseline, rules, publisher, Buffer, Motor, Resources, Lock, id);
             StateMachine.SetDefinitions(dodge, phial);
             StateMachine.Resolver = resolver;

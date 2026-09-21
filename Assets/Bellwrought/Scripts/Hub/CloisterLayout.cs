@@ -113,8 +113,25 @@ namespace Bellwrought.Hub
         /// <summary>Three plinths in a row need a tighter prompt so each is separately selectable.</summary>
         public const float ReliquaryInteractRadius = 1.2f;
 
-        /// <summary>Where the player appears on entering the hub — south, behind the Return plinth, facing the Bell.</summary>
-        public static readonly Vector3 Spawn = new Vector3(0f, 0f, -8.6f);
+        /// <summary>
+        /// Where the player appears on entering the hub — south, behind the Return plinth, facing the Bell.
+        /// <para>
+        /// MOVED 1.2 m inward for D-024a. E1's `cloister_01_spawn_rest.png` is a blank grey frame: arriving in the
+        /// cloister the camera stands inside `WallBlocker_18` and the player sees the inside of a stone slab. The
+        /// runtime deoccluder would pull out of that, so it is not a shipping frame, but the first frame after the
+        /// title screen should not be one the deoccluder has to rescue. The arithmetic: the hub camera sits 4.5 m
+        /// behind the player at a 9.5 deg rest pitch, so 4.44 m of that is horizontal; the wall's inner face is at
+        /// 13.45 - 0.275 = 13.175 m; the deoccluder spherecasts at 0.25 m. At the old -8.6 the camera landed at
+        /// -13.04, which is 0.135 m INSIDE the room and therefore already inside the cast radius. At -7.9 it lands at
+        /// -12.34, which is 0.835 m clear of the face and 0.585 m clear of the cast.
+        /// </para>
+        /// <para>
+        /// Everything about the placement's meaning survives: the Return plinth prop is at z = -6.6 and its reach
+        /// point at -5.4, so the player still arrives behind the plinth on the entrance axis, and moving toward every
+        /// station can only shorten the §14.2 twelve-second reach budget.
+        /// </para>
+        /// </summary>
+        public static readonly Vector3 Spawn = new Vector3(0f, 0f, -7.9f);
         public const float SpawnYaw = 0f; // looking north, up the axis: Return plinth, Bell, Vow Table
 
         /// <summary>The floor is flat; every station sits on it.</summary>

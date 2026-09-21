@@ -32,7 +32,7 @@ namespace Bellwrought.Camera.Editor
                 bool ok;
                 PrefabUtility.SaveAsPrefabAsset(root, CameraRigRoot.PrefabPath, out ok);
                 if (!ok) ctx.Error("CameraRigGenerator: SaveAsPrefabAsset failed for " + CameraRigRoot.PrefabPath);
-                else ctx.Add(CameraRigRoot.PrefabPath, "prefab: CameraRig (Brain + CM_Lab/CM_Arena/CM_Hub, framing group, impulse budget)");
+                else ctx.Add(CameraRigRoot.PrefabPath, "prefab: CameraRig (Brain + CM_Lab/CM_Arena/CM_Hub with deoccluders, orbit pivot, impulse budget; no composer and no target group since D-024b)");
             }
             finally
             {

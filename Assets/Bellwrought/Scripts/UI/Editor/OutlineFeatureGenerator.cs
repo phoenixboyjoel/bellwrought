@@ -60,6 +60,10 @@ namespace Bellwrought.Presentation.Editor
                 created = true;
             }
             existing.OutlineShader = shader;
+            // Re-author the numbers on every run. Keeping the instance keeps its GUID (which is why this generator is
+            // idempotent) but also keeps whatever was serialised last time, so a value changed in code never reached
+            // the asset: fadeDistanceMetres sat at the retired 17 m camera's 26 m long after the field default moved.
+            existing.Options.ApplyAuthoredDefaults();
             existing.SetActive(true);
             EditorUtility.SetDirty(existing);
             EditorUtility.SetDirty(data);

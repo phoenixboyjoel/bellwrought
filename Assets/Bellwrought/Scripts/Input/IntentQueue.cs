@@ -26,6 +26,7 @@ namespace Bellwrought.Input
     public readonly struct HeldState
     {
         public readonly Vector3 MoveWorld;
+        /// <summary>Always zero from live input since D-024c; only a target-switch sample carries a direction (see <see cref="InputIntent.AimWorld"/>).</summary>
         public readonly Vector3 AimWorld;
         public readonly bool GuardHeld;
         public readonly bool HeavyHeld;
@@ -35,7 +36,12 @@ namespace Bellwrought.Input
             MoveWorld = moveWorld; AimWorld = aimWorld; GuardHeld = guardHeld; HeavyHeld = heavyHeld;
         }
 
-        public static readonly HeldState None = new HeldState(Vector3.zero, Vector3.forward, false, false);
+        /// <summary>
+        /// Nothing held. The aim vector is ZERO, not <c>Vector3.forward</c>: with free aim retired there is no polled
+        /// aim at all, and a default of world +Z would be a direction nobody asked for that
+        /// <c>InputBuffer.HasAim</c> would report as real.
+        /// </summary>
+        public static readonly HeldState None = new HeldState(Vector3.zero, Vector3.zero, false, false);
     }
 
     /// <summary>

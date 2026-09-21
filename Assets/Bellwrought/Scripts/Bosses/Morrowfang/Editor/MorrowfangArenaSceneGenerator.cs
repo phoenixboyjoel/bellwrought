@@ -60,9 +60,28 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
         public const int WallSegments = 28;
         public const float WallGapFraction = 0.22f;     // "broken" cloister: roughly a fifth of the ring is missing
         public const float EdgeInset = 1.6f;
-        /// <summary>§16.3 camera target: zoom 15.5-18.5 m. Authored onto the arena's camera modes below.</summary>
-        public const float CameraZoomMin = 15.5f;
-        public const float CameraZoomMax = 18.5f;
+
+        // ---- camera collision (D-024a / E1 §2). Counted by E1 against the scene file: this arena had ZERO colliders
+        // on the CameraCollision layer, so `collision = true` on every combat profile was a no-op in the only real
+        // fight in the game. E1's `courtyard_02_entrance_lookup.png` is what that costs: at the look-up limit the
+        // camera ends up at z = -15.1 against a 12.5 m wall ring - 2.6 m OUTSIDE the arena, 84% sky, looking back in
+        // through a wall - and the occlusion probe reads `clear`, correctly, because there was nothing to hit.
+        //
+        // The proxy ring is CLOSED, unlike the visible wall, which is broken across 22% of its ring by design
+        // (§16.3). A gap the player can see through is a gap the camera would fall out of, and at 1.05 m there is
+        // nothing to fall out THROUGH. The proxy is also 5.8 m tall where the wall is 1.05 m, because the combat
+        // camera reaches 4.94 m at the look-down limit and a proxy shorter than the camera is a proxy the camera
+        // rides over (E1: "a 2.4 m proxy on a 4 m wall lets the camera ride over the top of the proxy").
+        /// <summary>Radius of the camera proxy ring: just outside the player barrier, so the camera can reach the wall.</summary>
+        public const float CameraWallRadius = MorrowfangTuning.ArenaRadius + 0.55f;
+        /// <summary>Top of the proxy ring. Camera maximum in combat is 4.94 m (E1); 5.8 m clears it with margin.</summary>
+        public const float CameraWallTop = 5.8f;
+        /// <summary>Bottom of the proxy ring, below the floor: a 0.25 m spherecast must not pass underneath.</summary>
+        public const float CameraWallBottom = -0.6f;
+
+        // ---- D-016 lighting rig. See BuildLighting for why this arena did not have one.
+        /// <summary>Bearing the key light comes FROM, degrees. The sky's horizon glow is authored to the same bearing.</summary>
+        public const float SunBearingDegrees = 25f;
 
         [ContentGenerator(310, Name = "MorrowfangArenaScene")]
         public static void Generate(ContentContext ctx)
@@ -102,7 +121,7 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             BuildFloor(geometry.transform, stone, inlay, ctx);
             BuildPerimeter(geometry.transform, wall, wax, ctx);
             BuildBellArch(geometry.transform, arch, bell);
-            BuildLighting(ctx);
+            BuildLighting(ctx, geometry.transform);
 
             GameObject anchorRoot = new GameObject("Anchors");
             Transform entrance = Anchor(anchorRoot.transform, MorrowfangIds.AnchorEntranceSouth, new Vector3(0f, 0f, -(MorrowfangTuning.ArenaRadius - EdgeInset)));
@@ -134,7 +153,7 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             // path with warn-not-fail, then the kernel host, then the presentation stack, then the composition root.
             int missingPrefabs = 0;
             CameraRigRoot cameraRig;
-            int cameraNote = BuildCamera(ctx, out cameraRig);
+            BuildCamera(ctx, out cameraRig);
             UnityCamera mainCamera = cameraRig != null ? cameraRig.OutputCamera : null;
             if (mainCamera != null)
             {
@@ -220,7 +239,7 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
 
             if (!Save(ctx, scene, MorrowfangIds.ScenePath,
                 "Courtyard of the First Toll (" + (MorrowfangTuning.ArenaRadius * 2f) + " m court, " + WallSegments + "-segment broken cloister, bell arch at north, inlay rings at 3/6/9 m, "
-                + renderers + " renderers on 6 authored materials, " + cameraNote + " camera profile(s) set to " + CameraZoomMin + "-" + CameraZoomMax + " m, "
+                + renderers + " renderers on 6 authored materials, closed camera-collision ring at " + CameraWallRadius + " m x " + CameraWallTop + " m, gradient sky + bell-city backdrop, "
                 + (missingPrefabs == 0 ? "player/input/HUD/camera bound" : missingPrefabs + " prefab(s) missing")
                 + ", ArenaSceneRoot wires the run, fight begins at " + ThresholdRadius + " m)"))
             {
@@ -281,6 +300,19 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             SetLayer(plane, LayerNames.ArenaSolid, ctx);
 
             // §16.3: cracked inlay rings give the player a distance reference. They are geometry, never a cue.
+            //
+            // D-024a CHANGES WHAT THEY ARE, and this lane deliberately did not re-author them. Under the retired 52
+            // deg camera a 3/6/9 m ring was a DRAWN CIRCLE on a floor seen from above. At a 2.24 m eye it is a
+            // horizon line on the ground, read against the boss's feet, and its projected height collapses: a 0.16 m
+            // strip at the 9 m ring, 13 m from the camera, subtends 0.16 * sin(9.8 deg) / 13 = 2.1e-3 rad = 2.2 px at
+            // 1080p, and 7.4 px at the 3 m ring. A 2 px line spanning the frame is legible - a floor marking at eye
+            // level looks exactly like that - but the read is now carried entirely by CONTRAST rather than by width,
+            // so the 0.02 m height does nothing any more (it is below the projection floor) and the inlay-to-stone
+            // value step is the whole language. Measured on the authored albedos that step is Y 0.444 vs 0.287 =
+            // 1.55:1, which clears the >= 1.5:1 the hub's own inlay rule asks for; what it MEASURES at, with the
+            // inlay 60% metallic and therefore mostly specular, is a photograph's job and not a prediction's. The
+            // reason the rings were absent from E1's stills is the outline pass overwriting the whole floor, not
+            // these numbers.
             GameObject rings = new GameObject("FloorInlayRings");
             rings.transform.SetParent(parent, false);
             for (int i = 0; i < MorrowfangTuning.FloorInlayRingRadii.Length; i++)
@@ -345,6 +377,32 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
                 SetLayer(b, LayerNames.ArenaSolid, ctx);
             }
 
+            // ---- camera collision (D-024a). Invisible, collider-only, on its own layer: a GameObject has one layer
+            // and the visible wall has to stay on ArenaSolid for movement and the resolver's wall linecast, so the
+            // camera gets its own closed duplicate of the perimeter. Segments overlap by 12% of an arc so no seam is
+            // narrower than the deoccluder's 0.25 m spherecast radius, which would be a seam the cast cannot find and
+            // the 0.08 m near plane can still render through.
+            GameObject cameraRing = new GameObject("CameraBlockers");
+            cameraRing.transform.SetParent(perimeter.transform, false);
+            if (LayerMask.NameToLayer(LayerNames.CameraCollision) < 0)
+                ctx.Warn("MorrowfangArenaScene: layer " + LayerNames.CameraCollision + " is not defined in TagManager; the arena deoccluder collides with nothing and the camera can still stand outside the court");
+            float proxyHeight = CameraWallTop - CameraWallBottom;
+            float proxyArc = (Mathf.PI * 2f * CameraWallRadius) / WallSegments * 1.12f;
+            for (int i = 0; i < WallSegments; i++)
+            {
+                float a = i * Mathf.PI * 2f / WallSegments;
+                CameraBlocker(cameraRing.transform, "CameraWall_" + i.ToString("00"),
+                    new Vector3(Mathf.Sin(a) * CameraWallRadius, CameraWallBottom + proxyHeight * 0.5f, Mathf.Cos(a) * CameraWallRadius),
+                    new Vector3(WallThickness + 0.5f, proxyHeight, proxyArc),
+                    a * Mathf.Rad2Deg, ctx);
+            }
+            // The bell arch is the one thing standing at the edge of the court that the camera can be pushed inside
+            // of: its posts are 0.55 m square at 1.6 m either side of north, and the camera passes between them if the
+            // player fights at the north rim. One closed box over the whole assembly, not three.
+            CameraBlocker(cameraRing.transform, "CameraArch_North",
+                new Vector3(0f, CameraWallBottom + proxyHeight * 0.5f, MorrowfangTuning.ArenaRadius + 0.9f),
+                new Vector3(4.4f, proxyHeight, 1.2f), 0f, ctx);
+
             // §16.3: shallow wax channels around the edge, nonhazardous. They sit BELOW the floor plane so nothing snags.
             GameObject channels = new GameObject("WaxChannels");
             channels.transform.SetParent(parent, false);
@@ -381,91 +439,145 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic);
         }
 
-        private static void BuildLighting(ContentContext ctx)
+        /// <summary>
+        /// The D-016 rig, which this arena did not have, plus the sky (R-043).
+        /// <para>
+        /// WHAT WAS ACTUALLY WRONG, measured rather than assumed. The Hub and the Combat Lab each author three
+        /// directional lights (warm key / cool fill / cool rim) and an explicit <c>AmbientMode.Flat</c> colour. This
+        /// arena authored ONE key and never touched <c>RenderSettings</c> at all, so it shipped on
+        /// <c>AmbientMode.Skybox</c> with <c>m_Sun: {fileID: 0}</c> and an <c>m_LightingDataAsset</c> pointing at the
+        /// built-in default: its ambient term was an un-authored probe of Unity's stock noon skybox. It is the only
+        /// lighting input in the game that nothing in this repository chose.
+        /// </para>
+        /// <para>
+        /// Under the retired 52-degree camera that was survivable, because what you mostly saw was the FLOOR, and the
+        /// floor is the best-lit surface in the room: the key's direction is (-0.294, -0.719, -0.629), so a floor
+        /// normal takes N.L = 0.72. At a 2.24 m eye you mostly see VERTICAL faces, and the ones the camera sees are
+        /// the ones facing back toward it - which, under a single key from bearing 25 deg, take N.L = 0. Every
+        /// south-facing surface in the Courtyard was lit by ambient alone.
+        /// </para>
+        /// <para>
+        /// The fill and the rim are deliberately LOW (12 and 10 degrees of elevation). A fill high enough to model a
+        /// wall well also lands on the floor, and D-016 puts floors in a dark band (Y &lt;= 0.16) the floor is already
+        /// close to. At these elevations the two together add 0.15 to the floor's 0.83 of key irradiance (+18%) while
+        /// adding 0.44 and 0.36 to the south- and west-facing walls, which previously had nothing.
+        /// </para>
+        /// <para>
+        /// This is NOT a lift to make the black floor go away. The black floor was the outline pass writing its own
+        /// colour over the whole grazing floor (Art/VFX/Shaders/Outline.shader). This is the separate, real defect
+        /// E1's stills also contain, and it is fixed by authoring light, not by raising exposure.
+        /// </para>
+        /// </summary>
+        private static void BuildLighting(ContentContext ctx, Transform geometry)
         {
+            GameObject lighting = new GameObject("Lighting");
+
             GameObject keyGo = new GameObject("KeyLight");
+            keyGo.transform.SetParent(lighting.transform, false);
             Light key = keyGo.AddComponent<Light>();
             key.type = LightType.Directional;
             key.color = MorrowfangEditorPaths.Hex(0xFF, 0xE4, 0xBC);   // low sun through a cloister
             key.intensity = 1.15f;
             key.shadows = LightShadows.Soft;
             key.shadowStrength = 0.62f;
-            keyGo.transform.rotation = Quaternion.Euler(46f, 205f, 0f);
+            keyGo.transform.rotation = Quaternion.Euler(46f, SunBearingDegrees + 180f, 0f);
 
-            GameObject fillGo = new GameObject("FillLight_Phase2");
+            // Cool fill from the sun's opposite bearing, low: it lights exactly the faces the key cannot reach, which
+            // at this camera height is most of what is on screen. Same hue as the Hub and Lab rigs (D-016 family).
+            GameObject fillGo = new GameObject("FillLight");
+            fillGo.transform.SetParent(lighting.transform, false);
             Light fill = fillGo.AddComponent<Light>();
             fill.type = LightType.Directional;
-            fill.color = MorrowfangEditorPaths.Hex(0xC8, 0x8E, 0x3A);   // §16.6: amber spills through the collar fracture
-            fill.intensity = 0.55f;
+            fill.color = MorrowfangEditorPaths.Hex(0x9D, 0xB4, 0xD6);
+            fill.intensity = 0.46f;
             fill.shadows = LightShadows.None;
-            fillGo.transform.rotation = Quaternion.Euler(18f, 0f, 0f);
-            fillGo.SetActive(false);                                   // enabled by presentation at the phase transition
-            ctx.Add(MorrowfangIds.ScenePath, "lighting: one key (soft shadows) + a disabled amber Phase Two fill (§16.6 'changes lighting')");
+            fillGo.transform.rotation = Quaternion.Euler(12f, SunBearingDegrees, 0f);
+
+            // Rim across the court, lower still: a separating edge on the boss's flank without touching the floor.
+            GameObject rimGo = new GameObject("RimLight");
+            rimGo.transform.SetParent(lighting.transform, false);
+            Light rim = rimGo.AddComponent<Light>();
+            rim.type = LightType.Directional;
+            rim.color = MorrowfangEditorPaths.Hex(0xE8, 0xF0, 0xFF);
+            rim.intensity = 0.32f;
+            rim.shadows = LightShadows.None;
+            rimGo.transform.rotation = Quaternion.Euler(10f, SunBearingDegrees + 90f, 0f);
+
+            GameObject phaseGo = new GameObject("FillLight_Phase2");
+            phaseGo.transform.SetParent(lighting.transform, false);
+            Light phase = phaseGo.AddComponent<Light>();
+            phase.type = LightType.Directional;
+            phase.color = MorrowfangEditorPaths.Hex(0xC8, 0x8E, 0x3A);   // §16.6: amber spills through the collar fracture
+            phase.intensity = 0.55f;
+            phase.shadows = LightShadows.None;
+            phaseGo.transform.rotation = Quaternion.Euler(18f, 0f, 0f);
+            phaseGo.SetActive(false);                                    // enabled by presentation at the phase transition
+
+            RenderSettings.sun = key;
+            ctx.Add(MorrowfangIds.ScenePath,
+                "lighting: D-016 rig - warm key at 46 deg from bearing " + SunBearingDegrees +
+                " (soft shadows), cool fill at 12 deg opposite, cool rim at 10 deg across, plus the disabled amber " +
+                "Phase Two fill (§16.6 'changes lighting'). Was one key and an un-authored skybox ambient probe.");
+
+            // R-043: the sky, and the dead bell-city the court stands above. See SkyGenerator for the whole argument.
+            SkyGenerator.ApplySky(ctx, "MorrowfangArenaScene", SkyRoom.Courtyard, ArenaAmbient, SunBearingDegrees);
+            SkyGenerator.BuildBackdrop(ctx, "MorrowfangArenaScene", geometry, SkyRoom.Courtyard);
         }
+
+        /// <summary>
+        /// Flat ambient for the Courtyard. Between the Combat Lab's (0.26, 0.27, 0.30) and the Hub's
+        /// (0.28, 0.29, 0.33), and very slightly cool so the brass and amber read warm against it. It replaces an
+        /// ambient probe nothing authored; the number to beat was measured off E1's `courtyard_01` still, where a
+        /// south-facing wall took N.L = 0 from the key and still rendered at sRGB 108 (linear 0.145) against an
+        /// albedo of 0.42 - i.e. Unity's stock skybox was supplying about 0.35 of ambient all by itself.
+        /// </summary>
+        private static readonly Color ArenaAmbient = new Color(0.272f, 0.274f, 0.292f, 1f);
 
         // ---------------------------------------------------------------- camera
 
         /// <summary>
-        /// §16.3's camera profile, applied to the existing camera mode system: zoom 15.5-18.5 m in every combat mode.
-        /// The chest/shoulder target and the retained lock through cross-screen passes come from the boss side, which
-        /// already publishes LockPoint at chestHeight (BossEncounter) — this only narrows the zoom band to the spec's.
-        ///
-        /// D4's Wave D request, applied here because D1 owns this file: the band is Morrowfang's, so it is written as a
-        /// PREFAB INSTANCE OVERRIDE in this scene and never onto Prefabs/Camera/CameraRig.prefab, which every other
-        /// scene instantiates. EditorUtility.SetDirty(modes) is gone — on a prefab instance it marks the wrong object
-        /// and does not record the property modification; RecordPrefabInstancePropertyModifications is the call that
-        /// does. The prefab asset's own bytes are re-checked afterwards and the generator errors if they moved.
-        /// Returns how many profiles were changed, for the content report.
+        /// Instantiates the shared camera rig. It used to ALSO write §16.3's 15.5-18.5 m zoom band onto four combat
+        /// profiles as a scene-local prefab override; D-024a deleted that band, and this lane deleted the code.
+        /// <para>
+        /// Why the whole band and not a re-tuned one, which is E1's recommendation and this lane agrees with it: the
+        /// new envelope's zoom is 2-8 m, so 15.5/18.5 is simply rejected by <c>CameraModeProfile.IsWithinSpec</c> and
+        /// the generator logged a warning on every regenerate. More to the point, every combat mode now has
+        /// <c>allowZoom = false</c> - O-D1 settled that a fight has no dolly - so a per-boss dolly range is a
+        /// mechanism with nothing left to configure. Keeping it inside 2-8 m would have preserved a number that
+        /// nothing reads.
+        /// </para>
+        /// <para>
+        /// The shipped scene also carried one stale override (<c>profiles.Array.data[4].zoomMax = 18.5</c> on
+        /// HardLockCombat) which the runtime now detects and loudly resets. Regenerating the scene with this method is
+        /// what removes it, which is why this is a code deletion and a scene regenerate rather than a scene edit.
+        /// </para>
+        /// <para>
+        /// The prefab-safety check survives the deletion: this method still proves
+        /// <c>Prefabs/Camera/CameraRig.prefab</c> did not move while the arena was authored, because instantiating a
+        /// prefab is itself capable of dirtying it and SHARED_CONTRACTS §7 makes that a hard error.
+        /// </para>
         /// </summary>
-        private static int BuildCamera(ContentContext ctx, out CameraRigRoot root)
+        private static void BuildCamera(ContentContext ctx, out CameraRigRoot root)
         {
             root = null;
             GameObject rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraRigRoot.PrefabPath);
             if (rigPrefab == null)
             {
                 ctx.Warn("MorrowfangArenaScene: camera rig prefab missing at " + CameraRigRoot.PrefabPath + " (CameraRigGenerator runs at order 200); the arena ships without a camera");
-                return 0;
+                return;
             }
             string prefabFull = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? "", CameraRigRoot.PrefabPath.Replace('/', Path.DirectorySeparatorChar));
             string prefabBefore = File.Exists(prefabFull) ? File.ReadAllText(prefabFull) : null;
 
             GameObject rig = (GameObject)PrefabUtility.InstantiatePrefab(rigPrefab);
-            if (rig == null) { ctx.Warn("MorrowfangArenaScene: could not instantiate the camera rig"); return 0; }
+            if (rig == null) { ctx.Warn("MorrowfangArenaScene: could not instantiate the camera rig"); return; }
             rig.transform.position = Vector3.zero;
-
             root = rig.GetComponent<CameraRigRoot>();
-            CameraModeService modes = root != null ? root.Modes : rig.GetComponentInChildren<CameraModeService>(true);
-            if (modes == null) { ctx.Warn("MorrowfangArenaScene: the camera rig has no CameraModeService; zoom band not applied"); return 0; }
 
-            CameraMode[] combat = { CameraMode.FreeCombat, CameraMode.SoftLockCombat, CameraMode.HardLockCombat, CameraMode.ArenaIntro };
-            int changed = 0;
-            List<string> notes = new List<string>(combat.Length);
-            for (int i = 0; i < combat.Length; i++)
-            {
-                CameraModeProfile p = modes.ProfileFor(combat[i]);
-                if (p == null) continue;
-                if (Mathf.Approximately(p.zoomMin, CameraZoomMin) && Mathf.Approximately(p.zoomMax, CameraZoomMax)) continue;
-                p.zoomMin = CameraZoomMin;
-                p.zoomMax = CameraZoomMax;
-                if (p.distance < CameraZoomMin) p.distance = CameraZoomMin;
-                if (p.distance > CameraZoomMax) p.distance = CameraZoomMax;
-                string problem;
-                if (!p.IsWithinSpec(out problem)) { ctx.Warn("MorrowfangArenaScene: camera profile " + combat[i] + " rejected: " + problem); continue; }
-                changed++;
-                notes.Add(combat[i].ToString());
-            }
-            if (changed > 0)
-            {
-                PrefabUtility.RecordPrefabInstancePropertyModifications(modes);
-                ctx.Add(MorrowfangIds.ScenePath, "camera: zoom band " + CameraZoomMin + "-" + CameraZoomMax + " m (§16.3) applied to " + string.Join(", ", notes) + " as a scene-local prefab override");
-            }
-
-            // The whole point of the change: prove the shared prefab did not move.
             AssetDatabase.SaveAssets();
             string prefabAfter = File.Exists(prefabFull) ? File.ReadAllText(prefabFull) : null;
             if (prefabBefore != null && prefabAfter != null && !string.Equals(prefabBefore, prefabAfter, System.StringComparison.Ordinal))
-                ctx.Error("MorrowfangArenaScene: " + CameraRigRoot.PrefabPath + " changed while authoring the arena's camera band; Morrowfang's profile must stay a scene-local override (SHARED_CONTRACTS §7)");
-            return changed;
+                ctx.Error("MorrowfangArenaScene: " + CameraRigRoot.PrefabPath + " changed while authoring the arena; the arena must never write to the shared rig (SHARED_CONTRACTS §7)");
         }
 
         // ---------------------------------------------------------------- helpers
@@ -476,6 +588,19 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             go.transform.SetParent(parent, false);
             go.transform.position = position;
             return go.transform;
+        }
+
+        /// <summary>One invisible box on the CameraCollision layer. No renderer, no shadow, no movement effect.</summary>
+        private static void CameraBlocker(Transform parent, string name, Vector3 localPosition, Vector3 size, float yaw, ContentContext ctx)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            BoxCollider box = go.AddComponent<BoxCollider>();
+            box.size = size;
+            SetLayer(go, LayerNames.CameraCollision, ctx);
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic);
         }
 
         private static void SetLayer(GameObject go, string layerName, ContentContext ctx)

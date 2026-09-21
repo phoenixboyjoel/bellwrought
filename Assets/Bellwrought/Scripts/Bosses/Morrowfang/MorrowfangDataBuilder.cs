@@ -39,8 +39,11 @@ namespace Bellwrought.Bosses.Morrowfang
             target.forbiddenPredecessors = Copy(row.ForbiddenPredecessors);
             target.forbiddenSuccessors = Copy(row.ForbiddenSuccessors);
             target.requiresCommitToken = true;      // single boss: the token is always held; the field stays true for duo parity
-            target.requiresBossInSafeFrame = true;  // §15.4: never attack from outside the readable frame
-            target.requiresLineOfSight = row.RequiresLineOfSight;
+            // D-024e / R-042. This line used to read `requiresBossInSafeFrame = true`, citing §15.4 "never attack from
+            // outside the readable frame". Under a free-orbit camera that rule is an off switch the player holds, so the
+            // fairness it was protecting moves to geometry the player cannot rotate: every branch of this boss requires
+            // an unobstructed ArenaSolid sight line to the player, and each branch's own band already bounds the range.
+            target.requiresLineOfSight = true;
             target.healPunishOnly = row.HealPunishOnly;
             target.requiredRunwayForward = row.RequiredRunwayForward;
             target.usesPeakBudget = row.UsesPeakBudget;

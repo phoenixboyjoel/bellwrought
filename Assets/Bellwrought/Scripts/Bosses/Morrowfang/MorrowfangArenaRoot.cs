@@ -100,12 +100,6 @@ namespace Bellwrought.Bosses.Morrowfang
             if (encounter != null) encounter.SetPlayer(player);
         }
 
-        /// <summary>The camera's safe-frame query (Contracts), so the brain never launches an attack from off screen.</summary>
-        public void SetCamera(ICameraFrameQuery camera)
-        {
-            if (encounter != null) encounter.SetCamera(camera);
-        }
-
         /// <summary>Optional player-side statistics provider for the attempt record.</summary>
         public void SetAttemptStats(IMorrowfangAttemptStats stats)
         {

@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="18" result="Passed" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:09Z" duration="8.1247769">
+  <test-suite type="TestSuite" id="1260" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="165" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:09Z" duration="8.124777" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1202" name="Bellwrought.Tests.PlayMode.Input.dll" fullname="C:/PFS/_e2verify/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Input.dll" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.214726" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="61816" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1203" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.213835" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1204" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.213327" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1205" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.213036" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1206" name="Input" fullname="Bellwrought.Tests.PlayMode.Input" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.212724" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1194" name="InputDeviceTests" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.211586" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Input" />
+                </properties>
+                <test-case id="1201" name="Cursor_IsCapturedWhilePlaying_AndHandedBackOnPause" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.Cursor_IsCapturedWhilePlaying_AndHandedBackOnPause" methodname="Cursor_IsCapturedWhilePlaying_AndHandedBackOnPause" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="709016101" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.135217" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+]]></output>
+                </test-case>
+                <test-case id="1195" name="DeviceSwitchChangesGlyphs_Within250ms" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.DeviceSwitchChangesGlyphs_Within250ms" methodname="DeviceSwitchChangesGlyphs_Within250ms" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="440467637" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.027602" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1196" name="DeviceSwitchKeepsQueuedIntents" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.DeviceSwitchKeepsQueuedIntents" methodname="DeviceSwitchKeepsQueuedIntents" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="890168136" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.007596" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1198" name="GuardToggle_LatchesHeldState" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.GuardToggle_LatchesHeldState" methodname="GuardToggle_LatchesHeldState" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1235232126" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.006579" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1200" name="Look_ReachesTheCamera_AsMouseImpulseAndStickRate" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.Look_ReachesTheCamera_AsMouseImpulseAndStickRate" methodname="Look_ReachesTheCamera_AsMouseImpulseAndStickRate" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="709733223" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.008522" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1199" name="Move_IsCameraRelative_AndTheMouseNeverTurnsThePlayer" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.Move_IsCameraRelative_AndTheMouseNeverTurnsThePlayer" methodname="Move_IsCameraRelative_AndTheMouseNeverTurnsThePlayer" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1015040673" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.008563" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1197" name="Pause_DisablesEverythingExceptPause_AndClearsTheQueue" fullname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests.Pause_DisablesEverythingExceptPause_AndClearsTheQueue" methodname="Pause_DisablesEverythingExceptPause_AndClearsTheQueue" classname="Bellwrought.Tests.PlayMode.Input.InputDeviceTests" runstate="Runnable" seed="1286284454" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:01Z" duration="0.006390" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1220" name="Bellwrought.Tests.PlayMode.Menus.dll" fullname="C:/PFS/_e2verify/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Menus.dll" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:09Z" duration="7.901996" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="61816" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1221" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:09Z" duration="7.901452" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1222" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:09Z" duration="7.901060" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1223" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:09Z" duration="7.900743" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1224" name="Menus" fullname="Bellwrought.Tests.PlayMode.Menus" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:09Z" duration="7.900332" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestFixture" id="1207" name="MenuInputTests" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:05Z" duration="3.909472" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Menus" />
+                </properties>
+                <test-case id="1208" name="EscapeTogglesThePauseMenuExactlyOncePerPress" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.EscapeTogglesThePauseMenuExactlyOncePerPress" methodname="EscapeTogglesThePauseMenuExactlyOncePerPress" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="912066247" result="Passed" start-time="2026-09-21 04:16:01Z" end-time="2026-09-21 04:16:04Z" duration="2.779751" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-5b6d2c59b01745b6b979bf9901e37ce0
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Sim] catch-up dropped after 4 steps (real delta 0.0844754949212074 s)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Sim] catch-up dropped after 4 steps (real delta 0.098429799079895 s)
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1210" name="KeyboardAndPadBothMoveTheFocusAndSubmitTheRow" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.KeyboardAndPadBothMoveTheFocusAndSubmitTheRow" methodname="KeyboardAndPadBothMoveTheFocusAndSubmitTheRow" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="1978036193" result="Passed" start-time="2026-09-21 04:16:04Z" end-time="2026-09-21 04:16:05Z" duration="0.383035" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-dd4560fc3c2a4086896b0b54e7d99354
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1211" name="PausingDoesNotSwallowTheFirstPressAfterUnpause" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.PausingDoesNotSwallowTheFirstPressAfterUnpause" methodname="PausingDoesNotSwallowTheFirstPressAfterUnpause" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="2087176878" result="Passed" start-time="2026-09-21 04:16:05Z" end-time="2026-09-21 04:16:05Z" duration="0.373556" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-688565448f724c59b9dd9412bc0d787a
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1209" name="StartOnThePadOpensTheSameMenu" fullname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests.StartOnThePadOpensTheSameMenu" methodname="StartOnThePadOpensTheSameMenu" classname="Bellwrought.Tests.PlayMode.Menus.MenuInputTests" runstate="Runnable" seed="1662447648" result="Passed" start-time="2026-09-21 04:16:05Z" end-time="2026-09-21 04:16:05Z" duration="0.371315" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="240000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+IgnoreFailingMessages:true
+[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2i-f4b03463cee947349e3ad771cfb42298
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:false
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="TestFixture" id="1212" name="PauseMenuTests" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-21 04:16:05Z" end-time="2026-09-21 04:16:09Z" duration="3.990371" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Menus" />
+                </properties>
+                <test-case id="1214" name="EscapeOpensThePauseMenuFreezesTheClockAndResumesCleanly" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.EscapeOpensThePauseMenuFreezesTheClockAndResumesCleanly" methodname="EscapeOpensThePauseMenuFreezesTheClockAndResumesCleanly" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="852978510" result="Passed" start-time="2026-09-21 04:16:05Z" end-time="2026-09-21 04:16:07Z" duration="1.430913" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-8d4834ca47cf49bc8515c5b8ef1579e6
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1216" name="ResumeClosesEverythingFromASubScreen" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.ResumeClosesEverythingFromASubScreen" methodname="ResumeClosesEverythingFromASubScreen" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="537901797" result="Passed" start-time="2026-09-21 04:16:07Z" end-time="2026-09-21 04:16:07Z" duration="0.322214" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-7730007c33ae4460aaca87a9afd2797d
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1217" name="ReturnToHubFromTheArenaAsksFirstAndThenGoesHome" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.ReturnToHubFromTheArenaAsksFirstAndThenGoesHome" methodname="ReturnToHubFromTheArenaAsksFirstAndThenGoesHome" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="1936087729" result="Passed" start-time="2026-09-21 04:16:07Z" end-time="2026-09-21 04:16:08Z" duration="0.568708" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="300000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-4474e3c9f5dc4f3a8bd3a2e3546bd2f6
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+
+IgnoreFailingMessages:true
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Arena] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Arena] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Morrowfang (Arena)
+[Scene] unloaded Morrowfang
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1215" name="SettingsPushesAndEscapeBacksOutOneLevelAtATime" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.SettingsPushesAndEscapeBacksOutOneLevelAtATime" methodname="SettingsPushesAndEscapeBacksOutOneLevelAtATime" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="1834409161" result="Passed" start-time="2026-09-21 04:16:08Z" end-time="2026-09-21 04:16:08Z" duration="0.329441" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-e800ed241a174d649cad48aabc97878d
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1218" name="TheCurtainCoversTheTransitionInsteadOfCuttingToIt" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.TheCurtainCoversTheTransitionInsteadOfCuttingToIt" methodname="TheCurtainCoversTheTransitionInsteadOfCuttingToIt" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="1604944066" result="Passed" start-time="2026-09-21 04:16:08Z" end-time="2026-09-21 04:16:09Z" duration="0.895861" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-2bd0082f0b034694a07e256600be76de
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1219" name="TheStackIsTheOnlyOneAndItSurvivesEveryContentScene" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.TheStackIsTheOnlyOneAndItSurvivesEveryContentScene" methodname="TheStackIsTheOnlyOneAndItSurvivesEveryContentScene" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="110000925" result="Passed" start-time="2026-09-21 04:16:09Z" end-time="2026-09-21 04:16:09Z" duration="0.317904" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-71bcf8fe2df742c1a6f50e0a520f24df
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+[Scene] unloaded Title
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object '') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+The referenced script on this Behaviour (Game Object 'TheUnfinished') is missing!
+[Hub] no PlayerController wired (Prefabs/Player/TheUnfinished.prefab absent at generation?)
+[Hub] wired without a player (Bootstrap driver, warnings 1)
+[Scene] ready Hub (Hub)
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+]]></output>
+                </test-case>
+                <test-case id="1213" name="TheTitleScreenIsUpOnTheTitleState" fullname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests.TheTitleScreenIsUpOnTheTitleState" methodname="TheTitleScreenIsUpOnTheTitleState" classname="Bellwrought.Tests.PlayMode.Menus.PauseMenuTests" runstate="Runnable" seed="2025531681" result="Passed" start-time="2026-09-21 04:16:09Z" end-time="2026-09-21 04:16:09Z" duration="0.123466" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Boot] v0.1.0 QACapture d545c13* 2026-09-21 | unity 6000.3.21f1 | save root C:\Users\phoen\AppData\Local\Temp\bellwrought-d2-a3b0c4393dd54510bd9da17deaf73144
+[Settings] editor: window plan not applied (desktop borderless monitor 0 vsync 1 cap -1 quality 0 renderScale 1.00 msaa 4 shadowDistance 45)
+[Title] ready (v0.1.0 QACapture d545c13* 2026-09-21)
+[Scene] ready Title (Title)
+[Boot] Title ready
+
+IgnoreFailingMessages:true
+
+IgnoreFailingMessages:false
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

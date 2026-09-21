@@ -139,6 +139,20 @@ namespace Bellwrought.Player
             _velocity = Vector3.zero;
         }
 
+        /// <summary>The yaw the authored displacement is currently being applied along.</summary>
+        public float AuthoredFrameYaw => _authoredYaw;
+
+        /// <summary>
+        /// Rotates the authored travel frame mid-move (D-024f, the locked lateral roll that circles the target). The
+        /// per-tick step is |(forwardMetres, lateralMetres)| x dp x scale and does not depend on this yaw, so turning the
+        /// frame bends the path without changing how far the move travels along it. Ignored outside Authored mode.
+        /// </summary>
+        public void SetAuthoredFrameYaw(float yawDegrees)
+        {
+            if (_mode != MotionMode.Authored) return;
+            _authoredYaw = CapsuleMath.WrapDegrees(yawDegrees);
+        }
+
         public void BeginKnockback(Vector3 direction, float metres, float seconds)
         {
             direction.y = 0f;

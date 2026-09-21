@@ -26,12 +26,33 @@ namespace Bellwrought.Camera
 
         public bool IsValid => PixelWidth > 0f && PixelHeight > 0f && FieldOfView > 0f && Aspect > 0f;
 
-        /// <summary>The spec starting pose: yaw 45°, pitch 52°, 17 m from the origin, FOV 28°, 1920×1080.</summary>
-        public static CameraPose SpecDefault(Vector3 target)
+        /// <summary>
+        /// The D-024a starting pose, built from the shipped FreeCombat profile so a test can never drift from the game:
+        /// the camera orbits <paramref name="playerRoot"/> at the profile's radius and pitch and looks at the pivot.
+        /// (Replaces SpecDefault, which hard-coded the retired 17 m / FOV 28 / pitch 52 lens.)
+        /// </summary>
+        public static CameraPose OrbitDefault(Vector3 playerRoot)
         {
-            Quaternion rot = Quaternion.Euler(52f, 45f, 0f);
-            Vector3 pos = target - rot * Vector3.forward * 17f;
-            return new CameraPose(pos, rot, 28f, 16f / 9f, 1920f, 1080f, 0);
+            return OrbitDefault(playerRoot, 0f);
+        }
+
+        /// <summary>As above, at an explicit camera yaw in degrees.</summary>
+        public static CameraPose OrbitDefault(Vector3 playerRoot, float yawDegrees)
+        {
+            CameraModeProfile p = CameraModeProfile.Default(CameraMode.FreeCombat);
+            OrbitRequest r = new OrbitRequest
+            {
+                PlayerRoot = playerRoot,
+                PivotHeight = p.pivotHeightMetres,
+                LookHeightOffset = p.lookHeightOffsetMetres,
+                Radius = p.distance,
+                YawDegrees = yawDegrees,
+                PitchDegrees = p.restPitchDegrees,
+                GroundY = playerRoot.y,
+                GroundClearance = p.groundClearanceMetres
+            };
+            OrbitPose pose = CameraOrbitSolver.Solve(in r);
+            return new CameraPose(pose.Position, pose.Rotation, p.fieldOfView, CameraFrameMath.SafeAspect, 1920f, 1080f, 0);
         }
     }
 

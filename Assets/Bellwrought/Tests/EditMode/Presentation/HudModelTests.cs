@@ -171,10 +171,12 @@ namespace Bellwrought.Tests.EditMode.Presentation
             Assert.AreEqual(1, _bus.HandlerCount<HealthChanged>());
             Assert.AreEqual(1, _bus.HandlerCount<BreakOccurred>());
             int total = _bus.TotalHandlerCount;
-            // 17 distinct event types, each subscribed exactly once. The 17th is LockChanged, added in fix wave 2 so the
-            // HUD can draw the hard-lock marker from the camera's lock event instead of polling. Raise this deliberately:
-            // if it ever exceeds the number of Subscribe<T> calls in HudModel, something is subscribing twice.
-            Assert.AreEqual(17, total, "one handler per subscribed event type");
+            // 18 distinct event types, each subscribed exactly once. The 17th is LockChanged, added in fix wave 2 so the
+            // HUD can draw the hard-lock marker from the camera's lock event instead of polling; the 18th is
+            // HitboxDeactivated, added by lane E6 to CLOSE the commit window TelegraphStarted opens (R-049) — a marker
+            // that latched "incoming" on would teach the player to ignore it. Raise this deliberately: if it ever
+            // exceeds the number of Subscribe<T> calls in HudModel, something is subscribing twice.
+            Assert.AreEqual(18, total, "one handler per subscribed event type");
             _model.Dispose();
             Assert.AreEqual(0, _bus.TotalHandlerCount);
             _model.Dispose(); // idempotent

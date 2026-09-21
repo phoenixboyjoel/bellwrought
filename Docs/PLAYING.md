@@ -19,59 +19,68 @@ C:\PFS\projects\bellwrought\Builds\Development\BELLWROUGHT.exe
 
 Windowed 1920x1080. Alt+F4 always works.
 
-## Controls (keyboard and mouse)
+## Controls
 
-Two keys moved in Wave D. **E used to be the Weapon Art and is now Interact only** — it was bound to both at once, so
-pressing it in the hub away from a station fired the Art and spent a full Toll meter. The Art is now **G**.
+> **The build at the path above is a Wave E build and carries the scheme below.** Rebuilt 2026-09-20 on commit `d545c13`+: regeneration 121 items / 0 errors, EditMode 597/597, PlayMode 182/183 with one documented skip, player smoke clean.
+
+Wave E rebuilt the scheme around the camera (D-024). **The camera is the mouse and the right stick, with nothing held
+down, and there is no free aim at all.** Where you face is decided by where you are walking, or by your lock target —
+never by the cursor. That is the Dark Souls 3 rule, and it is the reason the old controls could not stay: the right
+stick was aim, the left trigger was the camera modifier, and Z / X turned the view.
+
+### Keyboard and mouse
 
 | input | action |
 |---|---|
-| W A S D, arrow keys | move |
-| mouse | aim |
+| W A S D, arrow keys | move, relative to the camera |
+| **mouse** | **look — yaw and pitch.** No button held. The cursor is hidden and captured while you play, and handed back the moment a menu opens or the window loses focus |
 | left mouse | light attack (chains to 3) |
 | right mouse | heavy — **hold** to charge |
 | Left Shift | guard (hold); a well-timed press is a perfect guard |
 | Space | dodge (i-frames) |
 | Q | hard lock on / off |
-| mouse wheel | **hard locked:** switch target. **Otherwise:** zoom the camera |
-| **G** | Weapon Art (needs a full Toll meter) |
+| **mouse wheel** | **hard locked:** switch target. **Otherwise: nothing** — the wheel stopped being a zoom |
+| G | Weapon Art (needs a full Toll meter) |
 | F | weapon utility |
 | R | phial (heal, 3 charges) |
-| **E** | interact with the hub station you are looking at |
+| E | interact with the hub station you are looking at |
 | V | switch weapon |
-| **Z / X** | orbit the camera left / right |
-| **– / =** | zoom the camera out / in |
-| **middle mouse** | re-centre the camera behind you |
-| Esc | pause menu |
-| Tab | **nothing.** The action is bound, but the records screen does not exist and nothing listens for it |
+| – / = | zoom out / in. Hub only: a fight holds its distance |
+| middle mouse | re-centre the camera behind you |
+| Esc | pause menu (and you get the cursor back) |
+| Tab | **nothing, on purpose.** Your records ARE readable - they live on the **Echo Ledger** station in the cloister (walk up, press E, page through the six wardens). What Tab would open is a second, global copy of that surface, and lane E6 ruled against building one on top of a station that is itself a declared stub. The binding stays so it does not have to be re-derived. R-052 carries it |
+| **Z / X** | **nothing.** They orbited the camera in Wave D and no longer do |
 
-## Controls (gamepad)
+### Gamepad
 
 | input | action |
 |---|---|
-| Left Stick | move |
-| Right Stick | aim; flick to switch target while hard locked |
+| Left Stick | move, relative to the camera |
+| **Right Stick** | **camera — yaw and pitch**, with no trigger held |
+| Right Stick press | hard lock on / off |
+| **Right Stick flick** | while hard locked, switch target (a fast push from centre; the camera follows the new target) |
 | RB / RT | light / heavy (hold RT to charge) |
 | LB | guard |
+| **LT** | **nothing yet.** It was the camera modifier and is now free, because that is the parry / offhand button |
 | B | dodge |
-| Right Stick press | hard lock on / off |
 | Y | Weapon Art |
 | X | weapon utility |
 | D-pad Down / Up | phial / switch weapon |
+| **D-pad Left / Right** | **nothing.** They orbited the camera in Wave D |
 | A | interact |
-| **D-pad Left / Right** | orbit the camera |
-| **LT held + Right Stick** | orbit and zoom together. **Aim is suspended while LT is held**, so the camera moves and your facing does not |
-| **Left Stick press** | re-centre the camera |
-| View / Select | **nothing** (same records screen that does not exist) |
+| Left Stick press | re-centre the camera |
+| View / Select | **nothing, on purpose** - the same ruling as Tab: read your records at the Echo Ledger in the cloister (R-052) |
 | Menu / Start | pause menu |
 
-**Not verified by a person.** No one has played either route with hands yet. The pad in particular has only been
-exercised through simulated devices in tests — whether LT-plus-stick is a good camera, and whether the orbit rate and
-the zoom step feel right, are open questions, not settled ones. The numbers are starting values.
+Sensitivity and inversion come from **Settings > Camera** — `mouseSensitivity` for the mouse,
+`controllerSensitivityX/Y` for the stick, and one `invertX` / `invertY` pair for both. Two settings rows are now dead
+and will be removed: "aim stick threshold" and "mouse aim deadband" both configured a free aim that no longer exists.
 
-The camera bounds are not the same everywhere on purpose: the hub gives you free orbit and zoom, a fight gives you a
-small bounded yaw that eases back behind you and no zoom at all, because the boss decides whether to attack partly on
-whether it can be seen.
+**Not verified by a person, and this time say it precisely.** Nobody has held a mouse or a pad against this scheme. A
+batchmode test can press a simulated mouse and read what the camera was handed — that is what the suite does, and it
+proves routing — but it cannot tell you whether the sensitivity is right, whether the pitch clamp is comfortable, or
+whether a flick reads as a flick under your thumb. Those are Joel-at-the-keyboard questions and the wave is not
+finished until he has answered them.
 
 **Diagnostics** (Development build only): `F1` toggles the overlay, `F2` capture, `F8` the Frame Lab (tick step and
 slow motion, which is the best way to look closely at a swing).
@@ -107,6 +116,31 @@ Three things the telemetry says, which will shape how it feels:
 - **Its hit shapes are placeholders and are not its model.** Every attack's volume is synthesised to cover the range the
   attack already advertised — a bite, a rake, a ring and a rush are now five different shapes instead of one, but none of
   them follows a limb. When the animation clips are baked, one call changes and nothing else moves.
+
+## What Wave E changed about the fight itself
+
+The camera rework was not only a camera rework, and two of these will be obvious within a minute of play.
+
+- **Morrowfang no longer stops attacking when it is off screen.** It used to refuse to attack unless it was inside the
+  camera frame. Under a fixed camera that was a fairness rule; under a camera you control it was an exploit - turn away
+  and the boss switches off. It is now gated on range and a real line of sight instead, measured to attack at the same
+  rate at all 24 camera yaws. The honest cost: **point the camera at the sky and ignore the audio and you will be hit by
+  something you never saw**, which could not happen before. The compensations are the lock-on and the off-screen marker,
+  both of which are new below.
+- **It is roughly 76% more damaging** - 317 to 560 damage per minute against a passive target, 53 to 96 deaths on the
+  same seeds. **No authored number changed.** It is entirely the removal of a phase-two freeze at exactly 3.50 m and of a
+  boss that used to stand still while repositioning. The fight was always meant to be this dangerous and simply was not.
+  It is recorded as open rather than pre-softened, because tuning it against anything other than a human playing is how
+  R-031 and R-032 happened.
+- **An off-screen marker** shows where the boss is when it leaves the frame: a compass on your own facing, so up is
+  ahead and bottom-centre is directly behind you. Its silhouette changes when the boss has committed to an attack you
+  cannot see. Turn it off in Settings > Accessibility if you would rather not have it.
+- **Lock-on is real now.** It drives the camera, puts a reticle on the target rather than a bracket in the middle of the
+  screen, and breaks at 16 m or when a wall comes between you. Target switching also **works for the first time** - a
+  tick overflow meant the cooldown never opened, so no wheel notch or stick flick has ever switched a target.
+- **You strafe properly when locked.** Eight directional walk clips that had been authored, imported and referenced by
+  nothing are finally wired to a blend tree; before this, a locked strafe played a forward run sideways.
+
 
 ## Known rough edges, so they are not a surprise
 

@@ -54,8 +54,12 @@ namespace Bellwrought.Bosses
         ForbiddenPredecessor,
         ForbiddenSuccessor,
         ArenaSpace,
+        /// <summary>
+        /// No unobstructed chest-to-chest line to the player through ArenaSolid. D-024e made this the readability half of
+        /// the §15.4 fairness gate; the member that used to sit below it, CameraVisibility, is deleted with the gate that
+        /// produced it, so nothing can reject a branch for where the player pointed the camera (R-042 supersedes R-033).
+        /// </summary>
         LineOfSight,
-        CameraVisibility,
         Resource,
         Token,
         ProjectileBudget,

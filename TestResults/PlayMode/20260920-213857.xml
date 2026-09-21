@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.5398285">
+  <test-suite type="TestSuite" id="1283" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="181" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.539829" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1070" name="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" runstate="Runnable" testcasecount="29" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.531973" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="61536" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1071" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="29" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.531301" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1072" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="29" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.530875" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1073" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="29" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.530509" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1074" name="Bosses" fullname="Bellwrought.Tests.PlayMode.Bosses" runstate="Runnable" testcasecount="29" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.530152" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestSuite" id="1075" name="Morrowfang" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang" runstate="Runnable" testcasecount="29" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.529715" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-suite type="TestFixture" id="1040" name="MorrowfangCameraYawGateTests" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangCameraYawGateTests" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangCameraYawGateTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.528540" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                  <properties>
+                    <property name="Category" value="F2" />
+                    <property name="Category" value="Morrowfang" />
+                  </properties>
+                  <test-case id="1041" name="AttackRate_IsFlatAcrossEveryCameraYaw" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangCameraYawGateTests.AttackRate_IsFlatAcrossEveryCameraYaw" methodname="AttackRate_IsFlatAcrossEveryCameraYaw" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangCameraYawGateTests" runstate="Runnable" seed="807376880" result="Passed" start-time="2026-09-21 04:39:17Z" end-time="2026-09-21 04:39:18Z" duration="0.507310" asserts="0">
+                    <properties>
+                      <property name="_JOINTYPE" value="UnityCombinatorial" />
+                      <property name="Timeout" value="1800000" />
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                    <output><![CDATA[
+EVIDENCE R-042 - Morrowfang's attack rate against camera yaw (24 yaws x 15 s, seed 11, passive player, two stands)
+
+stand 4.0 m
+| camera yaw | attacks (shipped gate) | attacks/min | attacks (deleted gate, emulated) | ticks boss off-frame | off-frame % |
+|---|---|---|---|---|---|
+| 0° | 4 | 16.0 | 4 | 503 | 55.9 |
+| 15° | 4 | 16.0 | 4 | 503 | 55.9 |
+| 30° | 4 | 16.0 | 4 | 503 | 55.9 |
+| 45° | 4 | 16.0 | 4 | 504 | 56.0 |
+| 60° | 4 | 16.0 | 3 | 504 | 56.0 |
+| 75° | 4 | 16.0 | 4 | 504 | 56.0 |
+| 90° | 4 | 16.0 | 4 | 505 | 56.1 |
+| 105° | 4 | 16.0 | 4 | 146 | 16.2 |
+| 120° | 4 | 16.0 | 4 | 467 | 51.9 |
+| 135° | 4 | 16.0 | 4 | 460 | 51.1 |
+| 150° | 4 | 16.0 | 4 | 452 | 50.2 |
+| 165° | 4 | 16.0 | 4 | 418 | 46.4 |
+| 180° | 4 | 16.0 | 4 | 417 | 46.3 |
+| 195° | 4 | 16.0 | 4 | 417 | 46.3 |
+| 210° | 4 | 16.0 | 4 | 417 | 46.3 |
+| 225° | 4 | 16.0 | 4 | 418 | 46.4 |
+| 240° | 4 | 16.0 | 4 | 417 | 46.3 |
+| 255° | 4 | 16.0 | 4 | 417 | 46.3 |
+| 270° | 4 | 16.0 | 3 | 779 | 86.6 |
+| 285° | 4 | 16.0 | 3 | 786 | 87.3 |
+| 300° | 4 | 16.0 | 3 | 792 | 88.0 |
+| 315° | 4 | 16.0 | 3 | 471 | 52.3 |
+| 330° | 4 | 16.0 | 4 | 503 | 55.9 |
+| 345° | 4 | 16.0 | 4 | 502 | 55.8 |
+
+stand 4.0 m - shipped gate: min 4, max 4 attacks over 24 yaws. Emulated camera gate: min 3, max 4. Off-frame fraction ranged 16.2% to 88.0%.
+
+
+stand 9.0 m
+| camera yaw | attacks (shipped gate) | attacks/min | attacks (deleted gate, emulated) | ticks boss off-frame | off-frame % |
+|---|---|---|---|---|---|
+| 0° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 15° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 30° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 45° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 60° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 75° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 90° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 105° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 120° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 135° | 1 | 4.0 | 1 | 0 | 0.0 |
+| 150° | 1 | 4.0 | 1 | 0 | 0.0 |
+| 165° | 1 | 4.0 | 1 | 0 | 0.0 |
+| 180° | 1 | 4.0 | 1 | 0 | 0.0 |
+| 195° | 1 | 4.0 | 1 | 0 | 0.0 |
+| 210° | 1 | 4.0 | 1 | 0 | 0.0 |
+| 225° | 1 | 4.0 | 1 | 0 | 0.0 |
+| 240° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 255° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 270° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 285° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 300° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 315° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 330° | 1 | 4.0 | 0 | 900 | 100.0 |
+| 345° | 1 | 4.0 | 0 | 900 | 100.0 |
+
+stand 9.0 m - shipped gate: min 1, max 1 attacks over 24 yaws. Emulated camera gate: min 0, max 1. Off-frame fraction ranged 0.0% to 100.0%.
+
+]]></output>
+                  </test-case>
+                  <test-case id="1042" name="TheSameCounter_SeesAttacksStopWhenTheSightLineIsBlocked" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangCameraYawGateTests.TheSameCounter_SeesAttacksStopWhenTheSightLineIsBlocked" methodname="TheSameCounter_SeesAttacksStopWhenTheSightLineIsBlocked" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.MorrowfangCameraYawGateTests" runstate="Runnable" seed="69252362" result="Passed" start-time="2026-09-21 04:39:18Z" end-time="2026-09-21 04:39:18Z" duration="0.011108" asserts="0">
+                    <properties>
+                      <property name="_JOINTYPE" value="UnityCombinatorial" />
+                      <property name="Timeout" value="600000" />
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                    <output><![CDATA[EVIDENCE R-042 control: 7 attacks in 15 s with a clear sight line, 0 with the sight line blocked.
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                  </test-case>
+                </test-suite>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

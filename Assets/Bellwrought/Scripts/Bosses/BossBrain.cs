@@ -1,5 +1,22 @@
 // Bellwrought.Bosses — pure, deterministic weighted branch selection (A4 §4; spec §10.7, §15.4; D-012).
 //
+// WAVE E / D-024e — WHAT THE FAIRNESS GATE IS NOW, AND WHY.
+// §15.4 lists what a boss may respond to. "Line of sight" is on that list; the camera frustum is not, and §11 (line 1277)
+// always expected the boss to be able to leave the frame legitimately — its answer was an off-screen indicator, not a
+// boss that stops attacking. The old gate (RequiresBossInSafeFrame → RejectReason.CameraVisibility) confused READABLE
+// with CURRENTLY BEING READ. Those were the same thing under a fixed camera and are not the same thing under D-024's
+// free orbit, where "currently being read" is a thing the player controls — i.e. an off switch for the boss.
+// So the intent survives in three camera-independent pieces, and this file owns the first:
+//   1. the boss does not commit an attack it cannot draw a clear line to (RequiresLineOfSight, default true, cast
+//      against ArenaSolid by BossPerception);
+//   2. every branch must carry a cue id, so the tell exists on channels a player looking elsewhere still receives
+//      (BranchDefinition.Validate);
+//   3. nothing in this file, or in the snapshot it reads, can see the camera at all — the fields were deleted, not
+//      ignored, so the guarantee is structural rather than a promise. R-042 supersedes R-033.
+// Deliberately NOT done: any lock- or camera-aware weighting. It would be either exploitable in the same shape (if it
+// ever lowered pressure) or difficulty tuning against a model we do not have — R-031 and R-032 are open because this
+// fight was tuned against a model once already.
+//
 // Purity contract: Select reads only the SelectionSnapshot (committed past evidence), the phase/branch data, the pool view
 // (cooldowns) and the tuning struct; it draws EXACTLY ONE value from the RNG on every call (also on the forced and
 // reposition paths, so the stream advances once per decision and rngStateBefore + snapshot + data replay any decision
@@ -56,7 +73,7 @@ namespace Bellwrought.Bosses
                     weightScratch[cul] = 1f;
                     return new SelectionResult(SelectionReason.Culmination, cul, RepositionGoal.None, stateBefore, u, 1f, 1);
                 }
-                return new SelectionResult(SelectionReason.Reposition, -1, phase.DefaultReposition, stateBefore, u, 0f, 0);
+                return Repositioning(SelectionReason.Reposition, in s, phase, branches, pool, in t, healEligible, idle, stateBefore, u);
             }
 
             // 3. anti-idle hard stop (A4 §4.3): the idle breaker gets first refusal. When it PASSES its hard filters it is
@@ -109,7 +126,8 @@ namespace Bellwrought.Bosses
 
             if (candidates == 0 || total <= 0f)
             {
-                return new SelectionResult(s.CommitTokenHeld ? SelectionReason.Reposition : SelectionReason.Support, -1, phase.DefaultReposition, stateBefore, u, 0f, 0);
+                return Repositioning(s.CommitTokenHeld ? SelectionReason.Reposition : SelectionReason.Support,
+                    in s, phase, branches, pool, in t, healEligible, idle, stateBefore, u);
             }
 
             // 5. deterministic roulette; asset order is the tie-break; last candidate absorbs float error.
@@ -144,6 +162,75 @@ namespace Bellwrought.Bosses
         }
 
         /// <summary>
+        /// Metres past a band edge a reposition target sits, so that ARRIVING at it lands inside the band rather than on
+        /// its boundary. Derived, not picked: one tick of Morrowfang's 4.2 m/s motor is 0.07 m, and R-040's freeze was
+        /// caused by a boundary exactly that fragile — the arcs park the hound at 3.50 m and broken_toll rejected at its
+        /// own 3.5 m minimum by float epsilon. It also has to stay far below the narrowest authored band in the game
+        /// (bell_jaw_snap is 2.6 m wide) so it can never make a band unreachable. 0.25 m is ~3 tick-steps and under a
+        /// tenth of the narrowest band. It moves where the boss WALKS; it does not widen any authored band.
+        /// </summary>
+        public const float RepositionBandInsetMetres = 0.25f;
+
+        /// <summary>
+        /// R-040. The brain could not select, so the boss repositions — but "reposition" used to mean "hand the motor the
+        /// phase's default goal", and a default goal the motor considers already satisfied is a boss standing still for a
+        /// reason no player can see. It froze Phase Two at exactly 3.50 m, which is the same SHAPE of defect as the
+        /// original BossBrain deadlock.
+        ///
+        /// The fix is selection logic, not numbers: the brain holds the branch bands, so it is the only thing that knows
+        /// which distances are USABLE. It asks, of every branch in the pool, "would you be legal if the boss stood at the
+        /// nearest point of your band?", takes the nearest distance that answers yes, and hands the motor that number
+        /// along with the direction. No authored band is widened and no authored band is consulted for anything except
+        /// where to walk.
+        /// </summary>
+        /// <returns>False when no distance helps (everything is on cooldown or anti-repeat); the caller then falls back
+        /// to the phase default, and BossMotor's own liveness rule keeps the boss moving.</returns>
+        public static bool TryChooseRepositionDistance(in SelectionSnapshot s, PhaseRuntime phase, BranchRuntime[] branches, IBranchPoolView pool,
+            in BrainTuning t, bool healEligible, bool idle, out float desiredDistanceMetres, out RepositionGoal goal)
+        {
+            desiredDistanceMetres = -1f;
+            goal = RepositionGoal.None;
+            if (!s.HasPlayer || branches == null || phase == null || phase.PoolBranchIndices == null) return false;
+
+            float bestDistance = -1f;
+            float bestDelta = float.MaxValue;
+            int[] poolIdx = phase.PoolBranchIndices;
+            for (int k = 0; k < poolIdx.Length; k++)
+            {
+                int i = poolIdx[k];
+                if (i < 0 || i >= branches.Length) continue;
+                BranchRuntime b = branches[i];
+                if (b.IsCulmination) continue;                       // forced by rule 2; never a reason to walk anywhere
+                float lo = b.DistanceMin + RepositionBandInsetMetres;
+                float hi = b.DistanceMax - RepositionBandInsetMetres;
+                if (hi < lo) { float mid = 0.5f * (b.DistanceMin + b.DistanceMax); lo = mid; hi = mid; }   // band narrower than two insets
+                float target = s.Distance < lo ? lo : (s.Distance > hi ? hi : s.Distance);
+                float delta = target - s.Distance;
+                if (delta < 0f) delta = -delta;
+                if (delta <= 1e-4f) continue;                        // already there: distance is not why this branch failed
+                if (delta >= bestDelta) continue;                    // asset order is the tie-break, as everywhere else
+                if (HardFilter(b, in s, target, phase, branches, pool, in t, healEligible, idle, false) != RejectReason.Ok) continue;
+                bestDelta = delta;
+                bestDistance = target;
+            }
+
+            if (bestDistance < 0f) return false;
+            desiredDistanceMetres = bestDistance;
+            goal = bestDistance < s.Distance ? RepositionGoal.Approach : RepositionGoal.Retreat;
+            return true;
+        }
+
+        private static SelectionResult Repositioning(SelectionReason reason, in SelectionSnapshot s, PhaseRuntime phase, BranchRuntime[] branches,
+            IBranchPoolView pool, in BrainTuning t, bool healEligible, bool idle, uint stateBefore, float u)
+        {
+            float desired;
+            RepositionGoal goal;
+            if (TryChooseRepositionDistance(in s, phase, branches, pool, in t, healEligible, idle, out desired, out goal))
+                return new SelectionResult(reason, -1, goal, stateBefore, u, 0f, 0, desired);
+            return new SelectionResult(reason, -1, phase.DefaultReposition, stateBefore, u, 0f, 0);
+        }
+
+        /// <summary>
         /// D-012 heal punish: eligible only while the committed state is Healing (animation began), inside the authored window,
         /// never on the first heal of the attempt, never twice within the minimum interval.
         /// </summary>
@@ -166,15 +253,33 @@ namespace Bellwrought.Bosses
             return tick - pool.LastUsedTick(cul) >= phase.CulminationCooldownTicks;
         }
 
+        /// <summary>
+        /// The space-and-readability filter. D-024e removed its camera term; what is left is arena space and the
+        /// line-of-sight test §15.4 actually names. Both are properties of the world, and neither moves when the player
+        /// moves the camera — which is the whole point (R-042).
+        /// </summary>
         private static RejectReason FrameAndSpaceFilter(BranchRuntime b, in SelectionSnapshot s)
         {
             if (b.RequiredRunwayForward > 0f && s.FreeRunwayForward < b.RequiredRunwayForward) return RejectReason.ArenaSpace;
             if (b.RequiresLineOfSight && !s.LineOfSight) return RejectReason.LineOfSight;
-            if (b.RequiresBossInSafeFrame && !s.BossInSafeFrame) return RejectReason.CameraVisibility;
             return RejectReason.Ok;
         }
 
         private static RejectReason HardFilter(BranchRuntime b, in SelectionSnapshot s, PhaseRuntime phase, BranchRuntime[] branches, IBranchPoolView pool,
+            in BrainTuning t, bool healEligible, bool idle, bool allowCulmination)
+        {
+            return HardFilter(b, in s, s.Distance, phase, branches, pool, in t, healEligible, idle, allowCulmination);
+        }
+
+        /// <summary>
+        /// The hard filter with the boss-to-player distance supplied explicitly. <see cref="Select"/> always passes the
+        /// real one; <see cref="TryChooseRepositionDistance"/> passes a HYPOTHETICAL one to ask "would this branch be
+        /// legal if the boss stood there?", which is how the reposition goal stops being a guess (R-040). Every other
+        /// term is read from the snapshot unchanged, so the answer is exact for distance and an approximation for the
+        /// position-dependent terms (runway, line of sight) — acceptable, because the result is a GOAL that is
+        /// re-evaluated on every tick of Reposition, not a commitment.
+        /// </summary>
+        private static RejectReason HardFilter(BranchRuntime b, in SelectionSnapshot s, float distance, PhaseRuntime phase, BranchRuntime[] branches, IBranchPoolView pool,
             in BrainTuning t, bool healEligible, bool idle, bool allowCulmination)
         {
             if (b.IsCulmination && !allowCulmination) return RejectReason.CulminationSpent;   // culminations are forced by rule 2, never weighted
@@ -187,7 +292,7 @@ namespace Bellwrought.Bosses
                 bool relaxable = idle && (b.Has(BranchTag.GapCloser) || b.Has(BranchTag.RangedPressure));
                 if (!(relaxable && remaining <= t.IdleRelaxedCooldownFraction * b.CooldownTicks)) return RejectReason.Cooldown;
             }
-            if (s.Distance < b.DistanceMin || s.Distance > b.DistanceMax) return RejectReason.Distance;
+            if (distance < b.DistanceMin || distance > b.DistanceMax) return RejectReason.Distance;
             float ang = s.SignedAngleDegrees < 0f ? -s.SignedAngleDegrees : s.SignedAngleDegrees;
             if (ang > b.AngleHalfWidthDegrees) return RejectReason.Angle;
 

@@ -2,6 +2,22 @@
 // A full-screen pass over the camera colour that darkens pixels sitting on a depth or normal discontinuity. Roberts
 // cross on both buffers: depth catches silhouettes against the arena, normals catch creases inside one. The line is a
 // VALUE edge, never a hue, so it survives a dark floor and any colour-vision preset.
+//
+// WAVE E (E5) FIXED A DEFECT THAT ONLY A LOW CAMERA COULD EXPOSE, and it is the reason both rooms photographed with a
+// black floor at the D-024a pose. The depth test compared a SCREEN-SPACE depth gradient against a fixed threshold with
+// no term for how the surface is tilted away from the viewer. The per-pixel relative depth gradient across a locally
+// flat surface is |dd|/d = 2*dphi*cot(alpha), where alpha is the angle between the view ray and the surface plane and
+// dphi = 2 * thickness * fov / height. At the shipped 1.4 px / 58 deg / 1080 that is dphi = 1.437e-3 rad, so the test
+//     2 * cot(alpha) * 1.437e-3 >= 0.006
+// fires for every alpha below 25.6 deg. Under the old 52 deg camera the floor was never seen that shallowly and the
+// bug was invisible; at a 2.24 m eye the floor IS the frame, and the pass filled it with _OutlineColor. Measured in
+// E1's stills: the black regions read (10, 9, 8) in BOTH rooms, which is (0.04, 0.035, 0.03) * 255 -- this colour,
+// byte for byte, not a lighting value. The same floor photographed at pitch 56 deg (courtyard_06) read (80..114).
+//
+// The fix is one multiply: scale the measured gradient by how face-on the surface is. For a plane, |dd|/d * sin(alpha)
+// is ~2*dphi regardless of alpha, so a flat surface can never self-edge at any view angle, while a real silhouette --
+// where the depth jump comes from a DIFFERENT surface, not from the slope of this one -- is still one to three orders
+// of magnitude over the threshold and draws exactly as before. dot(normal, viewDir) is sin(alpha), so it is the term.
 Shader "Bellwrought/Outline"
 {
     Properties
@@ -10,7 +26,7 @@ Shader "Bellwrought/Outline"
         _OutlineThickness ("Thickness (px @1080p)", Range(0.5, 4)) = 1.4
         _DepthThreshold ("Depth Threshold", Range(0.0002, 0.05)) = 0.006
         _NormalThreshold ("Normal Threshold", Range(0.05, 1)) = 0.42
-        _FadeDistance ("Fade Distance (m)", Float) = 26
+        _FadeDistance ("Fade Distance (m)", Float) = 20
     }
 
     SubShader
@@ -60,11 +76,12 @@ Shader "Bellwrought/Outline"
                 float2 uv2 = uv + float2(-texel.x,  texel.y);
                 float2 uv3 = uv + float2( texel.x, -texel.y);
 
+                float rawCentre = SampleSceneDepth(uv);
                 float d0 = SampleEyeDepth(uv0);
                 float d1 = SampleEyeDepth(uv1);
                 float d2 = SampleEyeDepth(uv2);
                 float d3 = SampleEyeDepth(uv3);
-                float centre = SampleEyeDepth(uv);
+                float centre = LinearEyeDepth(rawCentre, _ZBufferParams);
 
                 // Relative to the surface's own distance: a 1 cm step reads as an edge up close and not at 20 m.
                 float depthEdge = (abs(d1 - d0) + abs(d3 - d2)) / max(centre, 0.001);
@@ -77,7 +94,16 @@ Shader "Bellwrought/Outline"
                 float3 nb = n3 - n2;
                 float normalEdge = sqrt(dot(na, na) + dot(nb, nb));
 
-                float depthMask = step(_DepthThreshold, depthEdge);
+                // How face-on this pixel's surface is: 1 = looking straight at it, ~0 = looking along it. This is
+                // sin(alpha) for the alpha in the header, so multiplying by it removes the slope from the gradient and
+                // leaves only genuine discontinuities. A pixel with no usable normal (the sky, where the prepass wrote
+                // nothing) falls back to 1 and therefore behaves exactly as it did before this change.
+                float3 nCentre = SampleSceneNormals(uv);
+                float nLength = length(nCentre);
+                float3 viewDirWS = normalize(GetCameraPositionWS() - ComputeWorldSpacePosition(uv, rawCentre, UNITY_MATRIX_I_VP));
+                float facing = nLength > 1e-4 ? saturate(dot(nCentre / nLength, viewDirWS)) : 1.0;
+
+                float depthMask = step(_DepthThreshold, depthEdge * facing);
                 float normalMask = step(_NormalThreshold, normalEdge);
                 // A normal crease only counts where the depth is continuous; otherwise a silhouette draws twice as thick.
                 float edge = saturate(max(depthMask, normalMask * (1.0 - depthMask)));

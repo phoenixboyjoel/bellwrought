@@ -127,7 +127,12 @@ namespace Bellwrought
 
     public enum PhialPhase : byte { Started, Applied, Interrupted, Finished }
 
-    public enum LockChangeReason : byte { Toggle, Switch, TargetInvalid, Death, ControlLock }
+    /// <summary>
+    /// Why a hard lock changed. D-024d appended OutOfRange and LineOfSight: lock now has a maximum distance and a real
+    /// sight test, and a HUD or camera that is told only "TargetInvalid" cannot tell the player which rule ended it.
+    /// Appended at the end so no persisted ordinal moves.
+    /// </summary>
+    public enum LockChangeReason : byte { Toggle, Switch, TargetInvalid, Death, ControlLock, OutOfRange, LineOfSight }
 
     public enum ControlLockReason : byte { ArenaIntro, PhaseTransition, Cinematic, Death, Victory, Pause }
 

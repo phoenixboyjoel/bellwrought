@@ -10,6 +10,9 @@ namespace Bellwrought.Input
 {
     public sealed class InputSystemSource : IInputSource, IDisposable
     {
+        /// <summary>Mouse movement below this (pixels, per frame) is not treated as "the player is on mouse and keyboard now".</summary>
+        public const float MouseLookDeviceThresholdPixels = 2f;
+
         private readonly InputActionAsset _asset;
         private readonly IntentQueue _queue;
         private readonly DeviceSchemeTracker _tracker;
@@ -17,23 +20,21 @@ namespace Bellwrought.Input
         private readonly FlickDetector _flick = new FlickDetector();
 
         private InputActionMap _gameplay, _ui, _developer;
-        private InputAction _move, _aim, _aimPointer, _light, _heavy, _guard, _dodge, _hardLock, _targetSwitch,
+        private InputAction _move, _look, _lookDelta, _light, _heavy, _guard, _dodge, _hardLock, _targetSwitch,
             _weaponArt, _utility, _phial, _interact, _weaponSwitch, _records, _pause;
-        private InputAction _cameraOrbit, _cameraZoom, _cameraRecenter, _cameraModifier;
+        private InputAction _cameraZoom, _cameraRecenter;
         private readonly InputAction[] _intentActions = new InputAction[InputActionNames.IntentActions.Length];
         private readonly Action<InputAction.CallbackContext>[] _performed = new Action<InputAction.CallbackContext>[InputActionNames.IntentActions.Length];
         private readonly Action<InputAction.CallbackContext>[] _canceled = new Action<InputAction.CallbackContext>[InputActionNames.IntentActions.Length];
-        private Action<InputAction.CallbackContext> _onMoveAim, _onWeaponSwitch, _onRecords, _onPause, _onCameraZoom, _onCameraRecenter;
+        private Action<InputAction.CallbackContext> _onDeviceProbe, _onWeaponSwitch, _onRecords, _onPause, _onCameraRecenter;
 
         private bool _bound;
         private bool _gameplayEnabled;
         private bool _guardLatched;
         private bool _hardLockHeld;
         private HeldState _held = HeldState.None;
-        private Vector3 _lastAim = Vector3.forward;
         private int _frame;
         private bool _warnedNoClock;
-        private int _zoomNotches;
 
         /// <summary>Raised from callbacks with the device kind that produced the action (host feeds the scheme tracker).</summary>
         public event Action<ControlSchemeKind, GamepadFamily> DeviceActivity;
@@ -60,12 +61,11 @@ namespace Bellwrought.Input
 
         /// <summary>The authoritative clock (SimulationDriver.Clock). Without it Drain returns nothing.</summary>
         public ICombatClock Clock { get; set; }
-        /// <summary>Camera boundary (A3 request 5). Null = yaw 0 and no cursor aim.</summary>
+        /// <summary>
+        /// Camera boundary (A3 request 5). Null = yaw 0. Its one remaining member is the live planar yaw that makes
+        /// movement camera-relative; the cursor projection was removed from the interface with cursor aim (D-024c).
+        /// </summary>
         public ICameraFrame CameraFrame { get; set; }
-        /// <summary>The player's render (interpolated) root; mouse aim is the floor-plane direction from here to the cursor.</summary>
-        public Transform AimOrigin { get; set; }
-        /// <summary>Arena floor plane for cursor projection (ArenaDefinition.FloorY).</summary>
-        public float FloorY { get; set; }
         /// <summary>Set by the host from LockChanged; enables right-stick target-switch flicks.</summary>
         public bool HardLocked { get; set; }
 
@@ -113,8 +113,8 @@ namespace Bellwrought.Input
             _ui = _asset.FindActionMap(InputActionNames.UiMap, true);
             _developer = _asset.FindActionMap(InputActionNames.DeveloperMap, false);
             _move = _gameplay.FindAction(InputActionNames.Move, true);
-            _aim = _gameplay.FindAction(InputActionNames.Aim, true);
-            _aimPointer = _gameplay.FindAction(InputActionNames.AimPointer, true);
+            _look = _gameplay.FindAction(InputActionNames.Look, true);
+            _lookDelta = _gameplay.FindAction(InputActionNames.LookDelta, true);
             _light = _gameplay.FindAction(InputActionNames.Light, true);
             _heavy = _gameplay.FindAction(InputActionNames.Heavy, true);
             _guard = _gameplay.FindAction(InputActionNames.Guard, true);
@@ -128,10 +128,8 @@ namespace Bellwrought.Input
             _weaponSwitch = _gameplay.FindAction(InputActionNames.WeaponSwitch, true);
             _records = _gameplay.FindAction(InputActionNames.Records, true);
             _pause = _gameplay.FindAction(InputActionNames.Pause, true);
-            _cameraOrbit = _gameplay.FindAction(InputActionNames.CameraOrbit, true);
             _cameraZoom = _gameplay.FindAction(InputActionNames.CameraZoom, true);
             _cameraRecenter = _gameplay.FindAction(InputActionNames.CameraRecenter, true);
-            _cameraModifier = _gameplay.FindAction(InputActionNames.CameraModifier, true);
             for (int i = 0; i < InputActionNames.IntentActions.Length; i++)
                 _intentActions[i] = _gameplay.FindAction(InputActionNames.IntentActions[i], true);
         }
@@ -155,13 +153,15 @@ namespace Bellwrought.Input
             }
             _onPause = OnPause;
             _pause.performed += _onPause;
-            _onCameraZoom = OnCameraZoom;
-            _cameraZoom.performed += _onCameraZoom;
             _onCameraRecenter = OnCameraRecenter;
             _cameraRecenter.performed += _onCameraRecenter;
-            _onMoveAim = OnMoveOrAim;
-            _move.performed += _onMoveAim;
-            _aim.performed += _onMoveAim;
+            // Move and both look actions only report which device is live (glyphs follow the hand on the mouse, P26);
+            // their values are polled, never queued. LookDelta is what makes a bare mouse move switch the scheme, which
+            // used to be AimPointer's job.
+            _onDeviceProbe = OnDeviceProbe;
+            _move.performed += _onDeviceProbe;
+            _look.performed += _onDeviceProbe;
+            _lookDelta.performed += _onDeviceProbe;
             _onWeaponSwitch = OnWeaponSwitch;
             _weaponSwitch.performed += _onWeaponSwitch;
             _onRecords = OnRecords;
@@ -183,11 +183,10 @@ namespace Bellwrought.Input
                 _canceled[i] = null;
             }
             _pause.performed -= _onPause;
-            _cameraZoom.performed -= _onCameraZoom;
             _cameraRecenter.performed -= _onCameraRecenter;
-            _zoomNotches = 0;
-            _move.performed -= _onMoveAim;
-            _aim.performed -= _onMoveAim;
+            _move.performed -= _onDeviceProbe;
+            _look.performed -= _onDeviceProbe;
+            _lookDelta.performed -= _onDeviceProbe;
             _weaponSwitch.performed -= _onWeaponSwitch;
             _records.performed -= _onRecords;
             _gameplay.Disable();
@@ -224,7 +223,6 @@ namespace Bellwrought.Input
                 _guardLatched = false;
                 _hardLockHeld = false;
                 _flick.Reset();
-                _zoomNotches = 0;
             }
             _gameplayEnabled = enabled;
         }
@@ -259,15 +257,19 @@ namespace Bellwrought.Input
             s.defaultDeadzoneMax = _settings.deadZoneMax;
         }
 
-        /// <summary>Host calls once per rendered frame (before the simulation steps) for flick detection.</summary>
+        /// <summary>
+        /// Host calls once per rendered frame (before the simulation steps) for flick detection.
+        /// <para>
+        /// The stick read here is the same <c>Look</c> stick the camera is given this frame, and that is deliberate:
+        /// in Dark Souls 3 a flick while locked both switches the target and takes the camera with it. There is no
+        /// modifier to suspend any more (D-024 deleted CameraModifier), so the only gate is "hard-locked, on a pad".
+        /// </para>
+        /// </summary>
         public void FrameUpdate(int frame)
         {
             _frame = frame;
-            // While CameraModifier is held the right stick belongs to the camera, so a sweep of it must not read as a
-            // target-switch flick. Reset so the release does not register the return to centre as a flick either.
-            if (CameraStickHeld) { _flick.Reset(); return; }
-            if (!_gameplayEnabled || !HardLocked || _tracker.Current != ControlSchemeKind.Gamepad) return;
-            Vector2 stick = ReadAimStick();
+            if (!_gameplayEnabled || !HardLocked || _tracker.Current != ControlSchemeKind.Gamepad) { _flick.Reset(); return; }
+            Vector2 stick = ReadLookStick();
             Vector2 dir;
             if (_flick.Update(stick, frame, out dir))
             {
@@ -298,9 +300,10 @@ namespace Bellwrought.Input
                     return;
                 case PlayerAction.TargetSwitch:
                 {
-                    // The wheel is shared with CameraZoom (InputActionNames.AllowedSharedPairs). It means "switch target"
-                    // only while hard-locked; LockState.Switch returns false the moment nothing is locked, so an unlocked
-                    // notch was provably a no-op before Wave D and is now the camera's. OnCameraZoom holds the mirror test.
+                    // Since D-024 the wheel is the target-switch control outright: it no longer shares scroll/y with
+                    // CameraZoom, so there is no arbitration left, only the meaning. An unlocked notch is dropped here
+                    // rather than queued because LockState.Switch returns false the moment nothing is locked — queuing it
+                    // would spend a buffer slot to reach a guaranteed no-op.
                     if (!HardLocked) return;
                     float v = ctx.ReadValue<float>();
                     if (v > -0.01f && v < 0.01f) return; // wheel returned to rest
@@ -337,8 +340,23 @@ namespace Bellwrought.Input
             }
         }
 
-        private void OnMoveOrAim(InputAction.CallbackContext ctx)
+        /// <summary>
+        /// Move / Look / LookDelta: nothing is captured, the device is simply reported so the glyph set follows the hand
+        /// that is actually playing (spec §12.1, P26: within 250 ms).
+        /// <para>
+        /// The mouse delta is held to a threshold. It is the only one of the three that reports a physical nudge as
+        /// input — a stick at rest reads zero, but a mouse knocked on the desk emits a one-pixel delta — and taking the
+        /// glyph set away from a pad because something brushed the mouse would be a worse bug than a late swap. Two
+        /// pixels is below any deliberate movement and above jitter.
+        /// </para>
+        /// </summary>
+        private void OnDeviceProbe(InputAction.CallbackContext ctx)
         {
+            if (ReferenceEquals(ctx.action, _lookDelta))
+            {
+                Vector2 delta = ctx.ReadValue<Vector2>();
+                if (delta.sqrMagnitude < MouseLookDeviceThresholdPixels * MouseLookDeviceThresholdPixels) return;
+            }
             ReportDevice(ctx.control != null ? ctx.control.device : null);
         }
 
@@ -366,32 +384,12 @@ namespace Bellwrought.Input
             if (h != null) h();
         }
 
-        private void OnCameraZoom(InputAction.CallbackContext ctx)
-        {
-            ReportDevice(ctx.control != null ? ctx.control.device : null);
-            if (!_gameplayEnabled) return;
-            if (!IsWheel(ctx.control)) return;      // the key axis is polled continuously in PollCamera, not accumulated
-            if (HardLocked) return;                 // hard-locked: the notch belongs to TargetSwitch (OnPerformed)
-            float v = ctx.ReadValue<float>();
-            if (v > -0.01f && v < 0.01f) return;    // wheel returned to rest
-            // Only the sign is used: the raw scroll delta is 1 on some platforms and 120 on Windows, so magnitude is not
-            // portable. One performed callback above the deadband is one notch (the same rule TargetSwitch has always used).
-            _zoomNotches += v > 0f ? 1 : -1;
-        }
-
         private void OnCameraRecenter(InputAction.CallbackContext ctx)
         {
             ReportDevice(ctx.control != null ? ctx.control.device : null);
             if (!_gameplayEnabled) return;
             Action h = CameraRecentered;
             if (h != null) h();
-        }
-
-        private static bool IsWheel(UnityEngine.InputSystem.InputControl control)
-        {
-            if (control == null) return false;
-            string path = control.path;
-            return path != null && path.IndexOf("scroll", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private void ReportDevice(InputDevice device)
@@ -422,47 +420,32 @@ namespace Bellwrought.Input
 
         // ------------------------------------------------------------------ camera (off-tick: the camera runs per frame)
 
-        /// <summary>True while the pad's camera modifier (LT) is held, which lends the right stick to the camera.</summary>
-        public bool CameraStickHeld
-        {
-            get { return _bound && _gameplayEnabled && _cameraModifier != null && _cameraModifier.IsPressed(); }
-        }
-
         /// <summary>
         /// One frame of camera intent. Never queued and never tick-stamped — <c>ICameraControl</c> is presentation and
-        /// runs on the rendered frame. <paramref name="orbit"/>.x is the yaw direction in [-1, 1] (y is always 0: spec
-        /// §11.1 forbids user vertical orbit); <paramref name="zoomAxis"/> is a held direction in [-1, 1] where positive
-        /// means "closer"; <paramref name="zoomNotches"/> is the signed count of wheel notches since the previous poll
-        /// and is drained by this call. All zero while gameplay input is gated (paused / control-locked).
+        /// runs on the rendered frame. All values are zero while gameplay input is gated (paused / control-locked).
+        /// <para>
+        /// The two look sources are reported SEPARATELY and never summed, because their units are not the same thing:
+        /// <paramref name="lookDelta"/> is a raw mouse delta in pixels for this frame (an impulse the camera must not
+        /// scale by frame time) and <paramref name="lookStick"/> is the right stick in [-1, 1] (a rate it must). Both
+        /// are x = yaw, y = pitch, and both are handed over UNSHAPED: sensitivity and inversion live in the camera's
+        /// <c>OrbitFromInput</c> and applying them here as well would cancel the inversion out.
+        /// </para>
+        /// <para>
+        /// <paramref name="zoomAxis"/> is the '-' / '=' key axis in [-1, 1], positive for "closer". There is no mouse
+        /// zoom since D-024: the wheel is TargetSwitch's.
+        /// </para>
         /// </summary>
-        public void PollCamera(out Vector2 orbit, out float zoomAxis, out int zoomNotches)
+        public void PollCamera(out Vector2 lookDelta, out Vector2 lookStick, out float zoomAxis)
         {
-            orbit = Vector2.zero;
+            lookDelta = Vector2.zero;
+            lookStick = Vector2.zero;
             zoomAxis = 0f;
-            zoomNotches = 0;
-            if (!_bound || !_gameplayEnabled) { _zoomNotches = 0; return; }
+            if (!_bound || !_gameplayEnabled) return;
 
-            Vector2 raw = _cameraOrbit.ReadValue<Vector2>();
-            float x = raw.x;
-            float z = 0f;
-            if (CameraStickHeld)
-            {
-                // Pad: LT + right stick. The stick's own Aim reading is suspended in RefreshHeld for as long as this
-                // holds, so exactly one consumer reads it. Raw (not aim-inverted): invertAimX/Y are aiming preferences.
-                Vector2 stick = _aim.ReadValue<Vector2>();
-                x += stick.x;
-                z += stick.y; // push away = closer
-            }
-            else
-            {
-                // Keys only when the stick is not lent to the camera; the wheel arrives as notches, not as a held axis.
-                float axis = _cameraZoom.ReadValue<float>();
-                if (axis > -1.001f && axis < 1.001f) z += axis;
-            }
-            orbit = new Vector2(Mathf.Clamp(x, -1f, 1f), 0f);
-            zoomAxis = Mathf.Clamp(z, -1f, 1f);
-            zoomNotches = _zoomNotches;
-            _zoomNotches = 0;
+            lookDelta = _lookDelta.ReadValue<Vector2>();
+            lookStick = StickResponse.ClampUnit(_look.ReadValue<Vector2>());
+            float axis = _cameraZoom.ReadValue<float>();
+            if (axis > -1.001f && axis < 1.001f) zoomAxis = Mathf.Clamp(axis, -1f, 1f);
         }
 
         // ------------------------------------------------------------------ held values
@@ -473,15 +456,21 @@ namespace Bellwrought.Input
             return f != null ? f.PlanarYawDegrees : 0f;
         }
 
-        private Vector2 ReadAimStick()
+        /// <summary>The Look stick as the flick detector sees it. Raw: the camera owns inversion, and a flick is a gesture, not a direction preference.</summary>
+        private Vector2 ReadLookStick()
         {
-            Vector2 stick = _aim.enabled ? _aim.ReadValue<Vector2>() : Vector2.zero;
-            if (_settings.invertAimX) stick.x = -stick.x;
-            if (_settings.invertAimY) stick.y = -stick.y;
-            return stick;
+            return _look.enabled ? _look.ReadValue<Vector2>() : Vector2.zero;
         }
 
-        /// <summary>Recomputes the polled state from the actions' current values (called on every Drain / PollHeld).</summary>
+        /// <summary>
+        /// Recomputes the polled state from the actions' current values (called on every Drain / PollHeld).
+        /// <para>
+        /// <b>Free aim is gone (D-024c), so there is no polled aim any more.</b> The aim vector leaves here as zero and
+        /// only a target-switch sample carries a direction of its own. The Player takes "the direction the player is
+        /// asking for" from <c>MoveWorld</c>, which is already camera-relative and already dead-zoned — publishing the
+        /// same fact twice, once as movement and once as an "aim", is how the two would drift apart later.
+        /// </para>
+        /// </summary>
         public void RefreshHeld()
         {
             float yaw = Yaw();
@@ -491,36 +480,10 @@ namespace Bellwrought.Input
                 Vector2 raw = _move.ReadValue<Vector2>();
                 Vector2 shaped = StickResponse.ClampUnit(StickResponse.ApplyCurve(raw, _settings.stickResponseExponent));
                 moveWorld = StickResponse.ToWorld(shaped, yaw);
-
-                // While the camera modifier is held the right stick drives the camera, so aim is not updated from it and
-                // not fallen back to the cursor either: _lastAim keeps its previous value, so facing does not snap when
-                // the modifier is released. Move is untouched — walking while framing is deliberate.
-                bool cameraStick = CameraStickHeld;
-                Vector2 stick = cameraStick ? Vector2.zero : ReadAimStick();
-                if (stick.sqrMagnitude >= _settings.aimStickThreshold * _settings.aimStickThreshold)
-                {
-                    _lastAim = StickResponse.ToWorld(stick.normalized, yaw);
-                }
-                else if (!cameraStick && _tracker.Current == ControlSchemeKind.KeyboardMouse)
-                {
-                    ICameraFrame frame = CameraFrame;
-                    Transform origin = AimOrigin;
-                    if (frame != null && origin != null)
-                    {
-                        Vector2 px = _aimPointer.ReadValue<Vector2>();
-                        Vector3 hit;
-                        Vector3 dir;
-                        if (frame.TryProjectCursorToFloor(px, FloorY, out hit) &&
-                            StickResponse.TryDirectionTo(origin.position, hit, _settings.mouseAimDeadbandMetres, out dir))
-                        {
-                            _lastAim = dir;
-                        }
-                    }
-                }
             }
             bool guardHeld = _gameplayEnabled && (_settings.guardToggle ? _guardLatched : _guard.IsPressed());
             bool heavyHeld = _gameplayEnabled && _heavy.IsPressed();
-            _held = new HeldState(moveWorld, _lastAim, guardHeld, heavyHeld);
+            _held = new HeldState(moveWorld, Vector3.zero, guardHeld, heavyHeld);
         }
     }
 }

@@ -11,14 +11,23 @@ namespace Bellwrought.Bosses
         /// <summary>Branch index into <see cref="BossRuntime.Branches"/>; -1 when Reason is Reposition/Support/None.</summary>
         public readonly int BranchIndex;
         public readonly RepositionGoal Reposition;
+        /// <summary>
+        /// The boss-to-player distance the reposition is walking to, in metres, or a negative value for "the motor's own
+        /// preferred band" (R-040). The brain is the only thing that holds the branch bands, so it is the only thing that
+        /// can say which distances are usable; before this existed, Reposition meant "the phase default", and a default
+        /// the motor considered already satisfied froze the fight at 3.50 m.
+        /// </summary>
+        public readonly float RepositionDistanceMetres;
         public readonly uint RngStateBefore;
         public readonly float RngDraw;
         public readonly float TotalWeight;
         public readonly int CandidateCount;
 
-        public SelectionResult(SelectionReason reason, int branchIndex, RepositionGoal reposition, uint rngStateBefore, float rngDraw, float totalWeight, int candidateCount)
+        public SelectionResult(SelectionReason reason, int branchIndex, RepositionGoal reposition, uint rngStateBefore, float rngDraw, float totalWeight, int candidateCount,
+            float repositionDistanceMetres = -1f)
         {
             Reason = reason; BranchIndex = branchIndex; Reposition = reposition; RngStateBefore = rngStateBefore; RngDraw = rngDraw; TotalWeight = totalWeight; CandidateCount = candidateCount;
+            RepositionDistanceMetres = repositionDistanceMetres;
         }
 
         public bool HasBranch => BranchIndex >= 0;

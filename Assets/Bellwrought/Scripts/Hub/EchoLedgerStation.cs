@@ -1,9 +1,17 @@
-// Bellwrought.Hub — §14.2 station 5, §14.6 records. THIS IS A STUB AND IT SAYS SO ON THE PLATE.
-// What is real: it reads SaveData.records / phasesReached (Core's document, already defined) and shows exactly what is
-// in there — which is nothing until a boss encounter writes a record. Interact pages through the six wardens so the
-// emptiness is inspectable rather than implied. What is missing: nothing writes a BossRecord yet (no encounter exists),
-// and the §14.6 columns beyond attempts/clears/best time/damage/perfect guards are not collected. The status line
-// carries the word STUB in every state so no one reads this as a finished ledger.
+// Bellwrought.Hub — §14.2 station 5, §14.6 records. STILL A STUB, AND IT SAYS SO ON THE PLATE — but a narrower stub
+// than it was. What is real: it reads SaveData.records (Core's document, already defined) and shows exactly what is in
+// there. That stopped being "nothing" when the Morrowfang encounter shipped — MorrowfangProgress writes a BossRecord
+// per finished non-practice attempt — so the plate no longer claims nothing writes records. What is still missing: the
+// §14.6 columns beyond attempts / clears / best time / least damage / perfect guards are not collected, and the five
+// unforged wardens have no encounter to write anything at all. Interact pages through the six wardens so both the
+// records and the remaining emptiness are inspectable rather than implied. The status line carries the word STUB in
+// every state so no one reads this as a finished ledger.
+//
+// Pages are keyed by WardenEntry.SaveId — the boss's own id, the vocabulary gameplay actually writes — and never by
+// SceneId, the PascalCase arena file name. Keying by SceneId was the Wave D lane D6 defect left behind here: the
+// ordinal compare "Morrowfang" != "morrowfang" never matched, so every page read "no attempts recorded." however many
+// real fights the vessel carried. Pinned by Tests/EditMode/Hub/EchoLedgerRecordTests, which writes a record through
+// MorrowfangProgress and reads it back off this plate.
 using System.Collections.Generic;
 using Bellwrought.Core;
 
@@ -11,7 +19,7 @@ namespace Bellwrought.Hub
 {
     public sealed class EchoLedgerStation : HubStation
     {
-        private const string StubPrefix = "STUB — no encounter writes records yet. ";
+        private const string StubPrefix = "STUB — only five §14.6 columns are kept. ";
 
         private int _page; // 0 = summary, 1..6 = one warden per page
 
@@ -29,7 +37,7 @@ namespace Bellwrought.Hub
                     return StubPrefix + rows + " record row(s) in this vessel. Interact to page through the wardens.";
                 }
                 WardenEntry e = WardenTable.At(_page - 1);
-                return StubPrefix + e.DisplayName + ": " + Summarise(data, e.SceneId);
+                return StubPrefix + e.DisplayName + ": " + Summarise(data, e.SaveId);
             }
         }
 
@@ -42,6 +50,7 @@ namespace Bellwrought.Hub
             Raise();
         }
 
+        /// <summary><paramref name="bossId"/> is the boss's own id (WardenEntry.SaveId), which is what a BossRecord carries.</summary>
         private static string Summarise(SaveData data, string bossId)
         {
             if (data == null || data.records == null) return "no vessel loaded.";

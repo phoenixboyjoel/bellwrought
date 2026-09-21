@@ -577,6 +577,17 @@ namespace Bellwrought.Capture
             _subscribed = false;
         }
 
+        /// <summary>
+        /// D8: turns off the Start-time command-line self-start. QaCaptureStage builds a runner for a scene that was
+        /// never authored with one and must decide WHEN to start it — after the scene has finished wiring itself, which
+        /// for a boss arena happens in the first Update, not in Awake. A runner that self-started at Start would refuse
+        /// ("runner needs a PresentationContext with a SimulationDriver") and the run would die at frame one.
+        /// </summary>
+        public void SetAutoStartFromCommandLine(bool on)
+        {
+            autoStartFromCommandLine = on;
+        }
+
         /// <summary>Generator / test wiring of the render-socket probe and the rendered player root it reads sockets from.</summary>
         public void BindRenderProbe(RenderSocketProbe probe, Transform visualRoot)
         {

@@ -22,9 +22,9 @@ namespace Bellwrought.Input
         private SimulationDriver simulationDriver;
         [SerializeField, Tooltip("A component implementing ICameraFrame (Bellwrought.Camera.CameraFrameService on the CameraRig). Wired by the scene generator.")]
         private MonoBehaviour cameraFrameSource;
-        [SerializeField, Tooltip("Player render root; mouse aim is measured from here. Wired by the scene generator or SetAimOrigin().")]
+        [SerializeField, Tooltip("Retired with cursor aim (D-024c); kept only so the scene roots that set it still compile.")]
         private Transform aimOrigin;
-        [SerializeField, Tooltip("Arena floor plane Y used to project the cursor.")]
+        [SerializeField, Tooltip("Retired with cursor aim (D-024c); the input lane no longer projects anything onto the floor.")]
         private float floorY = 0f;
         [SerializeField, Tooltip("Persist bindings and controls under Application.persistentDataPath/<storeSubfolder>. Off = memory only (tests).")]
         private bool persistToDisk = true;
@@ -47,9 +47,12 @@ namespace Bellwrought.Input
         private WeaponId _weapon = WeaponId.VigilBlade;
         private Action<InputDevice, InputDeviceChange> _onDeviceChange;
         private ICameraControl _camera;
-        private Vector2 _lastOrbit;
+        private Vector2 _lastLookDelta;
+        private Vector2 _lastLookStick;
         private float _lastZoomAxis;
-        private int _lastZoomNotches;
+        private CursorState _cursor = CursorPolicy.Released;
+        private bool _cursorApplied;
+        private bool _focused = true;
 
         /// <summary>Raised when the active scheme changed (same frame as the device activity).</summary>
         public event Action<ControlSchemeKind> SchemeChanged;
@@ -64,12 +67,16 @@ namespace Bellwrought.Input
         public event Action PauseToggled;
 
         public bool IsInitialized => _initialized;
-        /// <summary>Orbit direction handed to the camera on the last rendered frame, [-1, 1]. The camera owns the absolute offset and the sensitivity, not the rig.</summary>
-        public Vector2 LastOrbit => _lastOrbit;
+        /// <summary>Raw mouse delta (pixels) handed to the camera on the last rendered frame: x = yaw, y = pitch.</summary>
+        public Vector2 LastLookDelta => _lastLookDelta;
+        /// <summary>Right stick handed to the camera on the last rendered frame, [-1, 1]: x = yaw, y = pitch.</summary>
+        public Vector2 LastLookStick => _lastLookStick;
         /// <summary>Held zoom axis handed over on the last rendered frame, [-1, 1], positive for "closer".</summary>
         public float LastZoomAxis => _lastZoomAxis;
-        /// <summary>Wheel notches handed over on the last rendered frame.</summary>
-        public int LastZoomNotches => _lastZoomNotches;
+        /// <summary>What the rig last asked of the hardware cursor (see <see cref="CursorPolicy"/>). Not named Cursor: that is a UnityEngine type.</summary>
+        public CursorState CursorRequest => _cursor;
+        /// <summary>Window focus as the rig understands it; a background window never has the cursor taken from it.</summary>
+        public bool HasFocus => _focused;
         /// <summary>The camera being driven, or null when no scene root wired one.</summary>
         public ICameraControl CameraControl => _camera;
         public InputActionAsset RuntimeActions => _runtimeAsset;
@@ -148,16 +155,20 @@ namespace Bellwrought.Input
             if (_camera != null) _camera.Recenter();
         }
 
+        /// <summary>
+        /// Retired by D-024c with cursor aim, and deliberately still here: three scene roots outside this lane call it
+        /// (ArenaSceneRoot, HubSceneRoot, LabSceneRoot) and breaking their compile mid-wave buys nothing. It records the
+        /// transform and reads it to no one. Removing the call sites is requested as a shared-contract change.
+        /// </summary>
         public void SetAimOrigin(Transform origin)
         {
             aimOrigin = origin;
-            if (_source != null) _source.AimOrigin = origin;
         }
 
+        /// <summary>Retired by D-024c with cursor aim; kept for the same reason as <see cref="SetAimOrigin"/>.</summary>
         public void SetFloorY(float y)
         {
             floorY = y;
-            if (_source != null) _source.FloorY = y;
         }
 
         /// <summary>The player's CombatantId (for haptics: attacker vs target). Also learned from PlayerStateChanged.Instance.Owner.</summary>
@@ -210,6 +221,7 @@ namespace Bellwrought.Input
             _source.CameraRecentered += RecenterCamera;
             _source.ApplyDeadZones();
             _pausedApplied = false;
+            _cursorApplied = false; // re-assert the cursor on the first Update rather than trusting a stale decision
             Subscribe();
             _onDeviceChange = OnDeviceChange;
             InputSystem.onDeviceChange += _onDeviceChange;
@@ -219,6 +231,7 @@ namespace Bellwrought.Input
         {
             if (_onDeviceChange != null) { InputSystem.onDeviceChange -= _onDeviceChange; _onDeviceChange = null; }
             Unsubscribe();
+            ReleaseCursor();
             if (_rumble != null) _rumble.Stop();
             if (_source != null)
             {
@@ -250,6 +263,7 @@ namespace Bellwrought.Input
             }
             _source.FrameUpdate(_frame);
             AdvanceCamera(Time.unscaledDeltaTime);
+            ApplyCursorPolicy();
             // Haptics are wall-clock presentation (a 60 ms pulse must not stretch under hit-stop); not a combat/UI timer (§1).
             _rumble.Advance(Time.unscaledDeltaTime);
         }
@@ -257,29 +271,52 @@ namespace Bellwrought.Input
         /// <summary>
         /// Hands one rendered frame of camera intent to the camera as a rate, never as a position. Unscaled on purpose:
         /// the camera is presentation and must not slow down under hit-stop. The rig keeps no offset and applies no
-        /// sensitivity — CameraOrbitState owns the offset, clamps it per mode and auto-recentres it (O-D1, R-033), and the
-        /// camera's FromInput pair is the only place SettingsData.camera sensitivity and inversion are applied. A frame
-        /// with no input sends nothing, so the camera's idle timer can reach its auto-recenter hold.
+        /// sensitivity — the camera owns the absolute yaw and pitch, clamps them per mode and auto-recentres (O-D1), and
+        /// its FromInput pair is the only place SettingsData.camera sensitivity and inversion are applied. A frame with
+        /// no input sends nothing, so the camera's idle timer can reach its auto-recenter hold.
         ///
-        /// fromMouse is false for orbit because neither orbit source is a mouse delta: on keyboard it is Z / X and on the
-        /// pad it is the D-pad or LT + right stick, and all three are held rates. It is true for the wheel alone, which is
-        /// an impulse the camera must not multiply by frame time, and false for the '-' / '=' keys and LT + stick Y.
+        /// The two look sources go over separately and unsummed. <c>fromMouse: true</c> is the mouse delta — pixels for
+        /// this frame, an impulse the camera must not multiply by frame time. <c>fromMouse: false</c> is the right stick
+        /// and the '-' / '=' zoom axis, which are rates it must. Both look vectors carry pitch in y since D-024.
         /// </summary>
         private void AdvanceCamera(float unscaledDelta)
         {
-            Vector2 orbit;
+            Vector2 lookDelta;
+            Vector2 lookStick;
             float zoomAxis;
-            int notches;
-            _source.PollCamera(out orbit, out zoomAxis, out notches);
+            _source.PollCamera(out lookDelta, out lookStick, out zoomAxis);
             if (unscaledDelta > 0.1f) unscaledDelta = 0.1f; // a long hitch must not fling the camera
-            _lastOrbit = orbit;
+            _lastLookDelta = lookDelta;
+            _lastLookStick = lookStick;
             _lastZoomAxis = zoomAxis;
-            _lastZoomNotches = notches;
             ICameraControl cam = _camera;
             if (cam == null) return;
-            if (orbit.x != 0f) cam.OrbitFromInput(orbit, false, unscaledDelta);
-            if (notches != 0) cam.ZoomFromInput(notches, true, unscaledDelta);
+            if (lookDelta.sqrMagnitude > 0f) cam.OrbitFromInput(lookDelta, true, unscaledDelta);
+            if (lookStick.sqrMagnitude > 0f) cam.OrbitFromInput(lookStick, false, unscaledDelta);
             if (zoomAxis != 0f) cam.ZoomFromInput(zoomAxis, false, unscaledDelta);
+        }
+
+        /// <summary>
+        /// The mouse is the camera now (D-024), so the cursor has to be captured while playing and handed back the
+        /// moment it is not: a cursor that reaches the edge of the window is a camera that stops turning, and a captured
+        /// cursor over an open menu is a menu nobody can click. The decision is <see cref="CursorPolicy.Decide"/>; this
+        /// only applies it, and only when it changed, so nothing fights the Editor every frame.
+        /// </summary>
+        private void ApplyCursorPolicy()
+        {
+            CursorState wanted = CursorPolicy.Decide(IsGameplayEnabled, _focused);
+            if (_cursorApplied && wanted.Equals(in _cursor)) return;
+            _cursor = wanted;
+            _cursorApplied = true;
+            CursorPolicy.Apply(in wanted);
+        }
+
+        /// <summary>Hands the cursor back unconditionally (scene unload, disable, quit): never leave a captured cursor behind.</summary>
+        private void ReleaseCursor()
+        {
+            _cursor = CursorPolicy.Released;
+            _cursorApplied = true;
+            CursorPolicy.Apply(in _cursor);
         }
 
         private void OnPauseToggled()
@@ -288,8 +325,21 @@ namespace Bellwrought.Input
             if (h != null) h();
         }
 
+        /// <summary>
+        /// The window-focus fact the cursor policy reads. Unity feeds it through <c>OnApplicationFocus</c>; it is public
+        /// because batchmode PlayMode has no window to focus, so a test has no other way to state the premise.
+        /// </summary>
+        public void SetWindowFocused(bool focused)
+        {
+            _focused = focused;
+            if (isActiveAndEnabled) ApplyCursorPolicy();
+        }
+
         private void OnApplicationFocus(bool hasFocus)
         {
+            // Unity releases a locked cursor on focus loss by itself but never re-locks on the way back, so the return
+            // has to be asserted here rather than waited for.
+            SetWindowFocused(hasFocus);
             if (_rumble == null) return;
             if (!hasFocus) { _rumble.Pause(); InputSystem.PauseHaptics(); }
             else if (!_pausedApplied) { InputSystem.ResumeHaptics(); _rumble.Resume(); }
@@ -320,8 +370,6 @@ namespace Bellwrought.Input
             _source = new InputSystemSource(_runtimeAsset, _queue, _tracker, _controls);
             _source.Clock = simulationDriver != null ? simulationDriver.Clock : null;
             _source.CameraFrame = cameraFrameSource as ICameraFrame;
-            _source.AimOrigin = aimOrigin;
-            _source.FloorY = floorY;
             _source.DeviceActivity += OnDeviceActivity;
             _glyphs = new GlyphProvider(_runtimeAsset, _tracker);
             _glyphs.FamilyOverride = _controls.GlyphFamily;

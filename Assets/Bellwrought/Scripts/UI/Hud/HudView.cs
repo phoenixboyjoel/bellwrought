@@ -38,9 +38,10 @@ namespace Bellwrought.Presentation
         [SerializeField, Tooltip("Numeric Toll shown inside the ring so 0/25/50/75/100 are unambiguous, not judged from an arc.")]
         private HudText tollValue;
 
-        [Header("Hard lock")]
-        [SerializeField, Tooltip("Shown while LockChanged says hard lock is held; never polled off the camera.")]
-        private Image lockMarker;
+        // The hard-lock marker used to live here as a static Image this class switched on and off. It is a
+        // world-projected reticle now and belongs to BossMarkerView, which also owns the off-screen bearing marker -
+        // they are two states of one question and had to hand off to each other. HudView keeps the panels that are
+        // laid out in screen space and nothing that is placed by the lens.
 
         [Header("Riposte window")]
         [SerializeField, Tooltip("Root shown for the whole punish window opened by BreakOccurred.")]
@@ -171,7 +172,6 @@ namespace Bellwrought.Presentation
                 tollValue.SetColor(m.ArtReady ? tollFullColor : tollColor);
                 tollValue.SetVisible(!m.ArtReady);   // at 100 the Art glyph owns the middle of the ring
             }
-            if (lockMarker != null) lockMarker.enabled = m.HardLocked;
             for (int i = 0; i < tollNotches.Length; i++)
             {
                 if (tollNotches[i] == null) continue;
@@ -236,7 +236,7 @@ namespace Bellwrought.Presentation
             Image toll, Image[] notches, Image art, Image guardBreak, GameObject targetRoot, HudText name, Image targetHealth,
             GameObject breakRoot, Image targetBreak, Image[] phases)
         {
-            BindExtras(null, null, null, null, null);
+            BindExtras(null, null, null, null);
             context = ctx;
             healthFill = health;
             staminaFill = stamina;
@@ -256,11 +256,10 @@ namespace Bellwrought.Presentation
             phaseNotches = phases ?? new Image[0];
         }
 
-        /// <summary>Generator wiring for the fix-wave-2 widgets (Toll readout, lock marker, riposte window).</summary>
-        public void BindExtras(HudText tollReadout, Image lockIndicator, GameObject riposteRoot, Image riposteBar, HudText riposteText)
+        /// <summary>Generator wiring for the fix-wave-2 widgets (Toll readout, riposte window). The lock marker moved to BossMarkerView.</summary>
+        public void BindExtras(HudText tollReadout, GameObject riposteRoot, Image riposteBar, HudText riposteText)
         {
             tollValue = tollReadout;
-            lockMarker = lockIndicator;
             ripostePanel = riposteRoot;
             riposteFill = riposteBar;
             riposteLabel = riposteText;

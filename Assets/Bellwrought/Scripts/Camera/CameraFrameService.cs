@@ -14,7 +14,7 @@ namespace Bellwrought.Camera
         private UnityEngine.Camera outputCamera;
         [SerializeField, Tooltip("Receives RequestReframe calls (same rig).")]
         private CameraModeService modeService;
-        [SerializeField, Tooltip("Fallback yaw while no camera is assigned (arena orientation, spec 42–48°).")]
+        [SerializeField, Tooltip("Fallback yaw while no camera is assigned. There is no authored arena angle any more (D-024b); this is only what PlanarYawDegrees answers before the first snapshot.")]
         private float fallbackYawDegrees = 45f;
 
         private CameraPose _pose;
@@ -36,11 +36,10 @@ namespace Bellwrought.Camera
 
         public float PlanarYawDegrees => _hasPose ? CameraFrameMath.PlanarYawDegrees(_pose.Rotation) : fallbackYawDegrees;
 
-        public bool TryProjectCursorToFloor(Vector2 screen, float floorY, out Vector3 world)
-        {
-            if (!_hasPose) { world = default; return false; }
-            return CameraFrameMath.TryProjectCursorToFloor(in _pose, screen, floorY, out world);
-        }
+        // TryProjectCursorToFloor is gone from this service with D-024c. E2 retired it from ICameraFrame when cursor aim
+        // retired, and a public method on a runtime component that nothing calls is how dead surfaces start. The MATH
+        // survives in CameraFrameMath (and is still tested there), because a cursor-to-floor projection is a reasonable
+        // thing for a diagnostic or an editor tool to want; it is simply not a thing the camera publishes any more.
 
         // ------------------------------------------------------------------ ICameraFrameQuery
 

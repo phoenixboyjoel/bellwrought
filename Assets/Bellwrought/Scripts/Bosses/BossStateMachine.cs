@@ -19,7 +19,12 @@ namespace Bellwrought.Bosses
         void OnStepActiveEnd(int stepIndex, StepRuntime step, AttackInstanceId instance, long tick) { }
         void OnBranchCancelled(BranchCancelReason reason, int stepIndex, long tick) { }
         void OnBranchCompleted(in BranchInstance branch, long tick) { }
-        void OnRepositionRequested(RepositionGoal goal, long tick) { }
+        /// <summary>
+        /// <paramref name="desiredDistanceMetres"/> is the boss-to-player distance the brain wants, or negative for "no
+        /// opinion, use the motor's preferred band" (R-040). The brain is the only thing holding the branch bands, so it
+        /// is the only thing that can say which distance is worth walking to.
+        /// </summary>
+        void OnRepositionRequested(RepositionGoal goal, float desiredDistanceMetres, long tick) { }
         void OnPhaseEntered(int phaseIndex, bool viaTransition, long tick) { }
     }
 
@@ -481,7 +486,7 @@ namespace Bellwrought.Bosses
             }
             else if (_state == BossState.Acquire)
             {
-                EnterReposition(r.Reposition == RepositionGoal.None ? phase.DefaultReposition : r.Reposition, tick);
+                EnterReposition(r.Reposition == RepositionGoal.None ? phase.DefaultReposition : r.Reposition, tick, r.RepositionDistanceMetres);
             }
         }
 
@@ -675,10 +680,10 @@ namespace Bellwrought.Bosses
             SetState(BossState.Acquire, tick, StaggerKind.Break, false);
         }
 
-        private void EnterReposition(RepositionGoal goal, long tick)
+        private void EnterReposition(RepositionGoal goal, long tick, float desiredDistanceMetres = -1f)
         {
             if (_state != BossState.Reposition) SetState(BossState.Reposition, tick, StaggerKind.Break, false);
-            if (_listener != null) _listener.OnRepositionRequested(goal, tick);
+            if (_listener != null) _listener.OnRepositionRequested(goal, desiredDistanceMetres, tick);
         }
 
         private void EnterPhaseTransition(long tick)

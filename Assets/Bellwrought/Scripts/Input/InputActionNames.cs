@@ -19,8 +19,19 @@ namespace Bellwrought.Input
 
         // Gameplay actions
         public const string Move = "Move";
-        public const string Aim = "Aim";
-        public const string AimPointer = "AimPointer";
+        /// <summary>
+        /// Camera look on the pad: the right stick, in [-1, 1] per axis, integrated over frame time. Wave E (D-024)
+        /// renamed the old <c>Aim</c> action to this — the stick is the camera now, as in Dark Souls 3, and free aim is
+        /// retired (D-024c). Right-stick PRESS is still HardLock.
+        /// </summary>
+        public const string Look = "Look";
+        /// <summary>
+        /// Camera look on mouse and keyboard: <c>&lt;Mouse&gt;/delta</c>, a raw pixel delta, with no held modifier — it is
+        /// the default state of the mouse while playing. Separate from <see cref="Look"/> because a pixel delta and a
+        /// stick rate are different units and must not be summed into one action value; that is the same reason the
+        /// retired pair <c>Aim</c> / <c>AimPointer</c> were two actions.
+        /// </summary>
+        public const string LookDelta = "LookDelta";
         public const string Light = "Light";
         public const string Heavy = "Heavy";
         public const string Guard = "Guard";
@@ -34,13 +45,17 @@ namespace Bellwrought.Input
         public const string WeaponSwitch = "WeaponSwitch";
         public const string Records = "Records";
         public const string Pause = "Pause";
-        // Camera control (Wave D, D5). Names fixed by Docs/WaveD/PLAYABLE_SPEC.md §3; they produce no PlayerAction and
-        // never enter the tick queue — the camera runs per rendered frame, so InputRig polls/raises them off-tick.
-        public const string CameraOrbit = "CameraOrbit";
+        // Camera control. These produce no PlayerAction and never enter the tick queue — the camera runs per rendered
+        // frame, so InputRig polls them off-tick.
+        //
+        // Wave E (D-024) deleted two of the Wave D camera actions:
+        //   CameraOrbit    — <Keyboard>/z, <Keyboard>/x and the D-pad. Joel's instruction, verbatim: "dont make Z/X
+        //                    rotate the camera". Orbit is Look / LookDelta now, on the devices a third-person game uses.
+        //   CameraModifier — <Gamepad>/leftTrigger, held to lend the right stick to the camera. In Dark Souls 3 the left
+        //                    trigger is the parry / offhand button; a camera cannot hold it. The stick is the camera
+        //                    unconditionally, so no modifier exists and LT is now unbound by anything in the asset.
         public const string CameraZoom = "CameraZoom";
         public const string CameraRecenter = "CameraRecenter";
-        /// <summary>Pad-only hold (LT) that lends the right stick to the camera. While held, Aim is not updated and the target-switch flick is suspended.</summary>
-        public const string CameraModifier = "CameraModifier";
 
         // UI actions
         public const string Navigate = "Navigate";
@@ -68,27 +83,32 @@ namespace Bellwrought.Input
             Light, Heavy, Dodge, Guard, Utility, WeaponArt, Phial, HardLock, TargetSwitch, Interact, Pause
         };
 
-        /// <summary>Actions that can never be rebound (a locked-out menu is unrecoverable; A6 §4.2).</summary>
-        public static readonly string[] ProtectedActions = { Pause, Navigate, Submit, Cancel, Point, Click };
+        /// <summary>
+        /// Actions that can never be rebound (a locked-out menu is unrecoverable; A6 §4.2). Wave E added the two look
+        /// actions for the same reason: since D-024 the camera IS the aiming device, so a camera the player cannot turn
+        /// is as unrecoverable as a menu they cannot close — and neither a mouse delta nor a stick axis can be produced
+        /// by the interactive rebinder anyway (<c>BeginRebind</c> excludes <c>&lt;Mouse&gt;/delta</c>), so the only reachable
+        /// outcome of offering the row was a broken camera.
+        /// </summary>
+        public static readonly string[] ProtectedActions = { Pause, Navigate, Submit, Cancel, Point, Click, Look, LookDelta };
 
         /// <summary>
         /// Same-map, same-scheme binding pairs that share a control on purpose, because <see cref="InputSystemSource"/>
         /// routes the control to exactly one of them and the routing condition is mutually exclusive.
         /// <para>
-        /// The only entry is the mouse wheel. <c>TargetSwitch</c> keeps it while hard-locked (spec §12.1 "Mouse Wheel —
-        /// switch target in duo encounter"); otherwise the notch is <c>CameraZoom</c>. That is safe because
-        /// <c>LockState.Switch</c> returns false immediately when nothing is locked, so an unlocked wheel notch was
-        /// provably a no-op before Wave D. <c>InputSystemSource.OnPerformed</c> enqueues TargetSwitch only when
-        /// <see cref="InputSystemSource.HardLocked"/>, and the zoom handler ignores wheel notches in that same state.
+        /// <b>Empty since Wave E, and that is the point.</b> The last entry was {TargetSwitch, CameraZoom} on
+        /// <c>&lt;Mouse&gt;/scroll/y</c>: the notch meant "switch target" while hard-locked and "zoom" otherwise, arbitrated
+        /// in two places that had to agree. D-024 makes the wheel the target-switch control outright and leaves zoom on
+        /// the '-' / '=' axis, so the share — and the arbitration — is gone rather than re-justified.
         /// </para>
         /// <para>
-        /// The <c>{WeaponArt, Interact}</c> entry that used to live here was removed in Wave D. Its justification
-        /// ("WeaponArt is combat-only, Interact is hub-only") was false: both are in <see cref="IntentActions"/> and both
-        /// are subscribed unconditionally, so one <c>E</c> press enqueued both intents in every scene. <c>E</c> is now
-        /// Interact only and WeaponArt moved to <c>G</c>.
+        /// The array is kept (not deleted) because it is the declared exception list: a future share must be argued for
+        /// here, in the same breath as the routing code that makes it exclusive. Wave D's removal of {WeaponArt,
+        /// Interact} is why that matters — its justification ("WeaponArt is combat-only, Interact is hub-only") was
+        /// false, and one <c>E</c> press was enqueuing both intents in every scene.
         /// </para>
         /// </summary>
-        public static readonly string[][] AllowedSharedPairs = { new[] { TargetSwitch, CameraZoom } };
+        public static readonly string[][] AllowedSharedPairs = new string[0][];
 
         /// <summary>Maps a Gameplay action name to its PlayerAction; false for non-intent actions (Move, Aim, Records...).</summary>
         public static bool TryGetPlayerAction(string actionName, out PlayerAction action)

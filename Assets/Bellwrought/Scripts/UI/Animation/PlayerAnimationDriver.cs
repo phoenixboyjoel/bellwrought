@@ -3,6 +3,15 @@
 // freeze the skeleton coherently; applyRootMotion is forced off (D-007: the motor owns displacement).
 // B2 exposes no IPlayerAnimationDriver yet (its report is absent at the time of writing); the events above are the
 // smallest contract this driver needs, and they already exist in Contracts.
+//
+// Wave E status (D-024f), stated plainly because it was mis-read during exploration: this component is attached to
+// nothing. It is on no prefab and in no scene — a GUID search of every .unity/.prefab/.asset returns no hit — so the
+// Speed/StrafeX/StrafeY/Locked writes below have never actually run. The locomotion blend tree is fed by
+// Bellwrought.Player.PlayerAnimatorDriver, which is on the generated prefab and can reach PlayerLocomotion for the
+// LocomotionRate rule (Presentation does not reference Bellwrought.Player, so this class cannot).
+// If this driver is ever bound (D-019), it must NOT be bound alongside PlayerAnimatorDriver: two writers of the same
+// Animator parameters, and this one does not write LocomotionRate, so the locomotion state would run at its default
+// rate and the feet would slide on every strafe.
 using System;
 using UnityEngine;
 

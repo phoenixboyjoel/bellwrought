@@ -100,26 +100,34 @@ namespace Bellwrought.Tests.EditMode.Camera
     public sealed class CameraFrameMathTests
     {
         [Test]
-        public void SpecPose_PlanarYawIs45()
+        public void OrbitDefaultPose_StandsBehindThePlayerAtTheShippedRadius()
         {
-            CameraPose pose = CameraPose.SpecDefault(Vector3.zero);
-            Assert.AreEqual(45f, CameraFrameMath.PlanarYawDegrees(pose.Rotation), 1e-3f);
-            Assert.AreEqual(17f, pose.Position.magnitude, 1e-3f);
+            CameraModeProfile combat = CameraModeProfile.Default(CameraMode.FreeCombat);
+            CameraPose pose = CameraPose.OrbitDefault(Vector3.zero, 45f);
+            Assert.AreEqual(45f, CameraFrameMath.PlanarYawDegrees(pose.Rotation), 1e-3f, "the planar yaw IS the camera yaw, which is what camera-relative movement is rotated by");
+            Vector3 pivot = new Vector3(0f, combat.pivotHeightMetres, 0f);
+            Assert.AreEqual(combat.distance, Vector3.Distance(pose.Position, pivot), 1e-3f, "the camera orbits the pivot, not the feet");
+            Assert.AreEqual(combat.fieldOfView, pose.FieldOfView, 1e-3f);
             Assert.IsTrue(pose.IsValid);
         }
 
         [Test]
-        public void CursorProjection_CentrePixelHitsTheTarget_AndIsDeterministic()
+        public void CursorProjection_HitsTheFloorAlongTheCameraRay_AndIsDeterministic()
         {
+            // D-024c retires cursor aim as a GAMEPLAY input; the projection is still the ray/plane math ICameraFrame
+            // publishes, so it is still proven here — but the old assertion ("the centre pixel lands on the player")
+            // was a property of a camera aimed at the player's FEET from 17 m, and it is false at eye level.
             Vector3 target = new Vector3(3f, 0f, -2f);
-            CameraPose pose = CameraPose.SpecDefault(target);
+            CameraPose pose = CameraPose.OrbitDefault(target, 30f);
             Vector3 a, b;
             Assert.IsTrue(CameraFrameMath.TryProjectCursorToFloor(in pose, new Vector2(960f, 540f), 0f, out a));
             Assert.IsTrue(CameraFrameMath.TryProjectCursorToFloor(in pose, new Vector2(960f, 540f), 0f, out b));
             Assert.AreEqual(a, b, "same inputs, same output");
-            Assert.AreEqual(target.x, a.x, 1e-3f);
-            Assert.AreEqual(target.z, a.z, 1e-3f);
             Assert.AreEqual(0f, a.y, 1e-6f);
+            Vector3 fwd = pose.Rotation * Vector3.forward; fwd.y = 0f;
+            Vector3 fromCamera = a - pose.Position; fromCamera.y = 0f;
+            Assert.Greater(Vector3.Dot(fromCamera.normalized, fwd.normalized), 0.999f, "the centre pixel lands straight ahead of the camera");
+            Assert.Greater(Vector3.Distance(a, target), 0.5f, "and BEYOND the player, because the camera aims at their chest, not their feet");
             Vector3 right;
             Assert.IsTrue(CameraFrameMath.TryProjectCursorToFloor(in pose, new Vector2(1500f, 540f), 0f, out right));
             Vector3 camRight = pose.Rotation * Vector3.right; camRight.y = 0f;
@@ -129,7 +137,7 @@ namespace Bellwrought.Tests.EditMode.Camera
         [Test]
         public void CursorProjection_FailsWhenRayCannotReachFloor()
         {
-            CameraPose up = new CameraPose(new Vector3(0f, 5f, 0f), Quaternion.Euler(-30f, 0f, 0f), 28f, 16f / 9f, 1920f, 1080f, 1);
+            CameraPose up = new CameraPose(new Vector3(0f, 5f, 0f), Quaternion.Euler(-30f, 0f, 0f), 58f, 16f / 9f, 1920f, 1080f, 1);
             Vector3 hit;
             Assert.IsFalse(CameraFrameMath.TryProjectCursorToFloor(in up, new Vector2(960f, 540f), 0f, out hit));
             CameraPose invalid = new CameraPose(Vector3.zero, Quaternion.identity, 0f, 0f, 0f, 0f, 0);
@@ -137,11 +145,12 @@ namespace Bellwrought.Tests.EditMode.Camera
         }
 
         [Test]
-        public void SafeFrame_TargetInside_FarPointOutside_BehindFalse()
+        public void SafeFrame_PlayerInside_FarPointOutside_BehindFalse()
         {
             Vector3 target = Vector3.zero;
-            CameraPose pose = CameraPose.SpecDefault(target);
-            Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, target, 0.1f));
+            CameraPose pose = CameraPose.OrbitDefault(target);
+            Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, target, 0.1f), "the player's own feet are inside the safe frame at the shipped pose");
+            Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, target + Vector3.up * 1.5f, 0.1f), "and so is their head");
             Assert.IsFalse(CameraFrameMath.IsInSafeFrame(in pose, target + new Vector3(40f, 0f, 0f), 0.1f));
             Vector3 behind = pose.Position - pose.Rotation * Vector3.forward * 5f;
             Assert.IsFalse(CameraFrameMath.IsInSafeFrame(in pose, behind, 0f));
@@ -150,16 +159,17 @@ namespace Bellwrought.Tests.EditMode.Camera
         [Test]
         public void SafeFrame_UltrawideKeepsCentral16x9Band()
         {
-            Vector3 target = Vector3.zero;
-            CameraPose wide = new CameraPose(CameraPose.SpecDefault(target).Position, CameraPose.SpecDefault(target).Rotation, 28f, 21f / 9f, 3440f, 1440f, 1);
+            CameraPose baseline = CameraPose.OrbitDefault(Vector3.zero);
+            CameraPose wide = new CameraPose(baseline.Position, baseline.Rotation, baseline.FieldOfView, 21f / 9f, 3440f, 1440f, 1);
             // A point at 90% of the ultrawide half-width is visible on screen but outside the 16:9 band.
-            float tanHalf = Mathf.Tan(14f * Mathf.Deg2Rad);
-            Vector3 edge = wide.Position + wide.Rotation * new Vector3(0.9f * 17f * tanHalf * wide.Aspect, 0f, 17f);
+            const float Depth = 10f;
+            float tanHalf = Mathf.Tan(wide.FieldOfView * 0.5f * Mathf.Deg2Rad);
+            Vector3 edge = wide.Position + wide.Rotation * new Vector3(0.9f * Depth * tanHalf * wide.Aspect, 0f, Depth);
             Vector2 ndc;
             Assert.IsTrue(CameraFrameMath.TryProject(in wide, edge, out ndc));
             Assert.AreEqual(0.9f, ndc.x, 1e-3f);
             Assert.IsFalse(CameraFrameMath.IsInSafeFrame(in wide, edge, 0f), "outside the 16:9 band on a 21:9 display");
-            Vector3 inner = wide.Position + wide.Rotation * new Vector3(0.6f * 17f * tanHalf * wide.Aspect, 0f, 17f);
+            Vector3 inner = wide.Position + wide.Rotation * new Vector3(0.6f * Depth * tanHalf * wide.Aspect, 0f, Depth);
             Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in wide, inner, 0f), "60% of 21:9 half-width is inside the 16:9 band (76%)");
         }
     }
@@ -223,13 +233,23 @@ namespace Bellwrought.Tests.EditMode.Camera
             }
             Assert.AreEqual(0f, all[(int)CameraMode.Death].shakeBudgetScale, "no shake on the death beat");
             Assert.IsFalse(all[(int)CameraMode.BossTransition].uiVisible);
-            // Fix wave 2: useGroupFraming/framingSize are gone with CinemachineGroupFraming. A lock composes on the pair's
-            // centre and may dolly inside its zoom range; the free camera keeps the player's feet as its preference.
-            Assert.IsTrue(all[(int)CameraMode.HardLockCombat].preferPairCentre);
-            Assert.IsTrue(all[(int)CameraMode.HardLockCombat].allowDolly);
-            Assert.IsFalse(all[(int)CameraMode.FreeCombat].preferPairCentre);
+            // Wave E: the group-framing flags are gone with the target group. What a mode declares now is how much
+            // authority a lock has over the yaw (D-024d) and whether the player drives the camera at all.
+            Assert.AreEqual(1f, all[(int)CameraMode.HardLockCombat].lockYawWeight, 1e-6f, "a hard lock owns the yaw outright");
+            Assert.AreEqual(0f, all[(int)CameraMode.FreeCombat].lockYawWeight, 1e-6f, "a free camera is never pulled");
+            Assert.Greater(all[(int)CameraMode.SoftLockCombat].lockYawWeight, 0f, "soft lock assists");
+            Assert.Less(all[(int)CameraMode.SoftLockCombat].lockYawWeight, 1f, "but never takes the stick");
             for (int i = 0; i < all.Length; i++)
-                Assert.IsTrue(all[i].hudSafe || !CameraModeRules.IsCombat((CameraMode)i), "every combat mode reserves the HUD band");
+            {
+                CameraMode m = (CameraMode)i;
+                if (CameraModeRules.IsCombat(m) || m == CameraMode.Hub || m == CameraMode.PracticeReplay)
+                    Assert.IsTrue(all[i].playerControlled, m + " is a mode the player is playing in; they drive the camera");
+                else
+                    Assert.IsFalse(all[i].playerControlled, m + " is a cinematic beat; the player does not drive it");
+                Assert.IsTrue(all[i].collision || !CameraModeRules.IsCombat(m), "every combat mode collides");
+            }
+            Assert.IsTrue(all[(int)CameraMode.Hub].allowZoom, "O-D1 survives: the cloister keeps its dolly");
+            Assert.IsFalse(all[(int)CameraMode.FreeCombat].allowZoom, "a fight does not (DS3 has no combat zoom)");
         }
     }
 }

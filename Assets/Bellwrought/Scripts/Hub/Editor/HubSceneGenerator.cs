@@ -32,7 +32,6 @@ namespace Bellwrought.Hub.Editor
 {
     using Camera = UnityEngine.Camera;
     using CameraRigRoot = Bellwrought.Camera.CameraRigRoot;
-    using CameraModeService = Bellwrought.Camera.CameraModeService;
 
     public static class HubSceneGenerator
     {
@@ -49,6 +48,21 @@ namespace Bellwrought.Hub.Editor
         /// splitting the leaf and hiding its inscription. The preview render is what caught it.
         /// </summary>
         private const float ColumnAngleOffset = 15f;
+
+        // ---- camera collision (D-024a / E1 §2). Two things were measured for a 19 m arm and do not survive a 4.5 m
+        // one. First, HEIGHT: every proxy was as tall as the thing it stood for (a 3.6 m wall, a 4.8 m door), and the
+        // hub camera reaches 6.87 m dollied out at the look-down limit, so it simply rides over the top of the proxy
+        // and out through the geometry. Second, the COLONNADE, which was deliberately excluded with correct reasoning
+        // for a camera that never entered the ring: "its columns are 0.68 m across at 12.6 m and the ray crosses one
+        // for a fraction of a second". A 4.5 m camera stands INSIDE the 12.6 m ring whenever the player is near a
+        // wall, which is most of the time they are walking to a Warden Door, so the column is not a sliver on the ray
+        // any more - it is between the camera and the player at point-blank range.
+        /// <summary>Top of every camera proxy. The hub camera's maximum is 6.87 m (E1); 7.3 m clears it with margin.</summary>
+        private const float CameraProxyTop = 7.3f;
+        /// <summary>Bottom of every camera proxy, below the floor: a 0.25 m spherecast must not pass underneath.</summary>
+        private const float CameraProxyBottom = -0.6f;
+        private const float CameraProxyHeight = CameraProxyTop - CameraProxyBottom;
+        private static float CameraProxyCentreY { get { return CameraProxyBottom + CameraProxyHeight * 0.5f; } }
 
         private sealed class Build
         {
@@ -240,8 +254,8 @@ namespace Bellwrought.Hub.Editor
                 if (solid >= 0) w.layer = solid;
                 Static(w);
                 CameraBlocker(blockers, "WallBlocker_" + i.ToString("00"),
-                    CloisterLayout.OnCircle(deg, CloisterLayout.WallRadius) + Vector3.up * (CloisterLayout.WallHeight * 0.5f),
-                    new Vector3(segLength * 1.04f, CloisterLayout.WallHeight, 0.55f), deg);
+                    CloisterLayout.OnCircle(deg, CloisterLayout.WallRadius) + Vector3.up * CameraProxyCentreY,
+                    new Vector3(segLength * 1.08f, CameraProxyHeight, 0.55f), deg);
             }
 
             // colonnade: twelve columns between the door bays and the inner stations, plus the architrave they carry
@@ -259,6 +273,11 @@ namespace Bellwrought.Hub.Editor
                     CloisterLayout.OnCircle(deg, CloisterLayout.ColonnadeRadius) + Vector3.up * (CloisterLayout.ColumnHeight + 0.14f),
                     new Vector3(0.95f, 0.28f, 0.95f), deg, b.Mat.Stone);
                 Static(cap);
+                // D-024a: the camera now stands inside this ring. One box per column, sized to the capital rather than
+                // the shaft so the proxy is never narrower than the thing the player can see.
+                CameraBlocker(blockers, "ColumnBlocker_" + Mathf.RoundToInt(deg),
+                    CloisterLayout.OnCircle(deg, CloisterLayout.ColonnadeRadius) + Vector3.up * CameraProxyCentreY,
+                    new Vector3(0.98f, CameraProxyHeight, 0.98f), deg);
             }
             // architrave: a low ring beam on the capitals — a silhouette line above the doors, ≥ 0.12 m thick (D-016)
             int beams = 36;
@@ -287,8 +306,10 @@ namespace Bellwrought.Hub.Editor
         /// perimeter wall and the Warden Door assemblies.
         /// </para>
         /// <para>
-        /// The colonnade is deliberately NOT a blocker. Its columns are 0.68 m across at 12.6 m and the ray crosses one for
-        /// a fraction of a second; resolving that would move the camera more than the sliver ever hid.
+        /// The colonnade WAS deliberately excluded, on the reasoning that "its columns are 0.68 m across at 12.6 m and
+        /// the ray crosses one for a fraction of a second; resolving that would move the camera more than the sliver
+        /// ever hid". That was correct for a 19 m camera outside the ring and is wrong for a 4.5 m camera inside it
+        /// (D-024a), so the columns are now proxies like everything else. See <see cref="CameraProxyTop"/>.
         /// </para>
         /// </summary>
         private static GameObject NewCameraBlockerGroup(ContentContext ctx, Transform parent)
@@ -323,18 +344,24 @@ namespace Bellwrought.Hub.Editor
 
         // ---------------------------------------------------------------- lighting (D-016)
 
+        /// <summary>Bearing the key light TRAVELS toward. The sun is therefore at this + 180, which is the sky's glow.</summary>
+        private const float HubKeyAzimuthDegrees = 155f;
+
         private static void BuildLighting(ContentContext ctx, Build b)
         {
             GameObject lighting = new GameObject("Lighting");
-            Light key = DirectionalLight(lighting.transform, "Key", new Vector3(46f, 155f, 0f), Hex(0xFFE2B8), HubPalette.KeyIntensity, LightShadows.Soft);
+            Light key = DirectionalLight(lighting.transform, "Key", new Vector3(46f, HubKeyAzimuthDegrees, 0f), Hex(0xFFE2B8), HubPalette.KeyIntensity, LightShadows.Soft);
             key.shadowStrength = HubPalette.KeyShadowStrength;
             DirectionalLight(lighting.transform, "Fill", new Vector3(28f, 40f, 0f), Hex(0x9DB4D6), HubPalette.FillIntensity, LightShadows.None);
             DirectionalLight(lighting.transform, "Rim", new Vector3(18f, 335f, 0f), Hex(0xE8F0FF), HubPalette.RimIntensity, LightShadows.None);
             RenderSettings.sun = key;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = HubPalette.Ambient;
-            RenderSettings.skybox = null;
-            RenderSettings.fog = false;
+            // R-043: the cloister had no skybox at all and photographed as flat (0.192, 0.302, 0.475) above its 3.6 m
+            // wall - the worse of the two rooms, because Morrowfang at least carried Unity's stock skybox. The sky's
+            // horizon glow is authored to the key's own bearing (the key travels toward 155 deg, so the sun is at
+            // 335 deg) so the light in the room and the light in the sky agree. ApplySky also sets flat ambient.
+            SkyGenerator.ApplySky(ctx, Label, SkyRoom.Cloister, HubPalette.Ambient, HubKeyAzimuthDegrees + 180f);
+            GameObject distance = new GameObject("Distance");
+            SkyGenerator.BuildBackdrop(ctx, Label, distance.transform, SkyRoom.Cloister);
 
             // The one realtime point light in the cloister: the Bell's own glow, so the centre reads as the subject.
             GameObject bellLightGo = new GameObject("BellLight");
@@ -621,8 +648,8 @@ namespace Bellwrought.Hub.Editor
 
                 // One box across leaf + jambs + lintel: the camera does not need the door modelled, only kept out of it.
                 CameraBlocker(blockers, "DoorBlocker_" + e.SceneId,
-                    p.Prop + Vector3.up * ((CloisterLayout.DoorHeight + 0.80f) * 0.5f),
-                    new Vector3(CloisterLayout.DoorWidth + 1.04f, CloisterLayout.DoorHeight + 0.80f, 0.90f), p.AngleDegrees);
+                    p.Prop + Vector3.up * CameraProxyCentreY,
+                    new Vector3(CloisterLayout.DoorWidth + 1.04f, CameraProxyHeight, 0.90f), p.AngleDegrees);
             }
         }
 
@@ -644,14 +671,14 @@ namespace Bellwrought.Hub.Editor
             // The Bell's prop is a 1.1 m plinth at the origin: 55% of the gap would stand the stone in the plinth.
             float minimumGap = p.Kind == StationKind.SilentBell ? CloisterLayout.BellPlinthRadius + 0.75f : 0f;
             Vector3 position = StationPlaque.PositionFor(p.Prop, p.Reach, minimumGap);
-            // The lean is unchanged and was never the problem: a face normal 55° above horizontal under a 52° camera pitch
-            // reads at dot 0.999. The YAW was. Authoring it at PropYaw pointed every stone at the cloister CENTRE while the
-            // camera sits at one fixed azimuth, so the near south-west arc went nearly edge-on and the 0.15 m title fell
-            // from 14.6 rendered px (Echo Ledger) to 1.9 (Return Plinth) — a blank slab, which is what the "signs are out
-            // of view oddly" report looks like from inside the cloister.
-            // The stone is now authored facing the camera's azimuth, and StationPlaque turns it on its post to keep facing
-            // it through the hub's free orbit (D-3, O-D1). The post below stays on the placement's own yaw.
-            Quaternion rotation = Quaternion.Euler(StationPlaque.DefaultLeanDegrees, CameraModeService.DefaultArenaYawDegrees + 180f, 0f);
+            // D-024a returns the authored yaw to the placement's own inward facing, which is where the player stands to
+            // read it. Wave D had authored every stone at the ONE fixed camera azimuth and billboarded all sixteen,
+            // because with a fixed camera the near south-west arc went edge-on and the 0.15 m title fell from 14.6
+            // rendered px (Echo Ledger) to 1.9 (Return Plinth). At a 4.5 m orbit the player stands in front of the
+            // stone they are reading and the camera is behind the player, so PropYaw IS face-on whenever it matters -
+            // and StationPlaque now turns only the focused stone, so a fast orbit no longer drags sixteen slabs with
+            // it. The lean also moves, from -55 to -20; see StationPlaque.DefaultLeanDegrees for that measurement.
+            Quaternion rotation = Quaternion.Euler(StationPlaque.DefaultLeanDegrees, p.PropYaw, 0f);
 
             // A post from the floor to the stone, so the inscription reads as mounted rather than floating (the first
             // render showed blank slabs hanging in the air). It is a child of the station, not of the tilted plaque.
@@ -687,7 +714,7 @@ namespace Bellwrought.Hub.Editor
                 new Color(1.00f, 0.82f, 0.45f, 1f), TextAlignmentOptions.Top, 0.75f);
 
             StationPlaque plaque = plaqueGo.AddComponent<StationPlaque>();
-            plaque.Configure(station, title, status, prompt, glow, StationPlaque.DefaultLeanDegrees, true);
+            plaque.Configure(station, title, status, prompt, glow, StationPlaque.DefaultLeanDegrees, true, p.PropYaw);
             // Wired, not resolved through Camera.main: the Title scene also tags a MainCamera, and a plaque that picks
             // the wrong camera turns its face to a wall.
             if (b.FacingCamera != null) plaque.SetFacingCamera(b.FacingCamera);

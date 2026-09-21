@@ -84,6 +84,13 @@ namespace Bellwrought.Player
 
         // held values polled once per tick
         public Vector3 MoveWorld { get; private set; }
+        /// <summary>
+        /// D-024c: the held aim channel is dead. There is no continuous aim device left to poll - <c>PollHeld</c> reports
+        /// zero for it - so this never updates from live input and nothing in Bellwrought.Player reads it. Facing, attack
+        /// correction, soft-lock, hard-lock picking, the dodge fallback and both weapon arts all come from MoveWorld
+        /// (already camera-relative) or from the lock. The one surviving direction is the target-switch gesture, and that
+        /// arrives per-intent, not held: see <see cref="TargetSwitchDirection"/>.
+        /// </summary>
         public Vector3 AimWorld { get; private set; }
         public bool GuardHeld { get; private set; }
         public bool HeavyHeld { get; private set; }
@@ -93,6 +100,14 @@ namespace Bellwrought.Player
         // immediate (unbuffered) actions for the current tick
         public bool HardLockPressed { get; private set; }
         public bool TargetSwitchPressed { get; private set; }
+        /// <summary>
+        /// D-024c: the direction of the target-switch gesture itself - the wheel's +/- camera-right, or the right-stick
+        /// flick's own heading - carried on the TargetSwitch intent and on no other. It is planar and normalised, and it
+        /// is zero when the switch carried no direction (a scripted press, a keyboard binding). It must NOT be confused
+        /// with where the player is walking: a flick to the right means "the target to my right", whatever my feet are
+        /// doing. Lives for exactly the tick <see cref="TargetSwitchPressed"/> is true.
+        /// </summary>
+        public Vector3 TargetSwitchDirection { get; private set; }
         public bool InteractPressed { get; private set; }
         // There is deliberately no PausePressed. Pause cannot be read from the tick buffer: at Time.timeScale 0 no tick
         // runs, so a tick-read flag could set pause and could never clear it (Docs/WaveD/PLAYABLE_SPEC.md D-2). Pause is
@@ -118,6 +133,7 @@ namespace Bellwrought.Player
         {
             _now = tick;
             HardLockPressed = false; TargetSwitchPressed = false; InteractPressed = false;
+            TargetSwitchDirection = Vector3.zero;
             Span<InputIntent> chunk = stackalloc InputIntent[DrainChunk];
             int guard = 0;
             while (guard++ < 8)
@@ -158,7 +174,16 @@ namespace Bellwrought.Player
             switch (intent.Action)
             {
                 case PlayerAction.HardLock: HardLockPressed = true; return;
-                case PlayerAction.TargetSwitch: TargetSwitchPressed = true; return;
+                case PlayerAction.TargetSwitch:
+                {
+                    TargetSwitchPressed = true;
+                    // E2 delivers the gesture's own heading on this intent and on no other (IntentQueue: the wheel's
+                    // +/- camera-right, or the flick's heading). Rename-safe: this is the only read of it in Player.
+                    Vector3 direction = intent.AimWorld;
+                    direction.y = 0f;
+                    TargetSwitchDirection = direction.sqrMagnitude > 1e-6f ? direction.normalized : Vector3.zero;
+                    return;
+                }
                 case PlayerAction.Interact: InteractPressed = true; return;
                 case PlayerAction.Pause: return; // off-tick only; see the note on the immediate-action block above
             }

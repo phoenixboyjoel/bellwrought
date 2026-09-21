@@ -82,10 +82,10 @@ namespace Bellwrought.Input.Editor
             {
                 string[] required =
                 {
-                    InputActionNames.Move, InputActionNames.Aim, InputActionNames.AimPointer, InputActionNames.Light, InputActionNames.Heavy,
+                    InputActionNames.Move, InputActionNames.Look, InputActionNames.LookDelta, InputActionNames.Light, InputActionNames.Heavy,
                     InputActionNames.Guard, InputActionNames.Dodge, InputActionNames.HardLock, InputActionNames.TargetSwitch, InputActionNames.WeaponArt,
                     InputActionNames.Utility, InputActionNames.Phial, InputActionNames.Interact, InputActionNames.WeaponSwitch, InputActionNames.Records,
-                    InputActionNames.Pause
+                    InputActionNames.Pause, InputActionNames.CameraZoom, InputActionNames.CameraRecenter
                 };
                 for (int i = 0; i < required.Length; i++)
                     if (gameplay.FindAction(required[i], false) == null) problems.Add("Gameplay action missing: " + required[i]);

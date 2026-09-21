@@ -15,6 +15,8 @@ namespace Bellwrought.Presentation
         public static readonly int StrafeX = Animator.StringToHash("StrafeX");
         public static readonly int StrafeY = Animator.StringToHash("StrafeY");
         public static readonly int Locked = Animator.StringToHash("Locked");
+        /// <summary>D-024f: the locomotion state's speed multiplier (the clips.json no-foot-slide rule). Mirrors Bellwrought.Player.PlayerLocomotion.ParamLocomotionRate.</summary>
+        public static readonly int LocomotionRate = Animator.StringToHash("LocomotionRate");
         public static readonly int ChargeFraction = Animator.StringToHash("ChargeFraction");
         public static readonly int Hurt = Animator.StringToHash("Hurt");
         public static readonly int Break = Animator.StringToHash("Break");

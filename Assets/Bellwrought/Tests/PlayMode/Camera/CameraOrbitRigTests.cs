@@ -1,6 +1,7 @@
-// Bellwrought.Tests.PlayMode.Camera — the orbit on the real rig (O-D1, Wave D). EditMode proves the arithmetic; this
-// proves the built object does what the arithmetic assumed: CM_Hub actually carries a deoccluder, the yaw offset really
-// reaches the CinemachineCamera transform, the hub wraps while a fight clamps, and SettingsData.camera reaches the rig.
+// Bellwrought.Tests.PlayMode.Camera — the orbit on the real rig (D-024a/D-024d, Wave E). EditMode proves the
+// arithmetic; this proves the BUILT OBJECT does what the arithmetic assumed: the solved pose reaches the live
+// CinemachineCamera, the vcams carry no Body component that could fight it, yaw and pitch both reach the camera, a hard
+// lock swings the camera onto the target, and SettingsData.camera reaches the rig.
 using System.Collections;
 using Bellwrought.Camera;
 using Bellwrought.Core;
@@ -52,55 +53,102 @@ namespace Bellwrought.Tests.PlayMode.Camera
         }
 
         [Test]
-        public void HubCameraHasADeoccluder_SoItsCollisionFlagIsNotALie()
+        public void EveryVcamCarriesNoBodyComponent_SoTheSolvedPoseIsThePoseThatRenders()
         {
-            CinemachineCamera hub = Find(_rigGo, CameraRigRoot.HubCameraName);
-            Assert.IsNotNull(hub, "CM_Hub must exist");
-            CinemachineDeoccluder deocc;
-            Assert.IsTrue(hub.TryGetComponent(out deocc),
-                "CM_Hub shipped without a deoccluder while its profile said collision = true — a silent no-op (D-3)");
-            Assert.AreEqual(CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PreserveCameraDistance,
-                deocc.AvoidObstacles.Strategy,
-                "the hub resolves by holding the distance: a pull-forward at the south-west door is a 15 m lurch");
-            Assert.Greater(deocc.AvoidObstacles.MinimumOcclusionTime, 0f, "a one-frame sliver must not move the hub camera");
+            // The whole D-024b inversion rests on this. CinemachineCamera reads its own transform as the camera state
+            // when no Body component is present (CinemachineVirtualCameraBase.PullStateFromVirtualCamera); add a
+            // composer back and it would overwrite the orbit every frame with a position derived from the rotation,
+            // which is precisely the camera this wave replaced.
+            string[] names = { CameraRigRoot.LabCameraName, CameraRigRoot.ArenaCameraName, CameraRigRoot.HubCameraName };
+            for (int i = 0; i < names.Length; i++)
+            {
+                CinemachineCamera cam = Find(_rigGo, names[i]);
+                Assert.IsNotNull(cam, names[i] + " must exist");
+                CinemachinePositionComposer composer;
+                Assert.IsFalse(cam.TryGetComponent(out composer), names[i] + " must carry no CinemachinePositionComposer");
+                CinemachineGroupFraming framing;
+                Assert.IsFalse(cam.TryGetComponent(out framing), names[i] + " must carry no CinemachineGroupFraming");
+                Assert.IsNotNull(cam.Target.TrackingTarget, names[i] + " still needs a tracking target: it is what the deoccluder protects");
+                Assert.AreEqual(CameraRigRoot.OrbitPivotName, cam.Target.TrackingTarget.name);
+            }
+        }
 
-            CinemachineCamera arena = Find(_rigGo, CameraRigRoot.ArenaCameraName);
-            CinemachineDeoccluder arenaDeocc;
-            Assert.IsTrue(arena.TryGetComponent(out arenaDeocc));
-            Assert.AreEqual(CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward,
-                arenaDeocc.AvoidObstacles.Strategy,
-                "the arena keeps the authored pull-forward: its wall is 2.4 m and the boss's gate reads the resulting pose (R-033)");
-
+        [Test]
+        public void EveryVcamDeoccludesByPullingForward_BecauseFourMetresIsNotNineteen()
+        {
             int layer = LayerMask.NameToLayer(LayerNames.CameraCollision);
             Assert.GreaterOrEqual(layer, 0, "the CameraCollision layer must exist in TagManager");
-            Assert.AreNotEqual(0, (int)deocc.CollideAgainst, "and the hub deoccluder must actually be pointed at it");
+            string[] names = { CameraRigRoot.LabCameraName, CameraRigRoot.ArenaCameraName, CameraRigRoot.HubCameraName };
+            for (int i = 0; i < names.Length; i++)
+            {
+                CinemachineDeoccluder deocc;
+                Assert.IsTrue(Find(_rigGo, names[i]).TryGetComponent(out deocc), names[i] + " must have a deoccluder, or its profile's collision flag is a lie");
+                Assert.AreEqual(CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward,
+                    deocc.AvoidObstacles.Strategy,
+                    names[i] + ": at 4 m a pull-forward is what every soulslike does when you back into a wall. The hub's "
+                    + "PreserveCameraDistance was measured against a 19 m arm and does not survive the distance it was measured at.");
+                Assert.AreNotEqual(0, (int)deocc.CollideAgainst, names[i] + " deoccluder must actually be pointed at the layer");
+                Assert.Greater(deocc.AvoidObstacles.CameraRadius, 0f, names[i] + ": the cast needs a radius, and E5's proxies are inflated by it");
+                Assert.AreEqual(0f, deocc.AvoidObstacles.DampingWhenOccluded, 1e-6f, names[i] + ": get out of the wall on the frame you enter it");
+            }
         }
 
         [UnityTest]
-        public IEnumerator HubOrbit_TurnsTheLiveCamera_AndRecenterBringsItBack()
+        public IEnumerator TheSolvedPoseReachesTheLiveCamera_AtEveryYaw()
         {
-            _rig.SetContext(CameraContext.Hub);
+            _rig.SetContext(CameraContext.Arena);
             yield return null;
-            CinemachineCamera hub = Find(_rigGo, CameraRigRoot.HubCameraName);
-            float authored = CameraFrameMath.PlanarYawDegrees(hub.transform.rotation);
+            CameraModeService modes = _rig.Modes;
+            CameraModeProfile p = modes.ProfileFor(CameraMode.FreeCombat);
 
-            _rig.SetOrbit(90f);
-            yield return null;
-            float orbited = CameraFrameMath.PlanarYawDegrees(hub.transform.rotation);
-            Assert.AreEqual(90f, Mathf.DeltaAngle(authored, orbited), 1.5f, "a hub orbit must reach the live vcam's rotation");
-            Assert.AreEqual(90f, _rig.OrbitYawDegrees, 1e-2f);
-            Assert.AreEqual(180f, _rig.OrbitLimitDegrees, 1e-2f, "the hub orbit is free");
-
-            // Seconds, not frames: a batchmode PlayMode run renders far faster than real time, so a frame count buys
-            // almost no game time and the ease looks broken when it is only starved.
-            _rig.Recenter();
-            yield return new WaitForSeconds(5f);
-            Assert.AreEqual(0f, _rig.OrbitYawDegrees, 0.05f, "recenter must return the camera to the authored angle");
-            Assert.AreEqual(authored, CameraFrameMath.PlanarYawDegrees(hub.transform.rotation), 1.5f);
+            for (float yaw = -150f; yaw <= 150f; yaw += 60f)
+            {
+                _rig.SetOrbit(yaw);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(0f, Mathf.DeltaAngle(yaw, _rig.CameraFrame.PlanarYawDegrees), 1.5f,
+                    "the camera's planar yaw is what movement is rotated by; it must be the yaw that was asked for");
+                Vector3 pivot = _player.transform.position + Vector3.up * p.pivotHeightMetres;
+                float radius = Vector3.Distance(_rig.OutputCamera.transform.position, pivot);
+                Assert.AreEqual(p.distance, radius, 0.15f, "the camera orbits the pivot at the profile's radius (yaw " + yaw + ")");
+                Assert.AreEqual(p.fieldOfView, _rig.OutputCamera.fieldOfView, 0.5f);
+            }
         }
 
         [UnityTest]
-        public IEnumerator HubZoom_MovesTheDolly_InsideTheBand()
+        public IEnumerator PitchReachesTheCamera_AndStopsAtTheBand()
+        {
+            _rig.SetContext(CameraContext.Arena);
+            yield return null;
+            float lowPitch, highPitch;
+
+            _rig.SetPitch(0f);
+            yield return null; yield return null;
+            float level = _rig.OutputCamera.transform.position.y;
+            lowPitch = _rig.OrbitPitchDegrees;
+
+            _rig.SetPitch(50f);
+            yield return null; yield return null;
+            float raised = _rig.OutputCamera.transform.position.y;
+            highPitch = _rig.OrbitPitchDegrees;
+
+            Assert.AreEqual(0f, lowPitch, 1e-3f);
+            Assert.AreEqual(50f, highPitch, 1e-3f);
+            Assert.Greater(raised, level + 1f, "looking down lifts the camera; this axis did not exist before Wave E");
+
+            _rig.SetPitch(-90f);
+            yield return null;
+            Assert.AreEqual(_rig.PitchMinDegrees, _rig.OrbitPitchDegrees, 1e-3f, "clamped at the look-up limit");
+            Assert.GreaterOrEqual(_rig.OutputCamera.transform.position.y, _player.transform.position.y,
+                "and the camera never ends up underground");
+
+            _rig.SetPitch(200f);
+            yield return null;
+            Assert.AreEqual(_rig.PitchMaxDegrees, _rig.OrbitPitchDegrees, 1e-3f, "clamped at the look-down limit");
+        }
+
+        [UnityTest]
+        public IEnumerator HubZoom_MovesTheRadius_InsideTheBand_AndDoesNotDriftBack()
         {
             _rig.SetContext(CameraContext.Hub);
             yield return null;
@@ -109,17 +157,19 @@ namespace Bellwrought.Tests.PlayMode.Camera
 
             modes.SetZoomBias(1f);
             yield return null;
-            Assert.AreEqual(hub.zoomMax, modes.BiasedDistance, 0.01f, "dolly +1 is the far end of the hub band");
+            Assert.AreEqual(hub.zoomMax, modes.OrbitRadiusMetres, 0.01f, "dolly +1 is the far end of the hub band");
             modes.SetZoomBias(-1f);
             yield return null;
-            Assert.AreEqual(hub.zoomMin, modes.BiasedDistance, 0.01f);
-            modes.SetZoomBias(0f);
-            yield return null;
-            Assert.AreEqual(hub.distance, modes.BiasedDistance, 0.01f, "and 0 is the authored distance");
+            Assert.AreEqual(hub.zoomMin, modes.OrbitRadiusMetres, 0.01f);
+            modes.SetZoomBias(0.5f);
+
+            // O-D1: the cloister does not auto-recentre, so the dolly the player chose survives standing still.
+            yield return new WaitForSeconds(3f);
+            Assert.AreEqual(0.5f, modes.ZoomBias, 0.01f, "a hub dolly that undid itself the moment you stopped walking would be useless");
         }
 
         [UnityTest]
-        public IEnumerator CombatClampsTheOrbit_AndTheHubOffsetDoesNotFollowThePlayerThroughTheDoor()
+        public IEnumerator CombatEasesBackBehindThePlayer_AndTheRoomChangeReSeatsTheCamera()
         {
             _rig.SetContext(CameraContext.Hub);
             _rig.SetOrbit(170f);
@@ -128,31 +178,42 @@ namespace Bellwrought.Tests.PlayMode.Camera
 
             _rig.SetContext(CameraContext.Arena);
             yield return null;
-            Assert.AreEqual(0f, _rig.OrbitYawDegrees, 1e-2f, "a context change is a new room; the orbit does not follow");
-            Assert.AreEqual(CameraModeProfile.CombatOrbitAllowanceDegrees, _rig.OrbitLimitDegrees, 1e-2f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _rig.OrbitYawDegrees), 1.5f,
+                "a context change is a new room: the camera is re-seated behind the player, not carried through the door");
 
-            _rig.SetOrbit(90f);
+            _rig.SetOrbit(120f);
             yield return null;
-            Assert.AreEqual(CameraModeProfile.CombatOrbitAllowanceDegrees, _rig.OrbitYawDegrees, 1e-2f,
-                "a fight bounds the request to the profile's allowance");
+            Assert.AreEqual(120f, _rig.OrbitYawDegrees, 1e-2f, "a fight has no yaw bound at all any more; the whole circle is the player's");
+
+            yield return new WaitForSeconds(5f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _rig.OrbitYawDegrees), 1.5f, "and it drifts back behind the player once they stop pushing");
+            Assert.AreEqual(_rig.Modes.ProfileFor(CameraMode.FreeCombat).restPitchDegrees, _rig.OrbitPitchDegrees, 1.5f);
         }
 
         [UnityTest]
-        public IEnumerator CombatOrbitEasesBack_AndTheGovernorNeverExceedsTheRequest()
+        public IEnumerator HardLock_SwingsTheCameraOntoTheTarget()
         {
             _rig.SetContext(CameraContext.Arena);
             CameraModeService modes = _rig.Modes;
-            modes.RegisterLockTarget(new CombatantId(7), _boss.transform);
+            CombatantId bossId = new CombatantId(7);
+            modes.RegisterLockTarget(bossId, _boss.transform);
+            _rig.SetOrbit(150f);                       // pointed away from a boss due north
             yield return null;
 
-            modes.SetOrbit(CameraModeProfile.CombatOrbitAllowanceDegrees);
-            yield return null;
-            Assert.LessOrEqual(Mathf.Abs(modes.AppliedOrbitYawDegrees), CameraModeProfile.CombatOrbitAllowanceDegrees + 1e-3f,
-                "the governor may reduce the request, never enlarge it");
+            _driver.Publisher.Publish(new LockChanged(_driver.Clock.Tick, bossId, true, LockChangeReason.Toggle));
+            yield return new WaitForSeconds(1f);
 
-            yield return new WaitForSeconds(5f);
-            Assert.AreEqual(0f, modes.OrbitYawDegrees, 0.05f, "combat eases back behind the player (O-D1)");
-            Assert.AreEqual(0f, modes.AppliedOrbitYawDegrees, 0.05f);
+            Assert.AreEqual(CameraMode.HardLockCombat, modes.Current);
+            float bearing = CameraOrbitSolver.LockYawDegrees(_player.transform.position,
+                modes.ProfileFor(CameraMode.HardLockCombat).pivotHeightMetres, _boss.transform.position);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(bearing, _rig.OrbitYawDegrees), 2f,
+                "D-024d: the lock press has to MOVE the camera. Cycle 1 filed 'hard lock does nothing visible' because it only shifted a framing midpoint.");
+            Assert.IsTrue(_rig.CameraFrameQuery.IsInSafeFrame(_boss.transform.position, 0.06f), "and the target ends up in the frame");
+
+            // While locked the stick is the target switch, not the camera.
+            _rig.SetOrbit(10f);
+            yield return null;
+            Assert.AreEqual(0f, Mathf.DeltaAngle(bearing, _rig.OrbitYawDegrees), 2f);
         }
 
         [UnityTest]
@@ -164,6 +225,7 @@ namespace Bellwrought.Tests.PlayMode.Camera
             settings.NormalizeSections();
             settings.camera.cameraShakePercent = 0;
             settings.camera.invertX = true;
+            settings.camera.invertY = true;
             settings.camera.mouseSensitivity = 2f;
             settings.camera.autoRecenter = false;
             _rig.ApplyCameraSettings(settings);
@@ -172,13 +234,15 @@ namespace Bellwrought.Tests.PlayMode.Camera
             Assert.AreEqual(0f, _rig.Impulses.Budget.Scale, 1e-4f,
                 "camera shake 0% must zero the impulse budget — SettingsData.camera.cameraShakePercent had no consumer at all before Wave D");
 
-            // invertX and mouseSensitivity are consumed on the input path, not the absolute setter.
+            // invertX/invertY and mouseSensitivity are consumed on the input path, not the absolute setters.
             _rig.SetOrbit(0f);
-            _rig.OrbitFromInput(new Vector2(10f, 0f), true, 0.016f);
+            _rig.SetPitch(20f);
+            _rig.OrbitFromInput(new Vector2(10f, 10f), true, 0.016f);
             yield return null;
-            float expected = -10f * CameraModeService.MouseOrbitDegreesPerUnit * 2f; // inverted, double sensitivity
-            Assert.AreEqual(expected, _rig.OrbitYawDegrees, 1e-3f,
-                "OrbitFromInput is the path that reads mouseSensitivity and invertX");
+            float expectedYaw = -10f * CameraModeService.MouseOrbitDegreesPerUnit * 2f;              // inverted, double sensitivity
+            float expectedPitch = 20f + 10f * CameraModeService.MousePitchDegreesPerUnit * 2f;       // invertY flips it back to "down"
+            Assert.AreEqual(expectedYaw, _rig.OrbitYawDegrees, 1e-3f, "OrbitFromInput is the path that reads mouseSensitivity and invertX");
+            Assert.AreEqual(expectedPitch, _rig.OrbitPitchDegrees, 1e-3f, "and look.y is the pitch axis now (invertY applies to it)");
         }
     }
 }

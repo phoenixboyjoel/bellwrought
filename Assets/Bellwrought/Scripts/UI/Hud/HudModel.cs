@@ -81,6 +81,26 @@ namespace Bellwrought.Presentation
         public CombatantId LockedTarget { get; private set; }
         public LockChangeReason LockReason { get; private set; }
 
+        // ---- commitment (R-049). Lane E4 deleted the rule that stopped the boss attacking while it was off camera,
+        // because under a free orbit camera that rule was a switch the player held. What it owes back is the ability to
+        // tell, WITHOUT seeing the boss, that it has committed to a swing. TelegraphStarted is published at tell start
+        // with the branch already frozen (A4 §3.2), so this is the honest window and not a guess. It closes on the
+        // boss's own HitboxDeactivated, on a Break, on death, or on a timeout - a dropped event must not leave the
+        // marker permanently claiming danger.
+        /// <summary>Ticks after which a telegraph with no closing event is assumed over (no boss tell is this long).</summary>
+        public const int CommitTimeoutTicks = 300;   // 5 s at 60 Hz
+        private bool _committed;
+        public long CommitOpenedTick { get; private set; } = -1;
+        /// <summary>Cue id of the telegraph that opened the window; "" when closed. The caption line uses the same id.</summary>
+        public string CommitCueId { get; private set; } = "";
+        public CueSeverity CommitSeverity { get; private set; }
+        /// <summary>True while the target has committed to an attack at <paramref name="tick"/>. Pure; the view calls it per frame.</summary>
+        public bool CommittedAt(long tick)
+        {
+            if (!_committed || CommitOpenedTick < 0) return false;
+            return tick - CommitOpenedTick < CommitTimeoutTicks;
+        }
+
         /// <summary>Incremented on every state change; the view redraws only when it moves.</summary>
         public int Version { get; private set; }
         public CombatantId PlayerId => _playerId;
@@ -112,6 +132,7 @@ namespace Bellwrought.Presentation
                 events.Subscribe<PhaseTransitionEnded>(OnPhaseEnded),
                 events.Subscribe<Died>(OnDied),
                 events.Subscribe<TelegraphStarted>(OnTelegraph),
+                events.Subscribe<HitboxDeactivated>(OnHitboxDeactivated),
                 events.Subscribe<LockChanged>(OnLockChanged),
             };
         }
@@ -309,6 +330,7 @@ namespace Bellwrought.Presentation
             TargetInBreak = true;
             TargetBreakRevealed = true;
             TargetBreak01 = 1f;
+            CloseCommit();   // a Broken boss is not swinging at you, whatever it was doing a tick ago
             // The punish window the player is being invited into; the HUD holds this state for its whole length.
             RiposteOpen = true;
             RiposteOpenedTick = e.Tick;
@@ -332,6 +354,9 @@ namespace Bellwrought.Presentation
             if (!IsTarget(e.Boss)) return;
             TargetState = e.To;
             if (e.To == BossState.Death || e.To == BossState.EncounterComplete) TargetDead = true;
+            // Leaving Telegraph/Attack ends the commitment whether or not a hitbox was ever opened - a tell that is
+            // interrupted (staggered, Broken, killed mid-wind-up) must not leave the marker claiming an incoming swing.
+            if (e.To != BossState.Telegraph && e.To != BossState.Attack) CloseCommit();
             Version++;
         }
 
@@ -354,13 +379,35 @@ namespace Bellwrought.Presentation
         private void OnDied(Died e)
         {
             if (IsPlayer(e.Victim)) { PlayerDead = true; Health01 = 0f; }
-            if (IsTarget(e.Victim)) { TargetDead = true; TargetHealth01 = 0f; }
+            if (IsTarget(e.Victim)) { TargetDead = true; TargetHealth01 = 0f; CloseCommit(); }
             Version++;
         }
 
         private void OnTelegraph(TelegraphStarted e)
         {
             AdoptTarget(e.Boss);
+            if (!IsTarget(e.Boss)) return;
+            _committed = true;
+            CommitOpenedTick = e.Tick;
+            CommitCueId = e.CueId ?? "";
+            CommitSeverity = e.Severity;
+            Version++;
+        }
+
+        /// <summary>The swing is over the moment its hitbox closes; D7's two-phase expiry guarantees this is published.</summary>
+        private void OnHitboxDeactivated(HitboxDeactivated e)
+        {
+            if (!_committed || !IsTarget(e.Owner)) return;
+            CloseCommit();
+        }
+
+        private void CloseCommit()
+        {
+            if (!_committed) return;
+            _committed = false;
+            CommitOpenedTick = -1;
+            CommitCueId = "";
+            Version++;
         }
 
         /// <summary>B3 publishes LockChanged when hard lock is toggled, switched, or dropped; the marker follows it.</summary>

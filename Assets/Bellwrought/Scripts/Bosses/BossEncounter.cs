@@ -135,6 +135,7 @@ namespace Bellwrought.Bosses
         {
             _registry = registry;
             EnsureHazardField();
+            AttachWorldQuery();
             if (_hazards != null) _hazards.AttachRegistry(registry);
         }
 
@@ -185,7 +186,21 @@ namespace Bellwrought.Bosses
         }
 
         public void SetPlayer(IPlayerObservable player) { EnsureBuilt(); _perception.SetPlayer(player); }
-        public void SetCamera(ICameraFrameQuery camera) { EnsureBuilt(); _perception.SetCamera(camera); }
+
+        /// <summary>
+        /// D-024e: the static-geometry query behind the brain's line-of-sight filter. Taken from the one CombatResolver
+        /// so the boss's readability test and the resolver's own StopsAtArenaSolid test cast against the same world and
+        /// the same mask - there is no second world that could disagree with the first. Called from
+        /// <see cref="ISpawnsHostileVolumes.AttachCombatRegistry"/>, which the scene root already calls, so no generator
+        /// learns a new handshake. Replaces SetCamera, deleted with the camera gate it fed.
+        /// </summary>
+        private void AttachWorldQuery()
+        {
+            if (_perception == null) return;
+            CombatResolver resolver = _registry != null ? _registry.Resolver : null;
+            if (resolver == null) { _perception.SetWorld(null, 0); return; }   // unregistered: drop the world rather than keep a stale one
+            _perception.SetWorld(resolver.World, resolver.ArenaSolidMask);
+        }
 
         private void Awake()
         {
@@ -232,6 +247,7 @@ namespace Bellwrought.Bosses
             for (int i = 0; i < _attackIds.Length; i++) _attackIds[i] = _rt.Branches[i].Id;
             _built = true;
             EnsureHazardField();
+            AttachWorldQuery();   // registry may have arrived before the build; whichever runs second wires the world
             if (_bundle.Count == 0)
             {
                 IBossAttackTable table = GetComponent<IBossAttackTable>();
@@ -324,7 +340,7 @@ namespace Bellwrought.Bosses
 
         void IBossStateListener.OnBranchCancelled(BranchCancelReason reason, int stepIndex, long tick) { _motor.LockFacing(false); }
         void IBossStateListener.OnBranchCompleted(in BranchInstance branch, long tick) { _motor.LockFacing(false); }
-        void IBossStateListener.OnRepositionRequested(RepositionGoal goal, long tick) { _motor.SetGoal(goal, Vector3.zero); }
+        void IBossStateListener.OnRepositionRequested(RepositionGoal goal, float desiredDistanceMetres, long tick) { _motor.SetGoal(goal, Vector3.zero, desiredDistanceMetres); }
         void IBossStateListener.OnStateChanged(BossState from, BossState to, StaggerKind stagger, long tick)
         {
             if (to != BossState.Reposition) _motor.ClearGoal();

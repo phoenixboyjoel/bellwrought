@@ -48,6 +48,8 @@ namespace Bellwrought.Player
         private bool _outerLanded;
         private int _lightStage;
         private float _dodgeYaw;
+        private float _dodgeRelativeYaw;
+        private int _dodgeCurveSign;
         private bool _controlLocked;
         private bool _phialApplied;
         private bool _stanceDeflected;
@@ -98,6 +100,10 @@ namespace Bellwrought.Player
         public CombatResolver Resolver { get { return _resolver; } set { _resolver = value; } }
         public int LightStage => _lightStage;
         public Vector3 StateDirection => _stateDirection;
+        /// <summary>Roll travel direction relative to body facing at acceptance, degrees, positive to the character's right (D-024f clip selection).</summary>
+        public float DodgeRelativeYaw => _dodgeRelativeYaw;
+        /// <summary>0 straight, +1 rolling around the locked target to the player's right, -1 to the left (D-024f).</summary>
+        public int DodgeCurveSign => _dodgeCurveSign;
 
         public bool IsGuardingState => _state == PlayerState.GuardEnter || _state == PlayerState.GuardLoop || _state == PlayerState.GuardImpact || _state == PlayerState.Deflect;
 
@@ -264,6 +270,8 @@ namespace Bellwrought.Player
             _guardPressTick = -1;
             _counterWindowUntil = -1;
             _lightStage = 0;
+            _dodgeRelativeYaw = 0f;
+            _dodgeCurveSign = 0;
             _recentCount = 0; _recentWrite = 0;
             for (int i = 0; i < GuardStreakCapacity; i++) _guardEntries[i] = long.MinValue;
             _positionCount = 0; _positionWrite = 0;
@@ -284,7 +292,7 @@ namespace Bellwrought.Player
         public void Tick(long tick)
         {
             _now = tick;
-            _lock.Tick(tick);
+            _lock.Tick(tick, _motor.Position);   // D-024d: lock now drops on distance and sight, both measured from here
             RecordPosition();
             _resources.IsGuarding = IsGuardingState;
             if (_state == PlayerState.Death)
@@ -301,8 +309,15 @@ namespace Bellwrought.Player
             }
             if (_state != PlayerState.Victory)
             {
-                if (_buffer.HardLockPressed) _lock.Toggle(tick, _motor.Position, AimOrForward());
-                if (_buffer.TargetSwitchPressed) _lock.Switch(tick, _motor.Position, AimOrForward());
+                // D-024c: acquiring a lock is picked along the movement intent (camera-relative when the stick is pushed,
+                // else body forward). The DS3-correct axis is the camera's own planar forward; that needs a camera-frame
+                // read in Input (E1/E2).
+                if (_buffer.HardLockPressed) _lock.Toggle(tick, _motor.Position, IntentDirection());
+                // SWITCHING is the exception, and picking it along the movement intent was a bug (found by E2): a wheel
+                // notch or a flick to the right means "the target to my right", whatever direction my feet are carrying
+                // me. The gesture carries its own heading. With no heading (a scripted press) the zero vector is passed
+                // deliberately, which makes LockState.Pick order by distance rather than by a direction nobody asked for.
+                if (_buffer.TargetSwitchPressed) _lock.Switch(tick, _motor.Position, _buffer.TargetSwitchDirection);
             }
             int local = (int)(tick - _enteredTick);
             switch (_state)
@@ -341,15 +356,43 @@ namespace Bellwrought.Player
             if (_positionCount < PositionHistoryTicks) _positionCount++;
         }
 
-        private Vector3 AimOrForward()
+        /// <summary>
+        /// D-024c: the movement stick is the aiming device, not the mouse cursor. InputBuffer.MoveWorld is already
+        /// camera-relative (InputSystemSource rotates the stick by the rendered camera's planar yaw) and already
+        /// dead-zoned to zero, so "the direction the player is asking for" is the stick when it is pushed and the body's
+        /// own forward when it is not. Nothing in Player reads AimWorld any more: the six cursor consumers named in the
+        /// Wave E spec (facing, attack correction, soft-lock, hard-lock picking, the dodge fallback, the Maul and Glaive
+        /// arts) all come through here or through <see cref="CommitDirection"/>.
+        /// </summary>
+        private Vector3 IntentDirection()
         {
-            return _buffer.HasAim && _buffer.AimWorld.sqrMagnitude > 1e-6f ? _buffer.AimWorld : _motor.Forward;
+            Vector3 move = _buffer.MoveWorld;
+            move.y = 0f;
+            return move.sqrMagnitude > 1e-6f ? move.normalized : _motor.Forward;
         }
 
+        /// <summary>Where a committed move points: the locked target if there is one, else the movement intent (D-024c).</summary>
+        private Vector3 CommitDirection()
+        {
+            if (_lock.Locked)
+            {
+                Vector3 to = _lock.Target.LockPoint(_now) - _motor.Position;
+                to.y = 0f;
+                if (to.sqrMagnitude > 1e-6f) return to.normalized;
+            }
+            return IntentDirection();
+        }
+
+        /// <summary>
+        /// D-024c. Locked: face the target. Unlocked: face where you are moving, and hold facing when the stick is
+        /// neutral (Dark Souls has no free aim; turning the camera does not turn the body).
+        /// </summary>
         private float FacingTargetYaw()
         {
             if (_lock.Locked) return CapsuleMath.ForwardToYaw(_lock.Target.LockPoint(_now) - _motor.Position);
-            return _buffer.HasAim ? CapsuleMath.ForwardToYaw(_buffer.AimWorld) : _motor.Yaw;
+            Vector3 move = _buffer.MoveWorld;
+            move.y = 0f;
+            return move.sqrMagnitude > 1e-6f ? CapsuleMath.ForwardToYaw(move) : _motor.Yaw;
         }
 
         private float FacingRate()
@@ -361,7 +404,7 @@ namespace Bellwrought.Player
         private float CorrectionTargetYaw()
         {
             if (_lock.Locked) return CapsuleMath.ForwardToYaw(_lock.Target.LockPoint(_now) - _motor.Position);
-            Vector3 aim = AimOrForward();
+            Vector3 aim = IntentDirection();
             ILockTarget soft = _lock.SoftTarget(_now, _motor.Position, aim);
             if (soft != null) return CapsuleMath.ForwardToYaw(soft.LockPoint(_now) - _motor.Position);
             return CapsuleMath.ForwardToYaw(aim);
@@ -463,6 +506,7 @@ namespace Bellwrought.Player
 
         private void TickDodge(int local)
         {
+            CurveLockedRoll();
             if (_lock.Locked) _motor.SetFacing(FacingTargetYaw(), _baseline.FacingSpeedLocked);
             else _motor.HoldFacing();
             if (local >= _baseline.DodgeAttackEarliestTick && _buffer.Has(PlayerAction.Light) && _weapon.DodgeAttack != null)
@@ -482,6 +526,74 @@ namespace Bellwrought.Player
                 PushRecent(PlayerAction.Dodge, _enteredTick, _now, false);
                 Enter(PlayerState.Locomotion, null);
             }
+        }
+
+        // ---------------------------------------------------------------- locked lateral roll curvature (D-024f)
+
+        /// <summary>
+        /// Below this distance a roll is not bent around the target. Two reasons, in order. Geometry: the authored roll
+        /// is 3.35 m of smoothstep travel over 0.49 s (29 ticks), so the peak step is 1.5 / 29 x 3.35 = 0.171 m; around a
+        /// 1.25 m circle that is 7.8 deg/tick (470 deg/s), comfortably inside the 660 deg/s locked facing rate, and it
+        /// degrades fast below that. Contact: the player capsule is 0.38 m and a boss body volume is 0.6 m or more, so
+        /// inside about 1.25 m the roll is already in the soft-body push and would scrape along the boss, not circle it.
+        /// </summary>
+        public const float DodgeCurveMinRadiusMetres = 1.25f;
+
+        /// <summary>
+        /// Cap on how fast the travel frame chases the tangent, so a roll that starts off-tangent eases onto the arc
+        /// instead of snapping. The arc itself never needs more than 7.8 deg/tick (see above), so this only bites on the
+        /// first ticks of a roll whose stick direction was not already tangential.
+        /// </summary>
+        public const float DodgeCurveMaxDegreesPerTick = 12f;
+
+        /// <summary>
+        /// Off switch for the curved lateral roll. Default on. Motion is unchanged when this is false.
+        /// </summary>
+        public bool CurveLockedLateralRoll { get; set; } = true;
+
+        /// <summary>
+        /// Which way a roll goes around the locked target: +1 to the player's right around it, -1 to the left, 0 for a
+        /// roll that is toward or away from it (those stay straight) or when there is no lock.
+        /// </summary>
+        private int ResolveDodgeCurveSign(Vector3 travelDirection)
+        {
+            if (!CurveLockedLateralRoll || !_lock.Locked) return 0;
+            Vector3 toTarget = _lock.Target.LockPoint(_now) - _motor.Position;
+            toTarget.y = 0f;
+            float radius = toTarget.magnitude;
+            if (radius < DodgeCurveMinRadiusMetres) return 0;
+            toTarget /= radius;
+            // 0.7071 = 45 degrees: a roll inside that cone of the target line is an approach or a retreat, not a circle.
+            float along = Vector3.Dot(travelDirection, toTarget);
+            if (along > 0.70710678f || along < -0.70710678f) return 0;
+            Vector3 perp = new Vector3(toTarget.z, 0f, -toTarget.x);   // the player's right when looking at the target
+            return Vector3.Dot(travelDirection, perp) >= 0f ? 1 : -1;
+        }
+
+        /// <summary>
+        /// Bends a lateral roll into an arc around the locked target by rotating the motor's authored travel frame each
+        /// tick. The authored distance is untouched: PlayerMotor's per-tick step is |(forwardMetres, lateralMetres)| x dp
+        /// x scale, which does not depend on the frame yaw, so the travelled path is exactly the authored 3.35 m (x the
+        /// weapon multiplier) whether it is straight or curved. The straight-line displacement from start to end is the
+        /// chord of that arc and is therefore shorter — that is what circling a target means, and it is the one thing
+        /// this changes. I-frames, duration, stamina and the dodge-attack window are all read from the definition and
+        /// are not touched here.
+        /// </summary>
+        private void CurveLockedRoll()
+        {
+            if (_dodgeCurveSign == 0 || !_lock.Locked || _motor.Mode != PlayerMotor.MotionMode.Authored) return;
+            Vector3 toTarget = _lock.Target.LockPoint(_now) - _motor.Position;
+            toTarget.y = 0f;
+            float radius = toTarget.magnitude;
+            if (radius < DodgeCurveMinRadiusMetres) return;
+            toTarget /= radius;
+            Vector3 tangent = new Vector3(toTarget.z, 0f, -toTarget.x) * _dodgeCurveSign;
+            float tangentYaw = CapsuleMath.ForwardToYaw(tangent);
+            float frameYaw = CapsuleMath.MoveTowardsYaw(_motor.AuthoredFrameYaw, tangentYaw, DodgeCurveMaxDegreesPerTick);
+            _motor.SetAuthoredFrameYaw(frameYaw);
+            // A Glaive dodge-attack "preserves travel direction" (BALANCE 6.4): that means the direction it is travelling
+            // now, not the one it started in.
+            _dodgeYaw = frameYaw;
         }
 
         private void TickGuardEnter(int local)
@@ -706,7 +818,8 @@ namespace Bellwrought.Player
                     Accept(PlayerAction.WeaponArt, entry.PressTick, 0f);
                     _publisher.Publish(new WeaponArtStarted(_now, _weapon.WeaponId, 0));
                     AttackDefinition leap = _weapon.ArtPart(0);
-                    Vector3 dir = entry.AimWorld.sqrMagnitude > 1e-6f ? entry.AimWorld : AimOrForward();
+                    // D-024c: Funeral Drop lands on the locked target, else where the stick points, never on the cursor.
+                    Vector3 dir = CommitDirection();
                     Vector3 target = _motor.ResolveLeapTarget(dir, MaulLeapRangeMetres, _motor.Radius + 0.1f, _now);
                     EnterAttack(PlayerState.ArtMaulLeap, leap, false);
                     _motor.SetCorrectionCap(float.MaxValue);
@@ -722,7 +835,7 @@ namespace Bellwrought.Player
                     if (part1.StaminaCost > 0f) _resources.TrySpend(part1.StaminaCost, _now); // 38 total at entry (spec)
                     Accept(PlayerAction.WeaponArt, entry.PressTick, part1.StaminaCost);
                     _publisher.Publish(new WeaponArtStarted(_now, _weapon.WeaponId, 1));
-                    Vector3 dir = entry.AimWorld.sqrMagnitude > 1e-6f ? entry.AimWorld : AimOrForward();
+                    Vector3 dir = CommitDirection();   // D-024c: the art commits toward the lock/stick, not the cursor
                     EnterAttack(PlayerState.ArtGlaivePart1, part1, false, CapsuleMath.ForwardToYaw(dir));
                     return true;
                 }
@@ -750,14 +863,18 @@ namespace Bellwrought.Player
             dir.y = 0f;
             if (dir.magnitude < _baseline.MoveDeadZone)
             {
+                // D-024c: no stick means back off from the target, or straight backwards. The cursor is gone.
                 if (_lock.Locked) dir = _motor.Position - _lock.Target.LockPoint(_now);
-                else if (_buffer.HasAim) dir = -_buffer.AimWorld;
                 else dir = -_motor.Forward;
                 dir.y = 0f;
             }
             if (dir.sqrMagnitude < 1e-8f) dir = -_motor.Forward;
             dir.Normalize();
             _dodgeYaw = CapsuleMath.ForwardToYaw(dir);
+            // D-024f: travel direction measured against body facing at acceptance, positive to the character's right.
+            // PlayerController turns it into one of B4's four authored dodge clips. Selection only.
+            _dodgeRelativeYaw = CapsuleMath.WrapDegrees(_dodgeYaw - _motor.Yaw);
+            _dodgeCurveSign = ResolveDodgeCurveSign(dir);
             _stateDirection = dir;
             _resources.NoteChainBroken();
             Enter(PlayerState.Dodge, null);

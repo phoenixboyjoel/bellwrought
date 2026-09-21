@@ -28,6 +28,23 @@
 //     anchor below the Break bar (RiposteTop), a full MinLabelRowGap clear of the Break bar above it, and the two are
 //     told apart by typeface as well as position: the name is the serif display face, the announcement is the body
 //     face in bold. TextRowsDoNotOverlap in HudLayoutAndTollTests pins the separation.
+//
+// Wave E lane E6 — THE CENTRE COLUMN BELONGS TO THE PLAYER NOW, and two marks that were missing:
+//   * The bottom cluster (Toll ring, weapon icon, guard-break, weapon label) moved from bottom-CENTRE to bottom-LEFT.
+//     E1 measured that under a hard lock at long range the player's feet sit about 60 rows into the 144-row bottom HUD
+//     reservation and wrote "the player is horizontally centred and the Toll/weapon cluster is in the corners, so they
+//     are probably not actually occluded". It was in the corners at the OLD 17 m lens. It was not here: the Toll ring
+//     was anchored dead centre at (0.5, 0) and occupied x 912..1008, rows 40..136 from the bottom, while at the worst
+//     lock the player's feet render at about row 91 with a silhouette roughly 136 px wide either side of centre
+//     (0.6 m body radius at the 4.3 m HardLock boom, FOV 58, 16:9). The ring sat inside the player. The whole cluster
+//     did. See PlayerColumnHalfWidth for the derivation and BottomClusterClearance for the assertion.
+//   * A hard-lock RETICLE that is actually on the target, and an OFF-SCREEN BEARING MARKER (R-049), both owned by
+//     BossMarkerView. The old lock marker was a 120x120 image pinned at (0.5, 0.5) + (0, 40) px that nothing ever
+//     moved; the bearing marker did not exist at all, because until lane E4 the boss refused to attack off-frame.
+//   * The caption line moved from row 216 to row CaptionRow so the bearing marker's elliptical track can reach the
+//     lower-left and lower-right bearings without being drawn through a caption. Both clearances are SWEPT, not
+//     argued: MarkerTrackIsClear walks the whole track in half-degree steps and fails the generator if it touches
+//     either rect.
 using System.Collections.Generic;
 using Bellwrought.Editor;
 using TMPro;
@@ -74,6 +91,37 @@ namespace Bellwrought.Presentation.Editor
         public const float TollRingInner = 0.72f;    // annulus thickness: 96 px outer, ~13 px band
         public const int IconSize = 64;
 
+        // ---- E6: the bottom cluster's new home, and the column it has to stay out of.
+        /// <summary>
+        /// Half-width, in 1920-wide reference pixels, of the column the PLAYER occupies. Derived, not chosen: the
+        /// player's 0.60 m body radius (CameraModeService.PlayerGroupRadius) at the 4.30 m HardLock boom through a 58°
+        /// vertical FOV at 16:9 gives a horizontal half-angle of atan(tan(29°)·16/9) = 44.6°, so the half-width is
+        /// 0.60 / (4.30 · tan 44.6°) = 0.1416 in NDC = 136 px. Rounded up to 140 and asserted against, because the HUD
+        /// may not be drawn inside the player at the one moment the player is looking at the player.
+        /// </summary>
+        public const float PlayerColumnHalfWidth = 140f;
+        public const float BottomClusterWidth = 340f;
+        public const float BottomClusterHeight = 140f;
+        /// <summary>Rows from the bottom at which the cluster starts (unchanged from the centred layout).</summary>
+        public const float BottomClusterBottom = 24f;
+        /// <summary>Clear pixels required between the cluster's right edge and the player's column.</summary>
+        public const float MinColumnClearance = 96f;
+        /// <summary>Rows from the bottom of the caption line's centre. Was 216; see the header for why it moved.</summary>
+        public const float CaptionRow = 300f;
+        /// <summary>
+        /// 920, not 1200 and not 1040. Derived from the bearing track, not chosen: with the 88 px marker on an ellipse
+        /// of semi-axes 864 x 390, the track crosses the caption's row band (300 +/- 66 rows) at |x - 960| between 536
+        /// and 773, i.e. x in [187, 424] and [1496, 1733]. A caption wider than 984 reaches into those two windows and
+        /// the marker would be drawn through the text at two bearings. MarkerTrackIsClear fails the generator if this
+        /// is ever loosened - it caught exactly this at bearing 118 degrees when the marker grew from 56 px to 88.
+        /// </summary>
+        public const float CaptionWidth = 920f;
+        public const float CaptionHeight = 44f;
+        /// <summary>The bearing marker's own size, mirrored from BossMarkerView so the sweep below measures the real thing.</summary>
+        public const float BearingMarkerSize = BossMarkerView.MarkerSize;
+        public const float ReferenceWidth = 1920f;
+        public const float ReferenceHeight = 1080f;
+
         private static readonly Color Bone = new Color(0.85f, 0.80f, 0.70f, 1f);
         private static readonly Color Back = new Color(0.10f, 0.09f, 0.08f, 0.85f);
         private static readonly Color StaminaNormal = new Color(0.62f, 0.70f, 0.55f, 1f);
@@ -84,7 +132,7 @@ namespace Bellwrought.Presentation.Editor
         /// <summary>The unfilled part of the Toll ring: visible enough to read the ring's shape at Toll 0.</summary>
         private static readonly Color TollTrack = new Color(0.24f, 0.18f, 0.15f, 0.95f);
         private static readonly Color BreakActive = new Color(0.95f, 0.90f, 0.75f, 1f);
-        private const int IconCount = 8;
+        private const int IconCount = 10;   // + the bearing arc and its committed core (E6)
         /// <summary>Boss/target name size at 1080p (A5 §7.4 type scale: boss name 34, body 24, labels 18 floor).</summary>
         public const int TargetNameSize = 34;
 
@@ -121,6 +169,11 @@ namespace Bellwrought.Presentation.Editor
             Sprite artIcon = HudSpriteFactory.EnsurePolygons(icons + "/hud_art.png", IconSize, IconSize, HudSpriteFactory.ArtGlyph);
             Sprite guardBreakIcon = HudSpriteFactory.EnsurePolygons(icons + "/hud_guardbreak.png", IconSize, IconSize, HudSpriteFactory.GuardBreak);
             Sprite lockIcon = HudSpriteFactory.EnsurePolygons(icons + "/hud_lock.png", IconSize, IconSize, HudSpriteFactory.LockMarker);
+            const int BearingSize = 128;   // rasterised larger than the icon set: it is drawn at 88 canvas units, not 52
+            Sprite bearingHollow = HudSpriteFactory.EnsurePolygons(icons + "/hud_boss_bearing.png", BearingSize, BearingSize, BearingHollow);
+            Sprite bearingStruck = HudSpriteFactory.EnsurePolygons(icons + "/hud_boss_bearing_struck.png", BearingSize, BearingSize, BearingStruck);
+            Sprite bearingHollowPlate = HudSpriteFactory.EnsurePolygons(icons + "/hud_boss_bearing_plate.png", BearingSize, BearingSize, BearingHollowPlate);
+            Sprite bearingStruckPlate = HudSpriteFactory.EnsurePolygons(icons + "/hud_boss_bearing_struck_plate.png", BearingSize, BearingSize, BearingStruckPlate);
             Sprite vigilIcon = HudSpriteFactory.EnsurePolygons(icons + "/hud_weapon_vigil.png", IconSize, IconSize, HudSpriteFactory.VigilBlade);
             Sprite maulIcon = HudSpriteFactory.EnsurePolygons(icons + "/hud_weapon_maul.png", IconSize, IconSize, HudSpriteFactory.GraveMaul);
             Sprite glaiveIcon = HudSpriteFactory.EnsurePolygons(icons + "/hud_weapon_glaive.png", IconSize, IconSize, HudSpriteFactory.ThornGlaive);
@@ -155,8 +208,10 @@ namespace Bellwrought.Presentation.Editor
                     pips[i] = Img(player, "Phial_" + (i + 1), white, Bone, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(i * 36f, -44f), new Vector2(28f, 28f));
                 for (int i = 0; i < pips.Length; i++) pips[i].sprite = phialIcon;   // a flask, so an empty pip still reads as a phial
 
-                // ---- bottom-centre cluster (anchors 0.5,0); everything inside the lower 12 % (130 px @1080)
-                RectTransform bottom = Group(root.transform, "Bottom", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(600f, 140f));
+                // ---- bottom-LEFT cluster (anchors 0,0). It was bottom-centre, where the hard-locked player renders.
+                // The group is left-anchored; its children keep their (0.5, 0) anchors, so they lay out around the
+                // group's own horizontal centre at SafeMargin + BottomClusterWidth/2 = 266 rather than at screen centre.
+                RectTransform bottom = Group(root.transform, "Bottom", new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(SafeMargin, BottomClusterBottom), new Vector2(BottomClusterWidth, BottomClusterHeight));
                 // A real ring: a dim track annulus with the ember fill drawn on top of it, Radial360 from the top.
                 Image ringTrack = Img(bottom, "TollRingTrack", ring, TollTrack, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(TollRingDiameter, TollRingDiameter));
                 Image tollRing = Fill(ringTrack, "TollRingFill", ring, Ember, Image.FillMethod.Radial360);
@@ -181,12 +236,27 @@ namespace Bellwrought.Presentation.Editor
                 Image weaponIcon = Img(bottom, "WeaponIcon", vigilIcon, Bone, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-96f, 28f), new Vector2(52f, 52f));
                 Image guardBreak = Img(bottom, "GuardBreak", guardBreakIcon, BreakRed, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(96f, 32f), new Vector2(40f, 40f));
                 guardBreak.enabled = false;
-                HudText weaponLabel = Txt(bottom, "WeaponLabel", bodyFont, font, 24, Text, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 116f), new Vector2(400f, 30f));
+                // 260 wide, not 400: the cluster is left-anchored now and a 400 px label would hang 30 px past the safe
+                // margin on one side and into the bearing marker's track on the other.
+                HudText weaponLabel = Txt(bottom, "WeaponLabel", bodyFont, font, 24, Text, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 116f), new Vector2(260f, 30f));
                 Sprite[] weaponIcons = { null, vigilIcon, maulIcon, glaiveIcon }; // indexed by WeaponId (None, Vigil, Maul, Glaive)
 
-                // ---- hard-lock marker: four brackets, shown while LockChanged says the lock is held.
-                Image lockMarker = Img(root.transform, "LockMarker", lockIcon, Brass, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 40f), new Vector2(120f, 120f));
-                lockMarker.enabled = false;
+                // ---- the two world-placed marks (BossMarkerView). Both hang off the canvas centre with pivot (0.5,0.5)
+                // so their anchoredPosition IS a canvas-centred offset, which is what the projection produces.
+                // The reticle: four brackets, but now on the target and scaled by its distance, not a badge near the
+                // middle of the screen. Size here is a placeholder — every frame overwrites it.
+                RectTransform markers = Group(root.transform, "Markers", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                Image lockReticle = Img(markers, "LockReticle", lockIcon, Brass, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 120f));
+                lockReticle.enabled = false;
+                // The off-screen bearing marker (R-049): a brass bell mouth with an outward clapper tick, on a dark
+                // plate so it reads over sky and over lit stone alike. Two Images, four sprites: the PLATE goes first
+                // (behind), and both swap silhouette together when the target commits to an attack.
+                RectTransform bearing = Group(markers, "BossBearing", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BearingMarkerSize, BearingMarkerSize));
+                bearing.pivot = new Vector2(0.5f, 0.5f);
+                Image bearingPlate = Img(bearing, "BearingPlate", bearingHollowPlate, Back, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BearingMarkerSize, BearingMarkerSize));
+                Image bearingArc = Img(bearing, "BearingArc", bearingHollow, Brass, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BearingMarkerSize, BearingMarkerSize));
+                bearingArc.enabled = false;
+                bearingPlate.enabled = false;
 
                 // ---- target, top-centre (anchors 0.5,1). Name 96..136, bar 140..158, Break bar 166..176.
                 RectTransform target = Group(root.transform, "Target", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -SafeMargin), new Vector2(TargetBarWidth, 120f));
@@ -211,7 +281,7 @@ namespace Bellwrought.Presentation.Editor
                 Image riposteFill = Fill(riposteBack, "RiposteFill", white, BreakActive, Image.FillMethod.Horizontal);
 
                 // ---- caption line (bottom-centre, above the cluster) and context prompt (bottom-right)
-                HudText caption = Txt(root.transform, "Caption", bodyFont, font, 32, Text, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 216f), new Vector2(1200f, 44f));
+                HudText caption = Txt(root.transform, "Caption", bodyFont, font, 32, Text, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, CaptionRow), new Vector2(CaptionWidth, CaptionHeight));
                 RectTransform prompt = Group(root.transform, "Prompt", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-SafeMargin, SafeMargin), new Vector2(360f, 40f));
                 HudText promptGlyph = Txt(prompt, "Glyph", bodyFont, font, 28, Bone, TextAnchor.MiddleRight, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(120f, 0f), new Vector2(120f, 40f), FontStyles.Bold);
                 HudText promptVerb = Txt(prompt, "Verb", bodyFont, font, 24, Text, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(240f, 0f), new Vector2(220f, 40f));
@@ -219,7 +289,11 @@ namespace Bellwrought.Presentation.Editor
                 HudView view = root.AddComponent<HudView>();
                 view.Bind(null, healthFill, staminaFill, pips, weaponIcon, weaponIcons, weaponLabel, tollRing, notches, artGlyph, guardBreak,
                     target.gameObject, targetName, targetFill, breakPanel.gameObject, breakFill, phases);
-                view.BindExtras(tollValue, lockMarker, ripostePanel.gameObject, riposteFill, riposteLabel);
+                view.BindExtras(tollValue, ripostePanel.gameObject, riposteFill, riposteLabel);
+                BossMarkerView markerView = root.AddComponent<BossMarkerView>();
+                markerView.Bind(null, view, accessibility, root.GetComponent<RectTransform>(),
+                    lockReticle.rectTransform, lockReticle, bearing, bearingArc, bearingPlate,
+                    bearingHollow, bearingStruck, bearingHollowPlate, bearingStruckPlate);
                 CaptionLine captionLine = root.AddComponent<CaptionLine>();
                 captionLine.Bind(null, accessibility, caption);
                 PromptGlyphSlot slot = root.AddComponent<PromptGlyphSlot>();
@@ -243,15 +317,214 @@ namespace Bellwrought.Presentation.Editor
                         RiposteTop + " — " + labelGap + " px apart, under the " + MinLabelRowGap + " px minimum (they were drawn on the same row)");
                     return;
                 }
+                // E6, structural: the bottom cluster may not be drawn inside the column the player renders in.
+                float clusterRight = BottomClusterContentRight();
+                float columnLeft = ReferenceWidth * 0.5f - PlayerColumnHalfWidth;
+                if (clusterRight > columnLeft - MinColumnClearance)
+                {
+                    ctx.Error("HudPrefab: the bottom cluster reaches x " + clusterRight + " and the player's column starts at x " +
+                        columnLeft + " — it needs " + MinColumnClearance + " px of clearance (it used to be centred, inside the player)");
+                    return;
+                }
+
+                // E6, structural: the bearing marker's track may not be drawn through the cluster or the caption line.
+                // Swept, not argued — 720 half-degree steps around the whole ellipse.
+                string touched;
+                if (!MarkerTrackIsClear(out touched))
+                {
+                    ctx.Error("HudPrefab: the off-screen bearing marker's track runs through " + touched +
+                        "; move the track insets (BossMarkerView) or the element, do not shrink the marker");
+                    return;
+                }
+
                 ctx.Add(PrefabPath, "HUD prefab (" + CountRects(root.transform) + " rects; " + (tmpFont != null ? "TextMeshPro" : "legacy Text") +
                     " backend; name face " + FaceName(displayFont) + ", body face " + FaceName(bodyFont) +
                     "; health rows " + gap + " px apart; name and punish rows " + labelGap + " px apart; Break bar under the target bar; " +
-                    IconCount + " authored icons)");
+                    IconCount + " authored icons; bottom cluster ends at x " + clusterRight + ", " +
+                    (columnLeft - clusterRight) + " px clear of the player's column; bearing track clear of cluster and caption)");
             }
             finally
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        // ---------------------------------------------------------------- E6 layout proofs
+
+        /// <summary>
+        /// Rightmost 1920-reference pixel any bottom-cluster child reaches. Computed from the same constants the
+        /// generator lays out with, so a child that moves moves this too.
+        /// </summary>
+        public static float BottomClusterContentRight()
+        {
+            float centre = SafeMargin + BottomClusterWidth * 0.5f;
+            float ring = centre + TollRingDiameter * 0.5f;
+            float guardBreak = centre + 96f + 20f;      // GuardBreak: offset 96, 40 px wide
+            float label = centre + 130f;                // WeaponLabel: 260 px wide, centred
+            return Mathf.Max(ring, Mathf.Max(guardBreak, label));
+        }
+
+        /// <summary>The bottom cluster's occupied rect, in 1920x1080 reference pixels with y measured from the bottom.</summary>
+        public static Rect BottomClusterRect()
+        {
+            float centre = SafeMargin + BottomClusterWidth * 0.5f;
+            float left = Mathf.Min(centre - TollRingDiameter * 0.5f, Mathf.Min(centre - 96f - 26f, centre - 130f));
+            float right = BottomClusterContentRight();
+            float top = BottomClusterBottom + 116f + 15f;   // WeaponLabel centre row + half its height
+            return Rect.MinMaxRect(left, BottomClusterBottom + 16f, right, top);
+        }
+
+        /// <summary>The caption line's rect, same coordinates.</summary>
+        public static Rect CaptionRect()
+        {
+            return Rect.MinMaxRect(ReferenceWidth * 0.5f - CaptionWidth * 0.5f, CaptionRow - CaptionHeight * 0.5f,
+                ReferenceWidth * 0.5f + CaptionWidth * 0.5f, CaptionRow + CaptionHeight * 0.5f);
+        }
+
+        /// <summary>
+        /// Every HUD rect the bearing marker is not allowed to be drawn through, with y measured from the BOTTOM.
+        /// The transient riposte panel is deliberately absent: it occupies rows 200..242 from the top and the marker
+        /// passes through 188..244 there, which is an accepted and stated overlap - a Broken boss is not swinging, and
+        /// lifting the whole track by another 60 px to dodge a panel that is up for two seconds would cost the marker
+        /// its read as a screen-EDGE mark.
+        /// </summary>
+        public static void ForbiddenMarkerRects(System.Collections.Generic.List<KeyValuePair<string, Rect>> into)
+        {
+            if (into == null) return;
+            into.Clear();
+            into.Add(new KeyValuePair<string, Rect>("the bottom Toll/weapon cluster", BottomClusterRect()));
+            into.Add(new KeyValuePair<string, Rect>("the caption line", CaptionRect()));
+            // Target name 96..136, bar 140..158, Break bar 166..176 from the top; widest element is the 800 px bar.
+            into.Add(new KeyValuePair<string, Rect>("the target name/health strip",
+                Rect.MinMaxRect(ReferenceWidth * 0.5f - TargetBarWidth * 0.5f, ReferenceHeight - 176f,
+                    ReferenceWidth * 0.5f + TargetBarWidth * 0.5f, ReferenceHeight - SafeMargin)));
+            // Player health/stamina/phials, top-left: rows 96..168 from the top, x from the safe margin.
+            into.Add(new KeyValuePair<string, Rect>("the player pools",
+                Rect.MinMaxRect(SafeMargin, ReferenceHeight - 168f, SafeMargin + PlayerBarWidth, ReferenceHeight - SafeMargin)));
+            // Context prompt, bottom-right.
+            into.Add(new KeyValuePair<string, Rect>("the context prompt",
+                Rect.MinMaxRect(ReferenceWidth - SafeMargin - 360f, SafeMargin, ReferenceWidth - SafeMargin, SafeMargin + 40f)));
+        }
+
+        /// <summary>
+        /// Walks the bearing marker's elliptical track in half-degree steps and reports the first HUD rect the marker's
+        /// own 56x56 box would touch. This is the assertion that "an ellipse passes above the bottom-left cluster where
+        /// a rectangular track would not" is TRUE at the shipped insets, rather than a claim in a comment.
+        /// </summary>
+        public static bool MarkerTrackIsClear(out string touched)
+        {
+            touched = "";
+            List<KeyValuePair<string, Rect>> forbidden = new List<KeyValuePair<string, Rect>>(8);
+            ForbiddenMarkerRects(forbidden);
+            float half = BearingMarkerSize * 0.5f;
+            for (int step = 0; step < 720; step++)
+            {
+                float degrees = step * 0.5f;
+                float radians = degrees * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(Mathf.Sin(radians), Mathf.Cos(radians));   // clockwise from up
+                Vector2 offset = BossMarkerMath.TrackPoint(dir, ReferenceWidth * 0.5f, ReferenceHeight * 0.5f,
+                    BossMarkerView.SideInset, BossMarkerView.TopInset, BossMarkerView.BottomInset);
+                Rect box = new Rect(ReferenceWidth * 0.5f + offset.x - half, ReferenceHeight * 0.5f + offset.y - half,
+                    BearingMarkerSize, BearingMarkerSize);
+                for (int i = 0; i < forbidden.Count; i++)
+                {
+                    if (!box.Overlaps(forbidden[i].Value)) continue;
+                    touched = forbidden[i].Key + " at bearing " + degrees.ToString(System.Globalization.CultureInfo.InvariantCulture) + " degrees";
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // ---------------------------------------------------------------- E6 shapes
+        // Morrowfang's accent family is "old brass and sickly amber" (§11.6). The marker is a BELL MOUTH seen edge-on
+        // with the clapper tick pointing outward along the bearing — the project's own iconography, not an arrow
+        // sprite — authored nose-up (the tick at v = 1) so BossMarkerMath.OutwardRotation can be a plain rotation.
+        //
+        // FOUR sprites, two Images, and every number here came out of looking at a render rather than out of taste.
+        // The first draft was 56 px with the struck clapper drawn as a SEPARATE image on top of the hollow mark, and a
+        // 3x magnification of the rendered frame showed the two silhouettes had merged into one filled crescent: the
+        // hollow/struck distinction — the whole fairness channel — was invisible. So the two states are now two whole
+        // silhouettes swapped on one Image, with room between the three marks, and each has a dark PLATE behind it in
+        // the HUD's own Back colour, because brass on a lit stone floor does not read on its own either.
+
+        /// <summary>Centre of the bell's curvature, in the sprite's 0..1 space (y up).</summary>
+        private static readonly Vector2 BellCentre = new Vector2(0.5f, 0.92f);
+        /// <summary>Everything is dilated about the clapper to make the plate, so this is the one point the mark grows from.</summary>
+        private static readonly Vector2 MarkCentre = new Vector2(0.5f, 0.70f);
+        /// <summary>1.12 is the largest dilation the bell's own width allows before the plate runs off the sprite.</summary>
+        private const float PlateDilation = 1.12f;
+
+        /// <summary>The bell rim: a thick arc, wide enough to read at 88 px.</summary>
+        private static Vector2[] BellRim { get { return ArcBand(BellCentre, 0.52f, 0.36f, 212f, 328f, 26); } }
+        /// <summary>
+        /// The pointer, outward along the bearing. A CHEVRON, not the tapered diamond the first pass used: rendered at
+        /// 88 px and magnified, the diamond read as a stray chip sitting under an arc rather than as a direction, which
+        /// is the one thing this mark exists to say.
+        /// </summary>
+        private static Vector2[] ClapperTick
+        {
+            get
+            {
+                return new[]
+                {
+                    new Vector2(0.50f, 0.960f), new Vector2(0.70f, 0.865f), new Vector2(0.60f, 0.840f),
+                    new Vector2(0.50f, 0.900f), new Vector2(0.40f, 0.840f), new Vector2(0.30f, 0.865f),
+                };
+            }
+        }
+        /// <summary>The struck clapper, hanging in the bell's mouth with clear air above and below it.</summary>
+        private static Vector2[] Clapper { get { return Disc(MarkCentre, 0.105f, 20); } }
+
+        /// <summary>The mark at rest: rim and tick, an EMPTY mouth between them.</summary>
+        public static Vector2[][] BearingHollow { get { return new[] { ClapperTick, BellRim }; } }
+
+        /// <summary>The mark while the target has committed to an attack: the clapper has swung into the mouth.</summary>
+        public static Vector2[][] BearingStruck { get { return new[] { ClapperTick, BellRim, Clapper }; } }
+
+        public static Vector2[][] BearingHollowPlate { get { return Dilate(BearingHollow, MarkCentre, PlateDilation); } }
+        public static Vector2[][] BearingStruckPlate { get { return Dilate(BearingStruck, MarkCentre, PlateDilation); } }
+
+        /// <summary>Scales every shape about <paramref name="centre"/>, clamped inside the sprite, to make a dark backing plate.</summary>
+        private static Vector2[][] Dilate(Vector2[][] shapes, Vector2 centre, float scale)
+        {
+            Vector2[][] result = new Vector2[shapes.Length][];
+            for (int s = 0; s < shapes.Length; s++)
+            {
+                result[s] = new Vector2[shapes[s].Length];
+                for (int i = 0; i < shapes[s].Length; i++)
+                {
+                    Vector2 p = centre + (shapes[s][i] - centre) * scale;
+                    result[s][i] = new Vector2(Mathf.Clamp(p.x, 0.004f, 0.996f), Mathf.Clamp(p.y, 0.004f, 0.996f));
+                }
+            }
+            return result;
+        }
+
+        /// <summary>An annular segment as one closed polygon: out along the outer radius, back along the inner.</summary>
+        private static Vector2[] ArcBand(Vector2 centre, float outer, float inner, float fromDegrees, float toDegrees, int segments)
+        {
+            if (segments < 2) segments = 2;
+            Vector2[] points = new Vector2[(segments + 1) * 2];
+            for (int i = 0; i <= segments; i++)
+            {
+                float radians = Mathf.Lerp(fromDegrees, toDegrees, i / (float)segments) * Mathf.Deg2Rad;
+                Vector2 unit = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
+                points[i] = centre + unit * outer;
+                points[points.Length - 1 - i] = centre + unit * inner;
+            }
+            return points;
+        }
+
+        private static Vector2[] Disc(Vector2 centre, float radius, int segments)
+        {
+            Vector2[] points = new Vector2[segments];
+            for (int i = 0; i < segments; i++)
+            {
+                float radians = i / (float)segments * Mathf.PI * 2f;
+                points[i] = centre + new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * radius;
+            }
+            return points;
         }
 
         /// <summary>The family the asset actually carries, for the content report — "(none)" rather than a silent null.</summary>

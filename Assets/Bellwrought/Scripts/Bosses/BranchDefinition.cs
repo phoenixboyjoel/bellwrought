@@ -72,8 +72,10 @@ namespace Bellwrought.Bosses
         [Tooltip("Branch ids that may not directly follow this one (Twin Pounce → Shoulder Rush).")]
         public string[] forbiddenSuccessors = new string[0];
         public bool requiresCommitToken = true;
-        public bool requiresBossInSafeFrame = true;
-        public bool requiresLineOfSight = false;
+        [Tooltip("D-024e / R-042: the boss will not commit this branch through a wall. Chest-to-chest against ArenaSolid; "
+            + "defaults TRUE because a tell nobody can see is the unfairness section 15.4 exists to prevent, and because "
+            + "the camera-frame gate this replaces could be switched off by turning the camera.")]
+        public bool requiresLineOfSight = true;
         [Tooltip("Selectable only while heal-punish is eligible (D-012 caps apply).")]
         public bool healPunishOnly = false;
         [Tooltip("Metres of free runway needed ahead of the boss (0 = none). Landing/arc fit uses this at selection.")]
@@ -103,6 +105,16 @@ namespace Bellwrought.Bosses
             int before = problems.Count;
             string n = name;
             if (!IdRules.IsValidId(branchId)) problems.Add(n + ": branchId '" + branchId + "' violates ^[a-z]+\\.[a-z0-9]+(\\.[a-z0-9]+)*$");
+            // D-024e: every branch must announce itself. Under the fixed camera the boss was simply forbidden to attack
+            // from outside the frame, so a branch could lean on the picture alone; under a free orbit the picture is the
+            // player's to point anywhere, and the cue channels (audio, floor, accessibility) are the only warning a
+            // player looking elsewhere still gets. A branch with no cue id is a tell that exists only on screen.
+            // D-024e, and the reason it is a LOADER rule rather than a default: the authored assets on disk predate this
+            // field's new default, so a flipped default alone would have left every shipping branch un-gated while the
+            // in-memory test data looked correct - the exact shape of the dead gates D-023 found. A branch that genuinely
+            // needs an exception has to change this rule and say why, not flip a bool in an inspector.
+            if (!requiresLineOfSight) problems.Add(n + ": requiresLineOfSight must be true (D-024e/R-042): it is the camera-independent half of the fairness gate that replaced requiresBossInSafeFrame");
+            if (string.IsNullOrEmpty(cueId)) problems.Add(n + ": every branch needs a cueId - it announces step 0's tell, and under D-024's free camera the non-visual channels are the only tell a player looking elsewhere receives");
             if (steps == null || steps.Length == 0) problems.Add(n + ": a branch needs at least one step");
             if (distanceMin < 0f || distanceMax <= distanceMin) problems.Add(n + ": distance band invalid [" + distanceMin + "," + distanceMax + "]");
             if (angleHalfWidthDegrees <= 0f || angleHalfWidthDegrees > 180f) problems.Add(n + ": angleHalfWidthDegrees must be in (0,180]");
@@ -213,7 +225,6 @@ namespace Bellwrought.Bosses
         public int[] ForbiddenPredecessorHashes = new int[0];
         public int[] ForbiddenSuccessorHashes = new int[0];
         public bool RequiresCommitToken;
-        public bool RequiresBossInSafeFrame;
         public bool RequiresLineOfSight;
         public bool HealPunishOnly;
         public float RequiredRunwayForward;
@@ -245,7 +256,7 @@ namespace Bellwrought.Bosses
                 Tags = tags, Punish = PunishClass.Medium,
                 DistanceMin = distMin, DistanceMax = distMax, AngleHalfWidthDegrees = 180f,
                 CooldownTicks = Sim.TicksFromSeconds(cooldownSeconds), BaseWeight = baseWeight, NoConsecutive = noConsecutive,
-                RequiresCommitToken = true, RequiresBossInSafeFrame = true,
+                RequiresCommitToken = true, RequiresLineOfSight = true,
                 AccessibilityTag = AccessibilityTag.None, CueSeverity = CueSeverity.Medium,
             };
             b.GroupHash = StableHash.Of(b.Group);
@@ -280,7 +291,6 @@ namespace Bellwrought.Bosses
                 BaseWeight = d.baseWeight,
                 NoConsecutive = d.noConsecutive,
                 RequiresCommitToken = d.requiresCommitToken,
-                RequiresBossInSafeFrame = d.requiresBossInSafeFrame,
                 RequiresLineOfSight = d.requiresLineOfSight,
                 HealPunishOnly = d.healPunishOnly,
                 RequiredRunwayForward = d.requiredRunwayForward,

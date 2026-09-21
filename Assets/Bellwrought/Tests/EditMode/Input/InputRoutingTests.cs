@@ -3,7 +3,10 @@
 // and read what came out rather than asserting on the asset alone:
 //   D-4  one E press produces Interact and nothing else (it used to produce Interact + WeaponArt + UI/TabRight);
 //   D-2  one Escape press produces exactly one pause raise, off-tick, and never enters the tick queue;
-//   §3   CameraOrbit / CameraZoom / CameraRecenter reach the rig on both schemes without taking Aim or TargetSwitch.
+//   §3   the camera actions reach the rig on both schemes without taking TargetSwitch or the player's facing.
+// Wave E (D-024) rewrote the camera half: the mouse delta and the right stick ARE the camera, with no held modifier,
+// free aim is retired, and the wheel belongs to TargetSwitch alone. The tests that argued for LT + stick and for Z / X
+// are deleted rather than adapted — they were arguments for a scheme that no longer exists.
 // EditMode InputTestFixture presses are synchronous (Press/Release run an InputSystem.Update), so a callback has already
 // fired by the time the next line executes. That is not true inside a [UnityTest] coroutine — see the PlayMode suite.
 using System.Collections.Generic;
@@ -74,6 +77,24 @@ namespace Bellwrought.Tests.EditMode.Input
             int n = 0;
             for (int i = 0; i < actions.Count; i++) if (actions[i] == wanted) n++;
             return n;
+        }
+
+        /// <summary>Drains whole intents (not just their action ids) so a direction can be asserted.</summary>
+        private List<InputIntent> Drain2()
+        {
+            _clock.BeginFrame(_now);
+            InputIntent[] into = new InputIntent[32];
+            int n = _source.Drain(into);
+            List<InputIntent> list = new List<InputIntent>(n);
+            for (int i = 0; i < n; i++) list.Add(into[i]);
+            return list;
+        }
+
+        private static Vector3 FirstAim(List<InputIntent> intents, PlayerAction wanted)
+        {
+            for (int i = 0; i < intents.Count; i++) if (intents[i].Action == wanted) return intents[i].AimWorld;
+            Assert.Fail("no " + wanted + " intent was queued");
+            return Vector3.zero;
         }
 
         // ------------------------------------------------------------------ D-4: E is Interact only
@@ -170,115 +191,139 @@ namespace Bellwrought.Tests.EditMode.Input
             Assert.AreEqual(0, Drain().Count, "nothing at all is captured while gated");
         }
 
-        // ------------------------------------------------------------------ §3: the wheel serves two masters, in turn
+        // ------------------------------------------------------------------ D-024: the wheel is the target switch, only
 
         [Test]
-        public void Wheel_ZoomsWhenNotHardLocked_AndSwitchesTargetWhenItIs()
+        public void Wheel_SwitchesTargetOnlyWhileHardLocked_AndNeverReachesTheCamera()
         {
-            Vector2 orbit; float axis; int notches;
+            Vector2 lookDelta, lookStick; float axis;
 
             _source.HardLocked = false;
             Set(_mouse.scroll, new Vector2(0f, 120f));
             Assert.AreEqual(0, Count(Drain(), PlayerAction.TargetSwitch), "an unlocked notch is not a target switch");
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(1, notches, "an unlocked notch is a zoom notch");
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(0f, axis, 1e-6f, "and it is no longer a zoom either: the wheel left the camera in Wave E");
             Set(_mouse.scroll, Vector2.zero);
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0, notches, "notches are drained by the poll that reports them");
 
             _source.HardLocked = true;
             Set(_mouse.scroll, new Vector2(0f, 120f));
             Assert.AreEqual(1, Count(Drain(), PlayerAction.TargetSwitch), "hard-locked, the notch keeps its spec meaning");
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0, notches, "and the camera does not also get it");
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(0f, axis, 1e-6f);
             Set(_mouse.scroll, Vector2.zero);
         }
 
         [Test]
-        public void Wheel_SignSurvivesEitherScrollScale()
+        public void Wheel_DirectionSurvivesEitherScrollScale()
         {
-            Vector2 orbit; float axis; int notches;
-            _source.HardLocked = false;
-            Set(_mouse.scroll, new Vector2(0f, -1f));   // raw scale on some platforms
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(-1, notches);
+            _source.HardLocked = true;
+            _source.CameraFrame = null; // yaw 0: camera-right is world +X
+
+            Set(_mouse.scroll, new Vector2(0f, 1f));    // raw scale on some platforms
+            Assert.AreEqual(1f, FirstAim(Drain2(), PlayerAction.TargetSwitch).x, 1e-4f);
             Set(_mouse.scroll, Vector2.zero);
-            _source.PollCamera(out orbit, out axis, out notches);
+            Drain();
+
             Set(_mouse.scroll, new Vector2(0f, -120f)); // Windows scale
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(-1, notches, "only the sign is used, never the magnitude");
+            Assert.AreEqual(-1f, FirstAim(Drain2(), PlayerAction.TargetSwitch).x, 1e-4f,
+                "only the sign is used, never the magnitude");
             Set(_mouse.scroll, Vector2.zero);
         }
 
-        // ------------------------------------------------------------------ §3: orbit, zoom and recenter on both schemes
+        // ------------------------------------------------------------------ D-024: the camera is the mouse and the stick
 
         [Test]
-        public void Orbit_ReadsLeftAndRightOnKeyboardAndDpad()
+        public void Look_IsTheRawMouseDeltaAndTheRawRightStick_BothAxes()
         {
-            Vector2 orbit; float axis; int notches;
+            Vector2 lookDelta, lookStick; float axis;
+
+            // Mouse: whatever the device reported this frame, unscaled and un-inverted. The camera owns sensitivity and
+            // inversion (ICameraControl.OrbitFromInput), so anything applied here would be applied twice.
+            Set(_mouse.delta, new Vector2(12f, -5f));
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(_mouse.delta.ReadValue(), lookDelta, "the mouse delta is passed through raw");
+            Assert.AreNotEqual(0f, lookDelta.y, "pitch: the y axis is no longer discarded (D-024 supersedes §11.1)");
+
+            // Stick: -1..1, both axes, with no modifier held anywhere.
+            Set(_gamepad.rightStick, new Vector2(1f, 0f));
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(1f, lookStick.x, 1e-3f, "right stick yaws with nothing held");
+            Set(_gamepad.rightStick, new Vector2(0f, 1f));
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(1f, lookStick.y, 1e-3f, "and pitches");
+            Set(_gamepad.rightStick, Vector2.zero);
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(0f, lookStick.magnitude, 1e-4f, "a centred stick asks for nothing, so the camera can idle-recentre");
+        }
+
+        [Test]
+        public void Look_InvertSettingsAreNotAppliedHere()
+        {
+            Vector2 lookDelta, lookStick; float axis;
+            _settings.invertAimX = true;
+            _settings.invertAimY = true;
+            Set(_gamepad.rightStick, new Vector2(1f, 1f));
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.Greater(lookStick.x, 0f, "inversion belongs to the camera; applying it in both places cancels it out");
+            Assert.Greater(lookStick.y, 0f);
+            Set(_gamepad.rightStick, Vector2.zero);
+        }
+
+        [Test]
+        public void ZAndX_AndTheDpad_NoLongerTouchTheCamera()
+        {
+            Vector2 lookDelta, lookStick; float axis;
 
             Press(_keyboard.zKey);
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(-1f, orbit.x, 1e-4f, "Z orbits left");
-            Assert.AreEqual(0f, orbit.y, 1e-6f, "no user vertical orbit (MASTER_PROMPT 11.1)");
-            Release(_keyboard.zKey);
-
             Press(_keyboard.xKey);
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(1f, orbit.x, 1e-4f, "X orbits right");
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(Vector2.zero, lookDelta, "Joel: \"dont make Z/X rotate the camera\"");
+            Assert.AreEqual(Vector2.zero, lookStick);
+            Assert.AreEqual(0f, axis, 1e-6f);
+            Assert.AreEqual(0, Drain().Count, "and they are not bound to anything else either");
+            Release(_keyboard.zKey);
             Release(_keyboard.xKey);
 
             Press(_gamepad.dpad.left);
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(-1f, orbit.x, 1e-4f, "D-pad left orbits left with no modifier and no cost to Aim");
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(Vector2.zero, lookStick, "the D-pad is free for a future binding, not the camera's");
             Release(_gamepad.dpad.left);
-
-            Press(_gamepad.dpad.right);
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(1f, orbit.x, 1e-4f);
-            Release(_gamepad.dpad.right);
-
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0f, orbit.x, 1e-6f, "released keys stop the orbit");
         }
 
         [Test]
-        public void Orbit_DpadUpAndDownStillBelongToWeaponSwitchAndPhial()
+        public void Dpad_UpAndDownStillBelongToWeaponSwitchAndPhial()
         {
-            Vector2 orbit; float axis; int notches;
+            Vector2 lookDelta, lookStick; float axis;
             int weaponSwitch = 0;
             _source.WeaponSwitchPressed += () => weaponSwitch++;
 
             Press(_gamepad.dpad.up);
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0f, orbit.x, 1e-6f);
-            Assert.AreEqual(0f, orbit.y, 1e-6f, "the orbit composite binds left/right only, never the whole d-pad");
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(Vector2.zero, lookStick);
             Assert.AreEqual(1, weaponSwitch);
             Release(_gamepad.dpad.up);
 
             Press(_gamepad.dpad.down);
             Assert.AreEqual(1, Count(Drain(), PlayerAction.Phial));
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0f, orbit.x, 1e-6f);
             Release(_gamepad.dpad.down);
         }
 
         [Test]
         public void ZoomKeys_ReadAsASignedAxis()
         {
-            Vector2 orbit; float axis; int notches;
+            Vector2 lookDelta, lookStick; float axis;
 
             Press(_keyboard.equalsKey);
-            _source.PollCamera(out orbit, out axis, out notches);
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
             Assert.AreEqual(1f, axis, 1e-4f, "'=' zooms in (positive is closer)");
             Release(_keyboard.equalsKey);
 
             Press(_keyboard.minusKey);
-            _source.PollCamera(out orbit, out axis, out notches);
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
             Assert.AreEqual(-1f, axis, 1e-4f, "'-' zooms out");
             Release(_keyboard.minusKey);
 
-            _source.PollCamera(out orbit, out axis, out notches);
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
             Assert.AreEqual(0f, axis, 1e-6f);
         }
 
@@ -297,71 +342,100 @@ namespace Bellwrought.Tests.EditMode.Input
             Assert.AreEqual(2, recentred);
         }
 
-        // ------------------------------------------------------------------ §3: the pad modifier does not break Aim
+        // ------------------------------------------------------------------ D-024c: facing follows movement, never a cursor
 
         [Test]
-        public void RightStickIsAimUntilTheModifierIsHeld_AndAimDoesNotSnapBack()
+        public void RightStickIsTheCamera_AndNeverTurnsThePlayer()
         {
             Vector3 move, aim; bool guard, heavy;
-            Vector2 orbit; float axis; int notches;
+            Vector2 lookDelta, lookStick; float axis;
 
-            // The stick aims, as it always has.
             Set(_gamepad.rightStick, new Vector2(0f, 1f));
             _source.PollHeld(out move, out aim, out guard, out heavy);
-            Assert.AreEqual(1f, aim.z, 1e-3f, "right stick is Aim with no modifier");
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0f, orbit.x, 1e-6f, "and the camera gets nothing");
-
-            // Hold LT: the stick becomes the camera, and the last aim is kept rather than zeroed.
-            // The stick control is radially normalised, so a full diagonal reads 0.707 per axis. Push each axis on its
-            // own so the assertion is about routing, not about the stick's own shaping.
-            Set(_gamepad.rightStick, Vector2.zero);
-            Press(_gamepad.leftTrigger);
-            Assert.IsTrue(_source.CameraStickHeld);
-            Set(_gamepad.rightStick, new Vector2(1f, 0f));
-            _source.PollHeld(out move, out aim, out guard, out heavy);
-            Assert.AreEqual(1f, aim.z, 1e-3f, "aim held its previous value: facing must not snap while framing");
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(1f, orbit.x, 1e-3f, "LT + stick X orbits");
-
-            Set(_gamepad.rightStick, new Vector2(0f, -1f));
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(-1f, axis, 1e-3f, "LT + stick Y zooms; pulling back zooms out");
-            _source.PollHeld(out move, out aim, out guard, out heavy);
-            Assert.AreEqual(1f, aim.z, 1e-3f, "still no aim from the camera stick");
-
-            // Release: the stick is Aim again, from its current position.
-            Release(_gamepad.leftTrigger);
-            Assert.IsFalse(_source.CameraStickHeld);
-            _source.PollHeld(out move, out aim, out guard, out heavy);
-            Assert.AreEqual(-1f, aim.z, 1e-2f, "aim resumes from the live stick");
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0f, orbit.x, 1e-6f);
+            Assert.AreEqual(Vector3.zero, aim, "the right stick is not an aim device any more");
+            Assert.AreEqual(0f, move.magnitude, 1e-6f);
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(1f, lookStick.y, 1e-3f, "it is the camera, with no trigger held");
             Set(_gamepad.rightStick, Vector2.zero);
         }
 
         [Test]
-        public void ModifierSuspendsTheTargetSwitchFlick()
+        public void MovementIsTheOnlyDirectionTheInputLanePublishes()
+        {
+            Vector3 move, aim; bool guard, heavy;
+
+            Press(_keyboard.dKey);                       // camera yaw 0 → D is world +X
+            _source.PollHeld(out move, out aim, out guard, out heavy);
+            Assert.AreEqual(1f, move.x, 1e-4f, "the movement stick is camera-relative, and it is what facing now follows");
+            Assert.AreEqual(Vector3.zero, aim,
+                "and it is published ONCE, as movement: a second copy under the old aim name is how two facts drift apart");
+            Release(_keyboard.dKey);
+        }
+
+        [Test]
+        public void MouseMovement_NeverProducesADirection()
+        {
+            Vector3 move, aim; bool guard, heavy;
+            Set(_mouse.position, new Vector2(1600f, 900f));
+            Set(_mouse.delta, new Vector2(40f, 40f));
+            _source.PollHeld(out move, out aim, out guard, out heavy);
+            Assert.AreEqual(Vector3.zero, aim,
+                "cursor aim is retired: at a DS3 pitch TryProjectCursorToFloor fails and the old path froze aim silently");
+            Assert.AreEqual(0f, move.magnitude, 1e-6f, "and the mouse is not a movement device either");
+        }
+
+        [Test]
+        public void OnlyATargetSwitchCarriesADirection()
+        {
+            _source.HardLocked = true;
+            _source.CameraFrame = null;                  // yaw 0: camera-right is world +X
+
+            Press(_keyboard.dKey);                       // moving, so a stale "facing" would show up here if one existed
+            Set(_mouse.scroll, new Vector2(0f, 120f));
+            Press(_keyboard.spaceKey);
+            List<InputIntent> intents = Drain2();
+            Release(_keyboard.spaceKey);
+            Release(_keyboard.dKey);
+            Set(_mouse.scroll, Vector2.zero);
+
+            Assert.AreEqual(1f, FirstAim(intents, PlayerAction.TargetSwitch).x, 1e-4f, "the wheel notch keeps its direction");
+            Assert.AreEqual(Vector3.zero, FirstAim(intents, PlayerAction.Dodge), "every other intent carries none");
+        }
+
+        [Test]
+        public void Flick_SwitchesTargetWithNothingHeld()
         {
             _tracker.Observe(ControlSchemeKind.Gamepad, GamepadFamily.Xbox);
             _source.HardLocked = true;
             int frame = 0;
 
-            // Baseline: a flick from rest is a target switch.
             Set(_gamepad.rightStick, Vector2.zero);
             _source.FrameUpdate(++frame);
             Set(_gamepad.rightStick, new Vector2(0.95f, 0f));
             _source.FrameUpdate(++frame);
-            Assert.AreEqual(1, Count(Drain(), PlayerAction.TargetSwitch));
+            Assert.AreEqual(1, Count(Drain(), PlayerAction.TargetSwitch),
+                "the flick is the pad's target switch, and there is no modifier left that could suspend it");
 
-            // With the modifier down, the same sweep must not switch targets.
+            // The same stick is still the camera on that frame: in DS3 a flick takes the camera to the new target.
+            // The value is 1, not the 0.95 that was pushed: the stick's dead-zone processor re-normalises 0.125..0.925
+            // to 0..1, so anything past 0.925 saturates. That is the shaping the camera is meant to receive.
+            Vector2 lookDelta, lookStick; float axis;
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.Greater(lookStick.x, 0.9f);
             Set(_gamepad.rightStick, Vector2.zero);
-            for (int i = 0; i < 20; i++) _source.FrameUpdate(++frame); // clear the flick cooldown
-            Press(_gamepad.leftTrigger);
+        }
+
+        [Test]
+        public void Flick_DoesNothingWhileUnlocked()
+        {
+            _tracker.Observe(ControlSchemeKind.Gamepad, GamepadFamily.Xbox);
+            _source.HardLocked = false;
+            int frame = 0;
+            Set(_gamepad.rightStick, Vector2.zero);
+            _source.FrameUpdate(++frame);
             Set(_gamepad.rightStick, new Vector2(0.95f, 0f));
             _source.FrameUpdate(++frame);
-            Assert.AreEqual(0, Count(Drain(), PlayerAction.TargetSwitch), "framing the camera is not a target switch");
-            Release(_gamepad.leftTrigger);
+            Assert.AreEqual(0, Count(Drain(), PlayerAction.TargetSwitch), "there is nothing to switch to");
             Set(_gamepad.rightStick, Vector2.zero);
         }
 
@@ -386,9 +460,9 @@ namespace Bellwrought.Tests.EditMode.Input
             }
 
             Assert.AreEqual(0, hard, "the shipped defaults must not conflict: " + string.Join("; ", hardLines.ToArray()));
-            CollectionAssert.AreEquivalent(
-                new[] { "Gameplay/TargetSwitch + CameraZoom on <Mouse>/scroll/y" }, allowed,
-                "the wheel is the only same-map share, and it is routed by hard-lock state, not merely tolerated");
+            CollectionAssert.IsEmpty(allowed,
+                "Wave E left no same-map share at all: the wheel is TargetSwitch's and zoom is the '-' / '=' axis, so "
+                + "there is no arbitration to get wrong. A new entry here has to come with the routing that makes it exclusive");
 
             // Every remaining share is Gameplay-vs-UI. That is survivable only because the Gameplay side is suppressed by
             // InputSystemSource.GameplayEnabled while a menu is up. Pause is the one action exempt from that gate, so no
@@ -408,21 +482,56 @@ namespace Bellwrought.Tests.EditMode.Input
         [Test]
         public void GatedGameplay_SilencesTheCamera()
         {
-            Vector2 orbit; float axis; int notches;
+            Vector2 lookDelta, lookStick; float axis;
             _source.SetGameplayEnabled(false);
 
-            Press(_keyboard.xKey);
-            Set(_mouse.scroll, new Vector2(0f, 120f));
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(0f, orbit.x, 1e-6f);
+            Press(_keyboard.equalsKey);
+            Set(_gamepad.rightStick, new Vector2(1f, 0f));
+            Set(_mouse.delta, new Vector2(30f, 30f));
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(Vector2.zero, lookDelta, "no mouse-look behind an open menu");
+            Assert.AreEqual(Vector2.zero, lookStick);
             Assert.AreEqual(0f, axis, 1e-6f);
-            Assert.AreEqual(0, notches, "no orbiting behind an open menu");
 
             _source.SetGameplayEnabled(true);
-            _source.PollCamera(out orbit, out axis, out notches);
-            Assert.AreEqual(1f, orbit.x, 1e-4f, "and it comes straight back on resume with the key still held");
-            Release(_keyboard.xKey);
-            Set(_mouse.scroll, Vector2.zero);
+            _source.PollCamera(out lookDelta, out lookStick, out axis);
+            Assert.AreEqual(1f, axis, 1e-4f, "and it comes straight back on resume with the key still held");
+            Assert.AreEqual(1f, lookStick.x, 1e-3f, "the stick too: the map was never disabled, only the reads gated");
+            Release(_keyboard.equalsKey);
+            Set(_gamepad.rightStick, Vector2.zero);
+        }
+    }
+
+    /// <summary>
+    /// The cursor policy as a table. It is a pure decision so it can be asserted without a window: batchmode has none,
+    /// and a test that actually captured the pointer would be a test that fights the machine it runs on.
+    /// </summary>
+    [TestFixture]
+    [Category("F1")]
+    [Category("Input")]
+    public sealed class CursorPolicyTests
+    {
+        [Test]
+        public void Captured_OnlyWhileGameplayIsLiveAndFocused()
+        {
+            Assert.IsTrue(CursorPolicy.Decide(true, true).Locked, "playing: the mouse is the camera, so the cursor is captured");
+            Assert.IsFalse(CursorPolicy.Decide(true, true).Visible);
+
+            Assert.IsFalse(CursorPolicy.Decide(false, true).Locked, "a menu is up: the player needs the pointer back");
+            Assert.IsTrue(CursorPolicy.Decide(false, true).Visible);
+
+            Assert.IsFalse(CursorPolicy.Decide(true, false).Locked, "alt-tabbed: never take the pointer from another window");
+            Assert.IsTrue(CursorPolicy.Decide(true, false).Visible);
+
+            Assert.IsFalse(CursorPolicy.Decide(false, false).Locked);
+        }
+
+        [Test]
+        public void StatesCompareByValue()
+        {
+            Assert.IsTrue(CursorPolicy.Decide(true, true).Equals(in CursorPolicy.Captured));
+            Assert.IsTrue(CursorPolicy.Decide(false, true).Equals(in CursorPolicy.Released));
+            Assert.IsFalse(CursorPolicy.Captured.Equals(in CursorPolicy.Released));
         }
     }
 }

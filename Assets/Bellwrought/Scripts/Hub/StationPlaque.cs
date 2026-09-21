@@ -16,10 +16,23 @@ namespace Bellwrought.Hub
         public const float FocusedPollSeconds = 0.25f;
 
         /// <summary>
-        /// The lectern angle the stone leans back at. It was already right: a face normal 55° above horizontal under a
-        /// 52° camera pitch reads at dot 0.999. The defect was never the lean, it was the YAW — see <see cref="ApplyFacing"/>.
+        /// The lectern angle the stone leans back at.
+        /// <para>
+        /// RE-DERIVED for D-024a. The old −55° came with its own justification - "a face normal 55° above horizontal
+        /// under a 52° camera pitch reads at dot 0.999" - and that premise is retired with the camera. At 55° the
+        /// stone is nearly horizontal and faces the sky; in E1's `cloister_03_centre_rest.png` the plaques read as
+        /// blank white tables, which is what a lectern looks like from a 2.49 m eye.
+        /// </para>
+        /// <para>
+        /// The new number is the angle the sight line actually arrives at, measured at all three plaque geometries the
+        /// cloister builds. Camera eye 2.49 m (hub rest pose), plaque face centre at <see cref="MountHeight"/> =
+        /// 0.62 m, so a 1.87 m drop; horizontal camera-to-plaque distance is the 4.44 m camera arm plus the plaque's
+        /// own offset from the reach point. Inner station: 4.98 m → 20.6°. Warden Door: 5.25 m → 19.6°. The Silent
+        /// Bell: 4.99 m → 20.6°. All three land within a degree of each other, so one authored value serves: 20°, and
+        /// it is also simply what a real lectern leans at.
+        /// </para>
         /// </summary>
-        public const float DefaultLeanDegrees = -55f;
+        public const float DefaultLeanDegrees = -20f;
 
         // ---- stone geometry. These live here rather than in the generator so the framing tests measure the plaque the
         // generator actually builds instead of a copy of its numbers that can drift.
@@ -57,7 +70,7 @@ namespace Bellwrought.Hub
             into[2] = position + rot * new Vector3(-Width * 0.5f, Height * 0.5f, 0f);
             into[3] = position + rot * new Vector3(Width * 0.5f, Height * 0.5f, 0f);
         }
-        /// <summary>Degrees of camera yaw the plaque tolerates before it turns. Keeps a hand on the stick from nudging 16 slabs every frame.</summary>
+        /// <summary>Degrees of yaw the plaque tolerates before it turns. Keeps a hand on the stick from nudging a slab every frame.</summary>
         public const float FacingDeadZoneDegrees = 0.75f;
         /// <summary>How fast the stone swivels on its post, degrees per second.</summary>
         public const float FacingDegreesPerSecond = 220f;
@@ -76,8 +89,10 @@ namespace Bellwrought.Hub
         private GameObject focusObject;
         [SerializeField, Tooltip("Lectern lean about X, degrees. The yaw is driven by the camera; this is not.")]
         private float leanDegrees = DefaultLeanDegrees;
-        [SerializeField, Tooltip("Turn the stone on its post to face the camera. Off leaves the authored inward yaw.")]
+        [SerializeField, Tooltip("Turn the stone on its post to face the camera WHILE THE PLAYER IS AT IT. Off leaves the authored yaw.")]
         private bool faceCamera = true;
+        [SerializeField, Tooltip("The yaw the stone rests at when nobody is reading it: its placement's own inward facing.")]
+        private float authoredYawDegrees;
         [SerializeField, Tooltip("The rendering camera this stone turns to. Wired by the generator; falls back to Camera.main.")]
         private Transform facingCamera;
 
@@ -94,10 +109,19 @@ namespace Bellwrought.Hub
         /// <summary>The yaw the stone currently presents, degrees. NaN until the first facing pass.</summary>
         public float FacingYawDegrees => _facingYaw;
         public float LeanDegrees => leanDegrees;
+        /// <summary>The yaw the stone rests at when it is not the focused station.</summary>
+        public float AuthoredYawDegrees => authoredYawDegrees;
 
         public void Configure(HubStation owner, TextMeshPro title, TextMeshPro status, TextMeshPro prompt, GameObject focus)
         {
-            Configure(owner, title, status, prompt, focus, DefaultLeanDegrees, true);
+            Configure(owner, title, status, prompt, focus, DefaultLeanDegrees, true, 0f);
+        }
+
+        /// <summary>The yaw this stone rests at when it is not being read. Authored by the generator from the placement.</summary>
+        public void SetAuthoredYaw(float yawDegrees)
+        {
+            authoredYawDegrees = yawDegrees;
+            if (float.IsNaN(_facingYaw)) { _facingYaw = yawDegrees; transform.rotation = Quaternion.Euler(leanDegrees, _facingYaw, 0f); }
         }
 
         /// <summary>The rendering camera this stone turns to. Serialized by the generator so the plaque never depends on
@@ -107,7 +131,7 @@ namespace Bellwrought.Hub
             facingCamera = camera;
         }
 
-        public void Configure(HubStation owner, TextMeshPro title, TextMeshPro status, TextMeshPro prompt, GameObject focus, float lean, bool billboard)
+        public void Configure(HubStation owner, TextMeshPro title, TextMeshPro status, TextMeshPro prompt, GameObject focus, float lean, bool billboard, float authoredYaw)
         {
             station = owner;
             titleText = title;
@@ -116,6 +140,7 @@ namespace Bellwrought.Hub
             focusObject = focus;
             leanDegrees = lean;
             faceCamera = billboard;
+            authoredYawDegrees = authoredYaw;
         }
 
         private void OnEnable()
@@ -143,26 +168,30 @@ namespace Bellwrought.Hub
         // ---------------------------------------------------------------- facing (Wave D / D-3)
 
         /// <summary>
-        /// Turns the stone on its post so its face meets the camera.
+        /// Turns the stone on its post: to the camera while the player is standing at this station, and back to its
+        /// authored yaw otherwise.
         /// <para>
-        /// The shipped plaques were yawed INWARD — every station's stone faced the cloister centre — while the camera sits
-        /// at one fixed azimuth. On the far arc that reads face-on; on the near south-west arc it is nearly edge-on, and the
-        /// 0.15 m title collapses from 14.6 rendered pixels at the Echo Ledger to 1.9 at the Return Plinth and 2.0 at the
-        /// 270° Warden Door. Thirteen per cent of the far-arc height is not "small", it is a blank slab, which is what
-        /// "signs are out of view oddly" looks like from inside the cloister.
+        /// WHY IT IS NOW FOCUS-ONLY (D-024a). Wave D made every plaque billboard because the camera sat at one fixed
+        /// azimuth: the stones were yawed inward at the cloister centre, so the near south-west arc went nearly
+        /// edge-on and the 0.15 m title fell from 14.6 rendered pixels at the Echo Ledger to 1.9 at the Return Plinth.
+        /// That fix was correct for a camera the player could not turn. Under a free 360° orbit it becomes a
+        /// different artefact: a fast orbit visibly drags all sixteen slabs around with it, and the cloister looks
+        /// like it is watching you.
         /// </para>
         /// <para>
-        /// Yawing the stone to the camera puts every inscription between 14.8 and 15.7 px, measured, at every station — and
-        /// keeps them there through the free hub orbit, which a static re-lean could not. The lean is untouched: it was
-        /// already correct for the authored pitch.
+        /// The reason the far-arc problem is gone is the pose, not this code. At 4.5 m the player stands IN FRONT OF
+        /// the stone they are reading and the camera is behind the player, so the focused plaque is face-on by
+        /// construction; the other fifteen are 6-25 m away and are scenery, whose job is to read as carved stone
+        /// rather than as legible text. So the stone that turns is the one being read, and it is the only one.
         /// </para>
         /// </summary>
         public void UpdateFacing(float deltaSeconds)
         {
-            if (!faceCamera) return;
+            if (!faceCamera) { TurnToward(authoredYawDegrees, deltaSeconds); return; }
             float yaw;
-            if (!TryCameraYaw(facingCamera, out yaw)) return;
-            ApplyFacing(yaw, deltaSeconds);
+            // The stone's +Z (its face) points back down the view direction.
+            if (_focused && TryCameraYaw(facingCamera, out yaw)) TurnToward(yaw + 180f, deltaSeconds);
+            else TurnToward(authoredYawDegrees, deltaSeconds);
         }
 
         /// <summary>
@@ -172,7 +201,11 @@ namespace Bellwrought.Hub
         /// </summary>
         public void ApplyFacing(float cameraPlanarYawDegrees, float deltaSeconds)
         {
-            float target = cameraPlanarYawDegrees + 180f; // the stone's +Z (its face) points back down the view direction
+            TurnToward(cameraPlanarYawDegrees + 180f, deltaSeconds);
+        }
+
+        private void TurnToward(float target, float deltaSeconds)
+        {
             if (float.IsNaN(_facingYaw) || deltaSeconds <= 0f)
             {
                 _facingYaw = target;

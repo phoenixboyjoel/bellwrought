@@ -13,6 +13,14 @@ namespace Bellwrought.Player
         void OnStateEntered(PlayerState state, string clipName, int durationTicks, bool loop, long tick);
         void OnLocomotion(bool moving, float speedNormalized);
         void SetRate(float rate);
+
+        /// <summary>
+        /// Per-frame locomotion pose for the 8-way blend tree (D-024f). <paramref name="strafeX"/> / <paramref name="strafeY"/>
+        /// are the planar velocity decomposed into the body frame (right, forward) and divided by the baseline move speed;
+        /// <paramref name="playbackRate"/> is the clips.json no-foot-slide rule from <see cref="PlayerLocomotion.PlaybackRate"/>.
+        /// A driver with no blend tree may ignore all of it.
+        /// </summary>
+        void SetLocomotion(float strafeX, float strafeY, float speedNormalized, bool locked, float playbackRate);
     }
 
     public static class PlayerClipTable
@@ -42,6 +50,16 @@ namespace Bellwrought.Player
         /// <summary>Clip for a state entry. Attack states use the definition's authored clip name.</summary>
         public static string ClipFor(PlayerState state, AttackDefinition attack, WeaponDefinition weapon, bool moving)
         {
+            return ClipFor(state, attack, weapon, moving, 0f);
+        }
+
+        /// <summary>
+        /// Clip for a state entry, with the roll direction (travel yaw minus body yaw, positive to the character's right)
+        /// that selects one of B4's four authored dodges. Selection only: i-frames, travel and duration come from the
+        /// dodge definition (D-024f).
+        /// </summary>
+        public static string ClipFor(PlayerState state, AttackDefinition attack, WeaponDefinition weapon, bool moving, float dodgeRelativeYaw)
+        {
             if (attack != null && !string.IsNullOrEmpty(attack.ClipName))
             {
                 switch (state)
@@ -59,7 +77,7 @@ namespace Bellwrought.Player
             {
                 case PlayerState.Locomotion: return moving ? RunLoop : IdleLoopFor(weapon);
                 case PlayerState.ChargeHold: return Subject + w + "_heavy_charged_hold";
-                case PlayerState.Dodge: return Subject + "_dodge";
+                case PlayerState.Dodge: return PlayerLocomotion.DodgeClip(dodgeRelativeYaw);
                 case PlayerState.GuardEnter: return Subject + w + "_guard_enter";
                 case PlayerState.GuardLoop: return Subject + w + "_guard_loop";
                 case PlayerState.GuardImpact: return Subject + w + "_guard_impact";
@@ -93,7 +111,15 @@ namespace Bellwrought.Player
             if (visit == null) return;
             visit(IdleLoop, 0);
             visit(RunLoop, 0);
-            visit(Subject + "_dodge", baseline != null ? baseline.DodgeDurationTicks : 0);
+            // D-024f: the eight authored walk loops the locomotion blend tree samples, and the four authored dodges the
+            // roll selects between. Before Wave E these twelve clips were delivered, imported, and referenced by nothing,
+            // so the cross-check never noticed if B4 stopped shipping one.
+            for (int d = 0; d < PlayerLocomotion.DirectionCount; d++) visit(PlayerLocomotion.WalkClips[d], 0);
+            int dodgeTicks = baseline != null ? baseline.DodgeDurationTicks : 0;
+            visit(PlayerLocomotion.DodgeForwardClip, dodgeTicks);
+            visit(PlayerLocomotion.DodgeBackClip, dodgeTicks);
+            visit(PlayerLocomotion.DodgeLeftClip, dodgeTicks);
+            visit(PlayerLocomotion.DodgeRightClip, dodgeTicks);
             visit(Subject + "_guard_break", baseline != null ? baseline.GuardBreakTicks : 0);
             visit(Subject + "_heal", baseline != null ? baseline.PhialDurationTicks : 0);
             visit(Subject + "_hurt_light", baseline != null ? baseline.HurtLightTicks : 0);

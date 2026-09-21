@@ -25,9 +25,12 @@ namespace Bellwrought.Bosses
         public readonly float DistanceToArenaEdge;
         public readonly float FreeRunwayForward;
         public readonly float FreeRunwayBehind;
+        /// <summary>
+        /// Clear chest-to-chest sight line against ArenaSolid (D-024e). This is the §15.4 input the fairness gate is
+        /// built on now; the two camera-frame booleans that used to sit beside it are gone, because a filter the player
+        /// can flip by turning the camera is an off switch, not a gate (R-042 supersedes R-033).
+        /// </summary>
         public readonly bool LineOfSight;
-        public readonly bool BossInSafeFrame;
-        public readonly bool PlayerInSafeFrame;
 
         // ---- committed player state (past evidence only)
         public readonly PlayerCommittedState PlayerState;
@@ -71,7 +74,7 @@ namespace Bellwrought.Bosses
             BossPosition = b.BossPosition; BossForward = b.BossForward; PlayerPosition = b.PlayerPosition; PlayerForward = b.PlayerForward; PlayerVelocity = b.PlayerVelocity;
             Distance = b.Distance; SignedAngleDegrees = b.SignedAngleDegrees; DistanceToArenaEdge = b.DistanceToArenaEdge;
             FreeRunwayForward = b.FreeRunwayForward; FreeRunwayBehind = b.FreeRunwayBehind;
-            LineOfSight = b.LineOfSight; BossInSafeFrame = b.BossInSafeFrame; PlayerInSafeFrame = b.PlayerInSafeFrame;
+            LineOfSight = b.LineOfSight;
             PlayerState = b.PlayerState; PlayerStateEnteredTick = b.PlayerStateEnteredTick; PlayerGuardActive = b.PlayerGuardActive; PlayerInIFrames = b.PlayerInIFrames;
             GuardStreak4s = b.GuardStreak4s; RetreatDistanceLast1_5s = b.RetreatDistanceLast1_5s; TimeInCloseRangeSeconds = b.TimeInCloseRangeSeconds;
             HealCountThisAttempt = b.HealCountThisAttempt; LastHealPunishTick = b.LastHealPunishTick;
@@ -91,7 +94,7 @@ namespace Bellwrought.Bosses
             h = MixVector(h, BossPosition); h = MixVector(h, BossForward); h = MixVector(h, PlayerPosition); h = MixVector(h, PlayerForward); h = MixVector(h, PlayerVelocity);
             h = StableHash.Mix(h, Distance); h = StableHash.Mix(h, SignedAngleDegrees); h = StableHash.Mix(h, DistanceToArenaEdge);
             h = StableHash.Mix(h, FreeRunwayForward); h = StableHash.Mix(h, FreeRunwayBehind);
-            h = StableHash.Mix(h, LineOfSight); h = StableHash.Mix(h, BossInSafeFrame); h = StableHash.Mix(h, PlayerInSafeFrame);
+            h = StableHash.Mix(h, LineOfSight);
             h = StableHash.Mix(h, (int)PlayerState); h = StableHash.Mix(h, PlayerStateEnteredTick); h = StableHash.Mix(h, PlayerGuardActive); h = StableHash.Mix(h, PlayerInIFrames);
             h = StableHash.Mix(h, GuardStreak4s); h = StableHash.Mix(h, RetreatDistanceLast1_5s); h = StableHash.Mix(h, TimeInCloseRangeSeconds);
             h = StableHash.Mix(h, HealCountThisAttempt); h = StableHash.Mix(h, LastHealPunishTick);
@@ -113,7 +116,7 @@ namespace Bellwrought.Bosses
             public long Tick; public int PhaseIndex;
             public Vector3 BossPosition, BossForward, PlayerPosition, PlayerForward, PlayerVelocity;
             public float Distance, SignedAngleDegrees, DistanceToArenaEdge, FreeRunwayForward, FreeRunwayBehind;
-            public bool LineOfSight, BossInSafeFrame, PlayerInSafeFrame;
+            public bool LineOfSight;
             public PlayerCommittedState PlayerState; public long PlayerStateEnteredTick; public bool PlayerGuardActive, PlayerInIFrames;
             public int GuardStreak4s; public float RetreatDistanceLast1_5s, TimeInCloseRangeSeconds;
             public int HealCountThisAttempt; public long LastHealPunishTick;
@@ -121,7 +124,7 @@ namespace Bellwrought.Bosses
             public float BossHealth, BossHealthFraction, BreakMeter; public int BreakCountThisPhase;
             public bool CommitTokenHeld; public long TokenGraceUntilTick; public int ProjectilesLive, ProjectileBudgetFree, ProjectileBudgetFreePeak;
 
-            /// <summary>Neutral defaults: no player (Distance = MaxValue), no history, in frame, line of sight, token held, large budget.</summary>
+            /// <summary>Neutral defaults: no player (Distance = MaxValue), no history, clear line of sight, token held, large budget.</summary>
             public static Builder Neutral(long tick)
             {
                 Builder b = default;
@@ -130,8 +133,6 @@ namespace Bellwrought.Bosses
                 b.PlayerForward = Vector3.back;
                 b.Distance = float.MaxValue;
                 b.LineOfSight = true;
-                b.BossInSafeFrame = true;
-                b.PlayerInSafeFrame = true;
                 b.LastBranchIndex = -1;
                 b.PrevBranchIndex = -1;
                 b.LastGroupHash = 0;

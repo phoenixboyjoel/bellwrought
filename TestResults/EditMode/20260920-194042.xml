@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Failed(Child)" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.0620903">
+  <test-suite type="TestSuite" id="1000" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="530" result="Failed" site="Child" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.062090" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1489" name="Bellwrought.Tests.EditMode.Hub.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.Hub.dll" runstate="Runnable" testcasecount="56" result="Failed" site="Child" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.053131" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="53052" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1490" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="56" result="Failed" site="Child" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.052395" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1491" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="56" result="Failed" site="Child" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.051948" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1492" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="56" result="Failed" site="Child" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.051541" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1493" name="Hub" fullname="Bellwrought.Tests.EditMode.Hub" runstate="Runnable" testcasecount="56" result="Failed" site="Child" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.051063" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1442" name="EchoLedgerRecordTests" fullname="Bellwrought.Tests.EditMode.Hub.EchoLedgerRecordTests" classname="Bellwrought.Tests.EditMode.Hub.EchoLedgerRecordTests" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.048911" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F2" />
+                  <property name="Category" value="Hub" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1444" name="AWardenWithNoRecord_StillReportsNoAttempts" fullname="Bellwrought.Tests.EditMode.Hub.EchoLedgerRecordTests.AWardenWithNoRecord_StillReportsNoAttempts" methodname="AWardenWithNoRecord_StillReportsNoAttempts" classname="Bellwrought.Tests.EditMode.Hub.EchoLedgerRecordTests" runstate="Runnable" seed="162348903" result="Passed" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.025026" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\ledger-38d518b903f24c0eb942d4e5954f9327\vessel.json
+]]></output>
+                </test-case>
+                <test-case id="1443" name="MorrowfangPage_ReportsTheAttemptTheEncounterRecorded" fullname="Bellwrought.Tests.EditMode.Hub.EchoLedgerRecordTests.MorrowfangPage_ReportsTheAttemptTheEncounterRecorded" methodname="MorrowfangPage_ReportsTheAttemptTheEncounterRecorded" classname="Bellwrought.Tests.EditMode.Hub.EchoLedgerRecordTests" runstate="Runnable" seed="1103707880" result="Failed" start-time="2026-09-21 02:41:03Z" end-time="2026-09-21 02:41:03Z" duration="0.010669" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  the ledger keyed its page by the arena scene id and never matched the id gameplay writes
+  Expected: not String containing "no attempts recorded"
+  But was:  "STUB — no encounter writes records yet. Morrowfang: no attempts recorded."
+]]></message>
+                    <stack-trace><![CDATA[at NUnit.Framework.StringAssert.DoesNotContain (System.String expected, System.String actual, System.String message, System.Object[] args) [0x0000c] in <f577cd9686154d6ab10efd7e65e64366>:0
+at Bellwrought.Tests.EditMode.Hub.EchoLedgerRecordTests.MorrowfangPage_ReportsTheAttemptTheEncounterRecorded () [0x00069] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\EditMode\Hub\EchoLedgerRecordTests.cs:101
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[Save] wrote C:\Users\phoen\AppData\Local\Temp\bellwrought-tests\ledger-28edc28ceb1246ee91ab8ba49a45f88c\vessel.json
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.8040143">
+  <test-suite type="TestSuite" id="1286" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="183" result="Failed" site="Child" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.804014" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1261" name="Bellwrought.Tests.PlayMode.Presentation.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Presentation.dll" runstate="Runnable" testcasecount="7" result="Failed" site="Child" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.795619" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="45428" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1262" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="7" result="Failed" site="Child" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.794551" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1263" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="7" result="Failed" site="Child" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.793945" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1264" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="7" result="Failed" site="Child" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.793547" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1265" name="Presentation" fullname="Bellwrought.Tests.PlayMode.Presentation" runstate="Runnable" testcasecount="7" result="Failed" site="Child" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.792855" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1255" name="BossMarkerEvidenceTests" fullname="Bellwrought.Tests.PlayMode.Presentation.BossMarkerEvidenceTests" classname="Bellwrought.Tests.PlayMode.Presentation.BossMarkerEvidenceTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.791047" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Hud" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1256" name="TheMarksLandWhereTheBossIs" fullname="Bellwrought.Tests.PlayMode.Presentation.BossMarkerEvidenceTests.TheMarksLandWhereTheBossIs" methodname="TheMarksLandWhereTheBossIs" classname="Bellwrought.Tests.PlayMode.Presentation.BossMarkerEvidenceTests" runstate="Runnable" seed="650655195" result="Failed" start-time="2026-09-21 05:22:25Z" end-time="2026-09-21 05:22:26Z" duration="0.779871" asserts="0">
+                  <properties>
+                    <property name="_JOINTYPE" value="UnityCombinatorial" />
+                    <property name="Timeout" value="180000" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  the boss is off frame; the marker must be up
+  Expected: True
+  But was:  False
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.PlayMode.Presentation.BossMarkerEvidenceTests.AssertMarker (System.Single expectedClockDegrees, System.Single toleranceDegrees, System.Boolean expectRight) [0x00000] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Presentation\BossMarkerEvidenceTests.cs:360
+at Bellwrought.Tests.PlayMode.Presentation.BossMarkerEvidenceTests+<TheMarksLandWhereTheBossIs>d__24.MoveNext () [0x00251] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\PlayMode\Presentation\BossMarkerEvidenceTests.cs:228
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@bd7f943e9647\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:44
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[[Sim] catch-up dropped after 4 steps (real delta 0.100000001490116 s)
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

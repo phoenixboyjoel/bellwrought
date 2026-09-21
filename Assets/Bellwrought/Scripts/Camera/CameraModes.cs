@@ -1,14 +1,23 @@
-// Bellwrought.Camera — camera modes, their data profiles and the authority rules for changing them (spec §11.1–11.2;
-// SHARED_CONTRACTS §7). Every number is a starting value (A5 mid preset: yaw 45°, pitch 52°, 17 m, FOV 28°).
-// Fix wave 2 (critic cycle 1, defects 8/11): group framing is no longer CinemachineGroupFraming; every combat mode runs the
-// HUD-safe CameraFramingSolver, and a profile says whether the solver may dolly inside the zoom range and whether its
-// preference is the player's feet (free/soft) or the centre of the actor pair (lock, stagger, intro, transition, victory).
+// Bellwrought.Camera — camera modes, their data profiles and the authority rules for changing them.
+//
+// WAVE E (D-024a). Every number in this file moved, because the camera changed identity. The shipped envelope was
+// 15-19 m at FOV 24-32 with a fixed 42-48 / 48-56 degree arena angle and a yaw allowance of at most 15 degrees; that
+// describes a 2.5D lens, and IsWithinSpec REJECTED every value a Dark Souls 3 camera needs. The envelope is rewritten
+// rather than widened: it now expresses "a third-person orbit camera a few metres behind the player's shoulder", and it
+// is still narrow enough to catch a typo — it rejects the old 17 m / 28 degree pose, a radius inside the player, an
+// unclamped pitch and an upside-down pitch band. Validation is not weaker, it is about a different camera.
+//
+// The other structural change: a profile no longer describes a CinemachinePositionComposer. There is no screen position,
+// no dead zone, no per-axis composer damping and no group weighting, because there is no composer and no target group in
+// the pipeline any more (D-024b). What a profile describes now is a SPHERE: how far the camera stands from the player,
+// how high the orbit centre is, how far the pitch may swing, how fast it eases home, and how much authority a lock
+// target has over the yaw (D-024d).
 using System;
 using UnityEngine;
 
 namespace Bellwrought.Camera
 {
-    /// <summary>Spec §11.2 modes, in the order listed there.</summary>
+    /// <summary>Spec 11.2 modes, in the order listed there.</summary>
     public enum CameraMode : byte
     {
         Hub, ArenaIntro, FreeCombat, SoftLockCombat, HardLockCombat, BossTransition, StaggerFocus, Death, Victory, PracticeReplay
@@ -24,131 +33,149 @@ namespace Bellwrought.Camera
     }
 
     /// <summary>
-    /// One mode's authored framing (spec §11.2 "Each mode owns: target group; zoom range; damping; aim lead; rotation
-    /// allowance; collision behavior; screen-space safe regions; shake budget; transition duration; UI visibility").
+    /// One mode's orbit: radius, pivot, lens, pitch band, ease timings, lock authority and the presentation flags that
+    /// survived the rewrite (collision, shake budget, blend length, UI visibility).
     /// </summary>
     [Serializable]
     public sealed class CameraModeProfile
     {
-        /// <summary>
-        /// Spec §11.1's "optional small horizontal orbit only if it improves controller aiming and does not compromise
-        /// readability", expressed as the combat bound on |yaw offset| and capped by <see cref="CombatOrbitCeilingDegrees"/>.
-        /// 12° is what CameraOrbitSafeFrameTests proves safe against the boss's own off-screen gate; do not raise it
-        /// without re-running that sweep (R-033).
-        /// </summary>
-        public const float CombatOrbitAllowanceDegrees = 12f;
-        /// <summary>Hard ceiling on a combat profile's rotation allowance (spec §11.1 "small").</summary>
-        public const float CombatOrbitCeilingDegrees = 15f;
-        /// <summary>
-        /// The Hub is a navigation space (§14.2), not an arena, and its camera has to reach a 13.2 m ring of doors from the
-        /// centre. §11.1's 14–22 m zoom band is an arena rule, so the hub band is checked against its own ceiling — set at
-        /// 26 m, 3 m above the 23.0 m orbit-reachability threshold measured in CameraHubFramingTests.
-        /// </summary>
-        public const float HubZoomCeilingMetres = 26f;
+        // ---- the envelope. These are the numbers IsWithinSpec enforces, named so a rejection message can cite them.
+
+        /// <summary>Closest a camera may orbit. Inside this the near plane starts eating the player's own body.</summary>
+        public const float MinRadiusMetres = 2.5f;
+        /// <summary>Furthest a COMBAT camera may orbit. Past this the fight stops reading as a soulslike and starts reading as the 2.5D lens this wave replaced.</summary>
+        public const float MaxCombatRadiusMetres = 7.0f;
+        /// <summary>The Unrung Cloister is a navigation space (14.2), not an arena: it keeps the player dolly (O-D1) and gets a little more reach.</summary>
+        public const float MaxHubRadiusMetres = 8.0f;
+        /// <summary>Widest a zoom band may reach in either direction.</summary>
+        public const float MinBandMetres = 2.0f;
+        public const float MaxBandMetres = 8.0f;
+        /// <summary>Vertical FOV band. D-024a fixes roughly 55-60; the band leaves room on both sides and nothing more.</summary>
+        public const float MinFieldOfView = 50f;
+        public const float MaxFieldOfView = 65f;
+        /// <summary>Orbit centre height above the player's feet. 1.55 m is the neck line of the 1.7 m player capsule.</summary>
+        public const float MinPivotHeightMetres = 1.1f;
+        public const float MaxPivotHeightMetres = 2.0f;
+        /// <summary>How far UP the player may push the camera (negative pitch). Past this the camera is under the floor at any usable radius.</summary>
+        public const float PitchFloorDegrees = -45f;
+        /// <summary>How far DOWN. Past this it is a top-down camera, which is a different game.</summary>
+        public const float PitchCeilingDegrees = 75f;
+        /// <summary>A mode has to leave the player at least this much pitch swing, or the camera is fixed again by the back door.</summary>
+        public const float MinPitchSpanDegrees = 20f;
+        /// <summary>Soft aim lead, as a fraction of the radius. Deliberately tiny: DS3's camera does not lead.</summary>
+        public const float MaxAimLeadFraction = 0.08f;
 
         public CameraMode mode;
-        [Tooltip("Player-to-camera distance in metres (spec 15–19).")] public float distance = 17f;
-        [Tooltip("Zoom range the HUD-safe solver may dolly within when allowDolly is on (per boss; Morrowfang 15.5–18.5).")] public float zoomMin = 15.5f;
-        public float zoomMax = 18.5f;
-        [Tooltip("Vertical field of view in degrees (spec 24–32). Never changed by framing: px/m stays readable (A5).")] public float fieldOfView = 28f;
-        [Tooltip("Position composer damping in seconds per axis (camera-local x, y, z).")] public Vector3 damping = new Vector3(0.35f, 0.35f, 0.5f);
-        [Tooltip("Soft aim lead as a fraction of screen width (spec: no more than 8%).")] public float aimLeadFraction = 0.05f;
-        [Tooltip("Horizontal rotation allowance in degrees (0 = camera anchored to arena orientation).")] public float rotationAllowanceDegrees = 0f;
-        public bool collision = true;
-        [Tooltip("Normalized margin of the 16:9 safe frame used by ICameraFrameQuery.IsInSafeFrame callers.")] public float safeFrameMargin = 0.08f;
+
+        [Tooltip("Orbit radius: metres from the pivot to the camera, before collision (2.5-7 combat, 8 hub).")]
+        public float distance = 4f;
+        [Tooltip("Near end of the player's dolly band, metres. Only a mode with allowZoom lets the player reach it.")]
+        public float zoomMin = 4f;
+        public float zoomMax = 4f;
+        [Tooltip("Vertical field of view in degrees (50-65).")] public float fieldOfView = 58f;
+        [Tooltip("Metres from the player's render root (feet) to the orbit centre.")] public float pivotHeightMetres = 1.55f;
+        [Tooltip("Metres the aim point sits above the orbit centre; drops the player into the lower middle of the frame.")] public float lookHeightOffsetMetres = 0.2f;
+        [Tooltip("Metres of clearance the camera keeps above the player's foot plane when the pitch would put it underground.")] public float groundClearanceMetres = 0.4f;
+        [Tooltip("Pitch the camera eases back to. Positive looks DOWN.")] public float restPitchDegrees = 10f;
+        [Tooltip("How far the player may look UP, degrees (negative).")] public float pitchMinDegrees = -20f;
+        [Tooltip("How far the player may look DOWN, degrees.")] public float pitchMaxDegrees = 58f;
+        [Tooltip("Time constant, seconds, with which the orbit pivot follows the player's render root.")] public float followSeconds = 0.07f;
+        [Tooltip("Soft aim lead: the pivot is pushed this fraction of the radius along the player's facing. 0 = none.")] public float aimLeadFraction = 0.04f;
+        [Tooltip("How much authority a lock target has over the camera yaw: 0 free, 1 the yaw IS the bearing to the target (hard lock).")] public float lockYawWeight = 0f;
+        [Tooltip("Time constant, seconds, with which a hard lock follows a moving target.")] public float lockTrackSeconds = 0.12f;
+        [Tooltip("Where a hard lock aims between the player (0) and the target's lock point (1).")] public float lockMidBias = 0.55f;
+        [Tooltip("Does the player drive this camera at all? False in the cinematic modes.")] public bool playerControlled = true;
+        [Tooltip("May the player dolly inside [zoomMin, zoomMax]? DS3 has no combat zoom; the hub keeps it (O-D1).")] public bool allowZoom = false;
+        [Tooltip("Run the deoccluder against the CameraCollision layer.")] public bool collision = true;
         [Tooltip("Multiplier on the impulse budget while this mode is live (0 disables shake).")] public float shakeBudgetScale = 1f;
-        [Tooltip("Blend length into this mode, seconds.")] public float transitionSeconds = 0.6f;
+        [Tooltip("Blend length into this mode, seconds.")] public float transitionSeconds = 0.5f;
         public bool uiVisible = true;
-        [Tooltip("Preferred composition: 0 = centre, +y is DOWN the screen; 0.05 puts the player's feet ~45% from the bottom. The HUD-safe solver moves away from it only as far as the actors need.")] public Vector2 screenPosition = new Vector2(0f, 0.05f);
-        [Tooltip("Composer dead zone (fraction of screen); small so micro-positioning never drifts the camera.")] public Vector2 deadZone = new Vector2(0.04f, 0.03f);
-        [Tooltip("Weight of the lock/primary target in the framing group's weighted average (0 = follow the player only; 1 = the pair's midpoint).")] public float targetWeight = 0f;
-        [Tooltip("Weight of the player in the framing group.")] public float playerWeight = 1f;
-        [Tooltip("Let the HUD-safe solver dolly inside [zoomMin, zoomMax] when the pair cannot fit at the mode distance (lock framing rule, §7).")] public bool allowDolly = false;
-        [Tooltip("True: screenPosition is where the centre of the actor pair should sit (lock modes). False: where the player's feet should sit.")] public bool preferPairCentre = false;
-        [Tooltip("Reserve the HUD band at the top and keep the target's top below it (critic cycle 1, defect 8).")] public bool hudSafe = true;
-        [Tooltip("Hub navigation (O-D1): the yaw orbit wraps the full circle and the player drives the dolly inside [zoomMin, zoomMax]. Combat profiles never set this — a fight keeps the authored distance.")] public bool freeOrbit = false;
-        [Tooltip("Seconds the manual yaw offset is held after the last orbit input before the auto-recenter ease begins.")] public float recenterHoldSeconds = 0.45f;
-        [Tooltip("Time constant of the ease back to the authored yaw, seconds. 0 snaps.")] public float recenterSeconds = 0.55f;
+        [Tooltip("Seconds the camera is held where the player left it before the auto-recentre ease begins.")] public float recenterHoldSeconds = 1.2f;
+        [Tooltip("Time constant of the ease back behind the player, seconds. 0 snaps.")] public float recenterSeconds = 0.6f;
+        [Tooltip("Does this mode drift back behind the player on its own? O-D1: a fight does, the cloister does not — there the camera is a navigation tool and stays where it was put.")] public bool autoRecenter = true;
 
         public CameraModeProfile Clone()
         {
             return (CameraModeProfile)MemberwiseClone();
         }
 
-        /// <summary>Spec/A5 starting values for every mode.</summary>
+        /// <summary>D-024a starting values for every mode. Every one of these is a starting value, not a measurement.</summary>
         public static CameraModeProfile Default(CameraMode mode)
         {
             CameraModeProfile p = new CameraModeProfile { mode = mode };
             switch (mode)
             {
                 case CameraMode.Hub:
-                    // Wave D / D-3. The shipped band (18–20 m, allowDolly off) could not see the cloister it stood in:
-                    // from dead centre the HUD-safe frame reaches 6.45 m up-screen and 12.36 m into its top corners, and
-                    // the Warden Doors sit at 13.2 m with their plaques at 12.21 m, so NO door was ever on screen. The
-                    // arithmetic that fixes it is measured, not guessed (CameraHubFramingTests):
-                    //   * a fixed frame that holds all six doors at once needs 62.0 m at this pitch and FOV, where the
-                    //     0.15 m inscription renders 4.1 px tall — "all six legible at once from the centre" is
-                    //     impossible, not merely expensive, and no zoom band can deliver it;
-                    //   * 23.0 m is the threshold at which EVERY door can be brought inside the HUD-safe band by the yaw
-                    //     orbit (at 22.5 m none can, at any offset). zoomMax 24 m keeps 1 m of margin and leaves the
-                    //     worst orbit-framed inscription at 10.1 px;
-                    //   * zoomMin 16 m is the reading end, below the authored distance: the inscription that measures
-                    //     14.8–15.7 px at 19 m only gets taller as the player pulls in.
-                    // distance stays the authored 19 m, so arriving in the hub looks exactly as it did.
-                    p.distance = 19f; p.zoomMin = 16f; p.zoomMax = 24f; p.fieldOfView = 32f;
-                    p.damping = new Vector3(0.6f, 0.6f, 0.8f); p.aimLeadFraction = 0f; p.transitionSeconds = 1.0f;
-                    p.deadZone = new Vector2(0.06f, 0.05f); p.shakeBudgetScale = 0.5f;
-                    p.allowDolly = true;
-                    p.freeOrbit = true; p.rotationAllowanceDegrees = 180f; p.recenterHoldSeconds = 0f; p.recenterSeconds = 0.45f;
+                    // The cloister is walked, not fought in, so it keeps the dolly O-D1 gave it and a slightly longer
+                    // default arm — the Warden Doors sit on a 13.2 m ring and the player needs to see one coming.
+                    p.distance = 4.5f; p.zoomMin = 3f; p.zoomMax = 6.5f; p.allowZoom = true;
+                    p.fieldOfView = 60f;
+                    p.restPitchDegrees = 12f; p.pitchMinDegrees = -15f; p.pitchMaxDegrees = 55f;
+                    p.followSeconds = 0.1f; p.aimLeadFraction = 0.03f;
+                    p.recenterHoldSeconds = 1.6f; p.recenterSeconds = 0.7f; p.autoRecenter = false;
+                    p.transitionSeconds = 0.8f; p.shakeBudgetScale = 0.5f;
                     break;
                 case CameraMode.ArenaIntro:
-                    p.distance = 18.5f; p.damping = new Vector3(1.0f, 1.0f, 1.2f); p.aimLeadFraction = 0f;
-                    p.targetWeight = 1f; p.playerWeight = 0.4f; p.allowDolly = true; p.preferPairCentre = true;
-                    p.screenPosition = new Vector2(0f, 0.02f);
+                    p.distance = 5.5f; p.zoomMin = 5.5f; p.zoomMax = 5.5f;
+                    p.fieldOfView = 55f; p.lookHeightOffsetMetres = 0.3f;
+                    p.restPitchDegrees = 8f; p.pitchMinDegrees = -10f; p.pitchMaxDegrees = 45f;
+                    p.playerControlled = false; p.followSeconds = 0.25f; p.aimLeadFraction = 0f;
+                    p.lockYawWeight = 1f; p.lockTrackSeconds = 0.5f; p.lockMidBias = 0.65f;
                     p.transitionSeconds = 1.2f; p.uiVisible = false; p.shakeBudgetScale = 0.5f;
                     break;
                 case CameraMode.FreeCombat:
-                    // A light pull toward the boss; the solver keeps it readable regardless. allowDolly is on because at the
-                    // kit's widest separation (player −7.3 m, effigy +1.7 m) the pair does not fit between the top HUD band and
-                    // the bottom cluster at 17 m: without the dolly the player's feet are forced to row 983 of 1080.
-                    p.targetWeight = 0.2f; p.allowDolly = true;
-                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees;
+                    // The shipped pose. 4.0 m / FOV 58 / pitch 10 puts the camera 2.25 m off the floor looking slightly
+                    // down at a 1.75 m player who fills a little under half the frame height.
                     break;
                 case CameraMode.SoftLockCombat:
-                    p.targetWeight = 0.35f; p.allowDolly = true;
-                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees;
+                    // Soft lock is an ASSIST, never a fight with the stick: the bearing only wins once the player has
+                    // stopped pushing and the auto-recentre has started.
+                    p.lockYawWeight = 0.35f; p.aimLeadFraction = 0.03f;
                     break;
                 case CameraMode.HardLockCombat:
-                    p.targetWeight = 1f; p.allowDolly = true; p.preferPairCentre = true; // the pair's midpoint, centred (§7 lock framing)
-                    p.zoomMax = 19f; // lock frames the whole pair, so it gets the full spec §11.1 distance range (15–19 m)
-                    p.screenPosition = new Vector2(0f, 0.04f);
-                    p.damping = new Vector3(0.3f, 0.3f, 0.45f); p.transitionSeconds = 0.35f;
-                    // A hard lock is an act of framing, so it takes the offset back faster than the free camera does.
-                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees; p.recenterHoldSeconds = 0.25f; p.recenterSeconds = 0.30f;
+                    // D-024d. The yaw IS the bearing to the target; the player's orbit input is ignored (the stick is
+                    // the target switch while locked). A little more arm, because the frame now has to hold two actors.
+                    p.distance = 4.3f; p.zoomMin = 4.3f; p.zoomMax = 4.3f;
+                    p.lookHeightOffsetMetres = 0.25f;
+                    p.lockYawWeight = 1f; p.lockTrackSeconds = 0.12f; p.lockMidBias = 0.55f;
+                    p.followSeconds = 0.06f; p.aimLeadFraction = 0f;
+                    p.recenterHoldSeconds = 0.3f; p.recenterSeconds = 0.3f;
+                    p.transitionSeconds = 0.3f;
                     break;
                 case CameraMode.BossTransition:
-                    p.distance = 18f; p.targetWeight = 1f; p.playerWeight = 0.3f; p.allowDolly = true; p.preferPairCentre = true;
-                    p.screenPosition = new Vector2(0f, 0.02f);
-                    p.damping = new Vector3(0.8f, 0.8f, 1.0f); p.aimLeadFraction = 0f; p.transitionSeconds = 0.8f;
-                    p.uiVisible = false; p.shakeBudgetScale = 0.75f;
+                    p.distance = 5.5f; p.zoomMin = 5.5f; p.zoomMax = 5.5f;
+                    p.fieldOfView = 55f; p.lookHeightOffsetMetres = 0.35f;
+                    p.restPitchDegrees = 8f; p.pitchMinDegrees = -10f; p.pitchMaxDegrees = 45f;
+                    p.playerControlled = false; p.followSeconds = 0.25f; p.aimLeadFraction = 0f;
+                    p.lockYawWeight = 1f; p.lockTrackSeconds = 0.45f; p.lockMidBias = 0.7f;
+                    p.transitionSeconds = 0.8f; p.uiVisible = false; p.shakeBudgetScale = 0.75f;
                     break;
                 case CameraMode.StaggerFocus:
-                    p.distance = 15.8f; p.zoomMin = 15.5f; p.zoomMax = 17f; p.targetWeight = 0.9f; p.allowDolly = true; p.preferPairCentre = true;
-                    p.screenPosition = new Vector2(0f, 0.04f);
-                    p.damping = new Vector3(0.25f, 0.25f, 0.35f); p.transitionSeconds = 0.35f;
+                    p.distance = 3.4f; p.zoomMin = 3.4f; p.zoomMax = 3.4f;
+                    p.fieldOfView = 55f; p.lookHeightOffsetMetres = 0.25f;
+                    p.restPitchDegrees = 8f; p.pitchMinDegrees = -15f; p.pitchMaxDegrees = 50f;
+                    p.playerControlled = false; p.followSeconds = 0.05f; p.aimLeadFraction = 0f;
+                    p.lockYawWeight = 1f; p.lockTrackSeconds = 0.1f; p.lockMidBias = 0.65f;
+                    p.transitionSeconds = 0.3f;
                     break;
                 case CameraMode.Death:
-                    p.distance = 16f; p.damping = new Vector3(1.5f, 1.5f, 1.8f); p.aimLeadFraction = 0f;
+                    // The one mode that genuinely wants to look down: the player is on the floor.
+                    p.distance = 3.2f; p.zoomMin = 3.2f; p.zoomMax = 3.2f;
+                    p.fieldOfView = 55f; p.pivotHeightMetres = 1.2f; p.lookHeightOffsetMetres = 0f;
+                    p.restPitchDegrees = 28f; p.pitchMinDegrees = 0f; p.pitchMaxDegrees = 60f;
+                    p.playerControlled = false; p.followSeconds = 0.35f; p.aimLeadFraction = 0f;
                     p.transitionSeconds = 1.8f; p.uiVisible = false; p.shakeBudgetScale = 0f;
                     break;
                 case CameraMode.Victory:
-                    p.distance = 18.5f; p.targetWeight = 0.6f; p.allowDolly = true; p.preferPairCentre = true;
-                    p.screenPosition = new Vector2(0f, 0.02f);
-                    p.damping = new Vector3(1.0f, 1.0f, 1.2f); p.aimLeadFraction = 0f; p.transitionSeconds = 1.5f; p.shakeBudgetScale = 0f;
+                    p.distance = 5f; p.zoomMin = 5f; p.zoomMax = 5f;
+                    p.fieldOfView = 55f; p.lookHeightOffsetMetres = 0.25f;
+                    p.restPitchDegrees = 10f; p.pitchMinDegrees = -10f; p.pitchMaxDegrees = 45f;
+                    p.playerControlled = false; p.followSeconds = 0.3f; p.aimLeadFraction = 0f;
+                    p.lockYawWeight = 0.5f; p.lockTrackSeconds = 0.6f;
+                    p.transitionSeconds = 1.5f; p.shakeBudgetScale = 0f;
                     break;
                 case CameraMode.PracticeReplay:
-                    p.targetWeight = 0.35f; p.uiVisible = false;
-                    p.rotationAllowanceDegrees = CombatOrbitAllowanceDegrees;
+                    p.lockYawWeight = 0.35f; p.aimLeadFraction = 0.03f; p.uiVisible = false;
                     break;
             }
             return p;
@@ -162,41 +189,92 @@ namespace Bellwrought.Camera
         }
 
         /// <summary>
-        /// Spec §11.1 ranges; used by the generator and the EditMode test. Mode-aware since Wave D: §11.1 constrains the
-        /// ARENA camera, so the zoom-band ceiling and the orbit ceiling are the arena's for every mode except Hub, which
-        /// is checked against the documented hub navigation band instead. Everything else — distance, FOV, aim lead,
-        /// weights — is unchanged for every mode including Hub.
+        /// The D-024a envelope, enforced. Used by the rig generator (which refuses to save a prefab that fails) and by
+        /// the EditMode suite (which proves the envelope still rejects the camera this wave replaced).
         /// </summary>
         public bool IsWithinSpec(out string problem)
         {
             bool hub = mode == CameraMode.Hub;
-            float zoomCeiling = hub ? HubZoomCeilingMetres : 22f;
-            if (distance < 15f || distance > 19f) { problem = mode + ": distance " + distance + " outside 15–19 m"; return false; }
-            if (fieldOfView < 24f || fieldOfView > 32f) { problem = mode + ": FOV " + fieldOfView + " outside 24–32°"; return false; }
-            if (aimLeadFraction < 0f || aimLeadFraction > 0.08f) { problem = mode + ": aim lead " + aimLeadFraction + " above 8% of width"; return false; }
-            if (zoomMin > zoomMax || zoomMin < 14f || zoomMax > zoomCeiling) { problem = mode + ": zoom range " + zoomMin + "–" + zoomMax + " invalid (ceiling " + zoomCeiling + " m)"; return false; }
-            if (freeOrbit && !hub) { problem = mode + ": freeOrbit is a hub navigation rule; a fight keeps the authored angle (O-D1)"; return false; }
-            float orbitCeiling = freeOrbit ? 180f : CombatOrbitCeilingDegrees;
-            if (rotationAllowanceDegrees < 0f || rotationAllowanceDegrees > orbitCeiling) { problem = mode + ": rotation allowance " + rotationAllowanceDegrees + " outside 0–" + orbitCeiling + "°"; return false; }
-            if (recenterHoldSeconds < 0f || recenterSeconds < 0f) { problem = mode + ": recenter timings must be ≥ 0"; return false; }
-            if (allowDolly && (distance < zoomMin || distance > zoomMax)) { problem = mode + ": distance " + distance + " outside its own zoom range " + zoomMin + "–" + zoomMax; return false; }
-            if (targetWeight < 0f || playerWeight <= 0f) { problem = mode + ": group weights must be ≥ 0 (target) and > 0 (player)"; return false; }
+            float maxRadius = hub ? MaxHubRadiusMetres : MaxCombatRadiusMetres;
+
+            if (!(distance >= MinRadiusMetres) || distance > maxRadius)
+            { problem = mode + ": orbit radius " + distance + " outside " + MinRadiusMetres + "-" + maxRadius + " m"; return false; }
+
+            if (fieldOfView < MinFieldOfView || fieldOfView > MaxFieldOfView)
+            { problem = mode + ": FOV " + fieldOfView + " outside " + MinFieldOfView + "-" + MaxFieldOfView + " degrees"; return false; }
+
+            if (pivotHeightMetres < MinPivotHeightMetres || pivotHeightMetres > MaxPivotHeightMetres)
+            { problem = mode + ": pivot height " + pivotHeightMetres + " outside " + MinPivotHeightMetres + "-" + MaxPivotHeightMetres + " m"; return false; }
+
+            if (lookHeightOffsetMetres < 0f || lookHeightOffsetMetres > 0.6f)
+            { problem = mode + ": look height offset " + lookHeightOffsetMetres + " outside 0-0.6 m"; return false; }
+
+            if (groundClearanceMetres < 0.15f || groundClearanceMetres > 1f)
+            { problem = mode + ": ground clearance " + groundClearanceMetres + " outside 0.15-1 m"; return false; }
+
+            if (pitchMinDegrees < PitchFloorDegrees || pitchMinDegrees > 0f)
+            { problem = mode + ": pitch minimum " + pitchMinDegrees + " outside " + PitchFloorDegrees + "-0 degrees (negative looks up)"; return false; }
+
+            if (pitchMaxDegrees > PitchCeilingDegrees || pitchMaxDegrees < 20f)
+            { problem = mode + ": pitch maximum " + pitchMaxDegrees + " outside 20-" + PitchCeilingDegrees + " degrees"; return false; }
+
+            if (pitchMaxDegrees - pitchMinDegrees < MinPitchSpanDegrees)
+            { problem = mode + ": pitch band " + pitchMinDegrees + ".." + pitchMaxDegrees + " spans less than " + MinPitchSpanDegrees + " degrees; a camera the player cannot tilt is the camera this wave replaced"; return false; }
+
+            if (restPitchDegrees < pitchMinDegrees || restPitchDegrees > pitchMaxDegrees)
+            { problem = mode + ": rest pitch " + restPitchDegrees + " outside its own band " + pitchMinDegrees + ".." + pitchMaxDegrees; return false; }
+
+            if (zoomMin > zoomMax || zoomMin < MinBandMetres || zoomMax > MaxBandMetres)
+            { problem = mode + ": zoom band " + zoomMin + "-" + zoomMax + " invalid (" + MinBandMetres + "-" + MaxBandMetres + " m)"; return false; }
+
+            if (allowZoom && (distance < zoomMin || distance > zoomMax))
+            { problem = mode + ": radius " + distance + " outside its own zoom band " + zoomMin + "-" + zoomMax; return false; }
+
+            if (allowZoom && !hub)
+            { problem = mode + ": allowZoom is a hub navigation rule (O-D1); a fight keeps the authored radius"; return false; }
+
+            if (aimLeadFraction < 0f || aimLeadFraction > MaxAimLeadFraction)
+            { problem = mode + ": aim lead " + aimLeadFraction + " above " + MaxAimLeadFraction + " of the radius"; return false; }
+
+            if (lockYawWeight < 0f || lockYawWeight > 1f)
+            { problem = mode + ": lock yaw weight " + lockYawWeight + " outside 0-1"; return false; }
+
+            if (lockMidBias < 0f || lockMidBias > 1f)
+            { problem = mode + ": lock mid bias " + lockMidBias + " outside 0-1"; return false; }
+
+            if (allowZoom && autoRecenter)
+            { problem = mode + ": a mode that lets the player dolly must not drift back on its own; the dolly would be undone every time they stopped moving (O-D1)"; return false; }
+
+            if (followSeconds < 0f || lockTrackSeconds < 0f || recenterHoldSeconds < 0f || recenterSeconds < 0f)
+            { problem = mode + ": damping and recentre timings must be at least 0"; return false; }
+
+            if (playerControlled && CameraModeRules.IsCombat(mode) && !collision)
+            { problem = mode + ": a combat camera 4 m from the player without collision walks through the arena wall"; return false; }
+
             problem = null;
             return true;
         }
 
         /// <summary>The orbit rules this profile hands <see cref="CameraOrbitState"/>, with the player's autoRecenter setting folded in.</summary>
-        public CameraOrbitTuning OrbitTuning(bool autoRecenter)
+        public CameraOrbitTuning OrbitTuning(bool playerAutoRecenter)
         {
-            if (rotationAllowanceDegrees <= 0f) return CameraOrbitTuning.Locked;
-            return new CameraOrbitTuning(rotationAllowanceDegrees, freeOrbit, recenterHoldSeconds, recenterSeconds, autoRecenter);
+            return new CameraOrbitTuning(pitchMinDegrees, pitchMaxDegrees, restPitchDegrees, playerControlled, allowZoom,
+                                         recenterHoldSeconds, recenterSeconds, autoRecenter && playerAutoRecenter,
+                                         lockYawWeight, lockTrackSeconds);
+        }
+
+        /// <summary>Camera height above the player's foot plane at a given pitch, metres. The number E5 sizes walls and sky against.</summary>
+        public float CameraHeightAt(float pitchDegrees)
+        {
+            float h = pivotHeightMetres + distance * Mathf.Sin(pitchDegrees * Mathf.Deg2Rad);
+            return Mathf.Max(groundClearanceMetres, h);
         }
     }
 
     /// <summary>
-    /// Authority over mode changes (SHARED_CONTRACTS §2/§7: the camera-mode service is the only writer). Higher priority
+    /// Authority over mode changes (SHARED_CONTRACTS 2/7: the camera-mode service is the only writer). Higher priority
     /// wins; sticky modes (intro, transition, stagger) are left only by their own release or a higher request; Death and
-    /// Victory are terminal until an explicit Reset.
+    /// Victory are terminal until an explicit Reset. Unchanged by Wave E: the mode GRAPH was never about the lens.
     /// </summary>
     public static class CameraModeRules
     {
@@ -238,7 +316,7 @@ namespace Bellwrought.Camera
             return true;
         }
 
-        /// <summary>The combat mode implied by lock state and the soft-lock setting (spec §11.2).</summary>
+        /// <summary>The combat mode implied by lock state and the soft-lock setting (spec 11.2).</summary>
         public static CameraMode CombatModeFor(bool hardLocked, bool softLockActive)
         {
             if (hardLocked) return CameraMode.HardLockCombat;

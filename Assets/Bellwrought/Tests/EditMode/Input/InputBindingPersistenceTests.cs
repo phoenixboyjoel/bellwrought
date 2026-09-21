@@ -147,7 +147,7 @@ namespace Bellwrought.Tests.EditMode.Input
         }
 
         [Test]
-        public void DefaultAsset_HasNoHardConflicts_CrossMapAndAllowedAreSoft()
+        public void DefaultAsset_HasNoHardConflicts_AndNoSameMapShareAtAll()
         {
             InputActionAsset a = Load();
             List<BindingConflict> conflicts = new List<BindingConflict>();
@@ -159,8 +159,12 @@ namespace Bellwrought.Tests.EditMode.Input
                 if (conflicts[i].Severity == ConflictSeverity.CrossMap) crossMap = true;
                 if (conflicts[i].Severity == ConflictSeverity.Allowed) allowed = true;
             }
-            Assert.IsTrue(crossMap, "Escape (Pause) vs Escape (UI Cancel) is reported as CrossMap");
-            Assert.IsTrue(allowed, "E (WeaponArt) vs E (Interact) is reported as Allowed");
+            Assert.IsTrue(crossMap, "Gameplay-vs-UI shares still exist and are still reported (W is Move and Navigate)");
+            // Wave E: the last same-map share (the wheel, TargetSwitch + CameraZoom) is gone, so there is no Allowed
+            // severity left to observe. That is the stronger position — an Allowed share is only ever as safe as the
+            // routing code that keeps it exclusive — so the test asserts the absence rather than being deleted.
+            Assert.IsFalse(allowed, "no same-map control share is left: the wheel is TargetSwitch's and zoom is '-' / '='");
+            Assert.AreEqual(0, InputActionNames.AllowedSharedPairs.Length);
         }
 
         [Test]

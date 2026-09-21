@@ -277,6 +277,70 @@ namespace Bellwrought.Capture.Editor
                 SetMaterial(p, pillarMat);
                 GameObjectUtility.SetStaticEditorFlags(p, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }
+
+            BuildCameraCollision(ctx, label, arena.transform, wallRadius, segments);
+        }
+
+        /// <summary>
+        /// Invisible camera-collision proxies (D-024a / E1 §2). Both lab scenes carried ZERO colliders on the
+        /// <c>CameraCollision</c> layer — 29 colliders each, all on other layers — so every profile's
+        /// <c>collision = true</c> was a no-op here too. That did not matter with a 17 m camera looking down into the
+        /// cell; a 4 m orbit backs straight out through the 0.6 m perimeter and photographs the cell from outside,
+        /// which would silently change what every contact capture frames.
+        /// <para>
+        /// The ring is closed and 5.8 m tall against a 0.6 m wall, for the same two reasons as the Courtyard's: a
+        /// camera stopped by an invisible wall behind it is not a visible artefact, and the combat camera reaches
+        /// 4.94 m at the look-down limit so a proxy the height of the wall is one the camera rides over.
+        /// </para>
+        /// <para>
+        /// The four pillars get proxies too. They are 1 m square at 9 m, which is exactly the geometry a 4 m camera
+        /// ends up inside when the player circles the cell.
+        /// </para>
+        /// </summary>
+        private static void BuildCameraCollision(ContentContext ctx, string label, Transform parent, float wallRadius, int segments)
+        {
+            int layer = LayerMask.NameToLayer(LayerNames.CameraCollision);
+            if (layer < 0)
+            {
+                ctx.Warn(label + ": layer " + LayerNames.CameraCollision + " is not defined in TagManager; the lab deoccluder collides with nothing and the camera can leave the cell");
+                return;
+            }
+            const float top = 5.8f;
+            const float bottom = -0.6f;
+            const float height = top - bottom;
+            GameObject group = new GameObject("CameraBlockers");
+            group.transform.SetParent(parent, false);
+            float segLength = 2f * Mathf.PI * wallRadius / segments;
+            for (int i = 0; i < segments; i++)
+            {
+                float deg = i * 360f / segments;
+                float a = deg * Mathf.Deg2Rad;
+                LabCameraBlocker(group.transform, layer, "CameraWall_" + i.ToString("00"),
+                    new Vector3(Mathf.Sin(a) * wallRadius, bottom + height * 0.5f, Mathf.Cos(a) * wallRadius),
+                    new Vector3(segLength * 1.12f, height, 0.9f), deg);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float deg = 45f + i * 90f;
+                float a = deg * Mathf.Deg2Rad;
+                LabCameraBlocker(group.transform, layer, "CameraPillar_" + Mathf.RoundToInt(deg),
+                    new Vector3(Mathf.Sin(a) * 9f, bottom + height * 0.5f, Mathf.Cos(a) * 9f),
+                    new Vector3(1.2f, height, 1.2f), deg);
+            }
+            ctx.Add("Assets/Bellwrought/Scenes/" + label + ".unity", "camera collision: " + group.transform.childCount + " proxies on " + LayerNames.CameraCollision +
+                " (closed ring at " + wallRadius + " m plus four pillars, " + top + " m tall); was zero");
+        }
+
+        private static void LabCameraBlocker(Transform parent, int layer, string name, Vector3 localPosition, Vector3 size, float yaw)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            BoxCollider box = go.AddComponent<BoxCollider>();
+            box.size = size;
+            go.layer = layer;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic);
         }
 
         private static void Ring(Transform parent, string name, float radius, float width, Material mat, int segments)

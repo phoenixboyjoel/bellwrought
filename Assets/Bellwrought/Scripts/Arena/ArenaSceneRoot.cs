@@ -248,7 +248,9 @@ namespace Bellwrought.Arena
                 cameraRig.SetContext(CameraContext.Arena);
                 if (cameraRig.Modes != null && bossLockPoint != null && !_bossId.IsNone) cameraRig.Modes.RegisterLockTarget(_bossId, bossLockPoint);
                 else if (bossLockPoint == null) Warn("no boss lock point wired: the camera cannot frame the boss and hard lock has nothing to hold");
-                if (arena != null) arena.SetCamera(cameraRig.CameraFrameQuery);
+                // D-024e: the boss no longer takes a camera at all. Its attack gate used to reject any branch whose
+                // target had left the safe frame, which a free orbit turns into an off switch; the replacement is range
+                // plus a real ArenaSolid line of sight, wired from the CombatResolver (R-042 supersedes R-033).
             }
             else Warn("no CameraRig wired (Prefabs/Camera/CameraRig.prefab absent at generation?): the arena renders from the origin");
 

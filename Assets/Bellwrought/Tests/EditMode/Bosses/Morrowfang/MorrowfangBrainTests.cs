@@ -313,11 +313,12 @@ namespace Bellwrought.Tests.EditMode.Bosses.Morrowfang
             Assert.AreEqual(RejectReason.Ok, BossBrain.CheckForced(frenzy, in s, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, false),
                 "ForceAttack cannot produce the culmination, so Practice cannot drill it");
 
-            // still a real filter, not a free pass
-            b.BossInSafeFrame = false;
-            SelectionSnapshot offFrame = b.ToSnapshot();
-            Assert.AreEqual(RejectReason.CameraVisibility, BossBrain.CheckForced(frenzy, in offFrame, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, false));
-            b.BossInSafeFrame = true;
+            // still a real filter, not a free pass. D-024e: the filter that bites here is line of sight, not camera
+            // framing - a wall between the two stops the forced branch, where the camera cannot.
+            b.LineOfSight = false;
+            SelectionSnapshot blocked = b.ToSnapshot();
+            Assert.AreEqual(RejectReason.LineOfSight, BossBrain.CheckForced(frenzy, in blocked, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, false));
+            b.LineOfSight = true;
             b.Distance = 40f;
             SelectionSnapshot tooFar = b.ToSnapshot();
             Assert.AreEqual(RejectReason.Distance, BossBrain.CheckForced(frenzy, in tooFar, phaseTwo, _runtime.Branches, pool, in _runtime.Tuning, false));
