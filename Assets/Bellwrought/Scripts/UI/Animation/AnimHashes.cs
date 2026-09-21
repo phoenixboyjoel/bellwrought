@@ -6,7 +6,9 @@ namespace Bellwrought.Presentation
 {
     public static class AnimHashes
     {
-        public const int PlayerStateCount = 35;
+        /// <summary>A3 §1.2's 35, plus PlayerState.Knockdown in Wave F (F-6). The table itself is built from Enum.GetNames,
+        /// so this is the cross-check, not the source.</summary>
+        public const int PlayerStateCount = 36;
 
         public static readonly int[] PlayerStates = BuildPlayerStates();
         public static readonly int[] BossStates = BuildBossStates();

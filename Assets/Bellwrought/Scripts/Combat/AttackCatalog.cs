@@ -89,6 +89,7 @@ namespace Bellwrought.Combat
         public float dodgeLateCancelSeconds;
         public float dodgeAttackEarliestSeconds;
         public float dodgeEaseExponent;
+        public float exhaustedMoveSpeedScale;
         public float phialDurationSeconds;
         public float phialApplySeconds;
         public float phialHeal;

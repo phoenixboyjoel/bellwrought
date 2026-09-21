@@ -47,6 +47,12 @@ namespace Bellwrought.Player.Editor
             public int frameStart = 0;
             public int frameEnd = 0;
             public float fps = 0f;
+            /// <summary>
+            /// Wave F (F-7): "none" (the clip authors no root travel) or "xz" (it authored planar travel and the
+            /// exporter stripped it). No C# read this field at all, so nothing ever checked the one contract it
+            /// states - that the RUNTIME supplies every metre of planar displacement and no clip fights it.
+            /// </summary>
+            public string rootMotionPolicy = "";
         }
 
         [ContentGenerator(200, Name = "PlayerPrefab")]
@@ -414,12 +420,22 @@ namespace Bellwrought.Player.Editor
             controller.AddParameter(added);
         }
 
-        /// <summary>Reads clips.json (or a_*.meta.json sidecars) and warns when a required clip is missing or its tick length disagrees with the attack data.</summary>
+        /// <summary>
+        /// Every planar metre the player covers comes from PlayerMotor, never from a clip: PlayerStateMachine drives
+        /// the roll and every attack lunge through BeginAuthored, and the exporter strips the planar root curve at
+        /// export. <c>rootMotionPolicy</c> in clips.json is the art side's statement of that contract, and until Wave F
+        /// (F-7) no C# read it, so nothing checked it. Anything other than "none" or "xz" means a delivered clip
+        /// carries planar root motion and would double the authored displacement.
+        /// </summary>
+        private static readonly string[] AllowedRootMotionPolicies = { "none", "xz" };
+
+        /// <summary>Reads clips.json (or a_*.meta.json sidecars) and warns when a required clip is missing, its tick length disagrees with the attack data, or it claims root motion the runtime also supplies.</summary>
         private static void CrossCheckClips(ContentContext ctx, PlayerBaselineDefinition baseline, WeaponDefinition[] weapons)
         {
-            Dictionary<string, int> delivered = ReadDeliveredClips(ctx);
+            Dictionary<string, string> policies;
+            Dictionary<string, int> delivered = ReadDeliveredClips(ctx, out policies);
             if (delivered == null) return; // no art yet: nothing to compare against
-            int missing = 0, mismatched = 0, ok = 0;
+            int missing = 0, mismatched = 0, ok = 0, rootMotion = 0;
             PlayerClipTable.ForEachRequiredClip(baseline, weapons, (clip, ticks) =>
             {
                 int have;
@@ -435,13 +451,47 @@ namespace Bellwrought.Player.Editor
                     ctx.Warn("PlayerPrefab: clip '" + clip + "' is " + have + " ticks in art but the attack data expects " + ticks + " (recoveryEnd)");
                     return;
                 }
+                if (!PolicyAllowed(policies, clip)) { rootMotion++; ctx.Warn("PlayerPrefab: clip '" + clip + "' declares rootMotionPolicy '" + policies[clip] + "'; the runtime owns planar displacement, so only 'none' or 'xz' are legal"); return; }
                 ok++;
             });
-            Debug.Log("[Content] PlayerPrefab: clip cross-check " + ok + " ok, " + mismatched + " length mismatch(es), " + missing + " missing");
+
+            // The two 18-tick turn-in-place clips are played by PlayerAnimatorDriver from Wave F (F-4) and are NOT in
+            // PlayerClipTable.ForEachRequiredClip - that list lives in PlayerAnimation.cs, which lane F4 does not own,
+            // so it is checked here and requested there. Before Wave F nothing played them and nothing missed them.
+            string[] turns = { PlayerLocomotion.TurnLeftClip, PlayerLocomotion.TurnRightClip };
+            for (int i = 0; i < turns.Length; i++)
+            {
+                int have;
+                if (!delivered.TryGetValue(turns[i], out have))
+                {
+                    missing++;
+                    ctx.Warn("PlayerPrefab: turn-in-place clip '" + turns[i] + "' not in clips.json / meta sidecars (the pivot falls back to the locomotion pose)");
+                    continue;
+                }
+                if (have > 0 && have != PlayerLocomotion.TurnCycleTicks)
+                {
+                    mismatched++;
+                    ctx.Warn("PlayerPrefab: turn clip '" + turns[i] + "' is " + have + " ticks in art, PlayerLocomotion.TurnCycleTicks says " + PlayerLocomotion.TurnCycleTicks);
+                    continue;
+                }
+                if (!PolicyAllowed(policies, turns[i])) { rootMotion++; ctx.Warn("PlayerPrefab: turn clip '" + turns[i] + "' declares rootMotionPolicy '" + policies[turns[i]] + "'; a turn in place must not travel"); continue; }
+                ok++;
+            }
+            Debug.Log("[Content] PlayerPrefab: clip cross-check " + ok + " ok, " + mismatched + " length mismatch(es), " + missing + " missing, " + rootMotion + " illegal rootMotionPolicy");
         }
 
-        private static Dictionary<string, int> ReadDeliveredClips(ContentContext ctx)
+        private static bool PolicyAllowed(Dictionary<string, string> policies, string clip)
         {
+            string policy;
+            if (policies == null || !policies.TryGetValue(clip, out policy) || string.IsNullOrEmpty(policy)) return true;
+            for (int i = 0; i < AllowedRootMotionPolicies.Length; i++)
+                if (string.Equals(policy, AllowedRootMotionPolicies[i], StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        private static Dictionary<string, int> ReadDeliveredClips(ContentContext ctx, out Dictionary<string, string> policies)
+        {
+            policies = new Dictionary<string, string>(StringComparer.Ordinal);
             string root = Path.Combine(ctx.ProjectRoot, WeaponDataGenerator.PlayerArtRoot.Replace('/', Path.DirectorySeparatorChar));
             if (!Directory.Exists(root)) return null;
             Dictionary<string, int> result = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -460,6 +510,7 @@ namespace Bellwrought.Player.Editor
                             if (string.IsNullOrEmpty(name)) continue;
                             int ticks = e.ticks > 0 ? e.ticks : TicksFromFrames(e.frameStart, e.frameEnd, e.fps);
                             result[name] = ticks;
+                            policies[name] = e.rootMotionPolicy ?? "";
                         }
                     }
                 }
@@ -477,7 +528,11 @@ namespace Bellwrought.Player.Editor
                     if (e == null) continue;
                     string name = !string.IsNullOrEmpty(e.clip) ? e.clip : e.name;
                     if (string.IsNullOrEmpty(name)) name = Path.GetFileName(metas[i]).Substring(2).Replace(".meta.json", "");
-                    if (!result.ContainsKey(name)) result[name] = e.ticks > 0 ? e.ticks : TicksFromFrames(e.frameStart, e.frameEnd, e.fps);
+                    if (!result.ContainsKey(name))
+                    {
+                        result[name] = e.ticks > 0 ? e.ticks : TicksFromFrames(e.frameStart, e.frameEnd, e.fps);
+                        policies[name] = e.rootMotionPolicy ?? "";
+                    }
                 }
                 catch (Exception ex)
                 {

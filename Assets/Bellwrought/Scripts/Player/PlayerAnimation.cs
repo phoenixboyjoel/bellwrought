@@ -30,6 +30,30 @@ namespace Bellwrought.Player
         public const string IdleLoop = "unfinished_idle_loop";
         public const string RunLoop = "unfinished_run_loop";
 
+        // ---------------------------------------------------------------- hit reactions (Wave F, F-6)
+        //
+        // B4 authored four directional light-hurt clips and a real knockdown, all five were imported, and C# named
+        // exactly one of them: HurtLight resolved to "unfinished_hurt_light", which clips.json lists as an ALIAS of
+        // unfinished_hurt_front. So every light hit flinched forward — including one taken in the back — and the
+        // 96-tick knockdown had no state that could reach it. The clips were always there; the table was not.
+
+        /// <summary>Hit taken from in front. The alias unfinished_hurt_light points here, which is why nothing noticed.</summary>
+        public const string HurtFrontClip = "unfinished_hurt_front";
+        public const string HurtBackClip = "unfinished_hurt_back";
+        public const string HurtLeftClip = "unfinished_hurt_left";
+        public const string HurtRightClip = "unfinished_hurt_right";
+        public const string HurtHeavyClip = "unfinished_hurt_heavy";
+        public const string HurtKnockdownClip = "unfinished_hurt_knockdown";
+
+        /// <summary>
+        /// Authored length of <see cref="HurtKnockdownClip"/> in ticks (Art/Generated/Player/clips.json). It is the
+        /// knockdown state's duration: the reaction IS the clip, and SHARED_CONTRACTS' clip-length rule says the two
+        /// may not disagree. It lives here rather than on PlayerBaselineDefinition because the baseline is generated
+        /// from Data/Weapons/attacks.json and the number is an ART fact, not a balance one — the body reaches the
+        /// floor at tick 34 and starts to rise at 54, and moving either of those means re-authoring the clip.
+        /// </summary>
+        public const int KnockdownTicks = 96;
+
         /// <summary>
         /// The idle the player stands in while carrying <paramref name="weapon"/> (unfinished_&lt;token&gt;_idle_loop; the
         /// shared body clips are authored with the Vigil carry and the per-weapon idle re-poses the upper body, clips.json
@@ -60,6 +84,19 @@ namespace Bellwrought.Player
         /// </summary>
         public static string ClipFor(PlayerState state, AttackDefinition attack, WeaponDefinition weapon, bool moving, float dodgeRelativeYaw)
         {
+            return ClipFor(state, attack, weapon, moving, dodgeRelativeYaw, 0f);
+        }
+
+        /// <summary>
+        /// Clip for a state entry, with the roll direction AND the hurt direction (Wave F, F-6).
+        /// <paramref name="hurtRelativeYaw"/> is the yaw of the direction the blow THREW the player, measured against
+        /// body facing and positive to the character's right — i.e. PlayerStateMachine.StateDirection, which
+        /// ApplyReaction already computes as the planar opposite of the contact normal. Selection only: the reaction's
+        /// duration, its i-frames and its displacement are all decided before this is called.
+        /// </summary>
+        public static string ClipFor(PlayerState state, AttackDefinition attack, WeaponDefinition weapon, bool moving,
+            float dodgeRelativeYaw, float hurtRelativeYaw)
+        {
             if (attack != null && !string.IsNullOrEmpty(attack.ClipName))
             {
                 switch (state)
@@ -86,8 +123,9 @@ namespace Bellwrought.Player
                 case PlayerState.GuardBreak: return Subject + "_guard_break";
                 case PlayerState.Heal: return Subject + "_heal";
                 case PlayerState.ArtGlaiveRecover: return Subject + "_glaive_art_recover";
-                case PlayerState.HurtLight: return Subject + "_hurt_light";
-                case PlayerState.HurtHeavy: return Subject + "_hurt_heavy";
+                case PlayerState.HurtLight: return HurtClip(hurtRelativeYaw);
+                case PlayerState.HurtHeavy: return HurtHeavyClip;
+                case PlayerState.Knockdown: return HurtKnockdownClip;
                 case PlayerState.Grabbed: return Subject + "_grabbed";
                 case PlayerState.Death: return Subject + "_death";
                 case PlayerState.ControlLocked: return IdleLoopFor(weapon);
@@ -100,6 +138,43 @@ namespace Bellwrought.Player
         public static bool IsLoop(string clip)
         {
             return clip != null && clip.EndsWith("_loop", StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Which of B4's four directional light-hurt clips a flinch uses, from the direction the blow threw the player
+        /// measured against body facing (positive yaw is to the character's right, CapsuleMath: 0 = +Z, 90 = +X).
+        ///
+        /// The clips are named for where the hit CAME FROM, and the push points the other way, so the quadrants are the
+        /// mirror of <see cref="PlayerLocomotion.DodgeClip"/>'s: thrown forwards means struck from behind. The
+        /// boundaries are the same ±45 / ±135 quadrants as the dodge, deliberately — two different answers for "which
+        /// of four directions is this" in the same kit would be a defect waiting to happen.
+        ///
+        /// All four clips are 17 ticks, exactly the length HurtLight already runs, so this is a pure swap: no timing,
+        /// window or balance value changes with the direction.
+        /// </summary>
+        public static string HurtClip(float pushRelativeYawDegrees)
+        {
+            float d = pushRelativeYawDegrees;
+            d %= 360f;
+            if (d > 180f) d -= 360f;
+            else if (d <= -180f) d += 360f;
+            float a = d < 0f ? -d : d;
+            if (a <= 45f) return HurtBackClip;     // thrown straight forward: the blow came from behind
+            if (a >= 135f) return HurtFrontClip;   // thrown backwards: the blow came from the front
+            return d > 0f ? HurtLeftClip : HurtRightClip;   // thrown to the right: the blow came from the left
+        }
+
+        /// <summary>The clip a reaction plays, for callers that hold a <see cref="ReactionKind"/> rather than a state.</summary>
+        public static string HurtClipFor(ReactionKind reaction, float pushRelativeYawDegrees)
+        {
+            switch (reaction)
+            {
+                case ReactionKind.LightStagger: return HurtClip(pushRelativeYawDegrees);
+                case ReactionKind.HeavyStagger: return HurtHeavyClip;
+                case ReactionKind.Knockdown: return HurtKnockdownClip;
+                case ReactionKind.Grabbed: return Subject + "_grabbed";
+                default: return null;
+            }
         }
 
         /// <summary>
@@ -122,8 +197,17 @@ namespace Bellwrought.Player
             visit(PlayerLocomotion.DodgeRightClip, dodgeTicks);
             visit(Subject + "_guard_break", baseline != null ? baseline.GuardBreakTicks : 0);
             visit(Subject + "_heal", baseline != null ? baseline.PhialDurationTicks : 0);
-            visit(Subject + "_hurt_light", baseline != null ? baseline.HurtLightTicks : 0);
-            visit(Subject + "_hurt_heavy", baseline != null ? baseline.HurtHeavyTicks : 0);
+            // Wave F, F-6: the four directional light-hurt clips and the knockdown. They were delivered, imported and
+            // visited by nothing, so the cross-check would not have noticed if B4 stopped shipping one — the same
+            // failure mode D-024f found for the eight walk loops and the four dodges.
+            int hurtLightTicks = baseline != null ? baseline.HurtLightTicks : 0;
+            visit(Subject + "_hurt_light", hurtLightTicks);
+            visit(HurtFrontClip, hurtLightTicks);
+            visit(HurtBackClip, hurtLightTicks);
+            visit(HurtLeftClip, hurtLightTicks);
+            visit(HurtRightClip, hurtLightTicks);
+            visit(HurtKnockdownClip, KnockdownTicks);
+            visit(HurtHeavyClip, baseline != null ? baseline.HurtHeavyTicks : 0);
             visit(Subject + "_grabbed", 0);
             visit(Subject + "_death", 0);
             visit(Subject + "_victory", 0);

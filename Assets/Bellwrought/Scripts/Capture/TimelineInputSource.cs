@@ -862,8 +862,8 @@ namespace Bellwrought.Capture
         {
             switch (weapon)
             {
-                case WeaponId.GraveMaul: return 0.94f;
-                case WeaponId.ThornGlaive: return 1.05f;
+                case WeaponId.GraveMaul: return 0.82f;
+                case WeaponId.ThornGlaive: return 1.12f;
                 default: return 1f;
             }
         }
@@ -872,18 +872,21 @@ namespace Bellwrought.Capture
         {
             switch (weapon)
             {
-                case WeaponId.GraveMaul: return 0.96f;
-                case WeaponId.ThornGlaive: return 1.03f;
+                case WeaponId.GraveMaul: return 0.88f;
+                case WeaponId.ThornGlaive: return 1.08f;
                 default: return 1f;
             }
         }
 
-        /// <summary>BALANCE §2: 3.35 m over 0–0.49 s, applied by the motor as MotionSpec smoothstep.</summary>
-        public const float DodgeTravelMetres = 3.35f;
+        /// <summary>BALANCE §2: 2.58 m over 0–0.49 s (Wave F, F-4; was 3.35), applied by the motor as MotionSpec.Progress.</summary>
+        public const float DodgeTravelMetres = 2.58f;
         /// <summary>PlayerBaselineDefinition.DodgeAttackEarliestTick = TicksFromSeconds(0.39).</summary>
         public const int DodgeAttackEarliestTick = 23;
-        /// <summary>MotionSpec.Progress (smoothstep) of the dodge at DodgeAttackEarliestTick: t = (23/60)/0.49 = 0.7823 → 0.8785.</summary>
-        public const float DodgeProgressAtDodgeAttack = 0.87845f;
+        /// <summary>
+        /// MotionSpec.Progress of the dodge at DodgeAttackEarliestTick, on the authored dodgeEaseExponent = 2 curve
+        /// (Wave F, F-7): t = (23/60)/0.49 = 0.78231 → t²/(t²+(1-t)²) = 0.92814. Was 0.87845 under the hard-coded smoothstep.
+        /// </summary>
+        public const float DodgeProgressAtDodgeAttack = 0.92814f;
         /// <summary>Dodge-local tick the follow-up Light is pressed at: inside the dodge, and late enough that even the plain 12-tick light buffer reaches tick 23.</summary>
         public const int DodgeAttackBufferPressTick = 12;
 

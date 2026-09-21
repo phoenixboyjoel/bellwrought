@@ -214,8 +214,10 @@ namespace Bellwrought.Tests.EditMode.Combat
             // weapon modifiers (BALANCE §6.1)
             WeaponDefinition vigil = cat.Weapon(WeaponId.VigilBlade), maul = cat.Weapon(WeaponId.GraveMaul), glaive = cat.Weapon(WeaponId.ThornGlaive);
             Assert.AreEqual(1.00f, vigil.MoveSpeedMultiplier, 1e-5f); Assert.AreEqual(1.00f, vigil.DodgeDistanceMultiplier, 1e-5f); Assert.AreEqual(1.00f, vigil.GuardStability, 1e-5f); Assert.AreEqual(1.00f, vigil.BreakMultiplier, 1e-5f);
-            Assert.AreEqual(0.96f, maul.MoveSpeedMultiplier, 1e-5f); Assert.AreEqual(0.94f, maul.DodgeDistanceMultiplier, 1e-5f); Assert.AreEqual(1.10f, maul.GuardStability, 1e-5f); Assert.AreEqual(1.32f, maul.BreakMultiplier, 1e-5f);
-            Assert.AreEqual(1.03f, glaive.MoveSpeedMultiplier, 1e-5f); Assert.AreEqual(1.05f, glaive.DodgeDistanceMultiplier, 1e-5f); Assert.AreEqual(0.82f, glaive.GuardStability, 1e-5f); Assert.AreEqual(0.90f, glaive.BreakMultiplier, 1e-5f);
+            // Wave F (F-3, motion half): the move/dodge spread was 1.00 / 0.96 / 1.03 and 1.00 / 0.94 / 1.05 - +/-3.5%
+            // and +/-5%, under the ~5-10% at which a speed difference is perceived at all. Widened, signs unchanged.
+            Assert.AreEqual(0.88f, maul.MoveSpeedMultiplier, 1e-5f); Assert.AreEqual(0.82f, maul.DodgeDistanceMultiplier, 1e-5f); Assert.AreEqual(1.10f, maul.GuardStability, 1e-5f); Assert.AreEqual(1.32f, maul.BreakMultiplier, 1e-5f);
+            Assert.AreEqual(1.08f, glaive.MoveSpeedMultiplier, 1e-5f); Assert.AreEqual(1.12f, glaive.DodgeDistanceMultiplier, 1e-5f); Assert.AreEqual(0.82f, glaive.GuardStability, 1e-5f); Assert.AreEqual(0.90f, glaive.BreakMultiplier, 1e-5f);
             Assert.AreEqual(0.65f, vigil.CounterWindowSeconds, 1e-5f); Assert.AreEqual(0.70f, maul.CounterWindowSeconds, 1e-5f);
             // charge thresholds (spec §13)
             Assert.AreEqual(0.80f, cat.Find("vigil.charged").ChargeThreshold, 1e-5f); Assert.AreEqual(1.45f, cat.Find("vigil.charged").FullCharge, 1e-5f);
@@ -228,7 +230,10 @@ namespace Bellwrought.Tests.EditMode.Combat
             Assert.AreEqual(900f, p.FacingSpeedFree); Assert.AreEqual(660f, p.FacingSpeedLocked);
             Assert.AreEqual(30f, p.StaminaRegen); Assert.AreEqual(10f, p.GuardedStaminaRegen); Assert.AreEqual(37, p.RegenDelayTicks); Assert.AreEqual(63, p.ExhaustionDelayTicks);
             Assert.AreEqual(22f, p.DodgeStamina); Assert.AreEqual(37, p.DodgeDurationTicks); Assert.AreEqual(10, p.DodgeIFrameStartTick); Assert.AreEqual(23, p.DodgeIFrameEndTick);
-            Assert.AreEqual(3.35f, p.DodgeTravelMetres, 1e-5f); Assert.AreEqual(10, p.DodgeBufferTicks); Assert.AreEqual(29, p.DodgeLateCancelTick);
+            // Wave F (F-4): travel 3.35 -> 2.58 m and the late cancel 29 -> 37 ticks (the dodge clip's own end).
+            Assert.AreEqual(2.58f, p.DodgeTravelMetres, 1e-5f); Assert.AreEqual(10, p.DodgeBufferTicks); Assert.AreEqual(37, p.DodgeLateCancelTick);
+            Assert.AreEqual(2f, p.DodgeEaseExponent, 1e-5f, "dodgeEaseExponent is authored and now drives MotionSpec.Progress");
+            Assert.AreEqual(0.55f, p.ExhaustedMoveSpeedScale, 1e-5f, "exhaustion has a physical consequence");
             Assert.AreEqual(69, p.PhialDurationTicks); Assert.AreEqual(47, p.PhialApplyTick); Assert.AreEqual(42f, p.PhialHeal); Assert.AreEqual(0.35f, p.PhialMoveSpeedScale, 1e-5f);
             Assert.AreEqual(69, p.GuardBreakTicks);
             CombatRulesDefinition rules = cat.Rules;

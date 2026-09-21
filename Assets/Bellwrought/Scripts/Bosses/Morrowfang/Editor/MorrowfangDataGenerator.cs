@@ -142,6 +142,22 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
                 accessibilityCue = step.AccessibilityCueId,
                 notes = branch.Purpose + " | tell: " + branch.TellReads + " | recovery: " + step.RecoveryReads,
             };
+            // Wave F (F-5). The export used to leave knockback, hitStop, impulse and impulseCategory at their struct
+            // defaults, so every row in this file read `knockback {0,0}, hitStop 0, impulse 0` while the SAME table
+            // compiled non-zero values into the fight through MorrowfangAttackDefinitions. A read-only audit took the
+            // file at its word and concluded the boss could not knock the player back at all. It could; the CONTRACT
+            // EXPORT was the thing that was empty. It carries the real derived numbers now, from the same
+            // ImpactProfile the runtime uses, so the two can no longer disagree.
+            ImpactProfile impact = ImpactProfile.ForStep(step.GuardPressure, step.InterruptClass, step.DamageClass);
+            a.knockback = new CatalogKnockback
+            {
+                metres = impact.KnockbackMetres,
+                seconds = impact.KnockbackSeconds,
+                direction = KnockbackDirection.AwayFromAttacker.ToString(),
+            };
+            a.hitStop = impact.HitStopSeconds;
+            a.impulse = impact.CameraImpulse;
+            a.impulseCategory = impact.ImpulseCategory;
             a.active = new[]
             {
                 new CatalogWindow

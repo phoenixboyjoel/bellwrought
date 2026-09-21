@@ -54,6 +54,8 @@ namespace Bellwrought.Player
         private bool _phialApplied;
         private bool _stanceDeflected;
         private Vector3 _stateDirection;
+        private float _turnScale = 1f;
+        private int _turnSign;
 
         private readonly RecentAction[] _recent = new RecentAction[RecentActionCapacity];
         private int _recentCount;
@@ -104,6 +106,10 @@ namespace Bellwrought.Player
         public float DodgeRelativeYaw => _dodgeRelativeYaw;
         /// <summary>0 straight, +1 rolling around the locked target to the player's right, -1 to the left (D-024f).</summary>
         public int DodgeCurveSign => _dodgeCurveSign;
+        /// <summary>Wave F (F-4): this tick's free-movement scale from the turn-in-place pivot (1 = no pivot cost).</summary>
+        public float TurnSpeedScale => _turnScale;
+        /// <summary>Wave F (F-4): +1 pivoting to the character's right, -1 to the left, 0 when not reversing. Selects turn_r / turn_l.</summary>
+        public int TurnInPlaceSign => _turnSign;
 
         public bool IsGuardingState => _state == PlayerState.GuardEnter || _state == PlayerState.GuardLoop || _state == PlayerState.GuardImpact || _state == PlayerState.Deflect;
 
@@ -184,6 +190,9 @@ namespace Bellwrought.Player
                     case PlayerState.GuardBreak: return PlayerCommittedState.GuardBroken;
                     case PlayerState.Heal: return PlayerCommittedState.Healing;
                     case PlayerState.HurtLight: case PlayerState.HurtHeavy: return PlayerCommittedState.Hurt;
+                    // Wave F (F-6): Downed existed in the contract and nothing ever produced it. CombatResolver reads
+                    // it back to refuse knocking down a player who is already down.
+                    case PlayerState.Knockdown: return PlayerCommittedState.Downed;
                     case PlayerState.Grabbed: return PlayerCommittedState.Grabbed;
                     case PlayerState.Death: return PlayerCommittedState.Dead;
                     case PlayerState.ControlLocked: return PlayerCommittedState.ControlLocked;
@@ -343,6 +352,9 @@ namespace Bellwrought.Player
                 case PlayerState.ArtGlaiveRecover: TickTimedRooted(local, _weapon != null ? _weapon.ArtRecoverTicks : 0); break;
                 case PlayerState.HurtLight: TickHurt(local, _baseline.HurtLightTicks); break;
                 case PlayerState.HurtHeavy: TickHurt(local, _baseline.HurtHeavyTicks); break;
+                // Wave F (F-6): the knockdown's duration IS its clip (96 ticks: down at 34, rising at 54). It is an
+                // art fact, so it comes from PlayerClipTable and not from the generated balance baseline.
+                case PlayerState.Knockdown: TickHurt(local, PlayerClipTable.KnockdownTicks); break;
                 case PlayerState.Grabbed: _motor.SetRooted(); _motor.HoldFacing(); break;
                 case PlayerState.Victory: _motor.SetRooted(); _motor.HoldFacing(); break;
                 case PlayerState.Interact: TickInteract(); break;
@@ -400,6 +412,89 @@ namespace Bellwrought.Player
             return _lock.Locked ? _baseline.FacingSpeedLocked : _baseline.FacingSpeedFree;
         }
 
+        // ---------------------------------------------------------------- turn in place (Wave F, F-4)
+
+        /// <summary>
+        /// Inside this much of the body's forward a move costs nothing. 45 degrees is the angular spacing of
+        /// <see cref="PlayerLocomotion.WalkAxes"/>: the resolution at which the delivered art supports moving off the
+        /// body's forward at all. Derived from the clip set, not chosen.
+        /// </summary>
+        public const float TurnFreeDegrees = 45f;
+
+        /// <summary>
+        /// Beyond this the input is a reversal, not a turn. 135 degrees is the boundary
+        /// <see cref="PlayerLocomotion.DodgeClip"/> already uses to call a direction "back" rather than lateral, and it
+        /// is where the 18-tick turn_l / turn_r clips are selected. Derived from the clip set, not chosen.
+        /// </summary>
+        public const float TurnStallDegrees = 135f;
+
+        /// <summary>
+        /// Free-movement scale at a full reversal, reached at <see cref="TurnStallDegrees"/>. CHOSEN, not derived:
+        /// there is no authored number for how much a pivot should cost. 0.15 leaves the character drifting rather
+        /// than nailed down, so a reversal reads as a pivot instead of a stop.
+        /// </summary>
+        public const float TurnStallScale = 0.15f;
+
+        // TRIED AND REJECTED, on the measurement rather than on taste: slowing the body to 600 deg/s through a turn
+        // (180 degrees over the authored 18-tick turn_l / turn_r clips) so the pivot and the clip would last the same
+        // time. PlayerRollShapeTests.AReversalCostsAPivot measured it and it made the defect WORSE - the velocity
+        // reverses at the motor's 46 m/s^2 deceleration either way, so a slower body only widens the window in which
+        // the feet point somewhere the body does not: 0.293 m of wrong-way travel against 0.074 m at facingSpeedFree.
+        // facingSpeedFree stays 900 deg/s, which also keeps this lane off R-047's open question. The consequence is
+        // recorded rather than hidden: a 180 resolves in 12 ticks and the authored turn clips are 18, so the clip is
+        // cross-faded out about six ticks early. That is an art-length request for lane F2, not a number to invent here.
+
+        /// <summary>Off switch for the pivot cost. Default on; motion is exactly as before when false.</summary>
+        public bool TurnInPlaceCost { get; set; } = true;
+
+        /// <summary>
+        /// Wave F (F-4). Unlocked, the body leads: <see cref="FacingTargetYaw"/> points the body at the stick and the
+        /// motor turns it at facingSpeedFree, while SetFree drove the velocity straight to the new world direction on
+        /// the SAME tick. The two ran independently, which is why a 180 was a pivot on the spot with a backwards slide
+        /// and no animation. Free movement is now bounded by how far the body has actually turned.
+        ///
+        /// Its measured size, so nobody has to take the paragraph above on trust. Out of a FULL RUN it does almost
+        /// nothing - 0.073 m of wrong-way travel against 0.074 m, and the same 1.404 m of reversal in 30 ticks -
+        /// because the motor's 46 m/s^2 deceleration already dominates a reversal and is identical either way. Its
+        /// size is in the case the turn clips are named after: from a STANDING start a 180 used to slide the character
+        /// most of a metre before the body had come round, and now it does not. Both numbers are printed by
+        /// PlayerRollShapeTests.AReversalCostsAPivot rather than asserted into looking bigger than they are.
+        ///
+        /// Locked movement is deliberately untouched (returns 1). The 8-way blend tree exists precisely so a locked
+        /// player can strafe and back off at full speed with the body facing the boss, and penalising that would be
+        /// wrong in the DS3 sense as well as the animation sense.
+        /// </summary>
+        private float PivotScale()
+        {
+            _turnSign = 0;
+            _turnScale = 1f;
+            if (!TurnInPlaceCost || _lock.Locked) return 1f;
+            Vector3 move = _buffer.MoveWorld;
+            move.y = 0f;
+            if (move.sqrMagnitude <= 1e-6f) return 1f;
+            float signed = CapsuleMath.WrapDegrees(CapsuleMath.ForwardToYaw(move) - _motor.Yaw);
+            float err = signed < 0f ? -signed : signed;
+            if (err <= TurnFreeDegrees) return 1f;
+            float t = (err - TurnFreeDegrees) / (TurnStallDegrees - TurnFreeDegrees);
+            if (t > 1f) t = 1f;
+            if (err >= TurnStallDegrees) _turnSign = signed >= 0f ? 1 : -1;
+            _turnScale = 1f + (TurnStallScale - 1f) * t;
+            return _turnScale;
+        }
+
+        /// <summary>
+        /// Wave F (F-4): the one physical consequence of running out of stamina. <see cref="PlayerResources.IsExhausted"/>
+        /// was read by two tests and nothing else, so emptying the bar changed only what you could START, never how the
+        /// character moved. The scale is <c>exhaustedMoveSpeedScale</c> in attacks.json, authored at 0.55 - which is the
+        /// project's own existing <c>guardMoveSpeedScale</c>, reused rather than invented, because it is already this
+        /// game's number for "moving encumbered". 0 or less disables the whole effect.
+        /// </summary>
+        private float FreeMoveScale(float baseScale)
+        {
+            float ex = _baseline.ExhaustedMoveSpeedScale;
+            return ex > 0f && _resources.IsExhausted ? baseScale * ex : baseScale;
+        }
+
         /// <summary>Soft/hard-lock correction target (A3 §3.3): lock point, else the soft-lock candidate near the aim, else the aim itself.</summary>
         private float CorrectionTargetYaw()
         {
@@ -414,7 +509,7 @@ namespace Bellwrought.Player
 
         private void TickLocomotion()
         {
-            _motor.SetFree(_buffer.MoveWorld, 1f);
+            _motor.SetFree(_buffer.MoveWorld, FreeMoveScale(PivotScale()));
             _motor.SetCorrectionCap(float.MaxValue);
             _motor.SetFacing(FacingTargetYaw(), FacingRate());
             if (_buffer.InteractPressed && InteractAllowed) { Enter(PlayerState.Interact, null); return; }
@@ -520,6 +615,11 @@ namespace Bellwrought.Player
                 }
                 Refuse(PlayerAction.Light, RefusalReason.NoStamina);
             }
+            // Wave F (F-4). dodgeLateCancelSeconds is now the clip's own end (0.62 s = tick 37), not tick 29, so the
+            // authored 29 -> 37 settle is a recovery you cannot act out of instead of eight ticks the code threw away.
+            // The dodge attack above is the one exception and is deliberate: it is an authored continuation with its own
+            // stamina cost and its own commitment, opening at tick 23 exactly where the i-frames end (spec 13.2 "no
+            // overlap with invulnerability"), which is what a rolling attack is in this genre.
             if (local >= _baseline.DodgeLateCancelTick && TryAccept(CancelMask.All)) return;
             if (local >= _baseline.DodgeDurationTicks)
             {
@@ -532,9 +632,10 @@ namespace Bellwrought.Player
 
         /// <summary>
         /// Below this distance a roll is not bent around the target. Two reasons, in order. Geometry: the authored roll
-        /// is 3.35 m of smoothstep travel over 0.49 s (29 ticks), so the peak step is 1.5 / 29 x 3.35 = 0.171 m; around a
-        /// 1.25 m circle that is 7.8 deg/tick (470 deg/s), comfortably inside the 660 deg/s locked facing rate, and it
-        /// degrades fast below that. Contact: the player capsule is 0.38 m and a boss body volume is 0.6 m or more, so
+        /// is 2.58 m of travel over 0.49 s (29 ticks) on the dodgeEaseExponent = 2 curve, whose peak rate is 2.0 (the
+        /// old hard-coded smoothstep's was 1.5), so the peak step is 2.0 / 29 x 2.58 = 0.178 m; around a 1.25 m circle
+        /// that is 8.2 deg/tick (490 deg/s), still inside the 660 deg/s locked facing rate, and it degrades fast below
+        /// that. Contact: the player capsule is 0.38 m and a boss body volume is 0.6 m or more, so
         /// inside about 1.25 m the roll is already in the soft-body push and would scrape along the boss, not circle it.
         /// </summary>
         public const float DodgeCurveMinRadiusMetres = 1.25f;
@@ -573,8 +674,8 @@ namespace Bellwrought.Player
         /// <summary>
         /// Bends a lateral roll into an arc around the locked target by rotating the motor's authored travel frame each
         /// tick. The authored distance is untouched: PlayerMotor's per-tick step is |(forwardMetres, lateralMetres)| x dp
-        /// x scale, which does not depend on the frame yaw, so the travelled path is exactly the authored 3.35 m (x the
-        /// weapon multiplier) whether it is straight or curved. The straight-line displacement from start to end is the
+        /// x scale, which does not depend on the frame yaw, so the travelled path is exactly the authored 2.58 m (x the
+        /// weapon multiplier, plus whatever momentum the roll inherited) whether it is straight or curved. The straight-line displacement from start to end is the
         /// chord of that arc and is therefore shorter — that is what circling a target means, and it is the one thing
         /// this changes. I-frames, duration, stamina and the dodge-attack window are all read from the definition and
         /// are not touched here.
@@ -598,7 +699,7 @@ namespace Bellwrought.Player
 
         private void TickGuardEnter(int local)
         {
-            _motor.SetFree(_buffer.MoveWorld, _baseline.GuardMoveSpeedScale);
+            _motor.SetFree(_buffer.MoveWorld, FreeMoveScale(_baseline.GuardMoveSpeedScale));
             _motor.SetFacing(FacingTargetYaw(), FacingRate() * _baseline.GuardFacingScale);
             if (TryAccept(CancelMask.Dodge | CancelMask.Art)) return;
             if (local >= _baseline.GuardEnterTicks) Enter(_buffer.GuardHeld ? PlayerState.GuardLoop : PlayerState.GuardExit, null);
@@ -606,7 +707,7 @@ namespace Bellwrought.Player
 
         private void TickGuardLoop()
         {
-            _motor.SetFree(_buffer.MoveWorld, _baseline.GuardMoveSpeedScale);
+            _motor.SetFree(_buffer.MoveWorld, FreeMoveScale(_baseline.GuardMoveSpeedScale));
             _motor.SetFacing(FacingTargetYaw(), FacingRate() * _baseline.GuardFacingScale);
             if (_buffer.Has(PlayerAction.Guard)) _buffer.Consume(PlayerAction.Guard); // re-press without release never reopens the window
             if (!_buffer.GuardHeld) { Enter(PlayerState.GuardExit, null); return; }
@@ -643,7 +744,7 @@ namespace Bellwrought.Player
 
         private void TickGuardExit(int local)
         {
-            _motor.SetFree(_buffer.MoveWorld, 1f);
+            _motor.SetFree(_buffer.MoveWorld, FreeMoveScale(1f));
             _motor.SetFacing(FacingTargetYaw(), FacingRate());
             if (TryAccept(CancelMask.All)) return;
             if (local >= _baseline.GuardExitTicks) Enter(PlayerState.Locomotion, null);
@@ -668,7 +769,7 @@ namespace Bellwrought.Player
 
         private void TickHeal(int local)
         {
-            _motor.SetFree(_buffer.MoveWorld, _baseline.PhialMoveSpeedScale);
+            _motor.SetFree(_buffer.MoveWorld, FreeMoveScale(_baseline.PhialMoveSpeedScale));
             _motor.SetFacing(FacingTargetYaw(), FacingRate());
             if (!_phialApplied && local >= _baseline.PhialApplyTick)
             {
@@ -879,7 +980,9 @@ namespace Bellwrought.Player
             _resources.NoteChainBroken();
             Enter(PlayerState.Dodge, null);
             MotionSpec spec = _dodgeDef != null ? _dodgeDef.Motion : new MotionSpec { forwardMetres = _baseline.DodgeTravelMetres, start = 0f, end = (float)(_baseline.DodgeTravelEndTick * Sim.FixedDeltaD) };
-            _motor.BeginAuthored(spec, _dodgeYaw, _motor.DodgeDistanceMultiplier, _now);
+            // Wave F (F-7): dodgeEaseExponent is authored (2) and is now the roll's travel curve. It is passed here and
+            // nowhere else, which is what the field's name always claimed.
+            _motor.BeginAuthored(spec, _dodgeYaw, _motor.DodgeDistanceMultiplier, _now, _baseline.DodgeEaseExponent);
             _motor.SetCorrectionCap(float.MaxValue);
         }
 
@@ -924,7 +1027,10 @@ namespace Bellwrought.Player
             if (def != null)
             {
                 _motor.SetCorrectionCap(def.CorrectionCapDegrees > 0f ? def.CorrectionCapDegrees : 0f);
-                if (!def.Motion.IsZero) _motor.BeginAuthored(def.Motion, motionFrameYaw, 1f, _now);
+                // Wave F (F-3, motion half): an attack's authored lunge is now scaled by the weapon's move multiplier.
+                // It was hard-coded 1, so all three kits stepped identically inside every attack and MoveSpeedMultiplier
+                // did nothing at all while attacking. A 30 kg hammer plants shorter; a glaive covers more ground.
+                if (!def.Motion.IsZero) _motor.BeginAuthored(def.Motion, motionFrameYaw, _motor.MoveSpeedMultiplier, _now);
                 else _motor.SetRooted();
                 _publisher.Publish(new AttackStarted(_now, _id, def.IdHash, _instance, _chargeFraction));
             }
@@ -942,6 +1048,7 @@ namespace Bellwrought.Player
             bool wasAttack = IsAttackState;
             _state = next;
             _enteredTick = _now;
+            if (next != PlayerState.Locomotion) { _turnScale = 1f; _turnSign = 0; }   // the pivot cue belongs to Locomotion only
             if (!IsAttackState && next != PlayerState.ChargeHold) _attack = null;
             if (def != null) _attack = def;
             if (!IsGuardingState) _resources.IsGuarding = false;
@@ -1129,7 +1236,13 @@ namespace Bellwrought.Player
             _counterWindowUntil = -1;
             _lightStage = 0;
             _attack = null;
-            PlayerState next = kind == ReactionKind.Grabbed ? PlayerState.Grabbed : (kind == ReactionKind.LightStagger ? PlayerState.HurtLight : PlayerState.HurtHeavy);
+            // Wave F (F-6): Knockdown used to fall through this chain into HurtHeavy, so ReactionKind.Knockdown was
+            // unreachable in practice even once something produced it. CombatResolver bounds how often it can happen.
+            PlayerState next;
+            if (kind == ReactionKind.Grabbed) next = PlayerState.Grabbed;
+            else if (kind == ReactionKind.Knockdown) next = PlayerState.Knockdown;
+            else if (kind == ReactionKind.LightStagger) next = PlayerState.HurtLight;
+            else next = PlayerState.HurtHeavy;
             Vector3 dir = -CapsuleMath.Planar(normal);
             if (knockback.Direction == KnockbackDirection.Authored)
             {

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="9" result="Failed(Child)" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.1843703">
+  <test-suite type="TestSuite" id="1000" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="628" result="Failed" site="Child" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.184370" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1674" name="Bellwrought.Tests.EditMode.Player.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.Player.dll" runstate="Runnable" testcasecount="37" result="Failed" site="Child" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.166182" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="46684" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1675" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="37" result="Failed" site="Child" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.159709" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1676" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="37" result="Failed" site="Child" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.154950" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1677" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="37" result="Failed" site="Child" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.148107" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1678" name="Player" fullname="Bellwrought.Tests.EditMode.Player" runstate="Runnable" testcasecount="37" result="Failed" site="Child" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.143010" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1664" name="PlayerRollShapeTests" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" testcasecount="9" result="Failed" site="Child" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.138591" total="9" passed="8" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Player" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1670" name="ALockedStrafeIsNotPenalised" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.ALockedStrafeIsNotPenalised" methodname="ALockedStrafeIsNotPenalised" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="869341606" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.067310" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1669" name="AReversalCostsAPivot" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.AReversalCostsAPivot" methodname="AReversalCostsAPivot" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="476512298" result="Failed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.010067" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  a reversal still costs nothing, which is the F-4 defect
+  Expected: less than 1.33343124f
+  But was:  1.39786196f
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.AReversalCostsAPivot () [0x00080] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\EditMode\Player\PlayerRollShapeTests.cs:256
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[EVIDENCE F-4 reversal, 30 ticks after a 180 at a full run: with the pivot 1.398 m the new way, without it 1.404 m (0.4% of the reversal's ground given up to the turn).
+]]></output>
+                </test-case>
+                <test-case id="1665" name="ChainRollingDoesNotOutrunRunning" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.ChainRollingDoesNotOutrunRunning" methodname="ChainRollingDoesNotOutrunRunning" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="144519705" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.013407" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+EVIDENCE F-4 sustained roll speed vs run speed, same harness, same ticks
+
+| weapon | rolls | ticks | roll m | roll m/s | run m | run m/s | roll / run |
+|---|---|---|---|---|---|---|---|
+| VigilBlade | 1 | 186 | 12.91 | 4.16 | 14.14 | 4.56 | 0.913 |
+| GraveMaul | 1 | 186 | 10.59 | 3.41 | 12.47 | 4.02 | 0.849 |
+| ThornGlaive | 1 | 186 | 14.45 | 4.66 | 15.24 | 4.92 | 0.949 |
+
+]]></output>
+                </test-case>
+                <test-case id="1673" name="EveryAttackAuthorsItsOwnEntryBlend" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.EveryAttackAuthorsItsOwnEntryBlend" methodname="EveryAttackAuthorsItsOwnEntryBlend" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="345986433" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.001725" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[EVIDENCE F-7 entryBlend authored on 33 of 34 rows, 0.033 - 0.120 s (was one hard-coded 0.045 s for all of them)
+]]></output>
+                </test-case>
+                <test-case id="1671" name="ExhaustionHasAPhysicalConsequence" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.ExhaustionHasAPhysicalConsequence" methodname="ExhaustionHasAPhysicalConsequence" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="1852913678" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.012827" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[EVIDENCE F-4 exhaustion: 4.65 m/s -> 2.56 m/s
+]]></output>
+                </test-case>
+                <test-case id="1668" name="MomentumIsCarriedThroughARoll" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.MomentumIsCarriedThroughARoll" methodname="MomentumIsCarriedThroughARoll" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="1820693874" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.002480" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[EVIDENCE F-7 roll travel: from standing 2.580 m, out of a run 2.854 m, back against a run 2.305 m
+]]></output>
+                </test-case>
+                <test-case id="1667" name="TheAuthoredEaseExponentMovesTravelIntoTheIFrames" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.TheAuthoredEaseExponentMovesTravelIntoTheIFrames" methodname="TheAuthoredEaseExponentMovesTravelIntoTheIFrames" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="1409034264" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.000524" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[EVIDENCE F-7 travel inside the i-frame window: smoothstep 61.0%, dodgeEaseExponent=2 71.8%
+]]></output>
+                </test-case>
+                <test-case id="1666" name="TheRollsRecoveryIsACommitment" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.TheRollsRecoveryIsACommitment" methodname="TheRollsRecoveryIsACommitment" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="1478678141" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.003254" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[
+EVIDENCE F-4 the roll, tick by tick (Vigil, +X from a standstill)
+
+| tick | x m | i-frames | can act |
+|---|---|---|---|
+| 0 | 0.003 | - | - |
+| 4 | 0.062 | - | - |
+| 8 | 0.316 | - | - |
+| 12 | 0.832 | yes | - |
+| 16 | 1.516 | yes | - |
+| 20 | 2.113 | yes | - |
+| 23 | 2.395 | - | - |
+| 24 | 2.456 | - | - |
+| 28 | 2.574 | - | - |
+| 29 | 2.580 | - | - |
+| 32 | 2.580 | - | - |
+| 36 | 2.580 | - | - |
+| 37 | 2.580 | - | yes |
+
+committed tail after the i-frames end: ticks 23-36 = 14 ticks = 0.233 s (was 6 ticks = 0.100 s)
+
+]]></output>
+                </test-case>
+                <test-case id="1672" name="WeaponMotionDiffersAboveTheNoiseFloor" fullname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests.WeaponMotionDiffersAboveTheNoiseFloor" methodname="WeaponMotionDiffersAboveTheNoiseFloor" classname="Bellwrought.Tests.EditMode.Player.PlayerRollShapeTests" runstate="Runnable" seed="1564053282" result="Passed" start-time="2026-09-21 06:30:29Z" end-time="2026-09-21 06:30:29Z" duration="0.010055" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[EVIDENCE F-3 motion spread Maul->Glaive: move 20.0%, dodge 30.0%
+EVIDENCE F-3 VigilBlade light1 lunge: authored 0.200 m x 1.00 = 0.200 m
+EVIDENCE F-3 GraveMaul light1 lunge: authored 0.250 m x 0.88 = 0.220 m
+EVIDENCE F-3 ThornGlaive light1 lunge: authored 0.200 m x 1.08 = 0.216 m
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

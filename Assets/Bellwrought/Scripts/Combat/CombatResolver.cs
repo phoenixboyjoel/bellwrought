@@ -16,6 +16,19 @@ namespace Bellwrought.Combat
         public const int MaxDeflectsPerInstance = 4;
         public const int MaxPending = 16;
 
+        /// <summary>
+        /// How long after a knockdown the same target cannot be knocked down again (Wave F, F-6). A qualifying hit
+        /// inside the window still lands and still staggers — it is downgraded to <see cref="ReactionKind.HeavyStagger"/>,
+        /// never ignored.
+        ///
+        /// 133 ticks = 96 + 37: the full length of unfinished_hurt_knockdown plus one whole dodge (BALANCE §2, 0.62 s),
+        /// so a player who has been put on the ground is always given at least one complete roll of agency before the
+        /// fight is allowed to do it again. Both halves are asserted against their real sources by
+        /// HitReactionTests.TheLockoutIsTheClipPlusOneWholeDodge, so this constant cannot drift away from the clip or
+        /// the baseline in silence.
+        /// </summary>
+        public const int KnockdownLockoutTicks = 133;
+
         private struct InstanceRecord
         {
             public AttackInstanceId Id;
@@ -40,6 +53,8 @@ namespace Bellwrought.Combat
         private readonly CombatRulesDefinition _rules;
         private readonly ICombatant[] _combatants = new ICombatant[MaxCombatants];
         private readonly long[] _postHitUntil = new long[MaxCombatants];
+        /// <summary>Per-combatant tick before which a second knockdown is refused and downgraded (Wave F, F-6; see <see cref="KnockdownLockoutTicks"/>).</summary>
+        private readonly long[] _knockdownLockedUntil = new long[MaxCombatants];
         private int _combatantCount;
         private readonly Dictionary<int, AttackDefinition> _attacks = new Dictionary<int, AttackDefinition>(64);
         private readonly InstanceRecord[] _records = new InstanceRecord[InstanceRecordCount];
@@ -102,6 +117,7 @@ namespace Bellwrought.Combat
             if (_combatantCount >= MaxCombatants) throw new InvalidOperationException("CombatResolver: too many combatants");
             _combatants[_combatantCount] = combatant;
             _postHitUntil[_combatantCount] = -1;
+            _knockdownLockedUntil[_combatantCount] = -1;
             _combatantCount++;
         }
 
@@ -114,6 +130,7 @@ namespace Bellwrought.Combat
                 {
                     _combatants[j] = _combatants[j + 1];
                     _postHitUntil[j] = _postHitUntil[j + 1];
+                    _knockdownLockedUntil[j] = _knockdownLockedUntil[j + 1];
                 }
                 _combatantCount--;
                 _combatants[_combatantCount] = null;
@@ -160,7 +177,7 @@ namespace Bellwrought.Combat
             }
             _nextRecord = 0;
             for (int i = 0; i < MaxPending; i++) _pending[i].Active = false;
-            for (int i = 0; i < MaxCombatants; i++) _postHitUntil[i] = -1;
+            for (int i = 0; i < MaxCombatants; i++) { _postHitUntil[i] = -1; _knockdownLockedUntil[i] = -1; }
             _playerDeathTick = -1;
             _deathScreenSent = false;
             _hash = ReplayHash.Offset;
@@ -497,7 +514,9 @@ namespace Bellwrought.Combat
                     if (!lockedBefore && breakable.BreakLocked) GrantBreakToll(attacker, request.Instance, now);
                 }
             }
-            ReactionKind reaction = target.HasHyperarmorAgainst(attack.InterruptClass, now) ? ReactionKind.None : ReactionFor(attack.InterruptClass);
+            ReactionKind reaction = target.HasHyperarmorAgainst(attack.InterruptClass, now)
+                ? ReactionKind.None
+                : ReactionForTarget(target, attack, now);
             if (damageable != null) damageable.ApplyReaction(reaction, attack.Knockback, request.Normal, in ctx);
             if (target.Team == Team.Player)
             {
@@ -588,15 +607,49 @@ namespace Bellwrought.Combat
             return CapsuleMath.PlanarAngle(facing, toSource) <= arcDegrees * 0.5f + 1e-4f;
         }
 
+        /// <summary>
+        /// Class-only reaction. Kept for callers that have no attack in hand; it can never produce a knockdown, because
+        /// deciding that needs the DamageClass as well (<see cref="ImpactProfile.ReactionFor"/>).
+        /// </summary>
         public static ReactionKind ReactionFor(InterruptClass cls)
         {
-            switch (cls)
-            {
-                case InterruptClass.Light: return ReactionKind.LightStagger;
-                case InterruptClass.Medium: return ReactionKind.HeavyStagger;
-                case InterruptClass.Heavy: return ReactionKind.HeavyStagger;
-                default: return ReactionKind.Grabbed;
-            }
+            return ImpactProfile.ReactionFor(cls, DamageClass.Medium);
+        }
+
+        /// <summary>The reaction an attack's authored classes ask for (<see cref="ImpactProfile.ReactionFor"/>).</summary>
+        public static ReactionKind ReactionFor(AttackDefinition attack)
+        {
+            return ImpactProfile.ReactionFor(attack.InterruptClass, attack.DamageClass);
+        }
+
+        /// <summary>
+        /// The reaction this target actually takes, which is the authored rule plus the two things a pure class rule
+        /// cannot see — how recently this target was last put on the ground, and whether it is on the ground now.
+        ///
+        /// A knockdown is 96 ticks and post-hit protection is only 29 (0.48 s), so an unguarded knockdown is the one
+        /// reaction in the game long enough to be chained into a stun-lock. Neither guard drops the HIT — damage,
+        /// hit-stop, impulse and the HitLanded event are unchanged, and only the trip itself is refused.
+        /// </summary>
+        private ReactionKind ReactionForTarget(ICombatant target, AttackDefinition attack, long now)
+        {
+            ReactionKind reaction = ReactionFor(attack);
+            if (reaction != ReactionKind.Knockdown) return reaction;
+            // A knockdown carries a safety invariant — never re-trip something that is already on the floor — and the
+            // resolver can only honour it against a target that reports being down. Anything else (a boss, a practice
+            // effigy, a future prop) takes the stagger instead, so no target can ever be asked for a reaction its own
+            // clip set has no answer for. Nine PLAYER attacks are Heavy + High, so without this line the Vigil's
+            // charged swing would start asking Morrowfang to fall over.
+            IPlayerObservable observable = target as IPlayerObservable;
+            if (observable == null) return ReactionKind.HeavyStagger;
+            // Already on the floor: the hit still lands and still hurts, but it neither re-trips the target (which
+            // would restart the 96-tick clip from a standing pose) nor stands it up into a 37-tick flinch. Post-hit
+            // protection is 29 ticks against a 96-tick knockdown, so without this a downed player is stood up and
+            // re-staggered twice before they can move — the exact lock this reaction was most likely to introduce.
+            if (observable.State == PlayerCommittedState.Downed) return ReactionKind.None;
+            int i = IndexOf(target.Id);
+            if (i >= 0 && _knockdownLockedUntil[i] > now) return ReactionKind.HeavyStagger;
+            if (i >= 0) _knockdownLockedUntil[i] = now + KnockdownLockoutTicks;
+            return ReactionKind.Knockdown;
         }
 
         private HitOutcome Reject(in HitRequest request, DamageReason reason)

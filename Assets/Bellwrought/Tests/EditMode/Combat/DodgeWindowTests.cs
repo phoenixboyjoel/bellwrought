@@ -1,6 +1,9 @@
-// QA_MATRIX E09 (DodgeWindowTests) + A3 EM_Dodge_*: i-frames are ticks [10, 23) of the dodge (0.17–0.39 s); late cancel
-// opens at tick 29 (0.49 s) not 28; dodge attack not before tick 23; the 10-tick dodge buffer survives a cancel window
-// opening at press+9 and drops at press+10.
+// QA_MATRIX E09 (DodgeWindowTests) + A3 EM_Dodge_*: i-frames are ticks [10, 23) of the dodge (0.17–0.39 s); dodge attack
+// not before tick 23; the 10-tick dodge buffer survives a cancel window opening at press+9 and drops at press+10.
+//
+// Wave F (lane F4, F-4) moved the late cancel from tick 29 to tick 37 - the dodge clip's own end - so the authored
+// 29 -> 37 settle is a recovery you cannot act out of rather than eight ticks the state machine discarded, and cut the
+// travel from 3.35 m to 2.58 m so a chained roll no longer outruns a run. Both are asserted below.
 using Bellwrought.Combat;
 using Bellwrought.Tests.Combat.Support;
 using NUnit.Framework;
@@ -28,15 +31,27 @@ namespace Bellwrought.Tests.EditMode.Combat
             Assert.AreEqual("iframe", ContactAtDodgeLocal(22), "tick 22: last i-frame tick");
             Assert.AreEqual("hit", ContactAtDodgeLocal(23), "tick 23: i-frames over");
 
-            // late cancel accepted at tick 29, not 28
+            // the recovery is a commitment: nothing is cancelable at tick 36, everything is at 37 (the clip's end)
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                h.Input.Press(PlayerAction.Guard, 5 + 26);
+                h.Input.Press(PlayerAction.Guard, 5 + 33);           // 6-tick guard buffer: alive through local 38
                 h.Step(5 + 28);
-                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 28 of the dodge: not cancelable");
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 28: was the old cancel tick, now still committed");
+                h.Step(8);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 36 of the dodge: still committed");
                 h.Step(1);
-                Assert.AreEqual(PlayerState.GuardEnter, h.State.State, "tick 29 of the dodge: late cancel accepted");
+                Assert.AreEqual(PlayerState.GuardEnter, h.State.State, "tick 37 of the dodge: the clip is over, cancel accepted");
+            }
+            // and a roll cannot be chained into another roll before tick 37
+            using (CombatHarness h = new CombatHarness())
+            {
+                h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
+                h.Input.Press(PlayerAction.Dodge, 5 + 30, -1, new Vector3(1f, 0f, 0f));   // 10-tick dodge buffer
+                h.Step(5 + 36);
+                Assert.AreEqual(1, h.Events.CountState(PlayerState.Dodge), "tick 36: the second roll has not started");
+                h.Step(1);
+                Assert.AreEqual(2, h.Events.CountState(PlayerState.Dodge), "tick 37: the buffered roll fires at the clip's end");
             }
             // dodge attack not before tick 23
             using (CombatHarness h = new CombatHarness())
@@ -50,7 +65,7 @@ namespace Bellwrought.Tests.EditMode.Combat
                 Assert.AreEqual(PlayerState.DodgeAttack, h.State.State, "tick 23 of the dodge: Wake Cut");
                 Assert.AreEqual(1, h.Events.CountState(PlayerState.DodgeAttack));
             }
-            // an uninterrupted dodge lasts 37 ticks and travels 3.35 m (Vigil ×1.00) along the move direction
+            // an uninterrupted dodge lasts 37 ticks and travels 2.58 m (Vigil ×1.00) along the move direction
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
@@ -58,7 +73,7 @@ namespace Bellwrought.Tests.EditMode.Combat
                 Assert.AreEqual(PlayerState.Dodge, h.State.State);
                 h.Step(1);
                 Assert.AreEqual(PlayerState.Locomotion, h.State.State, "dodge ends at 0.62 s = 37 ticks");
-                Assert.AreEqual(3.35f, h.Motor.Position.x, 1e-3f, "authored travel 3.35 m reached by 0.49 s");
+                Assert.AreEqual(2.58f, h.Motor.Position.x, 1e-3f, "authored travel 2.58 m reached by 0.49 s (from a standstill: no momentum carried)");
                 Assert.AreEqual(0f, h.Motor.Position.z, 1e-4f);
             }
         }

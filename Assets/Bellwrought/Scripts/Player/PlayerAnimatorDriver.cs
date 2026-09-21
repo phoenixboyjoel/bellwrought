@@ -21,7 +21,7 @@ namespace Bellwrought.Player
     /// Locomotion becomes one state driven by StrafeX/StrafeY/Locked/LocomotionRate instead of an idle/run state swap.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class PlayerAnimatorDriver : MonoBehaviour, IPlayerAnimationDriver
+    public sealed class PlayerAnimatorDriver : MonoBehaviour, IPlayerAnimationDriver, IPlayerMotionCueReceiver
     {
         private static readonly int SpeedHash = Animator.StringToHash(PlayerLocomotion.ParamSpeed);
         private static readonly int StrafeXHash = Animator.StringToHash(PlayerLocomotion.ParamStrafeX);
@@ -48,6 +48,8 @@ namespace Bellwrought.Player
         /// <summary>Last locomotion clips seen from PlayerController (weapon-resolved: unfinished_&lt;token&gt;_idle_loop).</summary>
         private string _idleClip = PlayerClipTable.IdleLoop;
         private string _runClip = PlayerClipTable.RunLoop;
+        private float _nextEntryBlend;
+        private int _turnSign;
 
         public Animator Animator { get { return animator; } set { animator = value; } }
         /// <summary>True once a clip has actually been driven (the player is never left in the controller's default state).</summary>
@@ -66,6 +68,9 @@ namespace Bellwrought.Player
 
         public void OnStateEntered(PlayerState state, string clipName, int durationTicks, bool loop, long tick)
         {
+            // Taken and cleared before any early return, so an authored blend can never leak into a later state entry.
+            float entryBlend = _nextEntryBlend;
+            _nextEntryBlend = 0f;
             if (animator == null || animator.runtimeAnimatorController == null || string.IsNullOrEmpty(clipName)) return;
             if (state == PlayerState.Locomotion)
             {
@@ -99,7 +104,63 @@ namespace Bellwrought.Player
             _current = hash;
             _currentState = state;
             _drivenOnce = true;
-            animator.CrossFadeInFixedTime(hash, state == PlayerState.Locomotion ? locomotionBlend : attackBlend, 0, 0f);
+            _turnSign = 0;   // a real state entry supersedes any pivot cue
+            float blend = state == PlayerState.Locomotion ? locomotionBlend : (entryBlend > 0f ? entryBlend : attackBlend);
+            animator.CrossFadeInFixedTime(hash, blend, 0, 0f);
+        }
+
+        // ---------------------------------------------------------------- IPlayerMotionCueReceiver (Wave F, F-4 / F-7)
+
+        /// <summary>
+        /// The next state entry's cross-fade, from AttackDefinition.entryBlend. Before Wave F that field had 0
+        /// occurrences in attacks.json and <see cref="attackBlend"/> alone served all 33 attacks, so a 0.14 s Glaive jab
+        /// and a 0.68 s Maul wind-up blended in over the same 0.045 s. 0 falls back to <see cref="attackBlend"/>.
+        /// Consumed by one entry and cleared, so a stale value can never leak into a later state.
+        /// </summary>
+        public void SetNextEntryBlend(float seconds)
+        {
+            _nextEntryBlend = seconds > 0f ? seconds : 0f;
+        }
+
+        /// <summary>
+        /// Turn in place. The 18-tick turn_l / turn_r clips are delivered and present as Animator states; nothing has
+        /// ever played them. A pivot is not a PlayerState (and PlayerState lives in Contracts, which this lane does not
+        /// own) - it is something Locomotion does - so it is a cue, and it only ever overrides the Locomotion pose.
+        /// </summary>
+        public void SetTurnInPlace(int sign)
+        {
+            if (animator == null || animator.runtimeAnimatorController == null) return;
+            if (_currentState != PlayerState.Locomotion) { _turnSign = 0; return; }
+            if (sign == _turnSign) return;
+            string clip = PlayerLocomotion.TurnClip(sign);
+            if (sign != 0 && clip != null)
+            {
+                int hash = Animator.StringToHash(clip);
+                if (!animator.HasState(0, hash)) return;   // art not delivered: keep the locomotion pose, do not freeze
+                _turnSign = sign;
+                _current = hash;
+                _drivenOnce = true;
+                animator.CrossFadeInFixedTime(hash, locomotionBlend, 0, 0f);
+                return;
+            }
+            _turnSign = 0;
+            ReturnToLocomotion();
+        }
+
+        /// <summary>Back to the locomotion pose after a pivot (the blend tree state when there is one, else idle/run).</summary>
+        private void ReturnToLocomotion()
+        {
+            if (useLocomotionBlendTree && animator.HasState(0, LocomotionStateHash))
+            {
+                _current = LocomotionStateHash;
+                animator.CrossFadeInFixedTime(LocomotionStateHash, locomotionBlend, 0, 0f);
+                return;
+            }
+            int hash = Animator.StringToHash(_locomotionMoving ? _runClip : _idleClip);
+            if (!animator.HasState(0, hash)) hash = Animator.StringToHash(_locomotionMoving ? PlayerClipTable.RunLoop : PlayerClipTable.IdleLoop);
+            if (!animator.HasState(0, hash)) return;
+            _current = hash;
+            animator.CrossFadeInFixedTime(hash, locomotionBlend, 0, 0f);
         }
 
         public void OnLocomotion(bool moving, float speedNormalized)
@@ -120,6 +181,9 @@ namespace Bellwrought.Player
             }
             if (_drivenOnce && moving == _locomotionMoving) return;   // the first call always drives, even when nothing changed
             _locomotionMoving = moving;
+            // A pivot passes through zero velocity, which flips `moving`; without this guard the idle/run swap would
+            // clobber the turn clip that SetTurnInPlace just cross-faded into, on the very frame it started.
+            if (_turnSign != 0) return;
             int hash = Animator.StringToHash(moving ? _runClip : _idleClip);
             if (!animator.HasState(0, hash)) hash = Animator.StringToHash(moving ? PlayerClipTable.RunLoop : PlayerClipTable.IdleLoop);
             if (!animator.HasState(0, hash)) return;

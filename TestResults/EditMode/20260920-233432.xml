@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.1155084">
+  <test-suite type="TestSuite" id="1000" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="628" result="Failed" site="Child" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.115508" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1461" name="Bellwrought.Tests.EditMode.Combat.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.EditMode.Combat.dll" runstate="Runnable" testcasecount="134" result="Failed" site="Child" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.102041" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="49212" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1462" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="134" result="Failed" site="Child" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.100325" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1463" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="134" result="Failed" site="Child" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.098926" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1464" name="EditMode" fullname="Bellwrought.Tests.EditMode" runstate="Runnable" testcasecount="134" result="Failed" site="Child" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.097480" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestSuite" id="1465" name="Combat" fullname="Bellwrought.Tests.EditMode.Combat" runstate="Runnable" testcasecount="134" result="Failed" site="Child" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.095634" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="TestFixture" id="1385" name="HitReactionTests" fullname="Bellwrought.Tests.EditMode.Combat.HitReactionTests" classname="Bellwrought.Tests.EditMode.Combat.HitReactionTests" runstate="Runnable" testcasecount="11" result="Failed" site="Child" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.092226" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="F1" />
+                  <property name="Category" value="Combat" />
+                </properties>
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1388" name="ThePushIsAwayFromTheAttacker" fullname="Bellwrought.Tests.EditMode.Combat.HitReactionTests.ThePushIsAwayFromTheAttacker" methodname="ThePushIsAwayFromTheAttacker" classname="Bellwrought.Tests.EditMode.Combat.HitReactionTests" runstate="Runnable" seed="271216687" result="Failed" start-time="2026-09-21 06:34:53Z" end-time="2026-09-21 06:34:53Z" duration="0.080164" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  an attacker at +Z must push the player toward -Z
+  Expected: less than -0.100000001f
+  But was:  0.0f
+]]></message>
+                    <stack-trace><![CDATA[at Bellwrought.Tests.EditMode.Combat.HitReactionTests.ThePushIsAwayFromTheAttacker () [0x00186] in C:\PFS\projects\bellwrought\Assets\Bellwrought\Tests\EditMode\Combat\HitReactionTests.cs:162
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[DIAG pos=(0.4500, 0.0000, 0.0000) stateDir=(1.0000, 0.0000, 0.0000) state=HurtHeavy normal=(-1.0000, 0.0000, 0.0000) kb=0.45/0.28 yaw=0
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

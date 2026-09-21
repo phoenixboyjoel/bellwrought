@@ -193,6 +193,10 @@ namespace Bellwrought.Bosses
         public float KnockbackSeconds;
         public float HitStopSeconds;
         public float CameraImpulse;
+        /// <summary>CombatRulesDefinition.ImpulseCap band (0 = light, cap 0.20; 1 = heavy, cap 0.38). Wave F: before this
+        /// existed the row left it at 0, so every boss impulse was silently clamped to the LIGHT cap and a heavy step's
+        /// authored 0.38 never reached the camera — a charging shoulder shook it exactly as hard as a dragged chain.</summary>
+        public byte ImpulseCategory;
         public string AccessibilityCueId;
         /// <summary>What the BODY swings during the step's own active window. <see cref="BossHitShape.None"/> when the hazard carries it all.</summary>
         public BossHitVolume Volume;
@@ -306,6 +310,7 @@ namespace Bellwrought.Bosses
                 accessibilityCue = spec.AccessibilityCueId ?? "",
                 hitStop = spec.HitStopSeconds,
                 impulse = spec.CameraImpulse,
+                impulseCategory = spec.ImpulseCategory,   // AttackDefinition.Apply clamps to 0..5
                 arc = new CatalogArc { kind = "None" },
                 knockback = new CatalogKnockback { metres = spec.KnockbackMetres, seconds = spec.KnockbackSeconds, direction = "AwayFromAttacker" },
                 qaTags = new[] { "placeholder-hit-geometry" },

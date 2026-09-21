@@ -22,7 +22,7 @@ MonoBehaviour:
   clipName: unfinished_dodge
   expectedClipLength: 0.6166667
   expectedClipHash: 8aa9291e
-  entryBlend: 0
+  entryBlend: 0.033
   windUpEnd: 0
   trackingStart: 0
   trackingEnd: 0
@@ -31,10 +31,7 @@ MonoBehaviour:
   activeWindows: []
   recoveryEnd: 0.62
   recoveryEndMax: 0
-  cancelWindows:
-  - start: 0.49
-    end: 0.62
-    allowed: 127
+  cancelWindows: []
   hyperarmorWindows: []
   invulnerabilityWindows:
   - start: 0.17
@@ -46,7 +43,7 @@ MonoBehaviour:
   fullCharge: 0
   branchAt: 0
   motion:
-    forwardMetres: 3.35
+    forwardMetres: 2.58
     lateralMetres: 0
     start: 0
     end: 0.49
@@ -114,5 +111,11 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: 'spec 12.4: i-frames 0.17-0.39, travel 3.35 m x weapon multiplier over 0-0.49,
-    buffer 0.16, late cancel 0.49; no hitbox during i-frames'
+  notes: 'Wave F, F-4. i-frames 0.17-0.39 (authored art, clips.json dodge.iFrames
+    [10,23]) and the 37-tick clip are unchanged. travel 2.58 m x weapon multiplier
+    over 0-0.49 (was 3.35): 2.58 = 0.90 x baseMoveSpeed 4.65 x the 37-tick clip,
+    so a chained roll travels BELOW run speed instead of 1.49x it. The late cancel
+    is the baseline''s dodgeLateCancelSeconds (now 0.62 = the clip''s own end), not
+    a cancel window here: PlayerStateMachine.TickDodge owns the roll''s cancel and
+    never read this block, so the block is gone rather than left lying. No hitbox
+    during i-frames.'

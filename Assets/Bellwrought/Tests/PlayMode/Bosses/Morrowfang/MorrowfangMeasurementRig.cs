@@ -32,9 +32,20 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
         private readonly PhaseDefinition _phaseOne;
         private readonly PhaseDefinition _phaseTwo;
 
-        public MorrowfangMeasurementRig(bool suppressAutonomy = true, uint seed = 1u)
+        /// <summary>The fake arena the player can be walled in by, matching MorrowfangTuning.ArenaRadius (Wave F, lane F4).</summary>
+        public const float ArenaHalfExtentMetres = 12.5f;
+
+        /// <summary>
+        /// <paramref name="playerCatalog"/> (Wave F, lane F4): build the PLAYER side from a different attacks.json
+        /// shape; the boss is untouched either way. <paramref name="arenaWalls"/> puts a 12.5 m box round the fixture:
+        /// without it the plane is infinite and a scripted player that only rolls simply leaves - F4 measured a
+        /// roll-spammer 134-188 m away at the end of a 60 s run, which makes any damage number it produces a statement
+        /// about escape distance rather than about combat. Default false, which is every pre-existing caller.
+        /// </summary>
+        public MorrowfangMeasurementRig(bool suppressAutonomy = true, uint seed = 1u, CombatCatalog playerCatalog = null, bool arenaWalls = false)
         {
-            Lab = new CombatLabRig();
+            Lab = new CombatLabRig(WeaponId.VigilBlade, false, 1u, playerCatalog);
+            if (arenaWalls) Lab.Query.AddArenaBox(ArenaHalfExtentMetres);
             Detection = Lab.Detection;
             _boss = MorrowfangDataBuilder.BuildInMemory(out _branches, out _phaseOne, out _phaseTwo);
 

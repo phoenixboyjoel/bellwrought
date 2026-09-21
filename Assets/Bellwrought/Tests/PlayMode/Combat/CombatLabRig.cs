@@ -28,9 +28,14 @@ namespace Bellwrought.Tests.PlayMode.Combat
         public readonly List<ScriptedAttacker> Attackers = new List<ScriptedAttacker>();
         private int _nextId = 2;
 
-        public CombatLabRig(WeaponId weapon = WeaponId.VigilBlade, bool arenaWalls = false, uint seed = 1u)
+        /// <summary>
+        /// <paramref name="catalog"/> (Wave F, lane F4) lets a fixture run the SAME rig over a deliberately different
+        /// build of attacks.json - an A/B of two balance shapes in one process, same seeds, same boss. Null is the
+        /// shared catalog, which is every existing caller.
+        /// </summary>
+        public CombatLabRig(WeaponId weapon = WeaponId.VigilBlade, bool arenaWalls = false, uint seed = 1u, CombatCatalog catalog = null)
         {
-            Catalog = CombatHarness.SharedCatalog;
+            Catalog = catalog ?? CombatHarness.SharedCatalog;
             SimGo = new GameObject("CombatLab.Sim");
             SimGo.SetActive(false);
             Driver = SimGo.AddComponent<SimulationDriver>();

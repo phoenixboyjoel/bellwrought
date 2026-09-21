@@ -215,6 +215,34 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             if (bossPose == null) bossPose = boss.AddComponent<SimPoseInterpolator>();
             bossPose.Bind(presentation, encounter, boss.transform);
 
+            // Wave F, F-1: the boss prefab now carries a TargetAnimationDriver and a rigged Animator, and the driver
+            // needs the scene's PresentationContext to reach the event bus. Without this the hound is a rigged model
+            // standing in its bind pose for the whole fight — which is a quieter version of the defect F-1 opened on.
+            TargetAnimationDriver bossAnim = boss.GetComponent<TargetAnimationDriver>();
+            if (bossAnim != null)
+            {
+                Animator bossAnimator = boss.GetComponentInChildren<Animator>(true);
+                if (bossAnimator == null) ctx.Warn("MorrowfangArenaScene: the boss prefab has a TargetAnimationDriver and no Animator");
+                bossAnim.Bind(presentation, bossAnimator);
+                // The component lives on the PREFAB, so assigning its fields from script is a prefab-instance override,
+                // and an override set from script is not recorded on save unless it is asked for. Without this line the
+                // generator ran clean, the scene saved, and the boss shipped with a null PresentationContext — it would
+                // have stood in its bind pose for the whole fight. Caught by reading the saved scene's m_Modifications,
+                // which is why the check below exists rather than a comment saying "should work".
+                PrefabUtility.RecordPrefabInstancePropertyModifications(bossAnim);
+                bool bound = false;
+                PropertyModification[] mods = PrefabUtility.GetPropertyModifications(boss);
+                if (mods != null)
+                    for (int i = 0; i < mods.Length; i++)
+                        if (mods[i].propertyPath == "context" && mods[i].objectReference == presentation) bound = true;
+                if (!bound) ctx.Error("MorrowfangArenaScene: the boss's TargetAnimationDriver context did not serialize as a prefab override; Morrowfang would not animate");
+            }
+            else
+            {
+                ctx.Warn("MorrowfangArenaScene: the boss prefab has no TargetAnimationDriver; Morrowfang will not animate "
+                    + "(the rigged FBX was absent when MorrowfangPrefab ran)");
+            }
+
             GameObject rootGo = new GameObject("ArenaRoot");
             ArenaSceneRoot sceneRoot = rootGo.AddComponent<ArenaSceneRoot>();
             sceneRoot.Configure(presentation, world, combatRules, playerController, playerGo != null ? playerGo.transform : null,

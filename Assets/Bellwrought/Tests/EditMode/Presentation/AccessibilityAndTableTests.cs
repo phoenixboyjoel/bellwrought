@@ -130,7 +130,7 @@ namespace Bellwrought.Tests.EditMode.Presentation
         [Test]
         public void AnimHashes_MatchTheStateEnums_AndAreDistinct()
         {
-            Assert.AreEqual(AnimHashes.PlayerStateCount, Enum.GetValues(typeof(PlayerState)).Length, "A3 §1.2: 35 player states");
+            Assert.AreEqual(AnimHashes.PlayerStateCount, Enum.GetValues(typeof(PlayerState)).Length, "A3 §1.2's 35 player states, plus Knockdown (Wave F, F-6)");
             Assert.AreEqual(AnimHashes.PlayerStateCount, AnimHashes.PlayerStates.Length);
             Assert.AreEqual(12, AnimHashes.BossStates.Length, "§10.7: 12 boss states");
             HashSet<int> seen = new HashSet<int>();

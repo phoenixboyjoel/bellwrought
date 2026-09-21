@@ -29,6 +29,7 @@ namespace Bellwrought.Combat
         [SerializeField] private float dodgeLateCancelSeconds;
         [SerializeField] private float dodgeAttackEarliestSeconds;
         [SerializeField] private float dodgeEaseExponent;
+        [SerializeField] private float exhaustedMoveSpeedScale;
         [SerializeField] private float phialDurationSeconds;
         [SerializeField] private float phialApplySeconds;
         [SerializeField] private float phialHeal;
@@ -89,7 +90,18 @@ namespace Bellwrought.Combat
         public int DodgeBufferTicks => Sim.TicksFromSeconds(dodgeBufferSeconds);
         public int DodgeLateCancelTick => Sim.TicksFromSeconds(dodgeLateCancelSeconds);
         public int DodgeAttackEarliestTick => Sim.TicksFromSeconds(dodgeAttackEarliestSeconds);
+        /// <summary>
+        /// Wave F (F-7): the exponent of the roll's travel S-curve, read by <see cref="MotionSpec.Progress(float,float)"/>.
+        /// 0 keeps the hard-coded smoothstep every other authored move uses; 1 is linear; 2 (the authored value) is a
+        /// sharper S that puts more of the roll's travel inside the i-frame window. Before this it was serialized,
+        /// exposed and read by nothing.
+        /// </summary>
         public float DodgeEaseExponent => dodgeEaseExponent;
+        /// <summary>
+        /// Wave F (F-4): free move-speed scale while <see cref="PlayerResources.IsExhausted"/>. Exhaustion used to have
+        /// no physical consequence at all - IsExhausted was read by two tests and nothing else. 0 or less disables it.
+        /// </summary>
+        public float ExhaustedMoveSpeedScale => exhaustedMoveSpeedScale;
         public int PhialDurationTicks => Sim.TicksFromSeconds(phialDurationSeconds);
         public int PhialApplyTick => Sim.TicksFromSeconds(phialApplySeconds);
         public float PhialHeal => phialHeal;
@@ -163,6 +175,7 @@ namespace Bellwrought.Combat
             dodgeLateCancelSeconds = p.dodgeLateCancelSeconds;
             dodgeAttackEarliestSeconds = p.dodgeAttackEarliestSeconds;
             dodgeEaseExponent = p.dodgeEaseExponent;
+            exhaustedMoveSpeedScale = p.exhaustedMoveSpeedScale;
             phialDurationSeconds = p.phialDurationSeconds;
             phialApplySeconds = p.phialApplySeconds;
             phialHeal = p.phialHeal;

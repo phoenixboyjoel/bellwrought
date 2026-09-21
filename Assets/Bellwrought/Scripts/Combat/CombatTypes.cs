@@ -108,11 +108,36 @@ namespace Bellwrought.Combat
         /// <summary>Fraction of the total displacement reached at <paramref name="seconds"/> (0..1, smoothstep).</summary>
         public float Progress(float seconds)
         {
+            return Progress(seconds, 0f);
+        }
+
+        /// <summary>
+        /// Fraction of the total displacement reached at <paramref name="seconds"/> (0..1), shaped by
+        /// <paramref name="easeExponent"/>.
+        ///
+        /// Wave F (F-7): <c>dodgeEaseExponent</c> was serialized, exposed on the player baseline and read by nothing,
+        /// because this method hard-coded smoothstep. It now means something: the curve is the rational sigmoid
+        /// t^e / (t^e + (1-t)^e), which is linear at e = 1 and sharpens as e grows, with zero slope at both ends for
+        /// e &gt; 1 exactly like smoothstep. <paramref name="easeExponent"/> &lt;= 0 keeps the original smoothstep, so
+        /// every caller that does not pass one (every attack lunge, every boss move) is bit-for-bit unchanged.
+        ///
+        /// Why it matters for the roll: the fraction of the travel that happens INSIDE the authored i-frame window is
+        /// the curve. Over the roll's 0 - 0.49 s travel with i-frames at ticks 10-23, smoothstep puts 61.0% of the
+        /// distance inside the window (0.2684 -> 0.8785); e = 2 puts 71.8% (0.2100 -> 0.9281). Same distance, same
+        /// i-frames, more of the roll spent crossing the attack rather than winding up to it or coasting out of it.
+        /// </summary>
+        public float Progress(float seconds, float easeExponent)
+        {
             if (end <= start) return seconds >= end ? 1f : 0f;
             float t = (seconds - start) / (end - start);
             if (t <= 0f) return 0f;
             if (t >= 1f) return 1f;
-            return t * t * (3f - 2f * t);
+            if (easeExponent <= 0f) return t * t * (3f - 2f * t);
+            if (easeExponent == 1f) return t;
+            double a = Math.Pow(t, easeExponent);
+            double b = Math.Pow(1f - t, easeExponent);
+            double sum = a + b;
+            return sum <= 0d ? t : (float)(a / sum);
         }
     }
 

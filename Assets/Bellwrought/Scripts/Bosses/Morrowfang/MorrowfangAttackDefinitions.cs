@@ -24,13 +24,22 @@ namespace Bellwrought.Bosses.Morrowfang
 {
     public static class MorrowfangAttackDefinitions
     {
-        /// <summary>Hit-stop the boss asks for on a landed hit (BALANCE: light 0.05 s, heavy 0.09 s at DamageClass.High).</summary>
+        // ---------------------------------------------------------------- impact (Wave F, F-5)
+        //
+        // These six were the whole of the fight's impact data: two hit-stop values split only by DamageClass, two
+        // impulses, and ONE knockback pair for all twenty steps. SpecFor no longer reads them — it derives a per-step
+        // profile from each step's own authored force (Bellwrought.Combat.ImpactProfile) — and they are kept because
+        // ImpactProfile's ceilings ARE these values: the derived table can never ask for more hit-stop or more impulse
+        // than the flat pair already shipped, which is what makes F-5 differentiation rather than added juice.
+        // MorrowfangImpactProfileTests pins that equality so neither side can move alone.
+
+        /// <summary>Historic flat hit-stop (BALANCE: light 0.05 s, heavy 0.09 s at DamageClass.High). Superseded; 0.09 is ImpactProfile's ceiling.</summary>
         public const float HitStopLightSeconds = 0.05f;
         public const float HitStopHeavySeconds = 0.09f;
-        /// <summary>Camera impulse category 1 (heavy) trauma; capped by CombatRulesDefinition.ImpulseCap on the way out.</summary>
+        /// <summary>Historic flat camera impulse. Superseded; 0.20 and 0.38 are ImpactProfile's per-category ceilings and CombatRulesDefinition's caps.</summary>
         public const float ImpulseLight = 0.20f;
         public const float ImpulseHeavy = 0.38f;
-        /// <summary>Knockback the player takes from a boss hit. Authored nowhere else yet; stated here so it is one number.</summary>
+        /// <summary>Historic flat knockback, applied identically to a jaw snap and a shoulder charge. Superseded by the derived per-step distance.</summary>
         public const float KnockbackMetres = 0.55f;
         public const float KnockbackSeconds = 0.18f;
 
@@ -166,7 +175,12 @@ namespace Bellwrought.Bosses.Morrowfang
         /// <summary>The authored row plus the machine's own window length, in ticks, plus the shape the step actually is.</summary>
         public static BossAttackSpec SpecFor(StepRuntime step, MorrowfangStep authored, MorrowfangBranch branch, BossRuntime runtime)
         {
-            bool heavy = authored.DamageClass == DamageClass.High;
+            // Wave F (F-5). What the hit is WORTH is derived per step from its own authored guard pressure, interrupt
+            // class and damage class, instead of the four flat constants above: every one of these twenty steps used to
+            // ask for 0.55 m of knockback over 0.18 s and one of two hit-stop values, so a jaw snap and a fourteen-metre
+            // shoulder charge landed with identical weight. The derivation, its anchors and their sources live in
+            // Bellwrought.Combat.ImpactProfile, which is boss-agnostic; nothing about the feel of a hit is decided here.
+            ImpactProfile impact = ImpactProfile.ForStep(authored.GuardPressure, authored.InterruptClass, authored.DamageClass);
             float chest = runtime != null ? runtime.ChestHeight : MorrowfangTuning.ChestHeight;
             float bodyRadius = runtime != null ? runtime.BodyRadius : MorrowfangTuning.BodyRadius;
             BossAttackSpec spec = new BossAttackSpec
@@ -183,10 +197,11 @@ namespace Bellwrought.Bosses.Morrowfang
                 DamageClass = authored.DamageClass,
                 InterruptClass = authored.InterruptClass,
                 PunishClass = PunishClass.Medium,
-                KnockbackMetres = KnockbackMetres,
-                KnockbackSeconds = KnockbackSeconds,
-                HitStopSeconds = heavy ? HitStopHeavySeconds : HitStopLightSeconds,
-                CameraImpulse = heavy ? ImpulseHeavy : ImpulseLight,
+                KnockbackMetres = impact.KnockbackMetres,
+                KnockbackSeconds = impact.KnockbackSeconds,
+                HitStopSeconds = impact.HitStopSeconds,
+                CameraImpulse = impact.CameraImpulse,
+                ImpulseCategory = impact.ImpulseCategory,
                 AccessibilityCueId = authored.AccessibilityCueId,
                 Volume = BossHitVolume.Default(chest, bodyRadius),
             };

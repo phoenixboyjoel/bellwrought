@@ -117,6 +117,41 @@ Three things the telemetry says, which will shape how it feels:
   attack already advertised — a bite, a rake, a ring and a rush are now five different shapes instead of one, but none of
   them follows a limb. When the animation clips are baked, one call changes and nothing else moves.
 
+## What Wave F changed about how it feels
+
+Joel's verdict on the Wave E build was that the art was good and the feel was not: "missing the heft, the weight,
+the rolls, the dodging". Almost nothing below is new architecture. It is authored work that was never connected and
+knobs that were never turned.
+
+- **Morrowfang has a body.** Until this wave the boss was **47 primitive boxes with no Animator at all** - its rigged
+  model was in the project and referenced by nothing, and its 45 authored clips were not in the build. It now moves on
+  its real rig: 61 bones, all 45 clips, an intro, a phase transition, a death, and a Break it visibly buckles into.
+  Ordinary hits give a head-and-collar recoil on a masked layer - the body carries on, because a souls boss should not
+  stagger from every tap - while a real Impact or a Break moves the whole animal.
+- **Rolling no longer outruns running.** It used to: 6.93 m/s chained against a 4.65 m/s walk, invulnerable 45% of the
+  time, with a "recovery" you could cancel instantly into another roll. It was a movement tech. The roll is now
+  **0.91x** running speed with **14 ticks (0.233 s) where you are vulnerable and cannot act**. More of the travel now
+  happens inside the i-frames (61% -> 72%), so it is better at dodging and much worse as a taxi.
+- **Being hit pushes you, in proportion to what hit you.** Every Morrowfang attack used to knock you back the same
+  0.55 m whether it was a jaw snap or a fourteen-metre shoulder charge. Now: bite 0.30 m, rake 0.45, pounce 0.65,
+  **shoulder charge 0.80**. Heavy high-damage attacks can put you on the floor - the knockdown animation is 96 ticks
+  and was authored long ago but was unreachable until now. It cannot chain-lock you.
+- **You flinch in the direction you were hit.** There were always four directional hurt clips; three of them could
+  never play, so being hit from behind made the character flinch forward.
+- **The swings accelerate.** Every attack clip used to run at constant speed through the strike - a flat rail from
+  wind-up to contact. They now gather, accelerate into the contact tick and decay out of it, and the dead held frame
+  at contact is gone. Constant-velocity fraction across all swings: **53% -> 15%**, with no mechanical timing changed.
+- **The three weapons are swung by different bodies.** A maul and a blade used to share the same keyframes, 6 cm
+  apart. The blade is now struck from the shoulder, the maul from the hips, the glaive from the chest with the body
+  turning under the pole. Pelvis rotation through an overhead: Vigil 11.6 degrees, **Maul 45.2**.
+- **The turn-in-place clips play for the first time.** Honest note: the pivot is worth almost nothing at a full run
+  and about a quarter less drift from a standing reversal. It was measured and it is not oversold.
+
+**Expect it to be harder again.** The knockdown and the push are a real tempo change, and the roll buys 24-54% less
+protection than it did. Measured across four scripted play styles, rolling still beats not rolling under every one -
+so it is not unwinnable - but nothing here was softened to compensate, deliberately.
+
+
 ## What Wave E changed about the fight itself
 
 The camera rework was not only a camera rework, and two of these will be obvious within a minute of play.

@@ -16,7 +16,8 @@ the NUnit XML. Fencepost column = first fencepost that requires the test to be g
 | E06 | `GuardAngleTests.FrontalArc125_RearBypasses` | ±62.5° | `EM_Guard_Angle` | F1 |
 | E07 | `GuardPressureTests.FlatStaminaDamage_GuardBreakAtZero` | stamina = GP / stability; GuardBreak 1.15 s; no re-guard | `EM_Guard_Pressure` (updated to flat), `EM_Guard_BreakAtZeroStamina` | F1 |
 | E08 | `PerfectGuardWindowTests.TimestampBoundaries` | press+8 ticks perfect, +9 normal; late grace 2 ticks; once per instance; deferral | `EM_PerfectGuard_*` | F1 |
-| E09 | `DodgeWindowTests.InvulnerabilityBoundaries` | ticks [10,23); buffer 10; late cancel 29; no dodge attack before 23 | `EM_Dodge_*` | F1 |
+| E09 | `DodgeWindowTests.InvulnerabilityBoundaries` | ticks [10,23); buffer 10; **late cancel 37** (Wave F, F-4: the clip's own end, was 29); no dodge attack before 23 | `EM_Dodge_*` | F1 |
+| E09b | `PlayerRollShapeTests` (EditMode.Player) | Wave F, F-4/F-7: chain-roll speed vs run per weapon; the roll's tick table and its committed tail; the authored ease curve; momentum carried through an action; the turn-in-place pivot; exhaustion; per-attack entryBlend | — | F1 |
 | E10 | `TollTests.GainCaps_OncePerInstance_NoGainInIntroTransitionDeath` | all sources/caps; decay to 25; Practice exempt | `EM_Toll_*` | F1 |
 | E11 | `WeaponArtTests.CostsAll100_RequiresFull` | Toll 100 gate; art behaviours | `EM_WeaponArt_*` | F1 |
 | E12 | `BossBranchSelectionTests.BranchFrozenAtTellStart` | branch immutable after tell | `Branch_FreezesAfterTellStart` | F2 |

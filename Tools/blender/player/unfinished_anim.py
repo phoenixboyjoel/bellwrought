@@ -7,11 +7,28 @@ Root, so every pose is expressed in metres in the character's frame (facing -Y, 
     spine(pelvis|spine1|spine2|chest|neck|head = (pitch_fwd, yaw_left, roll_left) degrees)
     root(x, y, z)                Root offset (planar part stripped at export per rootMotionPolicy)
     grip(None|"Vigil"|"Maul"|"Glaive")  second hand rides the weapon (IK on Grip_L_<W>)
-Timing is never invented: attack beats come from bw_clips (ATTACK_CATALOG ticks at 60 Hz):
-    0 -> stance, wind-up hold reached 3 ticks before the wind-up ends, a LINEAR snap into the
-    contact-start pose, a 2-tick held contact frame, LINEAR sweep to contact end, an overshoot,
-    then an eased recovery back to the stance at the last tick. Four beats (spec s11.8), no blur,
-    no shake, nothing hidden.
+Timing is never invented: attack beats come from bw_clips (ATTACK_CATALOG ticks at 60 Hz). A clip's
+tick count and its contact window are the mechanical window and are never touched here; what this
+file owns is the POSES inside that window and the SHAPE of the motion between them:
+    0 -> entry pose, the body gathers into the load over one or two sub-beats while the weapon
+    trails it, the wind-up hold is reached 3 ticks before the wind-up ends, the strike ACCELERATES
+    out of the load into the contact-start pose, is CHECKED at contact (a short heavily decelerated
+    bite instead of a dead held frame - the engine's hit-stop supplies the freeze, and only on a
+    hit), works through to contact end, overshoots decelerating, then settles back to the stance at
+    the last tick. Four readable beats (spec s11.8), no blur, no shake, nothing hidden.
+
+    Wave F (F-2): the strike used to be LINEAR from the wind-up hold all the way to contact end -
+    one constant angular velocity through the only four to six frames the player watches. It is now
+    eased with the easing INTERPOLATION types, which is the part that was actually broken: Blender
+    ignores `easing` on BEZIER and LINEAR keys (verified on 5.2.0 - a BEZIER key evaluates
+    identically under AUTO / EASE_IN / EASE_OUT / EASE_IN_OUT), so the file's "BEZIER EASE_OUT"
+    follow-through was never a deceleration, it was a symmetric auto-bezier. Only SINE / QUAD /
+    CUBIC / QUART / QUINT / EXPO / CIRC / BACK honour easing, and those are what the swing uses now.
+
+    Wave F (F-3): one archetype, three bodies. WEAPON_BODY re-expresses every archetype beat for the
+    weapon actually being swung - a blade is struck from the shoulder with quiet hips, a maul from
+    the hips with the whole torso and a braced landing, a glaive around a long lever with the body
+    rotating under it - so `arch_overhead` is no longer six identical clips 6 cm apart.
 The mantle is a baked secondary pass: the anchor's world velocity (travel + gait bob) sets a target
 deflection, a spring-damper follower gives it lag/overshoot/settle, then 2 ticks of extra lag per link
 down the chain (D-016 rejects runtime cloth chains; secondary motion is baked).
@@ -405,6 +422,207 @@ def spine_from_chest(chest):
     return (chest[0] * 0.3, chest[1] * 0.25, 0)
 
 
+# ---- per-weapon body (F-3): one archetype, three bodies ----------------------------------------
+# ATTACK_CHOREO maps 29 attacks onto 14 pose archetypes and the archetypes are SHARED across weapons:
+# `arch_overhead` alone serves vigil.light3/heavy/charged and maul.light3/heavy/charged. Before Wave F
+# the entire per-weapon difference for a shared archetype was the lunge distance and the root dip -
+# a 30 kg hammer and a sword swung with the same keyframes, 6 cm apart.
+#
+# Every archetype beat is now read through weapon_beat(), which re-expresses the pose for the weapon
+# that is actually swinging it. The archetype still owns the SHAPE of the arc (that is what makes a
+# diagonal cut a diagonal cut); the weapon owns the body that drives it:
+#
+#   armPivot   the joint the arc is struck ABOUT, and armSwing how far the hands travel around it.
+#              A blade is swung from the SHOULDER; a maul from the HIPS (the arms are a linkage, the
+#              hips are the engine); a glaive from the CHEST, because the body turns under the pole.
+#   chest / pelvis / head   (pitch, yaw) gains on the torso chain. The maul's hips are 3x the blade's
+#              through the same archetype; the maul's head stays down on the target instead of
+#              whipping with the shoulders.
+#   load       bias added at the ANTICIPATION: where the weapon is gathered to and how far the body
+#              counter-rotates under it. `root` is metres the body SINKS into the load.
+#   drive      bias added through contact (25% at contact start, 65% at mid, 100% at contact end and
+#              the follow-through). `root` is the braced landing - it decays back to stance height by
+#              the last frame, so the clip still returns to the idle pose it is cross-faded out of.
+#   lag        how far the weapon TRAILS the body through the wind-up (0 = they arrive together).
+#              This is most of what mass looks like: the body braces first, the weapon arrives after.
+#   coil       counter-rotation overshoot at the last gather beat, as a fraction of the stance->
+#              anticipation swing, settled back out by the hold. "Settling into the load."
+#   release    (time fraction, peak ratio) for ONE key inside the release - the wind-up hold to the
+#              contact-start pose. The key's ARC fraction is solved from the ratio, not fixed, so the
+#              busiest frame of the release is always `ratio` x what an even spread would give
+#              whatever the window length. A fixed arc fraction does not survive: the same 0.18 that
+#              is a 1.23x build over a 3-tick release is a 1.64x snap over a 2- or 4-tick one, and
+#              the release lengths the catalog hands out run 2 to 5 ticks.
+#   contact    the shape of the strike, as [(time fraction of the contact window, fraction of the arc
+#              covered by then)]. Arc ABOVE time is a deceleration: the weapon crosses half its arc
+#              in the first quarter or third of the window and grinds out the rest. A maul is
+#              front-loaded hardest, a glaive least (a passing cut keeps its rate). Arc fraction 0.5
+#              IS the archetype's `mid` pose where one exists, so the authored mid is keyed, not
+#              approximated.
+#
+#              Release and contact are both carried by WHERE the keys are, not by an easing curve
+#              inside a segment, because there is no room: the catalog puts contact 0.05 s after the
+#              wind-up ends, so a release is three to five ticks, and a QUART EASE_IN over three
+#              ticks is not an acceleration, it is one dead frame and one teleport (measured: it took
+#              the maul heavy's tip from 60 to 147 m/s, over 2 m of travel between two frames). Key
+#              placement gives the same velocity RATIO with a peak the player can still read.
+#   entry / recover / haul / settle   key STYLES for the long segments outside the strike, where
+#              easing has room to mean something: the body starts from rest, the weapon comes to
+#              rest, the body then slowly overcomes its weight. Named easing INTERPOLATION types
+#              only. Inside the strike the style is BEZIER, whose auto-clamped handles smooth through
+#              the placed keys without overshooting and leave a hold with zero slope - which is the
+#              acceleration out of the load, produced by the handles rather than claimed by a field
+#              Blender ignores (it ignores `easing` on BEZIER and LINEAR keys entirely).
+#   follow     how far past contact end the overshoot reaches, as a fraction of the recovery span.
+#              A short follow-through makes the overshoot the FASTEST part of the clip, which is
+#              backwards: the glaive heavy's tip was measured doing 51 m/s after contact end against
+#              37 m/s through it. A heavy weapon carries further and takes longer to get there.
+#   hold       how long the weapon lingers in the follow-through before the body hauls it back:
+#              (fraction of the recovery span, fraction of the way home at that beat).
+#
+# Positions in metres, angles in degrees. Hand displacement is clamped (HAND_BODY_CLAMP) so no body
+# changes an attack's reach by more than that - reach is a combat number and belongs to the catalog.
+
+HAND_BODY_CLAMP = 0.15
+
+WEAPON_BODY = {
+    # Vigil Blade - 1.35 m, one-handed at rest. Struck from the shoulder, hips quiet, recovers fast.
+    # This is the reference body: gains near 1.0, so the Vigil clips stay closest to what fix wave 2
+    # measured and the contrast is carried by the other two.
+    "vigil": dict(
+        armPivot=(-0.20, 0.0, 1.49), armSwing=0.97,
+        chest=(0.92, 0.95), pelvis=(0.60, 0.65), head=(1.05, 1.10),
+        load=dict(chest=(-3, 0), pelvis=(-2, 0), head=(1, 0), hand=(0.0, 0.02, 0.03), root=-0.018),
+        drive=dict(chest=(2, 0), pelvis=(0, 0), head=(0, 0), hand=(0.0, -0.02, 0.0), root=-0.015),
+        lag=0.18, coil=0.10, release=(0.45, 1.20), contact=((0.33, 0.50), (0.64, 0.84)), follow=0.22,
+        entry=("SINE", "EASE_IN"), recover=("SINE", "EASE_IN_OUT"), haul=("SINE", "EASE_IN"),
+        settle=("SINE", "EASE_OUT"), hold=(0.35, 0.55)),
+    # Grave Maul - 1.55 m, ~30 kg of iron on the end of it. Swung from the hips with the whole torso,
+    # gathered high and behind, driven low, and LANDED: the recovery is the body catching up to a
+    # weapon that has already stopped.
+    "maul": dict(
+        armPivot=(0.0, 0.0, 0.98), armSwing=1.09,
+        chest=(1.28, 1.20), pelvis=(1.85, 1.70), head=(0.80, 0.70),
+        load=dict(chest=(-9, 0), pelvis=(-8, 0), head=(5, 0), hand=(0.0, 0.07, 0.11), root=-0.060),
+        drive=dict(chest=(7, 0), pelvis=(6, 0), head=(-3, 0), hand=(0.0, -0.03, -0.07), root=-0.075),
+        lag=0.42, coil=0.26, release=(0.45, 1.25), contact=((0.28, 0.50), (0.60, 0.84)), follow=0.30,
+        entry=("SINE", "EASE_IN"), recover=("SINE", "EASE_IN_OUT"), haul=("QUAD", "EASE_IN"),
+        settle=("SINE", "EASE_OUT"), hold=(0.45, 0.25)),
+    # Thorn Glaive - 2.25 m to the hook. A long lever: the hands travel a wide circle about the chest
+    # and the BODY ROTATES UNDER IT, so the differentiator is yaw, not pitch. A passing cut is barely
+    # checked at contact and keeps its rate all the way through the arc.
+    "glaive": dict(
+        armPivot=(0.0, 0.0, 1.30), armSwing=1.11,
+        chest=(1.05, 1.40), pelvis=(1.10, 1.60), head=(0.95, 1.25),
+        load=dict(chest=(-4, -7), pelvis=(-3, -9), head=(2, 4), hand=(0.05, 0.04, 0.02), root=-0.030),
+        drive=dict(chest=(2, 9), pelvis=(2, 11), head=(-1, -5), hand=(-0.03, -0.02, 0.0), root=-0.022),
+        lag=0.30, coil=0.20, release=(0.45, 1.14), contact=((0.40, 0.50), (0.70, 0.80)), follow=0.28,
+        entry=("SINE", "EASE_IN"), recover=("SINE", "EASE_IN_OUT"), haul=("SINE", "EASE_IN"),
+        settle=("SINE", "EASE_OUT"), hold=(0.40, 0.40)),
+}
+
+# how much of `load` / `drive` each beat carries
+LOAD_WEIGHT = {"ant": 1.0, "c0": 0.0, "mid": 0.0, "c1": 0.0, "fol": 0.0}
+DRIVE_WEIGHT = {"ant": 0.0, "c0": 0.30, "mid": 0.65, "c1": 1.0, "fol": 1.0}
+
+
+def body_for(weapon):
+    return WEAPON_BODY[weapon or "vigil"]
+
+
+def as_hand(h):
+    """Any hand triple - stance tuple or archetype A() - as (Vector pos, Vector aim, float roll)."""
+    return (Vector(h[0]), Vector(h[1]), float(h[2]) if len(h) > 2 else 0.0)
+
+
+def _ang(a, gain, bias, w):
+    """One (pitch, yaw, roll) triple through a weapon's gains plus a weighted bias."""
+    return (a[0] * gain[0] + bias[0] * w, a[1] * gain[1] + bias[1] * w, a[2] if len(a) > 2 else 0.0)
+
+
+def weapon_beat(weapon, beat, phase):
+    """One archetype beat, re-expressed for `weapon`. `phase` is ant | c0 | mid | c1 | fol."""
+    b = body_for(weapon)
+    lw, dw = LOAD_WEIGHT[phase], DRIVE_WEIGHT[phase]
+    pos, aim, roll = as_hand(beat["hand_r"])
+    pivot = Vector(b["armPivot"])
+    moved = pivot + (pos - pivot) * b["armSwing"]
+    moved = moved + Vector(b["load"]["hand"]) * lw + Vector(b["drive"]["hand"]) * dw
+    delta = moved - pos
+    if delta.length > HAND_BODY_CLAMP:
+        moved = pos + delta.normalized() * HAND_BODY_CLAMP
+    out = dict(beat)
+    out["hand_r"] = (moved, aim, roll)
+    for part in ("chest", "pelvis", "head"):
+        out[part] = _ang(beat[part], b[part], (b["load"][part][0] * lw + b["drive"][part][0] * dw,
+                                               b["load"][part][1] * lw + b["drive"][part][1] * dw), 1.0)
+    if "hand_l" in beat and beat["hand_l"] is not None:
+        lp, la, lr = as_hand(beat["hand_l"])
+        out["hand_l"] = (lp + (moved - pos), la, lr)
+    return out
+
+
+def pose_beat(src):
+    """A stance dict or an entry-pose dict as an archetype-shaped beat, so the wind-up sub-beats and
+    the recovery settle can blend against it."""
+    return dict(hand_r=as_hand(src["hand_r"]), chest=tuple(src["chest"]), pelvis=tuple(src["pelvis"]),
+                head=tuple(src["head"]))
+
+
+def arc_pose(c0b, midb, c1b, a):
+    """The pose `a` of the way along the strike's arc. The arc runs c0 -> mid -> c1 when the archetype
+    has a mid beat (so a = 0.5 IS the authored mid pose, keyed rather than approximated), and
+    c0 -> c1 when it does not."""
+    a = 0.0 if a < 0.0 else (1.0 if a > 1.0 else a)
+    if midb is None:
+        return beat_lerp(c0b, c1b, a)
+    if a <= 0.5:
+        return beat_lerp(c0b, midb, a / 0.5)
+    return beat_lerp(midb, c1b, (a - 0.5) / 0.5)
+
+
+def beat_lerp(a, b, t):
+    """Blend two (already weapon-expressed) beats. Aim is renormalised, not slerped: the archetype
+    beats are at most ~60 deg apart, where the two agree to well under a degree."""
+    ap, aa, ar = as_hand(a["hand_r"])
+    bp, ba, br = as_hand(b["hand_r"])
+    out = dict(a)
+    out["hand_r"] = (vlerp(ap, bp, t), nrm(vlerp(aa, ba, t)), lerp(ar, br, t))
+    for part in ("chest", "pelvis", "head"):
+        out[part] = tuple(lerp(a[part][i], b[part][i], t) for i in range(3))
+    if a.get("hand_l") is not None and b.get("hand_l") is not None:
+        lap, laa, lar = as_hand(a["hand_l"])
+        lbp, lba, lbr = as_hand(b["hand_l"])
+        out["hand_l"] = (vlerp(lap, lbp, t), nrm(vlerp(laa, lba, t)), lerp(lar, lbr, t))
+    return out
+
+
+def smoothstep(u):
+    u = 0.0 if u < 0.0 else (1.0 if u > 1.0 else u)
+    return u * u * (3 - 2 * u)
+
+
+def gather_plan(ant_reach, body):
+    """Wind-up sub-beats as [(frame, body fraction, coil fraction)]. A wind-up is not one pose: the
+    body loads first and the weapon trails it in (hand fraction = body ** (1 + 2 * lag)), then the
+    last beat counter-rotates PAST the anticipation and settles back into it at the hold.
+    Short wind-ups get one beat or none - a charged release's gather already happened in the hold
+    loop, and a 4-tick utility wind-up has no room for a sub-beat that would read."""
+    if ant_reach >= 13:
+        plan = [(0.34, 0.46, 0.0), (0.70, 0.88, body["coil"])]
+    elif ant_reach >= 7:
+        plan = [(0.52, 0.70, body["coil"])]
+    else:
+        return []
+    out = []
+    for frac, prog, coil in plan:
+        f = int(round(ant_reach * frac))
+        if f < 2 or f > ant_reach - 2 or (out and f <= out[-1][0] + 1):
+            continue
+        out.append((f, prog, coil))
+    return out
+
+
 # ---- attack archetypes ------------------------------------------------------------------------
 # Each returns the beats dict: ant (wind-up hold), c0 (contact start), mid (optional), c1 (contact
 # end), fol (overshoot). Every beat: hand_r=(pos, aim, roll), chest, pelvis, head, optional hand_l.
@@ -552,15 +770,20 @@ def charged_hold_pose(weapon):
     """
     st = stance_for(weapon)
     arch = arch_overhead(deep=True) if weapon != "glaive" else arch_thrust()
-    b = arch["ant"]
+    # the SAME weapon-expressed anticipation beat the release's own wind-up reaches (F-3): without
+    # this the hold would sit on the un-bodied archetype pose and the release would snap onto the
+    # bodied one in its first frames, which is the fix-wave-2 defect class all over again.
+    b = weapon_beat(weapon, arch["ant"], "ant")
     # spine_from_chest, the same rule beat() uses, so the hold sits on the same spine as the wind-up beat
     # it flows into; apply_pose would otherwise fall back to the STANCE's spine and the IK arms would
     # counter-rotate ~19 deg in one frame correcting for the moved shoulder.
-    # The root carries the charge CROUCH only, no planar weight shift: the hold exports with
-    # rootMotionPolicy "none" and the release with "xz", so any planar offset here survives on the hold
-    # and is stripped from the release, and the difference lands as a Root step at the cross-fade.
+    # The root carries the charge CROUCH plus the weapon's own gather (a maul is held lower than a
+    # blade), and no planar weight shift: the hold exports with rootMotionPolicy "none" and the
+    # release with "xz", so any planar offset here survives on the hold and is stripped from the
+    # release, and the difference lands as a Root step at the cross-fade.
     spine = spine_from_chest(b["chest"])
-    return dict(root=(0.0, 0.0, st["root"][2] - 0.05), chest=b["chest"], pelvis=b["pelvis"], head=b["head"],
+    crouch = st["root"][2] - 0.05 + body_for(weapon)["load"]["root"]
+    return dict(root=(0.0, 0.0, crouch), chest=b["chest"], pelvis=b["pelvis"], head=b["head"],
                 spine1=spine, spine2=spine, hand_r=b["hand_r"], grip=WEAPON_TOKEN[weapon])
 
 
@@ -656,6 +879,9 @@ def attack_clip(pz, row, log, name=None):
     arch_fn, opt = ATTACK_CHOREO[row["attackId"]]
     kw = {k: opt[k] for k in ("two_hand", "deep", "high") if k in opt and k in arch_fn.__code__.co_varnames}
     arch = arch_fn(**kw)
+    # F-3: the archetype owns the SHAPE of the arc; the weapon owns the body that drives it.
+    body = body_for(w)
+    beats = {p: weapon_beat(w, arch[p], p) for p in ("ant", "c0", "mid", "c1", "fol") if p in arch}
     two_hand = opt.get("two_hand", arch.get("two_hand", False)) if w == "vigil" else True
     grip = WEAPON_TOKEN[w] if two_hand else None
     name = name or bw_clips.clip_name(row["clip"], w, row["clip"].endswith("_loop"))
@@ -675,6 +901,16 @@ def attack_clip(pz, row, log, name=None):
     # first beat (which the planted feet used to absorb as a 23 deg Shin_L step). Every entry pose is
     # planar-free, so the movementCurve the motor consumes still starts at the origin.
     entry_dip = (entry_from["root"][2] - base_root.z) if entry_from else 0.0
+    ant_reach = max(1, windup - 3)
+    gather_beats = gather_plan(ant_reach, body)
+    # The body SINKS into the load and drives back up through the strike. Vertical only, for the same
+    # reason charged_hold_pose and art_stance_pose are planar-free: a planar offset here would survive
+    # on a "none" clip and be stripped from an "xz" one, and the difference would land as a Root step.
+    # Tied to gather_beats so a charged release - whose gather already happened in the hold loop, and
+    # whose frame 0 is already crouched by entry_dip - does not sink twice.
+    gather = body["load"]["root"] if gather_beats else 0.0
+    brace = body["drive"]["root"]
+    fol_t = min(T - 2, c1 + max(3, int(round((T - c1) * body["follow"]))))
 
     def root_at(t):
         # forward travel (-Y) grows from wind-up end to contact end, eased; lateral side-step likewise
@@ -690,6 +926,24 @@ def attack_clip(pz, row, log, name=None):
         if entry_dip:
             e = 1.0 - min(1.0, t / float(max(1, windup)))
             z += entry_dip * (e * e * (3 - 2 * e))
+        if gather:
+            if t <= windup:
+                z += gather * smoothstep(t / max(1.0, windup * 0.75))
+            else:
+                z += gather * (1.0 - smoothstep((t - windup) / float(max(1, c1 - windup))))
+        if brace:
+            # the braced landing: deepens from contact start to contact end, lingers through the
+            # follow-through, and is back at stance height by the last frame so the clip still ends
+            # on the pose it is cross-faded out of
+            if t <= c0:
+                b = 0.0
+            elif t <= c1:
+                b = smoothstep((t - c0) / float(max(1, c1 - c0)))
+            elif t <= fol_t:
+                b = 1.0
+            else:
+                b = 1.0 - smoothstep((t - fol_t) / float(max(1, T - fol_t)))
+            z += brace * b
         return Vector((side * u, -lunge * u, z))
 
     fl0 = Vector(st["foot_l"][0])
@@ -717,7 +971,7 @@ def attack_clip(pz, row, log, name=None):
         k.foot("L", pl, st["foot_l"][1] + (10 if lift > 0 and step_foot == "L" else 0), st["foot_l"][2])
         k.foot("R", pr, st["foot_r"][1] + (10 if lift > 0 and step_foot == "R" else 0), st["foot_r"][2])
 
-    def beat(t, b, interp, easing):
+    def beat(t, b, interp, easing, grip_at="__attack__"):
         k = Key(t, interp, easing)
         r = root_at(t)
         k.root(*r)
@@ -725,12 +979,13 @@ def attack_clip(pz, row, log, name=None):
         k.spine(chest=b["chest"], pelvis=b["pelvis"], head=b["head"], spine1=spine, spine2=spine)
         hr = b["hand_r"]
         k.hand("R", hr[0], hr[1], hr[2])
-        k.grip(grip)
-        if grip is None:
+        gg = grip if grip_at == "__attack__" else grip_at
+        k.grip(gg)
+        if gg is None:
             hl = b.get("hand_l") or (Vector((0.28, -0.14, 1.02)), Vector((0.3, -0.9, -0.3)), 0.0)
             k.hand("L", hl[0], hl[1], hl[2])
         else:
-            k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * SECOND_GRIP[grip], hr[1], 0.0)
+            k.hand("L", Vector(hr[0]) + Vector(hr[1]).normalized() * SECOND_GRIP[gg], hr[1], 0.0)
         feet(k, t)
         pz.key(k)
 
@@ -749,25 +1004,102 @@ def attack_clip(pz, row, log, name=None):
     #                 at idle and then snap 150/170/97 deg (Hand_R) onto the wound-up pose inside four
     #                 frames, because the clip is entered from the hold and never from idle
     #                 (fix wave 2 follow-up).
-    k = Key(0, "BEZIER", "EASE_IN")
+    k = Key(0, *body["entry"])
     if entry_from:
         apply_pose(k, st, **dict(entry_from, root=root_at(0)))
     else:
         apply_pose(k, st, root=root_at(0))
     pz.key(k)
-    ant_reach = max(1, windup - 3)
-    beat(ant_reach, arch["ant"], "BEZIER", "AUTO")
+
+    # The gather (F-2): a wind-up is not one pose. maul.heavy used to reach its anticipation over 38
+    # ticks as a single segment between two poses - no weight shift, no counter-rotation, no settle
+    # into the load. The body now loads first and the WEAPON TRAILS IT IN (hand progress = body
+    # progress ** (1 + 2*lag), so a maul's head is still a quarter of the way back when the hips are
+    # already braced), and the last sub-beat counter-rotates past the anticipation and settles back
+    # into it across the hold. Short wind-ups get one sub-beat or none; see gather_plan.
+    src_beat = pose_beat(entry_from or st)
+    # The two-handed Vigil attacks open on the one-hand idle carry and take the hilt during the
+    # wind-up. Fix wave 2 moved that influence flip off frame 0; with a gather to travel across, the
+    # free hand now REACHES the haft as an ordinary IK and the constraint switches at the hold, where
+    # the target it switches to is the pose the hand is already in.
+    entry_grip = entry_from.get("grip", st["grip"]) if entry_from else st["grip"]
+    hands_travel = grip is not None and entry_grip != grip and st.get("hand_l") is not None
+    for i, (gf, prog, coil) in enumerate(gather_beats):
+        gb = beat_lerp(src_beat, beats["ant"], prog)
+        hb = beat_lerp(src_beat, beats["ant"], prog ** (1.0 + 2.0 * body["lag"]))
+        gb["hand_r"] = hb["hand_r"]
+        if coil:
+            for part in ("chest", "pelvis"):
+                a0, a1 = src_beat[part], beats["ant"][part]
+                gb[part] = tuple(gb[part][j] + (a1[j] - a0[j]) * coil for j in range(3))
+        grip_at = "__attack__"
+        if hands_travel:
+            grip_at = None
+            reach = min(1.0, prog * 1.30)
+            hp, ha, _r = as_hand(st["hand_l"])
+            tp = Vector(gb["hand_r"][0]) + Vector(gb["hand_r"][1]).normalized() * SECOND_GRIP[grip]
+            gb["hand_l"] = (vlerp(hp, tp, reach), nrm(vlerp(ha, Vector(gb["hand_r"][1]), reach)), 0.0)
+        beat(gf, gb, "SINE", "EASE_OUT" if i == len(gather_beats) - 1 else "EASE_IN_OUT", grip_at=grip_at)
+
+    # The release: out of the hold and into contact. BEZIER's auto-clamped handles leave the held
+    # pose with zero slope, and the interior key sits BEHIND the linear line, so the weapon builds
+    # speed across the two to five ticks the catalog gives it instead of crossing the whole arc at
+    # one rate. The interior key's arc is solved so the busiest frame is a fixed multiple of the even
+    # spread - 1.25x for the maul, 1.14x for the glaive - which is an acceleration the player reads
+    # rather than a number that happens to be gentle on one clip and a snap on the next.
     if windup > ant_reach:
-        beat(windup, arch["ant"], "LINEAR", "AUTO")          # hold, then snap
-    beat(c0, arch["c0"], "LINEAR", "AUTO")
-    if c0 + 2 < c1:
-        beat(c0 + 2, arch["c0"], "LINEAR", "AUTO")          # held contact frame
-    if "mid" in arch and c1 - c0 >= 6:
-        beat((c0 + c1) // 2 + 1, arch["mid"], "LINEAR", "AUTO")
-    beat(c1, arch["c1"], "BEZIER", "EASE_OUT")
-    fol_t = min(T - 2, c1 + max(3, (T - c1) // 5))
-    beat(fol_t, arch["fol"], "BEZIER", "EASE_IN_OUT")
-    k = Key(T, "BEZIER", "EASE_IN_OUT")
+        beat(ant_reach, beats["ant"], "LINEAR", "AUTO")       # reach the load and hold it...
+    swing_deg = math.degrees(math.acos(max(-1.0, min(1.0, nrm(beats["ant"]["hand_r"][1]).dot(nrm(beats["c0"]["hand_r"][1]))))))
+    tight = (c0 - windup) <= 3 and swing_deg >= 100.0
+    if tight:
+        # No room, and saying so is the honest answer. These are the clips whose catalog wind-up ends
+        # three ticks or less before the active window opens while the blade still has to reverse
+        # 100 deg or more (vigil.light1 139 deg/3, vigil.art.deflectcut 139 deg/2, maul.counter
+        # 106 deg/3). Shaping a velocity profile across three frames of that does not read as
+        # acceleration, it turns the middle frame into a ~1.9 m tip teleport - measured. The even
+        # spread stays; the observation is recorded and reported instead of being animated around.
+        beat(windup, beats["ant"], "LINEAR", "AUTO")
+        log.info("release %-34s NO ROOM: %.0f deg of blade in %d tick(s); even spread kept"
+                 % (row["attackId"], swing_deg, c0 - windup))
+    else:
+        beat(windup, beats["ant"], "BEZIER", "AUTO")          # ...then GO
+        rel_t_frac, rel_ratio = body["release"]
+        rel_n = c0 - windup
+        if rel_n >= 2:
+            rel_k = max(1, min(rel_n - 1, int(round(rel_n * rel_t_frac))))
+            rel_arc = 1.0 - rel_ratio * (rel_n - rel_k) / float(rel_n)
+            rel_arc = max(0.04, min(rel_arc, rel_k / float(rel_n) - 0.02))
+            beat(windup + rel_k, beat_lerp(beats["ant"], beats["c0"], rel_arc), "BEZIER", "AUTO")
+
+    # Contact (F-2). The strike used to cross its arc at one constant angular velocity: a LINEAR snap
+    # into the contact-start pose, a dead 2-tick held frame, a LINEAR sweep to contact end. It now
+    # arrives at its fastest ON the contact tick and decelerates through the window, and the
+    # deceleration is carried by WHERE the keys are, not by an easing curve inside a segment - the
+    # release is only three to five ticks, so any strong ease there is a teleport, and two EASE_OUT
+    # segments in a row are a saw. The pose AT c0 is untouched, so the hit shape at the contact tick
+    # is exactly the one the catalog window names. No dead frame: the engine's hit-stop supplies the
+    # freeze, and only on a hit - a whiff should not stutter.
+    span = c1 - c0
+    midb = beats.get("mid") if span >= 6 else None
+    beat(c0, beats["c0"], "BEZIER", "AUTO")
+    keyed = set()
+    for t_frac, arc_frac in body["contact"]:
+        ct = c0 + max(1, int(round(span * t_frac)))
+        if ct >= c1 or ct in keyed:
+            continue
+        keyed.add(ct)
+        beat(ct, arc_pose(beats["c0"], midb, beats["c1"], arc_frac), "BEZIER", "AUTO")
+    beat(c1, beats["c1"], *body["recover"])
+    beat(fol_t, beats["fol"], *body["haul"])
+
+    # The recovery is the body hauling the weapon back, and how long that takes is the weapon's: a
+    # blade is already half home a third of the way through, a maul has barely started.
+    hold_p, hold_q = body["hold"]
+    settle_t = fol_t + int(round((T - fol_t) * hold_p))
+    if fol_t + 1 < settle_t < T - 1:
+        beat(settle_t, beat_lerp(beats["fol"], pose_beat(st), hold_q), *body["settle"])
+
+    k = Key(T, "SINE", "EASE_IN_OUT")
     end_root = root_at(T)
     apply_pose(k, st, root=end_root, grip=grip, foot_l=(fl_end, st["foot_l"][1], st["foot_l"][2]), foot_r=(fr_end, st["foot_r"][1], st["foot_r"][2]))
     pz.key(k)
@@ -1176,7 +1508,8 @@ def interact_clip(pz, name, T):
 def glaive_art_recover_clip(pz, name, T):
     """After Reaping Passage part 3: from the retreating-hook follow-through back to the Glaive stance."""
     st = stance_for("glaive")
-    fol = arch_hook_retreat()["fol"]
+    # the same weapon-expressed follow-through beat part 3 actually ends on (F-3)
+    fol = weapon_beat("glaive", arch_hook_retreat()["fol"], "fol")
     fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
     pz.begin(name, T, False)
     k = Key(0, "LINEAR")
@@ -1198,22 +1531,35 @@ def art_leap_clip(pz, row, name=None):
     T = row["ticks"]
     name = name or bw_clips.clip_name(row["clip"], "maul")
     fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
-    ant = arch_overhead(deep=True)["ant"]
+    ov = {p: weapon_beat("maul", b, p) for p, b in arch_overhead(deep=True).items() if p != "two_hand"}
+    ant, midb, land = ov["ant"], ov["mid"], ov["c1"]
     pz.begin(name, T, False)
-    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
-    k = Key(8, "BEZIER", "EASE_IN")
+    k = Key(0, "SINE", "EASE_IN"); apply_pose(k, st); pz.key(k)
+    k = Key(8, "QUAD", "EASE_IN")
     apply_pose(k, st, root=(0, 0.0, st["root"][2] - 0.16), chest=(18, 0, 0), pelvis=(8, 0, 0), head=(4, 0, 0), hand_r=((-0.24, 0.06, 0.96), (0.4, 0.3, 0.86), 0))
     pz.key(k)
     for t, u in ((16, 0.30), (22, 0.55), (30, 0.80)):
         y = -4.0 * u
         z = 0.70 * math.sin(math.pi * u)
-        k = Key(t, "BEZIER", "AUTO")
+        k = Key(t, "SINE", "EASE_IN_OUT")
         apply_pose(k, st, root=(0, y, st["root"][2] + z), chest=(ant["chest"][0] - 6, 0, 0), pelvis=(-4, 0, 0), head=(ant["head"][0], 0, 0),
                    hand_r=ant["hand_r"], foot_l=(Vector((fl0.x, y - 0.05, P["ankle"] + z + 0.10)), 25, 8), foot_r=(Vector((fr0.x, y + 0.20, P["ankle"] + z + 0.18)), 30, -10))
         pz.key(k)
+    # The chop belongs to the FALL, not to the impact clip. art_land's contact window opens on its
+    # very first tick, so the maul has to arrive already buried - and it used to get there by
+    # teleporting: leap ended with the hammer overhead and land opened at the contact-end pose, a
+    # measured 177.6 deg (Hand_L) flip across one cross-fade. The descent is now authored here: the
+    # hammer commits on the way down and the leap ENDS at touchdown, on exactly the pose art_land
+    # opens on.
+    yq = -4.0 * 0.93
+    k = Key(T - 5, "QUAD", "EASE_IN")
+    apply_pose(k, st, root=(0, yq, st["root"][2] + 0.70 * math.sin(math.pi * 0.93) * 0.45), chest=(midb["chest"][0] - 10, 0, 0),
+               pelvis=(midb["pelvis"][0] - 8, 0, 0), head=(midb["head"][0], 0, 0), hand_r=midb["hand_r"],
+               foot_l=(Vector((fl0.x, yq - 0.08, P["ankle"] + 0.24)), 18, 8), foot_r=(Vector((fr0.x, yq + 0.18, P["ankle"] + 0.28)), 20, -10))
+    pz.key(k)
     k = Key(T, "LINEAR")
-    apply_pose(k, st, root=(0, -4.0, st["root"][2] + 0.10), chest=(ant["chest"][0], 0, 0), pelvis=(0, 0, 0), head=(ant["head"][0], 0, 0),
-               hand_r=ant["hand_r"], foot_l=(Vector((fl0.x, -4.0 - 0.10, P["ankle"] + 0.12)), 10, 8), foot_r=(Vector((fr0.x, -4.0 + 0.16, P["ankle"] + 0.14)), 10, -10))
+    apply_pose(k, st, root=(0, -4.0, st["root"][2] - 0.02), chest=land["chest"], pelvis=land["pelvis"], head=land["head"],
+               hand_r=land["hand_r"], foot_l=(Vector((fl0.x, -4.0 - 0.10, P["ankle"])), 0, 8), foot_r=(Vector((fr0.x, -4.0 + 0.16, P["ankle"])), 0, -10))
     pz.key(k)
     return pz.end(policy="xz", weapon="maul", attack=row, extra={"arcMetres": 4.0, "riseMetres": 0.70})
 
@@ -1224,21 +1570,24 @@ def art_land_clip(pz, row, name=None):
     name = name or bw_clips.clip_name(row["clip"], "maul")
     c0, c1 = row["contactWindow"]
     fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
-    ov = arch_overhead(deep=True)
+    # frame 0 IS the pose art_leap now ends on: the maul-bodied contact-end beat (F-3), so the
+    # hand-off carries no flip and the impact tick shows a hammer that is already there.
+    land = weapon_beat("maul", arch_overhead(deep=True)["c1"], "c1")
+    deep_hand = ((-0.06, -0.40, 0.55), (0.05, -0.36, -0.93), 0)
     pz.begin(name, T, False)
-    k = Key(0, "LINEAR")
-    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.02), chest=(28, 2, 0), pelvis=(10, 0, 0), head=(12, 0, 0),
-               hand_r=ov["c1"]["hand_r"], foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
+    k = Key(0, "CUBIC", "EASE_OUT")
+    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.02), chest=land["chest"], pelvis=land["pelvis"], head=land["head"],
+               hand_r=land["hand_r"], foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
     pz.key(k)
-    k = Key(c1 + 1, "BEZIER", "EASE_OUT")
-    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.18), chest=(36, 2, 0), pelvis=(16, 0, 0), head=(14, 0, 0),
-               hand_r=((-0.06, -0.40, 0.62), (0.05, -0.40, -0.92), 0), foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
+    k = Key(c1 + 1, "CUBIC", "EASE_OUT")
+    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.22), chest=(land["chest"][0] + 8, 2, 0), pelvis=(land["pelvis"][0] + 7, 0, 0), head=(land["head"][0] + 2, 0, 0),
+               hand_r=deep_hand, foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
     pz.key(k)
-    k = Key(40, "BEZIER", "EASE_IN_OUT")
-    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.14), chest=(30, 2, 0), pelvis=(12, 0, 0), head=(8, 0, 0),
-               hand_r=((-0.06, -0.40, 0.62), (0.05, -0.40, -0.92), 0), foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
+    k = Key(40, "SINE", "EASE_IN_OUT")
+    apply_pose(k, st, root=(0, 0, st["root"][2] - 0.16), chest=(land["chest"][0], 2, 0), pelvis=(land["pelvis"][0], 0, 0), head=(8, 0, 0),
+               hand_r=deep_hand, foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
     pz.key(k)
-    k = Key(T, "BEZIER", "EASE_IN_OUT")
+    k = Key(T, "SINE", "EASE_IN_OUT")
     apply_pose(k, st, foot_l=(fl0 + Vector((0, -0.10, 0)), 0, 8), foot_r=(fr0 + Vector((0, 0.16, 0)), 0, -10))
     pz.key(k)
     return pz.end(contact=(c0, c1), policy="none", weapon="maul", attack=row, extra={"outerRadius": 2.2})

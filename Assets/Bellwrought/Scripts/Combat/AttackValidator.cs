@@ -91,8 +91,13 @@ namespace Bellwrought.Combat
                 problems.Add(id + ": V-10 deflectable implies guardable");
             if (d.PiercesPostHitProtection && rules != null && d.HealthDamageFor(1f) > rules.TrueComboDamageCap)
                 problems.Add(id + ": V-11 piercesPostHitProtection on an attack above the true-combo cap");
-            if (hasWindows && d.EntryBlend > d.TrackingStart + 1e-4f && d.TrackingEnd > d.TrackingStart)
-                problems.Add(id + ": V-12 entryBlend ends after trackingStart");
+            // V-12, corrected in Wave F (lane F4, F-7). The rule used to ALSO refuse any entryBlend past trackingStart,
+            // which made a positive entryBlend unauthorable on 28 of the 34 player rows: every one of them tracks from
+            // tick 0, so trackingStart is 0 and any blend at all "ends after" it. That is why the field shipped as 0
+            // everywhere and one hard-coded 0.045 s cross-fade served all 33 attacks. It is also a category error - the
+            // tracking window steers the ROOT YAW, the entry blend interpolates the POSE, and they are independent.
+            // What the blend can actually corrupt is the contact pose, so the active-window clause is the whole rule:
+            // the cross-fade must be finished before the first hitbox opens.
             if (hasWindows && d.EntryBlend > d.ActiveWindow(0).start + 1e-4f)
                 problems.Add(id + ": V-12 entryBlend overlaps the first active window");
             for (int i = 0; i < d.CancelWindowCount; i++)

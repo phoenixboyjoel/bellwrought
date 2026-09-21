@@ -38,7 +38,7 @@ namespace Bellwrought.Tests.PlayMode.Combat
                 int[] artParts = { 3, 2, 3 };
                 int[] chainLengths = { 2, 2, 3 };
                 int[] totals = { 11, 10, 11 };
-                float[] moveSpeed = { 1.00f, 0.96f, 1.03f };
+                float[] moveSpeed = { 1.00f, 0.88f, 1.08f };   // Wave F (F-3 motion half): was 1.00 / 0.96 / 1.03, under the perception threshold
                 for (int i = 0; i < ids.Length; i++)
                 {
                     Assert.IsTrue(rig.Controller.EquipWeapon(i), ids[i] + " equips from Locomotion");

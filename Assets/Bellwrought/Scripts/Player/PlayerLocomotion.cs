@@ -76,6 +76,22 @@ namespace Bellwrought.Player
         public const string IdleClip = "unfinished_idle_loop";
         public const string RunClip = "unfinished_run_loop";
 
+        /// <summary>
+        /// The two authored 18-tick turn-in-place clips. Delivered, imported, present as Animator states, and played by
+        /// nothing until Wave F (F-4). Selection is <see cref="PlayerStateMachine.TurnInPlaceSign"/>: +1 turn_r, -1 turn_l.
+        /// </summary>
+        public const string TurnLeftClip = "unfinished_turn_l";
+        public const string TurnRightClip = "unfinished_turn_r";
+        /// <summary>Authored length of both turn clips, from Art/Generated/Player/clips.json.</summary>
+        public const int TurnCycleTicks = 18;
+
+        /// <summary>Clip for a pivot sign: +1 right, -1 left, 0 none.</summary>
+        public static string TurnClip(int sign)
+        {
+            if (sign > 0) return TurnRightClip;
+            return sign < 0 ? TurnLeftClip : null;
+        }
+
         /// <summary>The four authored directional dodges (i-frames 10-23 on every one; the window is read from the definition, never the clip).</summary>
         public const string DodgeForwardClip = "unfinished_dodge_fwd";
         public const string DodgeRightClip = "unfinished_dodge_right";

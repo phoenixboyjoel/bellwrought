@@ -200,11 +200,26 @@ namespace Bellwrought.Player
             // D-024f: a roll picks one of B4's four authored dodges from its travel direction measured against body
             // facing. The state machine captured both at acceptance; this is clip selection only.
             float dodgeRelativeYaw = state == PlayerState.Dodge ? _core.StateMachine.DodgeRelativeYaw : 0f;
-            string clip = PlayerClipTable.ClipFor(state, attack, _core.Weapon, moving, dodgeRelativeYaw);
+            // Wave F (F-6): the same trick for hit reactions. ApplyReaction already computes the direction the blow
+            // threw the player into StateDirection; measured against body facing it picks one of B4's four authored
+            // directional hurts instead of flinching forward from a hit taken in the back. Selection only.
+            float hurtRelativeYaw = state == PlayerState.HurtLight
+                ? CapsuleMath.WrapDegrees(CapsuleMath.ForwardToYaw(_core.StateMachine.StateDirection) - _core.Motor.Yaw)
+                : 0f;
+            string clip = PlayerClipTable.ClipFor(state, attack, _core.Weapon, moving, dodgeRelativeYaw, hurtRelativeYaw);
             int ticks = attack != null ? attack.Ticks.RecoveryEnd : 0;
             bool loop = PlayerClipTable.IsLoop(clip);
             // D-019: Presentation drives the Animator from the bus (PlayerAnimationCue); local drivers stay for the placeholder prefab.
             world.Driver.Publisher.Publish(new PlayerAnimationCue(tick, _core.Id, state, clip, ticks, loop));
+            // Wave F (F-7): the authored per-attack cross-fade. PlayerAnimationCue has no field for it and Contracts is
+            // not this lane's to widen, so it reaches the local drivers through the optional cue interface and is
+            // requested as a contract change instead of smuggled through.
+            float entryBlend = attack != null ? attack.EntryBlend : 0f;
+            for (int i = 0; i < _animation.Length; i++)
+            {
+                IPlayerMotionCueReceiver cue = _animation[i] as IPlayerMotionCueReceiver;
+                if (cue != null) cue.SetNextEntryBlend(entryBlend);
+            }
             for (int i = 0; i < _animation.Length; i++) _animation[i].OnStateEntered(state, clip, ticks, loop, tick);
             _lastMoving = moving;
         }
@@ -230,7 +245,7 @@ namespace Bellwrought.Player
             Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
             float strafeX = Vector3.Dot(v, right) / baseSpeed;
             float strafeY = Vector3.Dot(v, fwd) / baseSpeed;
-            // Authored motion (a roll travels 3.35 m in under half a second, a leap further) is not locomotion, and the
+            // Authored motion (a roll travels 2.58 m in under half a second, a leap further) is not locomotion, and the
             // blend tree has no sample out there. Bound the pose at the kit's own top walking speed so the frame the
             // Locomotion state is cross-faded back into is a pose the tree can actually produce.
             float ceiling = Mathf.Max(0.01f, _core.Motor.MoveSpeedMultiplier);
@@ -243,10 +258,15 @@ namespace Bellwrought.Player
             }
             float locomotionRate = PlayerLocomotion.PlaybackRate(strafeX, strafeY, baseSpeed);
             bool locked = _core.Lock.Locked;
+            // Wave F (F-4): the pivot. TurnInPlaceSign is non-zero only while Locomotion is reversing through more than
+            // PlayerStateMachine.TurnStallDegrees unlocked, which is exactly what the 18-tick turn_l / turn_r clips show.
+            int turnSign = _core.StateMachine.TurnInPlaceSign;
             for (int i = 0; i < _animation.Length; i++)
             {
                 _animation[i].SetRate(rate);
                 _animation[i].SetLocomotion(strafeX, strafeY, speedNorm, locked, locomotionRate);
+                IPlayerMotionCueReceiver cue = _animation[i] as IPlayerMotionCueReceiver;
+                if (cue != null) cue.SetTurnInPlace(turnSign);
                 if (_core.StateMachine.State == PlayerState.Locomotion && moving != _lastMoving) _animation[i].OnLocomotion(moving, speedNorm);
             }
             _lastMoving = moving;

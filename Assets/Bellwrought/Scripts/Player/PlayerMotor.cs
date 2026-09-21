@@ -45,6 +45,8 @@ namespace Bellwrought.Player
         private float _authoredYaw;
         private float _authoredScale = 1f;
         private float _authoredProgress;
+        private float _authoredEase;
+        private Vector3 _carry;
         private Vector3 _knockDir;
         private float _knockMetres;
         private int _knockTicks;
@@ -109,6 +111,7 @@ namespace Bellwrought.Player
             _yaw = CapsuleMath.WrapDegrees(yawDegrees);
             _prevYaw = _yaw;
             _velocity = Vector3.zero;
+            _carry = Vector3.zero;
             _mode = MotionMode.Free;
             _overlapSince = -1;
         }
@@ -130,14 +133,56 @@ namespace Bellwrought.Player
         /// <summary>Authored displacement in the facing frame captured at acceptance (A3 §3.5); scale = weapon dodge multiplier etc.</summary>
         public void BeginAuthored(MotionSpec spec, float frameYaw, float scale, long startTick)
         {
+            BeginAuthored(spec, frameYaw, scale, startTick, 0f);
+        }
+
+        /// <summary>
+        /// Authored displacement in the facing frame captured at acceptance (A3 §3.5); scale = weapon dodge multiplier etc.
+        /// <paramref name="easeExponent"/> shapes the travel curve (<see cref="MotionSpec.Progress(float,float)"/>);
+        /// 0 keeps the smoothstep every caller used before Wave F.
+        /// </summary>
+        public void BeginAuthored(MotionSpec spec, float frameYaw, float scale, long startTick, float easeExponent)
+        {
             _mode = MotionMode.Authored;
             _authored = spec;
             _authoredYaw = frameYaw;
             _authoredScale = scale;
             _authoredStart = startTick;
             _authoredProgress = 0f;
+            _authoredEase = easeExponent;
+            TakeMomentum();
+        }
+
+        /// <summary>
+        /// Wave F (F-7): the momentum an action inherits from the run that started it.
+        ///
+        /// <see cref="BeginAuthored"/> and <see cref="BeginKnockback"/> both used to do "_velocity = Vector3.zero", so a
+        /// roll or a lunge begun at a dead run threw away 4.65 m/s and the authored displacement replayed from a
+        /// standstill every time. Speed was never carried through an action. Now the planar velocity at acceptance is
+        /// moved into a carry term that is ADDED to the authored displacement and bled off at the authored combat
+        /// deceleration, so the authored move keeps its own authored shape and the run adds its own stopping distance
+        /// on top: v^2 / (2 x deceleration), which at full run is 4.65^2 / 92 = 0.235 m.
+        ///
+        /// It is signed, which is the point: a roll WITH the run goes further, and a roll back against it goes shorter,
+        /// because you cannot reverse at a sprint for free. A roll from standing carries nothing and travels exactly
+        /// its authored distance.
+        ///
+        /// Capped at what the legs can produce (base move speed x the weapon multiplier) so a Funeral Drop leap or a
+        /// boss knockback cannot be laundered into a longer roll.
+        /// </summary>
+        private void TakeMomentum()
+        {
+            Vector3 v = _velocity;
+            v.y = 0f;
+            float cap = _baseline.BaseMoveSpeed * MoveSpeedMultiplier;
+            float m = v.magnitude;
+            if (m > cap && m > 1e-6f) v *= cap / m;
+            _carry = v;
             _velocity = Vector3.zero;
         }
+
+        /// <summary>Planar momentum still being carried into the current authored/knockback move (zero outside them).</summary>
+        public Vector3 CarriedMomentum => _carry;
 
         /// <summary>The yaw the authored displacement is currently being applied along.</summary>
         public float AuthoredFrameYaw => _authoredYaw;
@@ -162,7 +207,7 @@ namespace Bellwrought.Player
             _knockMetres = metres;
             _knockTicks = Math.Max(1, Sim.TicksFromSeconds(seconds));
             _knockElapsed = 0;
-            _velocity = Vector3.zero;
+            TakeMomentum();
         }
 
         /// <summary>Funeral Drop arc: straight planar travel to the (already swept) target over <paramref name="ticks"/>.</summary>
@@ -174,6 +219,7 @@ namespace Bellwrought.Player
             _leapTarget = target;
             _leapTicks = Math.Max(1, ticks);
             _leapElapsed = 0;
+            _carry = Vector3.zero;
             _velocity = Vector3.zero;
         }
 
@@ -256,6 +302,7 @@ namespace Bellwrought.Player
             {
                 case MotionMode.Free:
                 {
+                    _carry = Vector3.zero;
                     Vector3 desired = _moveInput * (_baseline.BaseMoveSpeed * MoveSpeedMultiplier * _speedScale);
                     _velocity = Approach(_velocity, desired, _baseline.Acceleration, _baseline.Deceleration);
                     delta = _velocity * Sim.FixedDelta;
@@ -263,6 +310,8 @@ namespace Bellwrought.Player
                 }
                 case MotionMode.Rooted:
                 {
+                    // Rooted already carried momentum correctly: it decelerates from whatever you were doing.
+                    _carry = Vector3.zero;
                     _velocity = Approach(_velocity, Vector3.zero, _baseline.Acceleration, _baseline.Deceleration);
                     delta = _velocity * Sim.FixedDelta;
                     break;
@@ -270,12 +319,13 @@ namespace Bellwrought.Player
                 case MotionMode.Authored:
                 {
                     float seconds = (float)((tick - _authoredStart) * Sim.FixedDeltaD);
-                    float progress = _authored.Progress(seconds);
+                    float progress = _authored.Progress(seconds, _authoredEase);
                     float dp = progress - _authoredProgress;
                     _authoredProgress = progress;
                     Vector3 fwd = CapsuleMath.YawToForward(_authoredYaw);
                     Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
                     delta = (fwd * (_authored.forwardMetres * dp) + right * (_authored.lateralMetres * dp)) * _authoredScale;
+                    delta += BleedCarry();
                     _velocity = delta / Sim.FixedDelta;
                     break;
                 }
@@ -283,19 +333,23 @@ namespace Bellwrought.Player
                 {
                     if (_knockElapsed < _knockTicks)
                     {
-                        delta = _knockDir * (_knockMetres / _knockTicks);
+                        delta = _knockDir * (_knockMetres / _knockTicks) + BleedCarry();
                         _knockElapsed++;
                         _velocity = delta / Sim.FixedDelta;
                     }
                     else
                     {
                         _mode = MotionMode.Rooted;
+                        _carry = Vector3.zero;
                         _velocity = Vector3.zero;
                     }
                     break;
                 }
                 case MotionMode.Leap:
                 {
+                    // Funeral Drop lerps to an already-swept ground target; adding momentum would overshoot it, so the
+                    // leap is the one authored move that does not carry.
+                    _carry = Vector3.zero;
                     _leapElapsed++;
                     float t = _leapElapsed >= _leapTicks ? 1f : _leapElapsed / (float)_leapTicks;
                     Vector3 want = Vector3.Lerp(_leapStart, _leapTarget, t);
@@ -309,6 +363,17 @@ namespace Bellwrought.Player
             MoveSwept(delta);
             ResolveSoftBodies(tick);
             _position.y = FloorY;
+        }
+
+        /// <summary>This tick's share of the inherited momentum; bleeds the term off at the authored combat deceleration.</summary>
+        private Vector3 BleedCarry()
+        {
+            if (_carry.sqrMagnitude < 1e-8f) { _carry = Vector3.zero; return Vector3.zero; }
+            Vector3 step = _carry * Sim.FixedDelta;
+            float bleed = _baseline.Deceleration * Sim.FixedDelta;
+            float m = _carry.magnitude;
+            _carry = bleed >= m ? Vector3.zero : _carry * ((m - bleed) / m);
+            return step;
         }
 
         private static Vector3 Approach(Vector3 current, Vector3 desired, float accel, float decel)

@@ -59,6 +59,12 @@ namespace Bellwrought
     /// <summary>Which part of the weapon capsule chain made contact (§13.3 Funeral Pin blade vs shaft).</summary>
     public enum ContactBand : byte { Blade, Shaft, Head, Haft }
 
+    /// <summary>
+    /// What a landed hit does to the thing it lands on. <see cref="Knockdown"/> is produced by
+    /// Bellwrought.Combat.ImpactProfile.ReactionFor for an InterruptClass.Heavy + DamageClass.High attack — the whole
+    /// animal arriving, a landing or a charge — and is bounded by CombatResolver's own lockout so it can never chain.
+    /// Before Wave F nothing produced it and the 96-tick hurt_knockdown clip could not play.
+    /// </summary>
     public enum ReactionKind : byte { None, LightStagger, HeavyStagger, Knockdown, Grabbed }
 
     public enum RefusalReason : byte { NoStamina, NoToll, WrongState, NoTarget, ControlLocked }
@@ -84,7 +90,10 @@ namespace Bellwrought
         Light, Heavy, Dodge, Guard, Utility, WeaponArt, Phial, HardLock, TargetSwitch, Interact, Pause
     }
 
-    /// <summary>The 35 player states (A3 §1.2). Only PlayerStateMachine writes this.</summary>
+    /// <summary>
+    /// The 36 player states (A3 §1.2, plus <see cref="Knockdown"/> in Wave F). Only PlayerStateMachine writes this.
+    /// New members are APPENDED, never inserted: the numeric values are what a serialized field would carry.
+    /// </summary>
     public enum PlayerState : byte
     {
         Locomotion,
@@ -97,7 +106,9 @@ namespace Bellwrought
         ArtMaulLeap, ArtMaulLand,
         ArtGlaivePart1, ArtGlaivePart2, ArtGlaivePart3, ArtGlaiveRecover,
         HurtLight, HurtHeavy, Grabbed,
-        Death, ControlLocked, Victory, Interact
+        Death, ControlLocked, Victory, Interact,
+        /// <summary>Wave F: the reaction that plays unfinished_hurt_knockdown — 96 ticks, down at 34, rising at 54. Appended, see above.</summary>
+        Knockdown
     }
 
     /// <summary>The 12 required boss states (§10.7).</summary>

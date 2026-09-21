@@ -21,18 +21,62 @@ the EditMode test `BalanceLedgerMatchesDataAssets` fails when they diverge.
 | Stamina regen | 30/s | 10/s while guarding |
 | Regen delay | 0.62 s | |
 | Exhaustion delay | 1.05 s | after reaching 0 stamina |
+| Exhausted move speed | ×0.55 | Wave F (F-4). `IsExhausted` was read by two tests and nothing else, so emptying the bar had no physical consequence. 0.55 is `guardMoveSpeedScale` reused, not a new number. **Chosen.** |
+| Turn-in-place pivot | free ≤45°, falling to ×0.15 at ≥135°, unlocked only | Wave F (F-4). 45° is the spacing of the authored walk ring, 135° is the boundary `PlayerLocomotion.DodgeClip` already calls "back"; the 0.15 floor is **chosen**. Locked strafing is untouched. |
 
 ## 2. Dodge (§12.4)
 
-| Stat | Value |
-|---|---|
-| Stamina cost | 22 |
-| Total duration | 0.62 s |
-| Invulnerability | 0.17–0.39 s |
-| Travel distance | 3.35 m (× weapon multiplier) |
-| Input buffer | 0.16 s |
-| Late recovery cancel | after 0.49 s |
-| Neutral direction | away from aim/boss |
+Reshaped by Wave F lane F4 (F-4); see §9 2026-09-21. The authored art — the 37-tick dodge clips and their
+`iFrames: [10, 23]` — is unchanged and is the source every derived number below is taken from.
+
+| Stat | Value | Was |
+|---|---|---|
+| Stamina cost | 22 | — |
+| Total duration | 0.62 s (37 ticks = the authored clip) | — |
+| Invulnerability | 0.17–0.39 s (ticks 10–23, authored art) | — |
+| Travel distance | **2.58 m** (× weapon multiplier) | 3.35 m |
+| Travel window | 0–0.49 s (ticks 0–29, authored art) | — |
+| Travel curve | `dodgeEaseExponent` **2** (`t^e / (t^e + (1-t)^e)`) | hard-coded smoothstep; the field was read by nothing |
+| Input buffer | 0.16 s | — |
+| Late recovery cancel | **after 0.62 s** (tick 37, the clip's own end) | after 0.49 s (tick 29) |
+| Dodge attack earliest | 0.39 s (tick 23, where the i-frames end) | — |
+| Neutral direction | away from aim/boss | — |
+| Momentum | the run's own stopping distance (v²/2×deceleration, ≤0.24 m at full run) is carried into the roll, signed | discarded: `BeginAuthored` zeroed velocity |
+
+Derived shape, measured by `PlayerRollShapeTests` (EditMode, TestResults/EditMode/20260920-235229):
+
+| | before | after |
+|---|---|---|
+| roll-to-roll cadence | 29 ticks | 37 ticks |
+| sustained chain-roll speed | 6.93 m/s | 4.16 m/s |
+| sustained roll ÷ run (4.65 m/s) | **1.49×** | **0.91×** (Maul 0.85×, Glaive 0.95×) |
+| invulnerable uptime while chaining | 13 / 29 = 44.8% | 13 / 37 = 35.1% |
+| vulnerable, committed, unable to act | ticks 23–28 = 6 (0.10 s) | ticks 23–36 = 14 (0.233 s) |
+| travel covered inside the i-frames | 61.0% | 71.8% |
+
+2.58 m is derived: 0.90 × base move speed 4.65 m/s × the authored 37-tick cadence. **The 0.90 margin is a chosen
+number.** What the derivation actually forces is an upper bound, and the binding weapon is the **Glaive**, not the
+Vigil: its 1.12 dodge multiplier against its own 1.08 move multiplier means travel must stay under
+4.65 × 1.08 × (37/60) ÷ 1.12 = **2.765 m** or a chained Glaive roll outruns a Glaive run again. 2.58 sits 7% inside
+that. Anything above 2.765 unwinds the whole fix; the alternative lever is to narrow the Glaive's dodge multiplier
+and spend the headroom on all three kits. Everything else in the table comes from `Art/Generated/Player/clips.json`.
+
+**What it costs against Morrowfang, measured** (`PlayerRollAgainstMorrowfangTests`, PlayMode,
+TestResults/PlayMode/20260920-235249; same boss, same seeds, same scripted player, two builds of this file):
+
+| how the scripted player uses the roll | Wave E | Wave F |
+|---|---|---|
+| never rolls at all (the fixture's own ceiling) | 580.7 dmg/min, 33 deaths | 580.7 dmg/min, 33 deaths |
+| mashes dodge | 195.3, 11 deaths | **242.3, 14 deaths** |
+| rolls on the tell, no reaction lead | 311.7, 17 | **479.7, 25** |
+| rolls on the tell, 6-tick lead | 498.2, 27 | **516.2, 28** |
+| rolls on the tell, 12-tick lead | 501.8, 28 | **576.2, 31** |
+
+Rolling still beats not rolling under every policy, and it buys 24–54% less than it did. Read it with the fixture's
+own caveat: that player never walks, never guards and never attacks, so what the rows mostly compare is the SPACE a
+roll buys, and a 23% cut in travel lands there at full strength. Carried as **R-061** for a human to rule on.
+`MorrowfangDamageProfileTests` itself is unchanged by this lane — its player never rolls, and the never-roll row
+above is the proof — see **R-062** for why that fixture's own figure moved during Wave F.
 
 ## 3. Guard and perfect guard (§12.5–12.6)
 
@@ -75,8 +119,15 @@ the EditMode test `BalanceLedgerMatchesDataAssets` fails when they diverge.
 | Weapon | Move speed | Dodge distance | Guard stability | Break mult | Correction | Other |
 |---|---|---|---|---|---|---|
 | Vigil Blade | 1.00 | 1.00 | 1.00 | 1.00 | moderate | |
-| Grave Maul | 0.96 | 0.94 | 1.10 | 1.32 | low | late heavy hyperarmor |
-| Thorn Glaive | 1.03 | 1.05 | 0.82 | 0.90 | high early, low active | longest reach |
+| Grave Maul | **0.88** | **0.82** | 1.10 | 1.32 | low | late heavy hyperarmor |
+| Thorn Glaive | **1.08** | **1.12** | 0.82 | 0.90 | high early, low active | longest reach |
+
+Move speed and dodge distance were widened by Wave F lane F4 (was 1.00 / 0.96 / 1.03 and 1.00 / 0.94 / 1.05, i.e.
+±3.5% and ±5%). **Chosen, not derived**: the signs and the identities are unchanged, but a 4% speed difference sits
+under the ~5–10% at which a speed difference is perceived at all, so the three kits moved identically in practice.
+The Maul→Glaive spread is now 20% on move speed and 30% on dodge distance. The move multiplier also applies to an
+attack's own authored lunge now (`PlayerStateMachine.EnterAttack` passed a hard-coded 1 before), so a Maul plants
+0.220 m where its data authors 0.250 m and a Glaive covers 0.216 m where its data authors 0.200 m.
 
 ### 6.2 Vigil Blade
 
@@ -245,4 +296,12 @@ Practice Phase: standardized resources; separate records; no clear credit; resta
 |---|---|---|---|---|
 | 2026-09-04 | (ledger created; all values are spec starting values) | — | `Docs/MASTER_PROMPT.txt` | root |
 | 2026-09-20 | `morrowfang.p1.collar_toll` selection distance band | 3.5–12.0 m → 3.5–8.5 m | D-7. The ring IS the reach and A4 §5.1 authors it at 9 m/s to a maximum radius of 8.5 m, so at 12 m the hound planted, tolled twice and the ring stopped 3.5 m short: 0 HitRequests at the band maximum (`MorrowfangBranchReachTests`, 2026-09-20). 12.0 was a proposed value (`Docs/ATTACK_CATALOG.md` marks it `p`), not spec-pinned. Re-banded to the distance the attack covers rather than widening the ring past its authored radius. Broken Toll keeps 12.0 m because its shard lanes reach it (measured: 1 request, 12 damage, at 12.00 m). | D-7 lane; root to ratify |
+| 2026-09-21 | Dodge travel distance | 3.35 m → 2.58 m | Wave F, F-4. Rolling outran running by 49% indefinitely (6.93 m/s sustained vs 4.65 m/s) while invulnerable ~45% of the time. 2.58 = 0.90 × 4.65 × the authored 37-tick clip; the 0.90 margin is chosen, the rest is derived from `Art/Generated/Player/clips.json`. Measured after: 4.16 m/s = 0.91× the run (Maul 0.85×, Glaive 0.95×), `PlayerRollShapeTests.ChainRollingDoesNotOutrunRunning`, TestResults/EditMode/20260920-233326. | F4 lane; root to ratify |
+| 2026-09-21 | Dodge late recovery cancel | 0.49 s (tick 29) → 0.62 s (tick 37) | Wave F, F-4. `CancelMask.All` opened at the exact tick travel ended, so the roll's authored 29→37 settle was eight ticks the state machine discarded and a roll could be cancelled into another roll. The cancel is now the clip's own end; the dodge attack still opens at tick 23 where the i-frames end (spec §13.2 "no overlap"). Vulnerable committed tail 6 ticks → 14. | F4 lane; root to ratify |
+| 2026-09-21 | Dodge travel curve (`dodgeEaseExponent`) | dead field → 2 | Wave F, F-7. The field was serialized, exposed and read by nothing because `MotionSpec.Progress` hard-coded smoothstep. Wired: travel inside the authored i-frame window 61.0% → 71.8%. Every other authored move passes no exponent and is bit-for-bit unchanged. | F4 lane; root to ratify |
+| 2026-09-21 | Weapon move speed / dodge distance | 0.96 / 1.03 and 0.94 / 1.05 → 0.88 / 1.08 and 0.82 / 1.12 | Wave F, F-3 motion half. ±3.5% and ±5% is below the perception threshold for a speed difference; signs and identities unchanged. **Chosen, not derived.** The move multiplier now also scales an attack's authored lunge, which it never did. | F4 lane; root to ratify |
+| 2026-09-21 | Exhausted move speed scale | (nothing) → 0.55 | Wave F, F-4. Exhaustion had no physical consequence: `IsExhausted` was read by two tests and nothing else. 0.55 reuses the authored `guardMoveSpeedScale` rather than inventing a figure. Measured: 4.65 → 2.56 m/s. **Chosen.** | F4 lane; root to ratify |
+| 2026-09-21 | `AttackDefinition.entryBlend` | 0 occurrences in attacks.json → authored on 33 of 34 rows, 0.033–0.120 s | Wave F, F-7. One hard-coded 0.045 s cross-fade served all 33 attacks. Each row is windUp/4 clamped to [0.033, 0.120] s and never past its first active window; the ¼ fraction is **chosen**. Validator rule V-12 also had to be corrected — its `trackingStart` clause made a positive value unauthorable on 28 of the 34 rows. | F4 lane; root to ratify |
 | 2026-09-20 | Morrowfang boss hit geometry | one 2.55 m frontal capsule for every attack → six per-attack synthesized placeholder volumes, two of which outlive their step | D-7. §7.2 above. Placeholder in both states; no damage, guard-pressure, Break or recovery number moved. | D-7 lane; root to ratify |
+| 2026-09-21 | Morrowfang impact: knockback, hit-stop, camera impulse, impulse category | one flat pair for all 20 steps (0.55 m over 0.18 s, hit-stop 0.05/0.09, impulse 0.20/0.38 clamped to 0.20) -> derived per step: knockback 0.18-0.80 m over 0.10/0.28/0.57 s, hit-stop 0.04-0.09 s, impulse 0.12-0.38 in its own cap band | Wave F, F-5. `Bellwrought.Combat.ImpactProfile` interpolates each step's values along ONE authored axis, its own `guardPressure` (10-52 across the kit), between anchors that are all numbers this project already authored: 0.18 m = the smallest `PostContactSlideMetres` in the kit; 0.80 m = the root travel `hurt_knockdown` authors by the tick the body is fully down (`unfinished_anim.py` key 34); 0.04 s = the player's own lightest landed-hit hit-stop (`vigil.light1`); 0.09 s, 0.20 and 0.38 = the flat values Morrowfang already shipped, which are therefore CEILINGS that do not move. Push durations are the tick each reaction clip stops absorbing the blow (6 / 17 / 34). **No damage, guard-pressure, Break, stamina, i-frame, active-window or timing value moved.** Measured restraint: kit-wide hit-stop 1.20 s -> 1.24 s (ceiling unchanged at 0.09, largest single rise 0.01 s), camera impulse quieter on 15 of 20 steps and louder on 5. `MorrowfangImpactProfileTests`, `ImpactProfileTests`, `HitReactionTests` (EditMode 20260920-233644, 134/134). | F3 lane; root to ratify |
+| 2026-09-21 | Morrowfang damage profile (passive-player ceiling) | 559.9 -> 580.7 damage/min, 96 -> 99 deaths over the same 12 runs x 90 s and the same seeds | Wave F, F-5/F-6, measured because R-051 asks for it. The cause is the knockdown, not the knockback: `ReactionKind.Knockdown` is now reachable for InterruptClass.Heavy + DamageClass.High (the two rushes and the three pounces, 9.4% of landed hits), replacing a 37-tick stagger with 96 ticks. The per-step table shows both halves of the mechanism - pounces land LESS (29 -> 12 hits, the push moves the player out of the landing radius) and close hits land MORE (bell_jaw_snap 189 -> 229, foreclaw_rake 138 -> 164). **Not isolated:** lanes F1 and F4 were changing the same working tree between the two runs, so +3.7% is an upper bound on what F3 did. Recorded as R-059, NOT tuned. `MorrowfangDamageProfileTests`, TestResults/PlayMode 20260920-230948 (before) and 20260920-234745 (after). | F3 lane; root to ratify |

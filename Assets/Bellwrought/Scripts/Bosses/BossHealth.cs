@@ -115,10 +115,48 @@ namespace Bellwrought.Bosses
             return new DamageResult(applied, 0f, overflow, DamageReason.Ok, ctx.HurtboxIndex);
         }
 
+        /// <summary>
+        /// THE NO-FLINCH POSITION, KEPT — and no longer an empty method that could rot without anyone noticing.
+        ///
+        /// Bosses do not flinch from ordinary hits. <see cref="HasHyperarmorAgainst"/> answers true for every interrupt
+        /// class, so CombatResolver has already collapsed the reaction to <see cref="ReactionKind.None"/> before this is
+        /// called, and a hound that staggered out of its own lunge because the player tapped it would not be a Souls
+        /// boss. A4 §0 ruled boss interrupts to Break / Impact / Death and nothing here changes that: no state moves, no
+        /// window moves, no i-frame appears, the branch keeps running.
+        ///
+        /// What DID need fixing is that nothing visible happened either, because the presentation side was never
+        /// attached (Wave F, F-1). That is fixed in TargetAnimationDriver, off <c>HitLanded</c>, which already carries
+        /// the contact point, the interrupt class and the surface — a masked head-and-collar acknowledgement for an
+        /// ordinary hit, the authored full-body reactions for Impact and Break. This method stays the authority on the
+        /// RULE, and it now also does two things an empty body could not:
+        ///
+        ///   1. it counts any reaction the rules ever hand a boss, so a future change to HasHyperarmorAgainst or to
+        ///      CombatResolver.ReactionFor becomes visible as a defect instead of being silently swallowed here;
+        ///   2. it records the last acknowledged hit, which is what the EditMode tests assert against.
+        /// </summary>
         public void ApplyReaction(ReactionKind kind, in KnockbackSpec knockback, Vector3 normal, in HitContext ctx)
         {
-            // Bosses never flinch from ordinary hits (interrupt classes Break/Impact/Death only). Presentation reads HitLanded.
+            LastReactionTick = ctx.Tick;
+            LastReactionKind = kind;
+            LastReactionNormal = normal;
+            ReactionsReceived++;
+            if (kind == ReactionKind.None) return;
+            UnexpectedReactions++;
+            if (UnexpectedReactions <= 3)
+            {
+                Debug.LogWarning("[Boss] " + _id + " was handed ReactionKind." + kind + " at tick " + ctx.Tick +
+                    "; bosses are hyperarmoured against every interrupt class (A4 §0), so the rules and this method now disagree.");
+            }
         }
+
+        /// <summary>Tick of the last hit that reached <see cref="ApplyReaction"/>; -1 before the first.</summary>
+        public long LastReactionTick { get; private set; } = -1L;
+        /// <summary>Always <see cref="ReactionKind.None"/> while the hyperarmor rule holds; kept so a change is observable.</summary>
+        public ReactionKind LastReactionKind { get; private set; }
+        public Vector3 LastReactionNormal { get; private set; }
+        public int ReactionsReceived { get; private set; }
+        /// <summary>Non-zero means the rules produced a flinch for a boss — a design change, not a runtime condition.</summary>
+        public int UnexpectedReactions { get; private set; }
 
         public void MarkDead(in HitContext ctx)
         {
@@ -214,6 +252,11 @@ namespace Bellwrought.Bosses
             _health = _rt.MaxHealth;
             _floor = _rt.Phases[0].NextEntryAbsoluteHp;
             _thresholdLocked = false;
+            LastReactionTick = -1L;
+            LastReactionKind = ReactionKind.None;
+            LastReactionNormal = Vector3.zero;
+            ReactionsReceived = 0;
+            // UnexpectedReactions is deliberately NOT reset: it counts a rules defect, not a fight.
         }
 
         private float HurtboxHealthMultiplier(int index)
