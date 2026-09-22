@@ -1,6 +1,10 @@
 // QA_MATRIX P11 (DodgeTests.InvulnerabilityBeginsAndEnds) + A3 PM_Dodge_IFramesBeginAndEnd: scripted hits at dodge ticks
-// 9 / 10 / 22 / 23 (0.15 / 0.17 / 0.37 / 0.38 s) → hit / dodged / dodged / hit; the IsInIFrames observable flips at the
+// 5 / 6 / 23 / 24 (0.083 / 0.10 / 0.383 / 0.40 s) → hit / dodged / dodged / hit; the IsInIFrames observable flips at the
 // same ticks; a clean dodge grants the follow-up Toll window. (After-image VFX timing is Presentation's — B6.)
+//
+// Wave G (lane G3, G-3): the window was [10, 23) and is [6, 24) — 13 ticks to 18, 35.1% of the 37-tick clip to 48.6%.
+// Tick 6 is the dodge clip's own 'crouch + push' key and tick 26 its landing key, so the invulnerability now starts
+// and stops where the silhouette does.
 using System.Collections;
 using Bellwrought.Combat;
 using Bellwrought.Tests.Combat.Support;
@@ -32,26 +36,26 @@ namespace Bellwrought.Tests.PlayMode.Combat
         private static IEnumerator Body()
         {
             yield return null;
-            // the observable flips exactly at ticks 10 and 23 of the dodge
+            // the observable flips exactly at ticks 6 and 24 of the dodge
             using (CombatLabRig rig = new CombatLabRig())
             {
                 rig.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                rig.Step(5 + 9);
+                rig.Step(5 + 5);
                 Assert.AreEqual(PlayerState.Dodge, rig.State.State);
-                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 9: not yet");
+                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 5: not yet");
                 rig.Step(1);
-                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 10: i-frames begin (0.17 s)");
-                rig.Step(12);
-                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 22: still invulnerable");
+                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 6: i-frames begin (0.10 s, the clip's crouch key)");
+                rig.Step(17);
+                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 23: still invulnerable");
                 rig.Step(1);
-                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 23: i-frames end (0.39 s)");
+                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 24: i-frames end (0.40 s)");
                 Assert.AreEqual(PlayerState.Dodge, rig.State.State);
                 Assert.AreEqual(PlayerCommittedState.Dodging, rig.Core.Combatant.State);
             }
-            Assert.AreEqual("hit", ContactAtDodgeLocal(9), "0.15 s: before the i-frames");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(10), "0.17 s: first i-frame tick");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(22), "0.37 s: last i-frame tick");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(23), "0.38 s: i-frames over");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(5), "0.083 s: before the i-frames");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(6), "0.10 s: first i-frame tick");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(23), "0.383 s: last i-frame tick");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(24), "0.40 s: i-frames over");
         }
 
         private static string ContactAtDodgeLocal(int local)

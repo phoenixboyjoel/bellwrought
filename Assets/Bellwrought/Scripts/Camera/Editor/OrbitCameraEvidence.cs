@@ -37,6 +37,8 @@ namespace Bellwrought.Camera.Editor
         public const string OutputArgument = "-bwCameraShots";
         public const int Width = 1920;
         public const int Height = 1080;
+        /// <summary>The hard-lock resting pitch as Wave E shipped it, kept only so the "before" frames are real and not remembered.</summary>
+        public const float WaveELockPitchDegrees = 10f;
 
         private struct Shot
         {
@@ -49,6 +51,12 @@ namespace Bellwrought.Camera.Editor
             public float Pitch;
             public CameraMode Mode;
             public float ZoomBias;
+            /// <summary>
+            /// WAVE G. Solve this shot with the composition terms ZEROED and the pitch forced to 10 degrees — i.e.
+            /// photograph the Wave E hard lock — so the change has a before as well as an after. The Dance spec is
+            /// explicit that two Wave F lanes owed frames and did not deliver.
+            /// </summary>
+            public bool AsWaveE;
         }
 
         [MenuItem("Bellwrought/Camera/Capture Orbit Camera Evidence")]
@@ -97,8 +105,29 @@ namespace Bellwrought.Camera.Editor
 
             report.Append("\n## ").Append(prefix).Append(" — `").Append(scenePath).Append("`\n\n");
             if (modes == null) report.Append("_no CameraRig in this scene; shots use the code defaults_\n\n");
-            report.Append("| shot | mode | player | yaw | pitch | radius | FOV | camera | camera height | sky above horizon | occluder |\n");
-            report.Append("|---|---|---|---|---|---|---|---|---|---|---|\n");
+            else
+            {
+                // WAVE G. Which profile is actually in force, stated rather than assumed. A scene's rig deserializes
+                // the CameraRig PREFAB's profile array, and a prefab authored before a field existed carries that
+                // field's C# initializer, not the shipped default — so a code change can be green in every test and
+                // still not reach the game. If this line disagrees with CameraModeProfile.Default, the prefab is
+                // stale and regenerate_unity_content.ps1 -Only CameraRigGenerator has not been run.
+                CameraModeProfile live = modes.ProfileFor(CameraMode.HardLockCombat);
+                CameraModeProfile shipped = CameraModeProfile.Default(CameraMode.HardLockCombat);
+                report.Append("**HardLock profile in force in this scene:** rest pitch ").Append(F1(live.restPitchDegrees))
+                      .Append(", shoulder ").Append(F2(live.shoulderMetres))
+                      .Append(", aim cap ").Append(F2(live.lockAimMaxAheadMetres))
+                      .Append(", turn ceiling ").Append(F1(live.lockMaxTurnDegreesPerSecond))
+                      .Append(". Code default: ").Append(F1(shipped.restPitchDegrees)).Append(" / ")
+                      .Append(F2(shipped.shoulderMetres)).Append(" / ").Append(F2(shipped.lockAimMaxAheadMetres))
+                      .Append(" / ").Append(F1(shipped.lockMaxTurnDegreesPerSecond)).Append(".");
+                bool stale = !Mathf.Approximately(live.restPitchDegrees, shipped.restPitchDegrees)
+                          || !Mathf.Approximately(live.shoulderMetres, shipped.shoulderMetres)
+                          || !Mathf.Approximately(live.lockAimMaxAheadMetres, shipped.lockAimMaxAheadMetres);
+                report.Append(stale ? " **STALE — the scene's rig predates the current profile.**\n\n" : " In agreement.\n\n");
+            }
+            report.Append("| shot | mode | player | yaw | pitch | radius | FOV | camera | camera height | sky above horizon | occluder | composition (x% from left, y% from top) |\n");
+            report.Append("|---|---|---|---|---|---|---|---|---|---|---|---|\n");
 
             List<Shot> shots = prefix == "cloister" ? CloisterShots() : CourtyardShots();
             GameObject stand = new GameObject("EvidenceActor");
@@ -118,6 +147,7 @@ namespace Bellwrought.Camera.Editor
                             ? CameraOrbitSolver.LockYawDegrees(s.Player, p.pivotHeightMetres, notable.position)
                             : CameraOrbitSolver.BearingDegrees(s.Player, Vector3.zero);
 
+                    float pitch = float.IsNaN(s.Pitch) ? (s.AsWaveE ? WaveELockPitchDegrees : p.restPitchDegrees) : s.Pitch;
                     OrbitRequest r = new OrbitRequest
                     {
                         PlayerRoot = s.Player,
@@ -125,14 +155,23 @@ namespace Bellwrought.Camera.Editor
                         LookHeightOffset = p.lookHeightOffsetMetres,
                         Radius = radius,
                         YawDegrees = yaw,
-                        PitchDegrees = float.IsNaN(s.Pitch) ? p.restPitchDegrees : s.Pitch,
+                        PitchDegrees = pitch,
                         GroundY = s.Player.y,
-                        GroundClearance = p.groundClearanceMetres
+                        GroundClearance = p.groundClearanceMetres,
+                        ShoulderMetres = s.AsWaveE ? 0f : p.shoulderMetres,
+                        CompositionRaiseMetres = s.AsWaveE ? 0f : p.compositionRaiseMetres
                     };
                     if (s.Mode == CameraMode.HardLockCombat && notable != null)
                     {
-                        r.AimOverride = CameraOrbitSolver.LockAimPoint(s.Player, p.pivotHeightMetres,
-                            notable.position + Vector3.up * 1.0f, p.lockMidBias);
+                        // The notable is the subject's own LockOn child, already at chest height — the exact transform
+                        // the scene roots hand RegisterLockTarget. Wave E added a flat 1.0 m here because the search
+                        // used to return a room root standing on the floor; with a real lock point that lift would put
+                        // the aim a metre above the boss's chest.
+                        Vector3 lockPoint = notable.position;
+                        r.AimOverride = s.AsWaveE
+                            ? CameraOrbitSolver.LockAimPoint(s.Player, p.pivotHeightMetres, lockPoint, p.lockMidBias)
+                            : CameraOrbitSolver.LockAimPoint(s.Player, p.pivotHeightMetres, lockPoint, p.lockMidBias,
+                                                             p.lockAimMaxAheadMetres, yaw);
                         r.HasAimOverride = true;
                     }
 
@@ -158,7 +197,8 @@ namespace Bellwrought.Camera.Editor
                           .Append(" | ").Append(Fmt(pose.Position))
                           .Append(" | ").Append(F2(pose.Position.y - s.Player.y)).Append(" m")
                           .Append(" | ").Append(F1(skyDegrees)).Append(" deg (").Append(Mathf.RoundToInt(skyFraction * 100f)).Append("% of frame)")
-                          .Append(" | ").Append(Occluder(in pose, s.Player, p.pivotHeightMetres)).Append(" |\n");
+                          .Append(" | ").Append(Occluder(in pose, s.Player, p.pivotHeightMetres))
+                          .Append(" | ").Append(Composition(in pose, p.fieldOfView, s.Player, notable)).Append(" |\n");
                 }
             }
             finally
@@ -202,9 +242,26 @@ namespace Bellwrought.Camera.Editor
             Vector3 mid = new Vector3(0f, 0f, -4f);
             Vector3 atWall = new Vector3(0f, 0f, 10.5f);
             Vector3 eastWall = new Vector3(10.5f, 0f, 0f);
+            // WAVE G. Four locked pairs at the separations the composition table reports, each shot twice — once with
+            // the Wave E terms and once with the Wave G ones — so the change is looked at rather than described.
+            // Morrowfang stands on its intro anchor at z = +9 (MorrowfangTuning.FloorInlayRingRadii[2]), so these are
+            // the player positions that put the lock at 2, 4, 8 and 12 m of separation from it.
+            Vector3 lock02 = new Vector3(0f, 0f, 7f);
+            Vector3 lock04 = new Vector3(0f, 0f, 5f);
+            Vector3 lock08 = new Vector3(0f, 0f, 1f);
+            Vector3 lock12 = new Vector3(0f, 0f, -3f);
 
             return new List<Shot>
             {
+                new Shot { Name = "g1_lock_02m_waveE", Caption = "WAVE E lock, ~2 m — both actors on x = 0", Player = lock02, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat, AsWaveE = true },
+                new Shot { Name = "g1_lock_02m_waveG", Caption = "WAVE G lock, ~2 m — shoulder 1.3 m, pitch 16 deg, aim capped at 2.5 m", Player = lock02, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat },
+                new Shot { Name = "g1_lock_04m_waveE", Caption = "WAVE E lock, ~4 m", Player = lock04, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat, AsWaveE = true },
+                new Shot { Name = "g1_lock_04m_waveG", Caption = "WAVE G lock, ~4 m — the fighting range", Player = lock04, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat },
+                new Shot { Name = "g1_lock_08m_waveE", Caption = "WAVE E lock, ~8 m", Player = lock08, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat, AsWaveE = true },
+                new Shot { Name = "g1_lock_08m_waveG", Caption = "WAVE G lock, ~8 m", Player = lock08, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat },
+                new Shot { Name = "g1_lock_12m_waveE", Caption = "WAVE E lock, ~12 m — the aim sits 6.6 m ahead and the player is dragged low", Player = lock12, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat, AsWaveE = true },
+                new Shot { Name = "g1_lock_12m_waveG", Caption = "WAVE G lock, ~12 m — the aim cap holds the player up", Player = lock12, Yaw = float.NaN, Pitch = float.NaN, Mode = CameraMode.HardLockCombat },
+
                 new Shot { Name = "01_entrance_rest", Caption = "south entrance, resting pitch", Player = entrance, Yaw = 0f, Pitch = float.NaN, Mode = CameraMode.FreeCombat },
                 new Shot { Name = "02_entrance_lookup", Caption = "south entrance, pitch at the up-limit — what is past the broken ring", Player = entrance, Yaw = 0f, Pitch = -20f, Mode = CameraMode.FreeCombat },
                 new Shot { Name = "03_midcourt_free", Caption = "mid court, free camera", Player = mid, Yaw = 0f, Pitch = float.NaN, Mode = CameraMode.FreeCombat },
@@ -215,24 +272,73 @@ namespace Bellwrought.Camera.Editor
             };
         }
 
-        /// <summary>The thing the room is about: Morrowfang in the Courtyard, the Practice Effigy in the cloister. Found by name, because Camera may never reference Bosses (SHARED_CONTRACTS 9).</summary>
+        /// <summary>
+        /// The thing the room is about: Morrowfang in the Courtyard, the Practice Effigy in the cloister. Found by
+        /// structure, because Camera may never reference Bosses (SHARED_CONTRACTS 9).
+        /// <para>
+        /// WAVE G FIXED THIS AND IT WAS NOT A SMALL BUG. It used to match on a NAME SUBSTRING — "morrowfang" — and the
+        /// only object in the Courtyard scene carrying that string is <c>MorrowfangArena</c>, the arena root, which
+        /// sits at the world origin. The boss itself is a prefab instance whose name lives in the instance's
+        /// modification list. So every "hard lock on Morrowfang" still this tool has ever produced, Wave E's included,
+        /// was a lock on the middle of an empty floor, and the Wave E evidence README says it photographed something
+        /// it did not.
+        /// </para>
+        /// <para>
+        /// The structural signal is exact and content-agnostic: both the boss prefab and the Practice Effigy carry a
+        /// child transform named <c>LockOn</c> at chest height, and that child IS what the scene roots hand
+        /// <c>RegisterLockTarget</c>. Finding it means the still and the runtime frame the same point. The name search
+        /// is kept only as a fallback, and the caller reports which one answered.
+        /// </para>
+        /// </summary>
         private static Transform FindNotable(Scene scene, string prefix)
         {
             string needle = prefix == "cloister" ? "effigy" : "morrowfang";
             GameObject[] roots = scene.GetRootGameObjects();
-            Transform best = null;
+            Transform lockOn = null;
+            Transform named = null;
             for (int i = 0; i < roots.Length; i++)
             {
                 Transform[] all = roots[i].GetComponentsInChildren<Transform>(true);
                 for (int t = 0; t < all.Length; t++)
                 {
+                    if (lockOn == null && string.Equals(all[t].name, "LockOn", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // A LockOn under something that is not the room's subject would be wrong; in both shipped
+                        // rooms there is exactly one, on the boss or on the effigy.
+                        lockOn = all[t];
+                    }
+                    if (named != null) continue;
                     string n = all[t].name.ToLowerInvariant();
-                    if (n.IndexOf(needle, StringComparison.Ordinal) < 0) continue;
-                    if (n.IndexOf("lock", StringComparison.Ordinal) >= 0) return all[t];   // a lock point beats a root
-                    if (best == null) best = all[t];
+                    if (n.IndexOf(needle, StringComparison.Ordinal) >= 0) named = all[t];
                 }
             }
-            return best;
+            return lockOn != null ? lockOn : named;
+        }
+
+        /// <summary>
+        /// WAVE G. Where the two actors actually land in the frame, so the still and the number are the same evidence.
+        /// A picture of a camera nobody measured is how "the player is on top of the boss" survived a whole wave.
+        /// </summary>
+        private static string Composition(in OrbitPose orbit, float fieldOfView, Vector3 player, Transform notable)
+        {
+            CameraPose pose = CameraProjection.ToPose(in orbit, fieldOfView, CameraFrameMath.SafeAspect);
+            Vector2 head, feet;
+            if (!Project(in pose, player + Vector3.up * CameraModeService.PlayerFramingAbove, out head)
+                || !Project(in pose, player, out feet)) return "player off frame";
+            string s = "player head " + F1(head.x) + ", " + F1(head.y) + " · feet " + F1(feet.y);
+            Vector2 target;
+            if (notable != null && Project(in pose, notable.position, out target))
+                s += " · **target " + F1(target.x) + ", " + F1(target.y) + "**";
+            return s;
+        }
+
+        private static bool Project(in CameraPose pose, Vector3 world, out Vector2 fromTopLeft)
+        {
+            Vector2 ndc;
+            fromTopLeft = default;
+            if (!CameraFrameMath.TryProject(in pose, world, out ndc)) return false;
+            fromTopLeft = new Vector2(50f * (ndc.x + 1f), 50f * (1f - ndc.y));
+            return true;
         }
 
         private static string Occluder(in OrbitPose pose, Vector3 player, float pivotHeight)

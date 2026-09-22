@@ -130,31 +130,39 @@ namespace Bellwrought.Tests.EditMode.Camera
 
         // ------------------------------------------------------------------ recentre means BEHIND THE PLAYER now
 
+        /// <summary>
+        /// WAVE G REPLACED THE CASE THAT WAS HERE. It asserted that an idle camera eases its YAW toward the player's
+        /// facing, and that assertion is the defect: unlocked, the player's facing IS the camera's own yaw plus the
+        /// stick angle (PlayerStateMachine.FacingTargetYaw over StickResponse.ToWorld), so "ease toward the facing" is
+        /// "ease toward yourself, plus a constant" — a home that runs away at theta / recenterSeconds and never decays.
+        /// The closed-loop proof lives in CameraDriftTests; what is asserted here is the new law in isolation.
+        /// </summary>
         [Test]
-        public void AutoRecentre_EasesTowardThePlayerFacing_NotTowardAnAuthoredAngle()
+        public void AutoRecentre_NeverEasesTheYawTowardThePlayerFacing()
         {
             CameraOrbitTuning t = Combat();
             CameraOrbitState s = Seeded(0f, 40f, in t);
             const float Facing = 90f;
-            // Idle past the 1.2 s hold, then let the 0.6 s time constant actually run out. 120 frames is 2 s, which
-            // leaves only 0.8 s of easing and lands at 66 degrees — measured, and the reason this loop is 360 frames.
-            for (int i = 0; i < 360; i++) s.Tick(1f / 60f, in t, Facing, false, 0f);
-            Assert.AreEqual(Facing, s.YawDegrees, 2f, "the camera ends up behind the player");
-            Assert.AreEqual(t.RestPitchDegrees, s.PitchDegrees, 1f, "and back at the resting pitch");
+            for (int i = 0; i < 600; i++) s.Tick(1f / 60f, in t, Facing, false, 0f);
+            Assert.AreEqual(0f, s.YawDegrees, 1e-4f,
+                "ten seconds idle with the player facing 90 degrees away and the yaw has not moved. DS3 has no idle "
+                + "auto-recentre at all; this camera has none either unless there is a target bearing to return to.");
+            Assert.AreEqual(t.RestPitchDegrees, s.PitchDegrees, 1f,
+                "the PITCH still eases home, because the resting pitch is a mode constant and was never in the loop");
         }
 
         [Test]
-        public void AutoRecentre_DoesNotStartUntilTheHoldExpires_AndNeverStartsWhenTheSettingIsOff()
+        public void AutoRecentre_YawNeedsABearing_AndStillWaitsForTheHold()
         {
-            CameraOrbitTuning t = Combat();
+            CameraOrbitTuning t = CameraModeProfile.Default(CameraMode.SoftLockCombat).OrbitTuning(true);
             CameraOrbitState held = Seeded(0f, 10f, in t);
             float steps = Mathf.Max(1f, t.HoldSeconds * 60f) - 2f;
-            for (int i = 0; i < steps; i++) held.Tick(1f / 60f, in t, 90f, false, 0f);
+            for (int i = 0; i < steps; i++) held.Tick(1f / 60f, in t, 90f, true, 100f);
             Assert.AreEqual(0f, held.YawDegrees, 1e-3f, "nothing moves inside the hold window");
 
-            CameraOrbitTuning off = CameraModeProfile.Default(CameraMode.FreeCombat).OrbitTuning(false);
+            CameraOrbitTuning off = CameraModeProfile.Default(CameraMode.SoftLockCombat).OrbitTuning(false);
             CameraOrbitState manual = Seeded(0f, 10f, in off);
-            for (int i = 0; i < 600; i++) manual.Tick(1f / 60f, in off, 90f, false, 0f);
+            for (int i = 0; i < 600; i++) manual.Tick(1f / 60f, in off, 90f, true, 100f);
             Assert.AreEqual(0f, manual.YawDegrees, 1e-3f, "autoRecenter off holds the camera where the player left it");
         }
 
@@ -188,7 +196,10 @@ namespace Bellwrought.Tests.EditMode.Camera
         {
             CameraOrbitTuning t = HardLock();
             Assert.IsTrue(t.LockDrivesYaw);
-            CameraOrbitState s = Seeded(0f, 10f, in t);
+            // Seeded AT the mode's resting pitch, not at a hard-coded 10: Wave G moved the hard lock's rest to 16 for
+            // the composition, and seeding off it left a 0.02-degree easing residue that this case's 1e-3 tolerance
+            // (rightly) refused. The case is about yaw authority and pitch ownership, not about a pitch number.
+            CameraOrbitState s = Seeded(0f, t.RestPitchDegrees, in t);
             s.AddYaw(45f, in t);
             Assert.AreEqual(0f, s.YawDegrees, 1e-3f, "while hard-locked the stick is the target switch, not the camera");
 
@@ -213,8 +224,15 @@ namespace Bellwrought.Tests.EditMode.Camera
             Assert.Greater(s.YawDegrees, 170f - 1e-3f, "crossing the 180 seam goes forward through 180, not 340 degrees backward");
         }
 
+        /// <summary>
+        /// WAVE G RESTATED THIS CASE. It used to assert the equilibrium was Lerp(facing, bearing, 0.35) — 35% of the
+        /// way to the target — and that mix is the soft-lock half of defect 1: because the facing is the camera's own
+        /// yaw plus the stick angle, the fixed point of that law is bearing + 1.857 theta, which parks a held
+        /// 45-degree diagonal 83.6 degrees off the boss, outside the 44.6-degree horizontal half-FOV. The weight is
+        /// now a RATE onto the bearing itself.
+        /// </summary>
         [Test]
-        public void SoftLock_OnlyBiasesTheHome_AndOnlyOnceThePlayerHasStoppedPushing()
+        public void SoftLock_ReturnsToTheBearingItself_Gently_AndOnlyOnceThePlayerHasStoppedPushing()
         {
             CameraOrbitTuning t = CameraModeProfile.Default(CameraMode.SoftLockCombat).OrbitTuning(true);
             Assert.IsFalse(t.LockDrivesYaw);
@@ -222,10 +240,18 @@ namespace Bellwrought.Tests.EditMode.Camera
             s.AddYaw(30f, in t);
             Assert.AreEqual(30f, s.YawDegrees, 1e-3f, "the player keeps the yaw they asked for");
 
-            // Facing 0, target bearing 100: the home is 35% of the way to the target.
-            for (int i = 0; i < 300; i++) s.Tick(1f / 60f, in t, 0f, true, 100f);
-            float expected = Mathf.Lerp(0f, 100f, t.LockYawWeight);
-            Assert.AreEqual(expected, s.YawDegrees, 2f, "soft lock nudges where 'behind the player' means; it does not centre the target");
+            for (int i = 0; i < 600; i++) s.Tick(1f / 60f, in t, 0f, true, 100f);
+            Assert.AreEqual(100f, s.YawDegrees, 1.5f, "an idle soft lock ends up ON the bearing, not a fraction of the way to it");
+
+            // Gently: the weight is the rate, so the same journey takes 1 / weight times as long as a hard recentre.
+            CameraOrbitState slow = Seeded(0f, 10f, in t);
+            CameraOrbitTuning full = CameraModeProfile.Default(CameraMode.SoftLockCombat).OrbitTuning(true);
+            CameraOrbitState fast = Seeded(0f, 10f, in full);
+            for (int i = 0; i < 90; i++) { slow.Tick(1f / 60f, in t, 0f, true, 100f); }
+            fast.Recenter();
+            for (int i = 0; i < 90; i++) { fast.Tick(1f / 60f, in full, 0f, true, 100f); }
+            Assert.Less(slow.YawDegrees, fast.YawDegrees,
+                "the assist is slower than the recentre button, which is what makes it an assist");
         }
 
         [Test]

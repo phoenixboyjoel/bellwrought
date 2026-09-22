@@ -1,5 +1,10 @@
 // QA_MATRIX E05 (StaminaTests) + A3 EM_Stamina_*: cost committed at acceptance and clamped at 0 (Souls rule), exhaustion
-// delay 1.05 s, regen 30/s (10/s guarding), dodge refused at 0 with ActionRefused(NoStamina) and no state change.
+// delay 1.05 s, regen 40/s (10/s guarding, unchanged), dodge refused at 0 with ActionRefused(NoStamina) and no state change.
+//
+// Wave G (lane G3, G-3) moved two of these: the rate 30 -> 40/s and the regen delay 0.62 s -> 0.25 s (37 -> 15 ticks).
+// The delay was bit-identical to dodgeDurationSeconds and is armed at acceptance, so it expired on the exact tick the
+// next roll became legal and a chained roll regenerated on zero ticks. BALANCE §2a; measured by
+// PlayerRollAnswersTheFightTests.TheBarSurvivesTwoRollsAndTwoHitsPerBossCycle.
 using Bellwrought.Tests.Combat.Support;
 using NUnit.Framework;
 
@@ -97,9 +102,9 @@ namespace Bellwrought.Tests.EditMode.Combat
                 Assert.AreEqual(63, h.Tick);
                 Assert.AreEqual(0f, h.Resources.Stamina, "no regen inside the exhaustion delay");
                 h.Step(1);
-                Assert.AreEqual(0.5f, h.Resources.Stamina, 1e-4f, "30/s = 0.5 per tick");
+                Assert.AreEqual(2f / 3f, h.Resources.Stamina, 1e-4f, "40/s = 0.667 per tick");
                 h.Step(59);
-                Assert.AreEqual(30f, h.Resources.Stamina, 1e-3f, "60 regen ticks = 30 stamina");
+                Assert.AreEqual(40f, h.Resources.Stamina, 1e-3f, "60 regen ticks = 40 stamina");
             }
             using (CombatHarness h = new CombatHarness())
             {
@@ -111,13 +116,14 @@ namespace Bellwrought.Tests.EditMode.Combat
             }
             using (CombatHarness h = new CombatHarness())
             {
-                // regen delay 0.62 s = 37 ticks after a spend that did not exhaust
+                // regen delay 0.25 s = 15 ticks after a spend that did not exhaust (Wave G; was 0.62 s = 37, which is the
+                // dodge clip's own length, so a chained roll never regenerated at all)
                 h.Resources.SetPools(100f, 60f, 0f, 3, 0);
                 h.Input.Press(PlayerAction.Dodge, 1);
-                h.Step(37);
-                Assert.AreEqual(38f, h.Resources.Stamina, 1e-4f, "60 - 22, no regen through tick 37");
+                h.Step(15);
+                Assert.AreEqual(38f, h.Resources.Stamina, 1e-4f, "60 - 22, no regen through tick 15");
                 h.Step(1);
-                Assert.AreEqual(38.5f, h.Resources.Stamina, 1e-4f, "regen resumes at tick 38");
+                Assert.AreEqual(38f + 2f / 3f, h.Resources.Stamina, 1e-4f, "regen resumes at tick 16, and the roll is still running");
             }
         }
 

@@ -13,7 +13,11 @@ namespace Bellwrought.Camera
         public const string PrefabPath = "Assets/Bellwrought/Prefabs/Camera/CameraRig.prefab";
         public const string RootName = "CameraRig";
         public const string MainCameraName = "MainCamera";
-        /// <summary>Wave E: the CinemachineTargetGroup is gone; this transform is parked on the orbit aim point instead.</summary>
+        /// <summary>
+        /// Wave E: the CinemachineTargetGroup is gone; this transform is what the vcams track.
+        /// Wave G: it is parked on the PLAYER'S orbit pivot, not on the solved aim point — it is the deoccluder's
+        /// protected point, and the thing that must never be occluded is the player.
+        /// </summary>
         public const string OrbitPivotName = "OrbitPivot";
         public const string LabCameraName = "CM_Lab";
         public const string ArenaCameraName = "CM_Arena";

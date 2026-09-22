@@ -75,6 +75,10 @@ namespace Bellwrought.Bosses
         private long _lastAttackEndedTick = long.MinValue;
         private long _lastHealPunishTick = long.MinValue;
 
+        // the rest beat (Wave G / G2): boss-side history only, never anything the player holds
+        private int _branchesSinceRest;
+        private long _restUntilTick = long.MinValue;
+
         // QA / practice
         private int _forcedBranchIndex = -1;
         private bool _forcedUnsafe;
@@ -122,6 +126,11 @@ namespace Bellwrought.Bosses
         public int LastGroupHash => _lastGroupHash;
         public long LastAttackEndedTick => _lastAttackEndedTick;
         public long LastHealPunishTick => _lastHealPunishTick;
+        /// <summary>Branches committed since the last rest beat (Wave G / G2). Diagnostics and tests read it; nothing outside this class writes it.</summary>
+        public int BranchesSinceRest => _branchesSinceRest;
+        /// <summary>Tick the current rest beat ends, or long.MinValue when the boss is not resting.</summary>
+        public long RestUntilTick => _restUntilTick;
+        public bool IsResting => _restUntilTick != long.MinValue;
         public int BreakCountThisPhase => _breakCountThisPhase;
         public bool IsFrozen => _frozenAi;
         public bool AutonomySuppressed => _autonomySuppressed;
@@ -188,6 +197,7 @@ namespace Bellwrought.Bosses
             _pendingTransition = false;
             for (int i = 0; i < _transitionSeen.Length; i++) _transitionSeen[i] = false;
             _lastBranchIndex = -1; _prevBranchIndex = -1; _lastGroupHash = 0; _lastAttackEndedTick = long.MinValue; _lastHealPunishTick = long.MinValue;
+            _branchesSinceRest = 0; _restUntilTick = long.MinValue;
             _forcedBranchIndex = -1; _forcedUnsafe = false;
             _instanceSequence = 0;
             _activeInstance = AttackInstanceId.None;
@@ -436,14 +446,88 @@ namespace Bellwrought.Bosses
             long tick = s.Tick;
             if (_pendingTransition) { EnterPhaseTransition(tick); return; }
             if (tick < _nextDecisionAllowedTick || tick < _nextDecisionTick) return;
+            if (TryRest(in s)) return;
             _nextDecisionTick = tick + _rt.Pacing.DecisionIntervalTicks;
             Decide(in s);
+        }
+
+        /// <summary>
+        /// WAVE G / G2 - THE REST BEAT, AND WHY IT IS NOT THE THING BossBrain'S HEADER REFUSED.
+        ///
+        /// Before this, nothing in the framework could decide to give the player a beat. One construct made space (a
+        /// flat 21-tick neutral gap on the ExitRecover path) and everything else removed it: anti-idle weighting x2.5,
+        /// cooldowns relaxed by half, a hard stop that FORCES the idle breaker after 3.9 s of quiet, and a Reposition
+        /// that re-decides on every single tick with no gap at all. There was no rest state and no consecutive-attack
+        /// limit, so the boss's output was a continuous stream of attacks separated only by how long each one took.
+        ///
+        /// BossBrain's header deliberately declined camera- or lock-aware aggression weighting, on the grounds that
+        /// anything which lowers pressure in response to something the player controls is an off switch the player
+        /// holds. That objection does not reach this rule, and the difference is structural rather than a matter of
+        /// degree:
+        ///   - the only input is <see cref="BranchesSinceRest"/>, a count of branches THIS BOSS has committed. It is
+        ///     the same kind of fact as LastBranchIndex, which selection has always read;
+        ///   - it reads nothing about the player at all - not the camera, not the lock, not guard, distance, stamina
+        ///     or state - so there is no input for a player to manipulate, and no configuration of play makes the rest
+        ///     arrive sooner or later;
+        ///   - it cannot be farmed, because "causing" a rest costs exactly three of the boss's attacks. Standing there
+        ///     and being attacked three times is the fight, not an exploit;
+        ///   - it is bounded and periodic rather than reactive, so it cannot be held open.
+        /// Whereas a camera term would have made the boss quieter exactly when the player stopped looking, this one
+        /// runs on the boss's own metronome whatever the player does.
+        ///
+        /// The count is 3. Derived from the anti-repeat structure rather than picked: Morrowfang's phase-wide
+        /// no-consecutive groups guarantee that no group can fire twice in a row, so three branches is the shortest
+        /// run that can contain a full alternation (A, B, A) - the rest therefore lands the first moment the player
+        /// has seen the pattern come back round, which is the moment a repeating fight starts to read as repeating.
+        ///
+        /// The beat is 1.20 s. Derived: the Mourning Phial takes 1.15 s to drink (BALANCE section 4 / ATTACK_CATALOG),
+        /// so the rest is exactly the window a heal fits inside, with a tick of margin. That is what makes it a beat
+        /// the player can SPEND rather than a pause they watch.
+        ///
+        /// It uses RepositionGoal.Circle, which existed in the enum and which Morrowfang never requested. A hound
+        /// circling is the readable form of "deciding": the distance holds, the bearing swings, and the next attack
+        /// therefore arrives from a different side. No RNG draw is taken - the rest is not a selection - so the
+        /// selection stream still advances exactly once per decision and any decision still replays offline.
+        /// </summary>
+        private bool TryRest(in SelectionSnapshot s)
+        {
+            int after = _rt.Pacing.RestAfterConsecutiveBranches;
+            if (after <= 0 || _branchesSinceRest < after) return false;
+            if (_rt.Pacing.RestBeatTicks <= 0) { _branchesSinceRest = 0; return false; }
+            if (_forcedBranchIndex >= 0 || _autonomySuppressed) return false;   // QA/Practice drills are never interrupted by a rest
+            // A culmination outranks a rest: A4 section 2.5 forces it, and a boss that stopped to pace on the way into
+            // its own finisher would be the culmination failing to fire, wearing a pacing feature's clothes.
+            PhaseRuntime phase = CurrentPhase;
+            if (phase.CulminationBranchIndex >= 0 && s.BossHealth <= phase.CulminationThresholdHp) return false;
+
+            long tick = s.Tick;
+            _branchesSinceRest = 0;
+            _restUntilTick = tick + _rt.Pacing.RestBeatTicks;
+            // No distance is named on purpose. "No opinion" means the motor uses its own PREFERRED BAND, and the rest
+            // beat is the one moment in the fight when nothing else is asked of the motor - which is the exact
+            // condition that band was documented for. The hound therefore circles back out to its resting distance
+            // instead of circling wherever its last lunge left it. See BossMotor's Circle case for the measurement
+            // that made this necessary.
+            SelectionResult rest = new SelectionResult(SelectionReason.Rest, -1, RepositionGoal.Circle, _rng.State, 0f, 0f, 0, -1f);
+            _audit.Append(new SelectionRecord(_attemptSeed, _rt.BossIdHash, phase.Index, in rest, 0, in s));
+            EnterReposition(RepositionGoal.Circle, tick, -1f);
+            return true;
         }
 
         private void TickReposition(in SelectionSnapshot s)
         {
             long tick = s.Tick;
-            if (_pendingTransition) { EnterPhaseTransition(tick); return; }
+            if (_pendingTransition) { _restUntilTick = long.MinValue; EnterPhaseTransition(tick); return; }
+            // The rest beat is HELD. Ordinary Reposition re-decides on every tick (A4 §4.3) and that is right when the
+            // boss is repositioning because it could not select; a rest is a decision the boss already made, and
+            // re-deciding through it would end it on the first tick a branch came off cooldown.
+            if (_restUntilTick != long.MinValue)
+            {
+                if (tick < _restUntilTick) return;
+                _restUntilTick = long.MinValue;
+                EnterAcquire(tick, 0);   // the rest WAS the gap
+                return;
+            }
             if (tick - _stateEnteredTick >= _rt.Pacing.RepositionTimeoutTicks) { EnterAcquire(tick, 0); return; }
             Decide(in s);   // re-evaluates candidates every tick while repositioning (A4 §4.3)
         }
@@ -619,11 +703,20 @@ namespace Bellwrought.Bosses
 
         private void ExitRecover(long tick)
         {
+            int gapTicks = _rt.Pacing.MinNeutralGapTicks;
             if (_current.IsValid)
             {
                 _prevBranchIndex = _lastBranchIndex;
                 _lastBranchIndex = _current.BranchIndex;
                 _lastGroupHash = _currentRuntime.GroupHash;
+                // WAVE G / G2. The cooldown is re-armed HERE, from the tick the branch actually ended, not from the
+                // tick it was committed: see BranchPool.ArmCooldownFrom. Until this line existed, a branch's own
+                // duration ate its own cooldown (foreclaw_rake kept 0.35 s of 2.0 s; bell_jaw_snap 0.48 s of 1.6 s),
+                // so at melee range the same two branches simply traded places for the whole fight.
+                if (_rt.Pacing.CooldownArmsAtRecoveryEnd) _pool.ArmCooldownFrom(_current.BranchIndex, tick, _currentRuntime.CooldownTicks);
+                // And the punish class the branch has always carried finally decides what it owes the player.
+                gapTicks = _rt.Pacing.NeutralGapTicksFor(_currentRuntime.Punish);
+                _branchesSinceRest++;
                 _token.Release(_id, tick);
             }
             _lastAttackEndedTick = tick;
@@ -633,7 +726,7 @@ namespace Bellwrought.Bosses
             _stepActive = false;
             _activeInstance = AttackInstanceId.None;
             if (_pendingTransition) EnterPhaseTransition(tick);
-            else EnterAcquire(tick, _rt.Pacing.MinNeutralGapTicks);
+            else EnterAcquire(tick, gapTicks);
         }
 
         private void CancelBranch(BranchCancelReason reason, long tick, bool countAsUsed)
@@ -657,6 +750,11 @@ namespace Bellwrought.Bosses
                 _lastBranchIndex = _current.BranchIndex;
                 _lastGroupHash = _currentRuntime.GroupHash;
                 _lastAttackEndedTick = tick;
+                // A cancel that counts as a use ends the branch here, so its cooldown runs from here for the same
+                // reason ExitRecover's does. Break and Impact deliberately do NOT count toward the rest beat: the boss
+                // being knocked out of an attack is already the player's beat, and counting it would spend the rest
+                // the player just earned.
+                if (_rt.Pacing.CooldownArmsAtRecoveryEnd) _pool.ArmCooldownFrom(_current.BranchIndex, tick, _currentRuntime.CooldownTicks);
             }
             _current = BranchInstance.None;
             _currentRuntime = null;
@@ -719,6 +817,10 @@ namespace Bellwrought.Bosses
             _phaseEnteredTick = tick;
             _breakCountThisPhase = 0;
             _pendingTransition = false;
+            // A phase transition is already a long, authored beat; the rest cadence starts again on the other side of
+            // it rather than firing on the phase's first attack.
+            _branchesSinceRest = 0;
+            _restUntilTick = long.MinValue;
             if (_rt.Phases[_phase].BreakOnEnter == BreakCarryPolicy.Reset) _break.ResetMeter(tick);
             _break.SetExternalLock(false);
             if (_listener != null) _listener.OnPhaseEntered(_phase, viaTransition, tick);
@@ -733,6 +835,11 @@ namespace Bellwrought.Bosses
         private void SetState(BossState to, long tick, StaggerKind stagger, bool silent)
         {
             BossState from = _state;
+            // A rest beat only exists inside Reposition. Anything that yanks the boss out of it - a Break, an Impact
+            // stagger, a phase transition, death, a reset - ends it, and ends it HERE rather than leaving a tick stamp
+            // that would fire the moment the boss next repositioned for an unrelated reason. Mirrors the motor's own
+            // ClearGoal in BossEncounter.OnStateChanged.
+            if (to != BossState.Reposition) _restUntilTick = long.MinValue;
             _state = to;
             _stateEnteredTick = tick;
             if (silent) return;

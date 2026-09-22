@@ -299,6 +299,77 @@ namespace Bellwrought.Tests.EditMode.Bosses
         }
 
         /// <summary>
+        /// WAVE G / G2. RepositionGoal.Circle existed in the enum and no boss ever asked for it, so nothing ever
+        /// checked that it circles. The rest beat asks for it, and it has two jobs: hold a radius rather than spiral
+        /// out, and — when nobody names a distance — put the boss back in the band the motor documents as where it
+        /// RESTS. Measured before this existed: 76% of all branches froze inside 2.0 m, against a resting band of
+        /// 2.5–4.0 m, because every authored melee lunge walks the hound forward and no goal ever walked it back.
+        /// </summary>
+        [Test]
+        public void Circle_HoldsARadiusAndReturnsToTheRestingBand()
+        {
+            BossRuntime rt = BossTestData.Morrowfang();
+            Vector3 player = new Vector3(0f, 0f, 0f);
+
+            // a. a named distance is held, not drifted away from
+            BossMotor held = new BossMotor(rt, new Vector3(0f, 0f, -3.5f), 0f);
+            held.SetGoal(RepositionGoal.Circle, Vector3.zero, 3.5f);
+            float startBearing = Mathf.Atan2(held.Position.x - player.x, held.Position.z - player.z);
+            for (int i = 0; i < 120; i++) held.TickReposition(player, true);
+            Assert.AreEqual(3.5f, (player - held.Position).magnitude, 0.10f,
+                "Circle spiralled off its named radius; a pure tangent walks the radius out every tick");
+            float endBearing = Mathf.Atan2(held.Position.x - player.x, held.Position.z - player.z);
+            Assert.Greater(Mathf.Abs(Mathf.DeltaAngle(startBearing * Mathf.Rad2Deg, endBearing * Mathf.Rad2Deg)), 30f,
+                "Circle did not actually change the bearing, so the next attack still comes from the same side");
+
+            // b. with no distance named, it returns to the motor's own resting band from inside it
+            BossMotor crept = new BossMotor(rt, new Vector3(0f, 0f, -0.9f), 0f);
+            crept.SetGoal(RepositionGoal.Circle, Vector3.zero);
+            for (int i = 0; i < 120; i++) crept.TickReposition(player, true);
+            float d = (player - crept.Position).magnitude;
+            Assert.GreaterOrEqual(d, crept.PreferredBandMin - 0.10f, "the hound stayed nose-to-nose through its own rest beat");
+            Assert.LessOrEqual(d, crept.PreferredBandMax + 0.10f, "the rest beat is a circle, not a retreat");
+
+            // c. and from outside it, it comes back in rather than orbiting at range
+            BossMotor far = new BossMotor(rt, new Vector3(0f, 0f, -9f), 0f);
+            far.SetGoal(RepositionGoal.Circle, Vector3.zero);
+            for (int i = 0; i < 180; i++) far.TickReposition(player, true);
+            float df = (player - far.Position).magnitude;
+            Assert.LessOrEqual(df, far.PreferredBandMax + 0.10f, "the rest beat left the hound parked out of every band");
+        }
+
+        /// <summary>
+        /// The sweep alternates, so two rests in a row do not read as one long circle in one direction — but only on
+        /// ENTRY to Circle, because Reposition re-issues its goal on every tick and a per-tick flip would be a vibration
+        /// rather than a pace.
+        /// </summary>
+        [Test]
+        public void Circle_AlternatesItsDirectionBetweenRestsAndNotWithinOne()
+        {
+            BossRuntime rt = BossTestData.Morrowfang();
+            Vector3 player = Vector3.zero;
+            BossMotor motor = new BossMotor(rt, new Vector3(0f, 0f, -3.0f), 0f);
+
+            float first = SweptDegrees(motor, player, RepositionGoal.Circle);
+            float again = SweptDegrees(motor, player, RepositionGoal.Circle);          // re-issued, same goal: same way
+            motor.SetGoal(RepositionGoal.Approach, Vector3.zero, 3.0f);                 // leave Circle
+            float third = SweptDegrees(motor, player, RepositionGoal.Circle);           // re-entered: the other way
+
+            Assert.Greater(Mathf.Abs(first), 5f, "the first rest barely moved");
+            Assert.Greater(first * again, 0f, "re-issuing the same Circle goal reversed the sweep mid-rest");
+            Assert.Less(first * third, 0f, "two separate rests swept the same way; the pace never alternates");
+        }
+
+        private static float SweptDegrees(BossMotor motor, Vector3 player, RepositionGoal goal)
+        {
+            motor.SetGoal(goal, Vector3.zero, 3.0f);
+            Vector3 a = motor.Position - player;
+            for (int i = 0; i < 40; i++) motor.TickReposition(player, true);
+            Vector3 b = motor.Position - player;
+            return Mathf.DeltaAngle(Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg, Mathf.Atan2(b.x, b.z) * Mathf.Rad2Deg);
+        }
+
+        /// <summary>
         /// The brain still draws exactly one RNG value on the reposition path (A4 §4: one draw per decision, so any
         /// decision replays offline). The new distance search must not touch the stream.
         /// </summary>

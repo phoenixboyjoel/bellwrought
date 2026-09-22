@@ -15,9 +15,9 @@
   "player": {
     "maxHealth": 100, "maxStamina": 100, "maxToll": 100, "phials": 3,
     "baseMoveSpeed": 4.65, "acceleration": 34, "deceleration": 46, "facingSpeedFree": 900, "facingSpeedLocked": 660,
-    "staminaRegen": 30, "guardedStaminaRegen": 10, "regenDelaySeconds": 0.62, "exhaustionDelaySeconds": 1.05,
-    "dodgeStamina": 22, "dodgeDurationSeconds": 0.62, "dodgeIFrameStart": 0.17, "dodgeIFrameEnd": 0.39, "dodgeTravelMetres": 2.58, "dodgeTravelEndSeconds": 0.49,
-    "dodgeBufferSeconds": 0.16, "dodgeLateCancelSeconds": 0.62, "dodgeAttackEarliestSeconds": 0.39, "dodgeEaseExponent": 2, "exhaustedMoveSpeedScale": 0.55,
+    "staminaRegen": 40, "guardedStaminaRegen": 10, "regenDelaySeconds": 0.25, "exhaustionDelaySeconds": 1.05,
+    "dodgeStamina": 22, "dodgeDurationSeconds": 0.62, "dodgeIFrameStart": 0.10, "dodgeIFrameEnd": 0.40, "dodgeTravelMetres": 2.58, "dodgeTravelEndSeconds": 0.49,
+    "dodgeBufferSeconds": 0.16, "dodgeLateCancelSeconds": 0.62, "dodgeAttackEarliestSeconds": 0.40, "dodgeEaseExponent": 2, "exhaustedMoveSpeedScale": 0.55,
     "phialDurationSeconds": 1.15, "phialApplySeconds": 0.78, "phialHeal": 42, "phialMoveSpeedScale": 0.35, "phialCancelFromSeconds": 0.85,
     "guardEnterTicks": 2, "guardExitSeconds": 0.10, "guardImpactSeconds": 0.12, "deflectSeconds": 0.22, "deflectCancelFromSeconds": 0.08, "guardBreakSeconds": 1.15,
     "guardMoveSpeedScale": 0.55, "guardFacingScale": 0.55, "hurtLightSeconds": 0.28, "hurtHeavySeconds": 0.62, "victoryBeatSeconds": 1.0,
@@ -68,10 +68,10 @@
   ],
   "attacks": [
     { "id": "player.dodge", "name": "Dodge", "debugName": "DODGE", "owner": "Player", "weapon": "", "category": "Dodge", "clip": "unfinished_dodge", "expectedClipLength": 0.62, "entryBlend": 0.033,
-      "recoveryEnd": 0.62, "invulnerability": [ { "start": 0.17, "end": 0.39, "resists": "Grab" } ],
+      "recoveryEnd": 0.62, "invulnerability": [ { "start": 0.10, "end": 0.40, "resists": "Grab" } ],
       "motion": { "forward": 2.58, "lateral": 0, "start": 0.0, "end": 0.49 }, "arc": { "kind": "None" },
       "interruptClass": "Light", "damageClass": "Low", "deflectable": "None", "stamina": 22,
-      "notes": "Wave F, F-4. i-frames 0.17-0.39 (authored art, clips.json dodge.iFrames [10,23]) and the 37-tick clip are unchanged. travel 2.58 m x weapon multiplier over 0-0.49 (was 3.35): 2.58 = 0.90 x baseMoveSpeed 4.65 x the 37-tick clip, so a chained roll travels BELOW run speed instead of 1.49x it. The late cancel is the baseline's dodgeLateCancelSeconds (now 0.62 = the clip's own end), not a cancel window here: PlayerStateMachine.TickDodge owns the roll's cancel and never read this block, so the block is gone rather than left lying. No hitbox during i-frames." },
+      "notes": "Wave G, G-3. i-frames 0.10-0.40 = ticks [6,24), 18 ticks (was 0.17-0.39 = [10,23), 13 ticks). The 37-tick clip, the 2.58 m of travel and the 22 stamina are UNCHANGED. Two independent derivations give the same window. (a) SHAPE: 18/37 = 48.6% of the clip invulnerable, against DS3 mid-roll's ~48% (Docs/WaveG/THE_DANCE_SPEC.md s1); the fraction transfers, the absolute 0.30 s does not, because our clip is 0.617 s and DS3's is ~0.9 s. (b) THE ANIMATION READ (spec s6): the authored dodge clip drops the root to -0.10 at its 'crouch + push' key on tick 6 and begins the landing step at i1+3 = tick 26 (Tools/blender/player/unfinished_anim.py dodge_clip). The old window opened FOUR ticks after the body was already down and closed THREE ticks before it came up, so the silhouette and the invulnerability disagreed at both ends - which is exactly 'no clear indication for when my roll i frames start and stop'. [6,24) begins on the tick the body leaves the standing pose and ends two ticks before the landing key. MECHANICAL CONSEQUENCE: foreclaw_rake's 15-tick active window is the widest timing attack Morrowfang throws and was 2 ticks wider than the i-frames; margin -2 -> +3, and all four 15-tick rake steps with it. Travel inside the window 71.8% -> 89.0%. dodgeAttackEarliestSeconds follows its own rule ('where the i-frames end', BALANCE s2) from 0.39 to 0.40. No hitbox during i-frames." },
 
     { "id": "player.phial", "name": "Mourning Phial", "debugName": "PHIAL", "owner": "Player", "weapon": "", "category": "Phial", "clip": "unfinished_heal", "expectedClipLength": 1.15, "entryBlend": 0.033,
       "recoveryEnd": 1.15, "cancels": [ { "start": 0.85, "end": 1.15, "allowed": [ "Dodge", "Guard" ] } ], "arc": { "kind": "None" },

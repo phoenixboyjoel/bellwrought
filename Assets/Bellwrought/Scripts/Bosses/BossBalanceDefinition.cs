@@ -59,8 +59,26 @@ namespace Bellwrought.Bosses
         [Header("Pacing (A4 §1.2, §4.3)")]
         public float decisionIntervalSeconds = Defaults.DecisionIntervalSeconds;
         public float repositionTimeoutSeconds = Defaults.RepositionTimeoutSeconds;
+        [Tooltip("Fallback neutral gap when no branch just ended (get-up, intro, a cancel that did not count as a use). "
+            + "The gap after a branch comes from the PunishClass ladder below.")]
         public float minNeutralGapSeconds = Defaults.MinNeutralGapSeconds;
         public float postTransitionNeutralSeconds = Defaults.PostTransitionNeutralSeconds;
+
+        [Header("The punish ladder (Wave G / G2; BALANCE §7.3)")]
+        [Tooltip("Neutral gap the boss owes after a Light-punish branch. Derived: see BossPacing.NeutralGapTicksFor.")]
+        public float neutralGapLightSeconds = Defaults.NeutralGapLightSeconds;
+        public float neutralGapMediumSeconds = Defaults.NeutralGapMediumSeconds;
+        public float neutralGapHeavySeconds = Defaults.NeutralGapHeavySeconds;
+        public float neutralGapMajorSeconds = Defaults.NeutralGapMajorSeconds;
+        [Tooltip("Committed branches after which the boss spends one rest beat circling instead of deciding. 0 disables the rest.")]
+        public int restAfterConsecutiveBranches = Defaults.RestAfterConsecutiveBranches;
+        [Tooltip("How long that rest beat lasts. Derived: the Mourning Phial is 1.15 s, so the rest is the window a heal fits in.")]
+        public float restBeatSeconds = Defaults.RestBeatSeconds;
+        [Tooltip("MEASUREMENT CONTROL ARM, not a tuning knob. True (shipping) re-arms a branch's cooldown from the tick it "
+            + "ENDS; false reproduces the pre-Wave-G behaviour where the cooldown ran from the commit tick and the branch's "
+            + "own duration ate it. Only MorrowfangDanceTests' before-arm sets it false, and an EditMode test pins the "
+            + "shipping configuration to true.")]
+        public bool cooldownArmsAtRecoveryEnd = Defaults.CooldownArmsAtRecoveryEnd;
 
         [Header("Duo (spec §19.4; F3 consumes)")]
         public float duoMinHandoffIntervalSeconds = Defaults.DuoMinHandoffIntervalSeconds;
@@ -96,6 +114,15 @@ namespace Bellwrought.Bosses
             public const float RepositionTimeoutSeconds = 1.2f;
             public const float MinNeutralGapSeconds = 0.35f;
             public const float PostTransitionNeutralSeconds = 0.5f;
+            // ---- Wave G / G2 punish ladder. Every one of these is derived in BossPacing.NeutralGapTicksFor; the two
+            //      that are a CHOICE inside a derived range say so there and in BALANCE §7.3.
+            public const float NeutralGapLightSeconds = 0.20f;
+            public const float NeutralGapMediumSeconds = 0.40f;
+            public const float NeutralGapHeavySeconds = 0.70f;
+            public const float NeutralGapMajorSeconds = 1.00f;
+            public const int RestAfterConsecutiveBranches = 3;
+            public const float RestBeatSeconds = 1.20f;
+            public const bool CooldownArmsAtRecoveryEnd = true;
             public const float DuoMinHandoffIntervalSeconds = 1.2f;
             public const float DuoBreakGraceSeconds = 0.55f;
         }
@@ -118,7 +145,10 @@ namespace Bellwrought.Bosses
         {
             return new BossPacing(
                 Sim.TicksFromSeconds(decisionIntervalSeconds), Sim.TicksFromSeconds(repositionTimeoutSeconds),
-                Sim.TicksFromSeconds(minNeutralGapSeconds), Sim.TicksFromSeconds(postTransitionNeutralSeconds));
+                Sim.TicksFromSeconds(minNeutralGapSeconds), Sim.TicksFromSeconds(postTransitionNeutralSeconds),
+                Sim.TicksFromSeconds(neutralGapLightSeconds), Sim.TicksFromSeconds(neutralGapMediumSeconds),
+                Sim.TicksFromSeconds(neutralGapHeavySeconds), Sim.TicksFromSeconds(neutralGapMajorSeconds),
+                restAfterConsecutiveBranches, Sim.TicksFromSeconds(restBeatSeconds), cooldownArmsAtRecoveryEnd);
         }
 
         /// <summary>Data check: the asset must still say what BALANCE.md says. Returns the number of problems appended.</summary>
@@ -138,6 +168,15 @@ namespace Bellwrought.Bosses
             if (distanceBandTaperFraction < 0f || distanceBandTaperFraction > 0.5f) problems.Add(name + ": distanceBandTaperFraction must be in [0,0.5]");
             if (idleRelaxedCooldownFraction < 0f || idleRelaxedCooldownFraction > 1f) problems.Add(name + ": idleRelaxedCooldownFraction must be in [0,1]");
             if (decisionIntervalSeconds <= 0f) problems.Add(name + ": decisionIntervalSeconds must be > 0");
+            // The ladder must stay a LADDER. A punish class that owed the player no more neutral than the class below
+            // it would be the defect Wave G opened on ("the punish is uniform"), reintroduced as data.
+            if (neutralGapLightSeconds < 0f) problems.Add(name + ": neutralGapLightSeconds < 0");
+            if (neutralGapMediumSeconds < neutralGapLightSeconds) problems.Add(name + ": Medium owes less neutral than Light; the punish ladder is not a ladder");
+            if (neutralGapHeavySeconds < neutralGapMediumSeconds) problems.Add(name + ": Heavy owes less neutral than Medium; the punish ladder is not a ladder");
+            if (neutralGapMajorSeconds < neutralGapHeavySeconds) problems.Add(name + ": Major owes less neutral than Heavy; the punish ladder is not a ladder");
+            if (restAfterConsecutiveBranches < 0) problems.Add(name + ": restAfterConsecutiveBranches < 0");
+            if (restAfterConsecutiveBranches > 0 && restBeatSeconds <= 0f) problems.Add(name + ": a rest beat of zero seconds is not a rest");
+            if (!cooldownArmsAtRecoveryEnd) problems.Add(name + ": cooldownArmsAtRecoveryEnd is false. That is the measurement CONTROL arm (pre-Wave-G arming, where a branch's own duration ate its own cooldown); no shipping asset may carry it");
             if (duoMinHandoffIntervalSeconds < 1.2f) problems.Add(name + ": duoMinHandoffIntervalSeconds below the spec floor 1.2 s");
             return problems.Count - before;
         }
@@ -198,20 +237,121 @@ namespace Bellwrought.Bosses
         }
     }
 
-    /// <summary>State-machine pacing in ticks (A4 §1.2/§4.3 starting values).</summary>
+    /// <summary>State-machine pacing in ticks (A4 §1.2/§4.3 starting values, plus the Wave G punish ladder).</summary>
     public readonly struct BossPacing
     {
         public readonly int DecisionIntervalTicks;
         public readonly int RepositionTimeoutTicks;
+        /// <summary>Fallback gap when no branch just ended. The gap AFTER a branch comes from <see cref="NeutralGapTicksFor"/>.</summary>
         public readonly int MinNeutralGapTicks;
         public readonly int PostTransitionNeutralTicks;
+        public readonly int NeutralGapLightTicks;
+        public readonly int NeutralGapMediumTicks;
+        public readonly int NeutralGapHeavyTicks;
+        public readonly int NeutralGapMajorTicks;
+        /// <summary>Committed branches after which the boss rests once; 0 disables the rest beat.</summary>
+        public readonly int RestAfterConsecutiveBranches;
+        public readonly int RestBeatTicks;
+        /// <summary>
+        /// MEASUREMENT CONTROL ARM. True everywhere that ships. False reproduces the pre-Wave-G arming point, where the
+        /// cooldown ran from the commit tick and a branch's own duration ate it; the before/after fixture needs that arm
+        /// to be reachable, because a before/after with no control is a claim rather than a measurement (the same reason
+        /// R-042's camera sweep carried one).
+        /// </summary>
+        public readonly bool CooldownArmsAtRecoveryEnd;
 
-        public BossPacing(int decisionIntervalTicks, int repositionTimeoutTicks, int minNeutralGapTicks, int postTransitionNeutralTicks)
+        public BossPacing(int decisionIntervalTicks, int repositionTimeoutTicks, int minNeutralGapTicks, int postTransitionNeutralTicks,
+            int neutralGapLightTicks = -1, int neutralGapMediumTicks = -1, int neutralGapHeavyTicks = -1, int neutralGapMajorTicks = -1,
+            int restAfterConsecutiveBranches = -1, int restBeatTicks = -1, bool cooldownArmsAtRecoveryEnd = true)
         {
+            CooldownArmsAtRecoveryEnd = cooldownArmsAtRecoveryEnd;
             DecisionIntervalTicks = decisionIntervalTicks < 1 ? 1 : decisionIntervalTicks;
             RepositionTimeoutTicks = repositionTimeoutTicks;
             MinNeutralGapTicks = minNeutralGapTicks;
             PostTransitionNeutralTicks = postTransitionNeutralTicks;
+            // A caller that does not author the ladder (an older hand-built runtime, a duo partner stub) gets the
+            // BALANCE defaults rather than zero: a silent 0-tick gap IS the uniform punish, and a default that is
+            // secretly "no gap at all" is the dead-gate shape D-023 found twice.
+            NeutralGapLightTicks = neutralGapLightTicks >= 0 ? neutralGapLightTicks : Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapLightSeconds);
+            NeutralGapMediumTicks = neutralGapMediumTicks >= 0 ? neutralGapMediumTicks : Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapMediumSeconds);
+            NeutralGapHeavyTicks = neutralGapHeavyTicks >= 0 ? neutralGapHeavyTicks : Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapHeavySeconds);
+            NeutralGapMajorTicks = neutralGapMajorTicks >= 0 ? neutralGapMajorTicks : Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapMajorSeconds);
+            RestAfterConsecutiveBranches = restAfterConsecutiveBranches >= 0 ? restAfterConsecutiveBranches : BossBalanceDefinition.Defaults.RestAfterConsecutiveBranches;
+            RestBeatTicks = restBeatTicks >= 0 ? restBeatTicks : Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RestBeatSeconds);
+        }
+
+        /// <summary>
+        /// WAVE G / G2 - THE PUNISH LADDER, AND WHERE ITS NUMBERS COME FROM.
+        ///
+        /// <see cref="PunishClass"/> was authored on every branch and read by nothing on the pacing path, so every
+        /// opening in the fight was the boss's own recovery plus one flat 0.35 s gap. With a 0.20 s human reaction that
+        /// gives exactly one hit on every weapon at every range, every time - a punish that never varies, which teaches
+        /// the player nothing. This is where the class starts to mean something: a Heavy or Major branch owes a longer
+        /// NEUTRAL than a Light one.
+        ///
+        /// It is the gap and not the recovery that moves, and that is deliberate. §15.6 binds the recovery to the
+        /// animation's own truth, and R-032's pin (Punish_WindowsAreShorterThanTheModelAssumed) re-derives the fight's
+        /// recovery ceiling from the authored table on every run. The neutral gap is not animation: it is the hound
+        /// standing, resettled, deciding. Lengthening it lengthens the opening without any attack lying about how long
+        /// it takes to recover.
+        ///
+        /// THE COSTS THE LADDER IS BUILT ON, all read out of Data/Weapons/attacks.json at 60 Hz with one 0.20 s (12
+        /// tick) reaction added, and all measured to the first tick a Dodge cancel is allowed - i.e. "landed AND out",
+        /// not "started":
+        ///
+        ///   one light            Vigil  36 t (0.600 s)  Maul  49 t (0.817)  Glaive 35 t (0.580)
+        ///   two lights           Vigil  59 t (0.983)    Maul  82 t (1.367)  Glaive 58 t (0.967)
+        ///   one heavy            Vigil  62 t (1.033)    Maul  76 t (1.267)  Glaive 62 t (1.040)
+        ///   three lights         Vigil  89 t (1.483)                        Glaive 88 t (1.467)
+        ///   charged, min charge  Vigil  90 t (1.500)    Maul 108 t (1.800)
+        ///   charged, full        Vigil 129 t (2.150)
+        ///
+        /// The reference weapon is the Vigil Blade: it is the starting weapon, the one CombatLabRig builds by default,
+        /// and the one BALANCE's "competent clear" model is written against. The Maul buying one fewer hit per window is
+        /// the Maul's identity (BALANCE §6.5), not a defect in the ladder.
+        ///
+        /// THE LADDER. Total opening = the branch's own terminal recovery R + this gap G.
+        ///
+        ///   Light  (snap R 0.583, circle R 0.750) - must fit ONE light and must NOT fit two.
+        ///          Derived range G in [1, 23] t. CHOSEN 12 t (0.200 s), one reaction quantum. Totals 47 t and 57 t:
+        ///          one Vigil light (36 t) fits on both; two (59 t) fit on neither, by 2 ticks on the circle. The
+        ///          "don't you dare" beat, and the boundary is real rather than nearly real.
+        ///   Medium (rake-bite R 0.820, rake R 0.850, reversal R 0.900) - must fit two lights OR one heavy, not three.
+        ///          Derived range G in [13, 39] t. CHOSEN 24 t (0.400 s), two reaction quanta. Totals 73-78 t: two
+        ///          Vigil lights (59 t) and a Vigil heavy (62 t) fit; three lights (89 t) do not; a Maul heavy (76 t)
+        ///          fits only on the longest of the three, which is the Maul player's read to make.
+        ///   Heavy  (rush R 1.050 ... twin pounce R 1.350) - must fit the game's largest single commitment.
+        ///          Derived floor G >= 26 t (three Vigil lights, 89 t, against the shortest Heavy recovery). CHOSEN
+        ///          42 t (0.700 s) so the longest Medium total (78 t) and the shortest Heavy total (105 t) sit 27
+        ///          ticks apart - more than two reaction quanta, so the step up to Heavy is the largest step in the
+        ///          ladder, which is right for the class that means "now, go". Totals 105-123 t: a Maul heavy (76 t)
+        ///          fits everywhere with 29-47 ticks to spare.
+        ///   Major  (the frenzy, R 1.450) - the one window in the fight that fits a FULLY charged heavy, which is what
+        ///          §16.7's "highly punishable at the end" has to mean if it means anything.
+        ///          Derived floor G >= 54 t (129 t plus one reaction quantum, less R 87 t). CHOSEN 60 t (1.000 s), the
+        ///          next round second above the floor. Total 147 t = 2.450 s.
+        ///
+        /// Two of the four magnitudes are choices inside a derived range (Heavy 42, Major 60) and two are pinned to the
+        /// reaction quantum (Light 12, Medium 24). Nothing here is damage, Break or stamina.
+        ///
+        /// WHAT THE LADDER PRODUCES, end to end (recovery + gap, in ticks):
+        ///   Light  47-57   Medium 73-78   Heavy 105-123   Major 147
+        /// The classes do not overlap and each is at least one reaction quantum clear of the next, so a player a full
+        /// reaction late on the longer class still has more window than the shorter class ever offers. They are NOT
+        /// two quanta apart everywhere, and that is deliberate: Light cannot be pushed up without fitting two lights,
+        /// which is the boundary the class exists to draw. MorrowfangPunishLadderTests states both rules and why the
+        /// second bar moved.
+        /// </summary>
+        public int NeutralGapTicksFor(PunishClass punish)
+        {
+            switch (punish)
+            {
+                case PunishClass.Light: return NeutralGapLightTicks;
+                case PunishClass.Medium: return NeutralGapMediumTicks;
+                case PunishClass.Heavy: return NeutralGapHeavyTicks;
+                case PunishClass.Major: return NeutralGapMajorTicks;
+                default: return MinNeutralGapTicks;   // PunishClass.None: an unclassified branch keeps the old flat gap
+            }
         }
 
         public static BossPacing FromDefaults()
@@ -220,7 +360,14 @@ namespace Bellwrought.Bosses
                 Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.DecisionIntervalSeconds),
                 Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RepositionTimeoutSeconds),
                 Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.MinNeutralGapSeconds),
-                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.PostTransitionNeutralSeconds));
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.PostTransitionNeutralSeconds),
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapLightSeconds),
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapMediumSeconds),
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapHeavySeconds),
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapMajorSeconds),
+                BossBalanceDefinition.Defaults.RestAfterConsecutiveBranches,
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RestBeatSeconds),
+                BossBalanceDefinition.Defaults.CooldownArmsAtRecoveryEnd);
         }
     }
 }

@@ -64,6 +64,14 @@ namespace Bellwrought.Camera
         public const float MinPitchSpanDegrees = 20f;
         /// <summary>Soft aim lead, as a fraction of the radius. Deliberately tiny: DS3's camera does not lead.</summary>
         public const float MaxAimLeadFraction = 0.08f;
+        /// <summary>
+        /// WAVE G. Furthest the composition may step the camera sideways, metres. 1.5 m at a 4.3 m arm is 19 degrees
+        /// off the orbit axis and puts the player's body centre 15.5% of the frame width off centre; past that the
+        /// player is against the frame edge and the camera has stopped looking where it is pointed.
+        /// </summary>
+        public const float MaxShoulderMetres = 1.5f;
+        /// <summary>WAVE G. Furthest the composition may raise the camera off the orbit sphere, metres. The orbit PITCH is the right lever; this is trim.</summary>
+        public const float MaxCompositionRaiseMetres = 0.5f;
 
         public CameraMode mode;
 
@@ -83,7 +91,11 @@ namespace Bellwrought.Camera
         [Tooltip("Soft aim lead: the pivot is pushed this fraction of the radius along the player's facing. 0 = none.")] public float aimLeadFraction = 0.04f;
         [Tooltip("How much authority a lock target has over the camera yaw: 0 free, 1 the yaw IS the bearing to the target (hard lock).")] public float lockYawWeight = 0f;
         [Tooltip("Time constant, seconds, with which a hard lock follows a moving target.")] public float lockTrackSeconds = 0.12f;
+        [Tooltip("Ceiling on how fast a hard lock may turn the camera, degrees/second. 0 = uncapped (an acquisition then cuts at up to 1400 deg/s and drags the movement stick with it).")] public float lockMaxTurnDegreesPerSecond = 540f;
         [Tooltip("Where a hard lock aims between the player (0) and the target's lock point (1).")] public float lockMidBias = 0.55f;
+        [Tooltip("Metres the lock aim may sit ahead of the player, whatever lockMidBias asks for. Caps the long-lock case that pushes the player's feet into the bottom HUD band. 0 = no cap, which is what the cinematic modes want.")] public float lockAimMaxAheadMetres = 0f;
+        [Tooltip("WAVE G: metres the PLAYER's body is pushed to the RIGHT of frame (the camera steps to its own left). Pure translation, so the movement frame never moves. D-025 put the HUD cluster bottom-LEFT, which is why the player goes right.")] public float shoulderMetres = 0f;
+        [Tooltip("WAVE G: metres the camera is raised off the orbit sphere without rotating. Trim only; the orbit pitch is the lever that separates the actors vertically.")] public float compositionRaiseMetres = 0f;
         [Tooltip("Does the player drive this camera at all? False in the cinematic modes.")] public bool playerControlled = true;
         [Tooltip("May the player dolly inside [zoomMin, zoomMax]? DS3 has no combat zoom; the hub keeps it (O-D1).")] public bool allowZoom = false;
         [Tooltip("Run the deoccluder against the CameraCollision layer.")] public bool collision = true;
@@ -130,14 +142,44 @@ namespace Bellwrought.Camera
                 case CameraMode.SoftLockCombat:
                     // Soft lock is an ASSIST, never a fight with the stick: the bearing only wins once the player has
                     // stopped pushing and the auto-recentre has started.
+                    //
+                    // WAVE G. The weight is now a RATE, not a blend of two homes (CameraOrbitTuning.LockYawWeight).
+                    // 0.35 used to mean "rest 35% of the way from the player's facing to the bearing", which — because
+                    // the player's unlocked facing IS the camera yaw plus the stick angle — had its equilibrium at
+                    // bearing + 1.857 theta and parked a held 45-degree diagonal 83.6 degrees off the boss, outside the
+                    // frame. It now means "return to the bearing at 0.35 of the recentre rate", i.e. a 1.71 s time
+                    // constant onto the boss and an equilibrium ON the boss. This is the mode the player is in for most
+                    // of a fight, because it is the default the moment a boss registers, so it is the one that decides
+                    // whether they can see what is hitting them.
                     p.lockYawWeight = 0.35f; p.aimLeadFraction = 0.03f;
                     break;
                 case CameraMode.HardLockCombat:
                     // D-024d. The yaw IS the bearing to the target; the player's orbit input is ignored (the stick is
                     // the target switch while locked). A little more arm, because the frame now has to hold two actors.
+                    //
+                    // WAVE G, defect 4 — THE COMPOSITION. Wave E's lock put the camera, the player and the target
+                    // collinear in plan and added no lateral term, so BOTH actors projected to x = 0 at every range and
+                    // the player's head (48-55% of frame height) sat exactly on the target's chest (48-50%). Measured
+                    // at 3.0-3.9% of screen width apart while circling: one silhouette, not two. Three numbers fix it
+                    // and each buys a different axis:
+                    //   * shoulderMetres 1.3  — the HORIZONTAL. A pure camera translation, so the planar yaw (and the
+                    //     movement stick) is untouched; the player's body centre moves to 65.5% of the frame width and
+                    //     the target, being further away, moves only half as far. Right, not left, because D-025 put
+                    //     the bottom HUD cluster at bottom-LEFT.
+                    //   * restPitch 16 (was 10) — the VERTICAL. Raising the camera by PITCH rather than by translation
+                    //     climbs the orbit sphere AND tilts down, so the near player drops in frame while the far
+                    //     target does not and the player's feet stay in shot. A raise by translation loses the feet
+                    //     (measured: 96.9% of frame height at a 0.7 m lift) and separates the actors by less.
+                    //   * lockAimMaxAheadMetres 2.5 — the LONG LOCK. 0.55 of the way to a 14 m target is 7 m ahead,
+                    //     which pitched the frame down onto empty floor; capping it lifts the target into the upper
+                    //     half at range (41% of frame height at 12 m, was 48%) and takes the player's feet back out of
+                    //     the bottom HUD band (23 rows in, was 60).
                     p.distance = 4.3f; p.zoomMin = 4.3f; p.zoomMax = 4.3f;
                     p.lookHeightOffsetMetres = 0.25f;
+                    p.restPitchDegrees = 16f;
                     p.lockYawWeight = 1f; p.lockTrackSeconds = 0.12f; p.lockMidBias = 0.55f;
+                    p.lockAimMaxAheadMetres = 2.5f; p.lockMaxTurnDegreesPerSecond = 540f;
+                    p.shoulderMetres = 1.3f;
                     p.followSeconds = 0.06f; p.aimLeadFraction = 0f;
                     p.recenterHoldSeconds = 0.3f; p.recenterSeconds = 0.3f;
                     p.transitionSeconds = 0.3f;
@@ -242,6 +284,21 @@ namespace Bellwrought.Camera
             if (lockMidBias < 0f || lockMidBias > 1f)
             { problem = mode + ": lock mid bias " + lockMidBias + " outside 0-1"; return false; }
 
+            if (lockAimMaxAheadMetres < 0f || lockAimMaxAheadMetres > MaxCombatRadiusMetres)
+            { problem = mode + ": lock aim cap " + lockAimMaxAheadMetres + " outside 0-" + MaxCombatRadiusMetres + " m (0 = uncapped)"; return false; }
+
+            if (lockMaxTurnDegreesPerSecond < 0f || (lockMaxTurnDegreesPerSecond > 0f && lockMaxTurnDegreesPerSecond < 90f))
+            { problem = mode + ": lock turn ceiling " + lockMaxTurnDegreesPerSecond + " is neither 0 (uncapped) nor at least 90 deg/s; below that a lock cannot follow a boss that circles"; return false; }
+
+            if (Mathf.Abs(shoulderMetres) > MaxShoulderMetres)
+            { problem = mode + ": shoulder " + shoulderMetres + " beyond +/-" + MaxShoulderMetres + " m; the player would be against the frame edge"; return false; }
+
+            if (Mathf.Abs(shoulderMetres) > 1e-4f && lockYawWeight < 0.999f)
+            { problem = mode + ": a shoulder offset only composes a frame whose yaw is the bearing to something; an unlocked camera with a lateral offset is just a camera pointed off to one side"; return false; }
+
+            if (compositionRaiseMetres < 0f || compositionRaiseMetres > MaxCompositionRaiseMetres)
+            { problem = mode + ": composition raise " + compositionRaiseMetres + " outside 0-" + MaxCompositionRaiseMetres + " m"; return false; }
+
             if (allowZoom && autoRecenter)
             { problem = mode + ": a mode that lets the player dolly must not drift back on its own; the dolly would be undone every time they stopped moving (O-D1)"; return false; }
 
@@ -258,9 +315,25 @@ namespace Bellwrought.Camera
         /// <summary>The orbit rules this profile hands <see cref="CameraOrbitState"/>, with the player's autoRecenter setting folded in.</summary>
         public CameraOrbitTuning OrbitTuning(bool playerAutoRecenter)
         {
+            return OrbitTuning(playerAutoRecenter, 1f);
+        }
+
+        /// <summary>
+        /// As above, with <c>SettingsData.camera.softLockStrength</c> folded into the soft-lock assist rate.
+        /// <para>
+        /// That setting had exactly one consumer before Wave G and it was a boolean test, <c>softLockStrength &gt; 0</c>,
+        /// which chose the MODE. A 0-1 slider that only ever reads as on/off is a slider that lies, and now that the
+        /// weight is a rate rather than a blend there is something honest for it to scale. A hard lock is deliberately
+        /// not scaled: it is not an assist.
+        /// </para>
+        /// </summary>
+        public CameraOrbitTuning OrbitTuning(bool playerAutoRecenter, float softLockStrength)
+        {
+            float weight = lockYawWeight;
+            if (weight > 0f && weight < 0.999f) weight *= Mathf.Clamp01(softLockStrength);
             return new CameraOrbitTuning(pitchMinDegrees, pitchMaxDegrees, restPitchDegrees, playerControlled, allowZoom,
                                          recenterHoldSeconds, recenterSeconds, autoRecenter && playerAutoRecenter,
-                                         lockYawWeight, lockTrackSeconds);
+                                         weight, lockTrackSeconds, lockMaxTurnDegreesPerSecond);
         }
 
         /// <summary>Camera height above the player's foot plane at a given pitch, metres. The number E5 sizes walls and sky against.</summary>

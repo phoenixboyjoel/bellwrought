@@ -89,7 +89,21 @@ namespace Bellwrought.Tests.PlayMode.Camera
                     + "PreserveCameraDistance was measured against a 19 m arm and does not survive the distance it was measured at.");
                 Assert.AreNotEqual(0, (int)deocc.CollideAgainst, names[i] + " deoccluder must actually be pointed at the layer");
                 Assert.Greater(deocc.AvoidObstacles.CameraRadius, 0f, names[i] + ": the cast needs a radius, and E5's proxies are inflated by it");
-                Assert.AreEqual(0f, deocc.AvoidObstacles.DampingWhenOccluded, 1e-6f, names[i] + ": get out of the wall on the frame you enter it");
+
+                // WAVE G (G1), defects 2 and 3.
+                //
+                // DampingWhenOccluded was 0 — "get out of the wall on the frame you enter it" — which made the inbound
+                // collapse track the player's backward speed 1:1. In the Courtyard the thing doing the collapsing is
+                // INVISIBLE: the camera-collision ring is 6.4 m tall standing in for a wall the player sees as 1.05 m,
+                // so the arm falls to the floor across half the court with no on-screen cause. 0.06 s takes the snap
+                // off. It is a mitigation for a proxy this lane does not own; if that ring is ever cut down to the
+                // geometry it represents, this should go back to 0 and this comment is the reason why.
+                Assert.AreEqual(0.06f, deocc.AvoidObstacles.DampingWhenOccluded, 1e-4f,
+                    names[i] + ": a small inbound damping, because the obstruction that drives it cannot be seen");
+                Assert.AreEqual(CameraRigBuilder.MinimumArmMetres, deocc.MinimumDistanceFromTarget, 1e-4f,
+                    names[i] + ": the floor is measured from state.ReferenceLookAt, which is the PLAYER'S pivot. At the "
+                    + "old 0.70 m the visible world height at the player was 0.78 m — a shot of a torso — and under a "
+                    + "hard lock the protected point was the aim point, so the camera passed straight through them.");
             }
         }
 
@@ -168,8 +182,16 @@ namespace Bellwrought.Tests.PlayMode.Camera
             Assert.AreEqual(0.5f, modes.ZoomBias, 0.01f, "a hub dolly that undid itself the moment you stopped walking would be useless");
         }
 
+        /// <summary>
+        /// WAVE G INVERTED THE SECOND HALF OF THIS CASE. It used to assert that an idle combat camera "drifts back
+        /// behind the player once they stop pushing", and that drift is defect 1: the home was the player's facing,
+        /// the player's unlocked facing is the camera's own yaw plus the stick angle, and the loop turned the camera
+        /// at up to 150 deg/s indefinitely. An unlocked camera now stays exactly where it was put; the PITCH still
+        /// eases home, because its home is a mode constant; and the recentre BUTTON still works, which is the DS3
+        /// arrangement and the thing that actually has to keep working.
+        /// </summary>
         [UnityTest]
-        public IEnumerator CombatEasesBackBehindThePlayer_AndTheRoomChangeReSeatsTheCamera()
+        public IEnumerator CombatHoldsTheCameraWhereThePlayerPutIt_AndTheRoomChangeReSeatsIt()
         {
             _rig.SetContext(CameraContext.Hub);
             _rig.SetOrbit(170f);
@@ -182,12 +204,22 @@ namespace Bellwrought.Tests.PlayMode.Camera
                 "a context change is a new room: the camera is re-seated behind the player, not carried through the door");
 
             _rig.SetOrbit(120f);
+            _rig.SetPitch(_rig.Modes.ProfileFor(CameraMode.FreeCombat).restPitchDegrees + 25f);
             yield return null;
             Assert.AreEqual(120f, _rig.OrbitYawDegrees, 1e-2f, "a fight has no yaw bound at all any more; the whole circle is the player's");
 
             yield return new WaitForSeconds(5f);
-            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _rig.OrbitYawDegrees), 1.5f, "and it drifts back behind the player once they stop pushing");
-            Assert.AreEqual(_rig.Modes.ProfileFor(CameraMode.FreeCombat).restPitchDegrees, _rig.OrbitPitchDegrees, 1.5f);
+            Assert.AreEqual(120f, _rig.OrbitYawDegrees, 1e-2f,
+                "and five seconds later it is STILL there: an unlocked camera with no target has no home the camera "
+                + "does not itself drive, so it does not move at all");
+            Assert.AreEqual(_rig.Modes.ProfileFor(CameraMode.FreeCombat).restPitchDegrees, _rig.OrbitPitchDegrees, 1.5f,
+                "the pitch does ease home; its home is a constant and was never part of the loop");
+
+            _rig.Recenter();
+            yield return new WaitForSeconds(5f);
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, _rig.OrbitYawDegrees), 2f,
+                "and the recentre button still puts the camera behind the player");
+            Assert.IsFalse(_rig.Modes.IsRecentering, "and the ease terminates rather than chasing a moving home");
         }
 
         [UnityTest]

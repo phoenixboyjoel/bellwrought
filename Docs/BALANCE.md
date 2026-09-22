@@ -18,28 +18,30 @@ the EditMode test `BalanceLedgerMatchesDataAssets` fails when they diverge.
 | Combat deceleration | 46 m/s² | |
 | Facing speed | 900°/s free, 660°/s locked | |
 | Post-hit invulnerability | 0.48 s | prevents multi-volume double damage |
-| Stamina regen | 30/s | 10/s while guarding |
-| Regen delay | 0.62 s | |
+| Stamina regen | **40/s** | 10/s while guarding (unchanged — see §2a). Was 30/s. Wave G (G-3). |
+| Regen delay | **0.25 s** | Was 0.62 s, which was bit-identical to `dodgeDurationSeconds`. Wave G (G-3); see §2a. |
 | Exhaustion delay | 1.05 s | after reaching 0 stamina |
 | Exhausted move speed | ×0.55 | Wave F (F-4). `IsExhausted` was read by two tests and nothing else, so emptying the bar had no physical consequence. 0.55 is `guardMoveSpeedScale` reused, not a new number. **Chosen.** |
 | Turn-in-place pivot | free ≤45°, falling to ×0.15 at ≥135°, unlocked only | Wave F (F-4). 45° is the spacing of the authored walk ring, 135° is the boundary `PlayerLocomotion.DodgeClip` already calls "back"; the 0.15 floor is **chosen**. Locked strafing is untouched. |
 
 ## 2. Dodge (§12.4)
 
-Reshaped by Wave F lane F4 (F-4); see §9 2026-09-21. The authored art — the 37-tick dodge clips and their
-`iFrames: [10, 23]` — is unchanged and is the source every derived number below is taken from.
+Reshaped by Wave F lane F4 (F-4) and again by Wave G lane G3 (G-3); see §9. The authored art — the 37-tick dodge
+clips — is unchanged and is the source every derived number below is taken from. **Wave G widened the i-frame
+window and nothing else about the roll: the clip, the 2.58 m of travel, the ease curve, the 37-tick commitment and
+the 22 stamina are all exactly as Wave F left them.**
 
 | Stat | Value | Was |
 |---|---|---|
 | Stamina cost | 22 | — |
 | Total duration | 0.62 s (37 ticks = the authored clip) | — |
-| Invulnerability | 0.17–0.39 s (ticks 10–23, authored art) | — |
+| Invulnerability | **0.10–0.40 s (ticks 6–24, 18 ticks)** | 0.17–0.39 s (ticks 10–23, 13 ticks) |
 | Travel distance | **2.58 m** (× weapon multiplier) | 3.35 m |
 | Travel window | 0–0.49 s (ticks 0–29, authored art) | — |
 | Travel curve | `dodgeEaseExponent` **2** (`t^e / (t^e + (1-t)^e)`) | hard-coded smoothstep; the field was read by nothing |
 | Input buffer | 0.16 s | — |
 | Late recovery cancel | **after 0.62 s** (tick 37, the clip's own end) | after 0.49 s (tick 29) |
-| Dodge attack earliest | 0.39 s (tick 23, where the i-frames end) | — |
+| Dodge attack earliest | **0.40 s (tick 24, where the i-frames end)** | 0.39 s (tick 23, same rule, older window) |
 | Neutral direction | away from aim/boss | — |
 | Momentum | the run's own stopping distance (v²/2×deceleration, ≤0.24 m at full run) is carried into the roll, signed | discarded: `BeginAuthored` zeroed velocity |
 
@@ -53,6 +55,9 @@ Derived shape, measured by `PlayerRollShapeTests` (EditMode, TestResults/EditMod
 | invulnerable uptime while chaining | 13 / 29 = 44.8% | 13 / 37 = 35.1% |
 | vulnerable, committed, unable to act | ticks 23–28 = 6 (0.10 s) | ticks 23–36 = 14 (0.233 s) |
 | travel covered inside the i-frames | 61.0% | 71.8% |
+
+*That table is Wave F's and is left as it was measured. The three i-frame rows moved again in Wave G — §2.1 carries
+the current figures (18 / 37 = 48.6%, tail 13 ticks, 89.0% of travel inside the window).*
 
 2.58 m is derived: 0.90 × base move speed 4.65 m/s × the authored 37-tick cadence. **The 0.90 margin is a chosen
 number.** What the derivation actually forces is an upper bound, and the binding weapon is the **Glaive**, not the
@@ -77,6 +82,150 @@ own caveat: that player never walks, never guards and never attacks, so what the
 roll buys, and a 23% cut in travel lands there at full strength. Carried as **R-061** for a human to rule on.
 `MorrowfangDamageProfileTests` itself is unchanged by this lane — its player never rolls, and the never-roll row
 above is the proof — see **R-062** for why that fixture's own figure moved during Wave F.
+
+### 2.1 The i-frame window — Wave G (G-3)
+
+Joel, after playing Wave F: *"the rolls suck, they dont dodge anything, and there is no clear indication for when my
+roll i frames start and stop"*. Both halves of that sentence had the same cause and it was not a matter of feel.
+
+**`foreclaw_rake`'s active window is 15 ticks and the i-frame window was 13.** There is no roll start that covers a
+15-tick window with 13 ticks of invulnerability — roll it perfectly and you are covered for 13 of 15 and exposed for
+2. Four of Morrowfang's twenty authored steps are that same 15-tick rake, and at 3 m the rake branch is 48% of what
+the boss throws. The window went to **18 ticks, [6, 24)**, and two independent derivations give that same window:
+
+| | derivation | |
+|---|---|---|
+| **width 18** | 48% of the authored 37-tick clip | DS3's mid-roll is ~0.9 s long and ~0.37–0.43 s invulnerable, i.e. ~48% of itself (THE_DANCE_SPEC §1, root's characterisation, not a measurement). The **fraction** is what transfers; the absolute 0.37–0.43 s does not, because our clip is 0.617 s and theirs is ~0.9 s. 0.48 × 37 = 17.8 → 18. |
+| **start tick 6** | the clip's own `crouch + push` key | `Tools/blender/player/unfinished_anim.py` `dodge_clip` drops the root 0.10 m at tick 6. |
+| **end tick 24** | two ticks inside the clip's landing key | the same function starts the landing step at `i1 + 3` = tick 26. |
+
+**That placement is the readability fix, and it is the whole of it (spec §6).** The old window opened *four ticks
+after* the body was already down and closed *three ticks before* it came up: the silhouette and the invulnerability
+disagreed at both ends, which is exactly "no clear indication for when my roll i frames start and stop". No glow,
+outline or after-image was added. `clips.json` still carries the Wave F pair `[10, 23]` because
+`bw_clips.DODGE_IFRAMES` also drives the clip's tuck keys — re-authoring it to `[6, 24]` is a **request to the art
+pipeline**, and until it lands `PlayerRollAnswersTheFightTests.TheArtsOwnIFrameClaimIsContainedByTheRuntimeWindow`
+holds the safe direction of the mismatch (the runtime is the wider of the two, so nothing ever *looks* safer than it
+is — spec §12.4).
+
+| | Wave F | Wave G | DS3 mid-roll |
+|---|---|---|---|
+| total | 0.617 s | 0.617 s (unchanged) | ~0.9 s |
+| invulnerable | 0.217 s | **0.300 s** | ~0.37–0.43 s |
+| invulnerable fraction | 35.1% | **48.6%** | ~48% |
+| travel covered inside the window | 71.8% | **89.0%** | — |
+| committed, vulnerable tail | ticks 23–36 = 14 | ticks 24–36 = **13** | — |
+
+The absolute figure is still short of DS3's and stays short until the clip is longer, which is an art change and not
+this lane's. `dodgeAttackEarliestSeconds` moved 0.39 → 0.40 because it follows the rule this table already states —
+the dodge attack opens where the i-frames close (spec §13.2 "no overlap") — not because the dodge attack was retuned.
+
+**What it fixes, measured** (`PlayerRollAnswersTheFightTests.NoTimingAttackMorrowfangThrowsIsWiderThanTheIFrameWindow`,
+reading Morrowfang's own contract export rather than a number typed into the test):
+
+| margin = i-frame ticks − active ticks | Wave F | Wave G |
+|---|---|---|
+| tolls (3–4 t), jaw snap / bites / pounces (7–8 t) | +5 … +10 | +10 … +15 |
+| the four rake steps (15 t) | **−2** | **+3** |
+| chain return (60 t), rushes (64–65 t), arcs (93 t) | −47 … −80 | −42 … −75 |
+
+The long sweeps stay negative and that is correct: a 93-tick arc is a **spatial** problem answered by 2.58 m of roll
+travel, not a window any 37-tick clip could carry. The test draws that line at the roll's own travel window
+(29 ticks) and asserts non-negativity only below it; as measured the two populations are 4–15 t and 60–93 t, so the
+boundary is nowhere near either and lane G2 can move the boss a long way before it binds.
+
+**What it buys in the fight, measured** (`PlayerRollAgainstMorrowfangTests`, the Wave F lane's own fixture, run
+unmodified twice **twenty-two seconds apart** with only `attacks.json`'s roll numbers swapped:
+TestResults/PlayMode/20260921-214351 and 20260921-214414):
+
+| how the scripted player uses the roll | Wave F roll | Wave G roll |
+|---|---|---|
+| **never rolls at all (the control arm)** | **463.7 dmg/min, 26 deaths** | **463.7 dmg/min, 26 deaths** |
+| mashes dodge | 181.3, 8 deaths, 9 i-frame dodges / 353 rolls | **170.7, 7, 12 / 400** |
+| rolls on the tell, no reaction lead | 340.8, 18, 13 / 126 | **295.7, 16, 14 / 124** |
+| rolls on the tell, 6-tick lead | 449.2, 24, 0 / 89 | **427.3, 24, 5 / 94** |
+| rolls on the tell, 12-tick lead | 484.5, 27, 2 / 26 | 484.5, 27, 2 / 26 |
+
+The control arm is **bit-identical across the pair**, which is what makes the pair readable at all: a player who
+never rolls and never spends stamina cannot be touched by anything in this lane, so if that row had moved the rows
+below it would mean nothing. It has moved a great deal *between* other runs — 580.7 in Wave F's record, 545.5 at
+21:41, 463.7 at 21:43 — and that is lane G2 changing the boss, carried as **R-067**.
+
+Read the rows with the fixture's own caveat: its player never walks, never guards and never attacks, so the i-frame
+column is small even now (14 i-frame dodges across 124 rolls) and most of the variance is still escape distance.
+What the column does show is the window doing work — 0 → 5 at a 6-tick lead, 13 → 14 at none, 9 → 12 mashing. The
+spam row also conflates the window with the cheaper bar (353 → 400 rolls), and this lane changed both, so it cannot
+separate them. The 12-tick-lead row is identical in both arms because at that lead the roll is over before the
+contact either way.
+
+### 2.2 Which branches the roll can answer
+
+Measured from the branch assets, with a roll that opens its i-frames at tick 6, holds them 18 ticks and commits for
+37. A branch is "answerable" when every damage event is either inside a feasible roll or is a sweep the 2.58 m of
+travel is meant to carry you clear of.
+
+| branch | damage events | answered by |
+|---|---|---|
+| `p1.bell_jaw_snap`, `p1.foreclaw_rake` | 1 | one roll |
+| `p1.rake_bite_delay` | 2 (33, 74) | two rolls; the rake step was **−2** and is now **+3** |
+| `p1.collar_toll` | 2 (37, 68) | two rolls, input slack **4 ticks → 9** |
+| `p1.chain_pounce` | 1 | one roll |
+| `p1.shoulder_rush`, `p1.dragging_circle` | 1 each, 65 t and 93 t | travel (spatial by design) |
+| `p2.twin_pounce` | 2 (71, 158) | two rolls, 80 ticks apart |
+| `p2.first_toll_frenzy` | 4 | three rolls + travel for the 64-tick rush |
+| `p2.chain_reversal` | 2, 93 t and 60 t | travel, both |
+| **`p2.broken_toll`** | **3 (37, 50, 73)** | **two rolls for the rings; the middle step is 12 shard lanes you stand between, not a third roll.** Three events inside a 40-tick span cannot all be rolled at any window width, because the roll commits for 37. Stated rather than fixed — **R-065**. |
+
+No branch is left without an answer.
+
+### 2a. Stamina economy — Wave G (G-3)
+
+Joel: *"i hit him a bit, and then suddenly im dying"*. Stated as arithmetic: at the fight's own cadence the bar could
+not fund two rolls and two hits per boss cycle, which is what playing the fight correctly costs.
+
+**The defect was an identity nobody wrote down.** `regenDelaySeconds` 0.62 s is bit-identical to
+`dodgeDurationSeconds` 0.62 s and to `dodgeLateCancelSeconds` 0.62 s, and the delay is armed at action *acceptance*
+(spec §12.4). So the block expired on **exactly** the tick the next roll became legal: a chained roll regenerated on
+**zero** ticks, forever, by construction. The delay is now **0.25 s (15 ticks)** — under every action-to-action
+interval the kit can produce (the roll's 37-tick cadence, `vigil.light1`'s 20-tick `comboStart`), which is what stops
+it being a permanent blackout. No special-case re-arm rule was added: the rule only misbehaved as a consequence of
+the magnitude, and two mechanisms governing one thing is how this kind of defect gets made.
+
+**The delay alone cannot fix it, and that is worth stating plainly because it corrects the brief.** At 30/s a
+171-tick cycle supplies at most 85.5 stamina *with no block at all*, against a 73-stamina load. The entire delay
+budget for a net-zero cycle is 25 ticks across four spends. There is no arming rule that fits 4 × 37 into 25. The
+**rate** is therefore the binding constraint, and it went **30/s → 40/s**. Guarded regen stays at 10/s: the spec
+authored two absolute numbers rather than a ratio, and its intent ("guarding barely regenerates") is preserved.
+
+**The roll's cost did not move.** 22 is what makes the roll a commitment, and lowering it until the arithmetic works
+is the thing THE_DANCE_SPEC's brief forbids. Neither did the exhaustion consequence (×0.55 move speed, Wave F).
+
+Net per boss cycle, measured on the real `PlayerResources` at the **tightest legal** placement of the load — roll at
+tick 0, roll at +37 (`dodgeLateCancelTick`), light1 at +74 (when the second roll releases control), light2 at +20
+from it (`vigil.light1 comboStart`) — so no real placement of the same load is worse:
+
+| per boss cycle | phase 1 (171 t) | phase 2 (197 t) |
+|---|---|---|
+| 1 roll + 2 lights — Wave F → **Wave G** | −12.5 → **+33.0** | +0.5 → **+50.3** |
+| **2 rolls + 2 lights** — Wave F → **Wave G** | **−53.0 → +1.0** | **−40.0 → +18.3** |
+
+Phase one at the two-roll load is **deliberately break-even, not comfortable**: +1.0 stamina a cycle is the line the
+spec named and nothing more. Lane G2's rest beat lengthens the cycle and makes every row above strictly better.
+
+A full bar funded **one** phase-one cycle of the two-roll load on the Wave F numbers and funds it **indefinitely**
+now (`CyclesToEmpty`, same fixture). Note that one cycle is harsher than the audit's "empty in about 14 seconds":
+the audit modelled the four spends as one clustered 37-tick block, and two rolls cannot be closer than 37 ticks
+apart, so the spends are spread and their blocks overlap far less than that. The pessimistic model is the one used
+here, and it is stated rather than reconciled away.
+
+**The cost of the fix, stated rather than buried:** consecutive rolls a full bar buys with nothing else spent goes
+from **5 to 12**. Mashing dodge is cheaper than it was. What still bounds it is the shape R-054 fixed and this lane
+did not touch — a chained roll covers 0.91× of a run and commits for 37 ticks, so spam is never a superior escape —
+and `ChainRollingStillDrainsTheBar` pins that a chained roll never refunds what it costs. If spam reads as too cheap
+at the keyboard the knob is `dodgeStamina` (22), and it is **R-066**.
+
+The cycle lengths (171 t, 197 t) are the Wave G audit's measurement of the fight's cadence (21 branches/min in phase
+one, 18.3 in phase two; THE_DANCE_SPEC §2–§3), not something derived from the branch table.
 
 ## 3. Guard and perfect guard (§12.5–12.6)
 
@@ -280,6 +429,138 @@ Attack tables for Avel, Behemoth, Orra/Pell, Veyr, and Odran are transcribed int
 `Docs/ATTACK_CATALOG.md` when each boss enters production (Wave C); the spec sections are the
 source until then.
 
+### 7.3 The punish ladder — Wave G, lane G2 (2026-09-21)
+
+Joel, after three builds: *"every battle feels like a dance, with clear opening, and clear points to not
+attack… I dont feel a push and pull with Morrowfang right now, i hit him a bit, and then suddenly im dying"*.
+
+The Wave G audit measured the shape of that complaint. **77% of every minute was already safe, diced into 21
+nearly identical gaps of about 2.19 s.** Recoveries spanned 0.58–1.45 s but clustered at 1.00 s, and with a
+0.20 s human reaction a 1.00 s recovery gives **exactly one hit, on every weapon, at every range, every time**.
+`PunishClass` was authored on every branch and **read by nothing on the pacing path**. A punish that never
+varies teaches the player nothing, and that is the missing push and pull.
+
+**What moved: neutral gaps, cooldown arming, and reposition behaviour. Nothing else.** No damage, no Break
+threshold, no stamina cost, no authored recovery and no distance band changed. R-032's pin
+(`Punish_WindowsAreShorterThanTheModelAssumed`) still re-derives the fight's recovery ceiling from the attack
+table on every run, and it still reads 1.35 s.
+
+#### The player costs the ladder is derived from
+
+Read out of `Data/Weapons/attacks.json` at 60 Hz, with one 0.20 s (12 tick) reaction added, and measured to
+the first tick a **Dodge cancel** is allowed — "landed **and** out", not "started". `MorrowfangPunishLadderTests`
+re-parses the same file on every run, so lane G3's reshaping of the weapons cannot leave this table quietly false.
+
+| player action (landed and free) | Vigil Blade | Grave Maul | Thorn Glaive |
+|---|---|---|---|
+| one light | **36 t (0.600 s)** | 49 t (0.817) | 35 t (0.580) |
+| two lights | **59 t (0.983)** | 82 t (1.367) | 58 t (0.967) |
+| one heavy | **62 t (1.033)** | 76 t (1.267) | 62 t (1.040) |
+| three lights | **89 t (1.483)** | — | 88 t (1.467) |
+| charged, minimum charge | **90 t (1.500)** | 108 t (1.800) | — |
+| charged, full | **129 t (2.150)** | — | — |
+
+The **reference weapon is the Vigil Blade**: it is the starting weapon, the one `CombatLabRig` builds by
+default, and the one §7's "competent clear" model is written against. The Maul buying one fewer hit per window
+is the Maul's identity (§6.5), not a defect in the ladder.
+
+#### The ladder
+
+Total opening = the branch's own terminal recovery **R** + the neutral gap **G** the punish class owes.
+`BossPacing.NeutralGapTicksFor` is the only reader.
+
+| class | G | derivation | branches | total opening |
+|---|---|---|---|---|
+| Light | **12 t (0.20 s)** | derived range [1, 23] t — must fit one light (36 t) and must **not** fit two (59 t). **Chosen 12**: one reaction quantum. | `bell_jaw_snap`, `dragging_circle` | 47–57 t (0.78–0.95 s) |
+| Medium | **24 t (0.40 s)** | derived range [13, 39] t — must fit two lights (59 t) **or** a heavy (62 t), and must not fit three (89 t). **Chosen 24**: two reaction quanta. | `rake_bite_delay`, `foreclaw_rake`, `chain_reversal` | 73–78 t (1.22–1.30 s) |
+| Heavy | **42 t (0.70 s)** | derived floor ≥ 26 t (three Vigil lights against the shortest Heavy recovery). **Chosen 42** so the step up from Medium is the ladder's largest, which is right for the class that means *now, go*. | `shoulder_rush`, `chain_pounce`, `collar_toll`, `broken_toll`, `twin_pounce` | 105–123 t (1.75–2.05 s) |
+| Major | **60 t (1.00 s)** | derived floor ≥ 54 t — the one window in the fight that fits a **fully charged** heavy (129 t) with a reaction quantum of slack. **Chosen 60**: the next round second above the floor. | `first_toll_frenzy` | 147 t (2.45 s) |
+
+**Two of the four magnitudes are choices inside a derived range (Heavy 42, Major 60); two are pinned to the
+reaction quantum (Light 12, Medium 24).** The boundaries — what each class fits and what it refuses — are all
+derived and all asserted.
+
+The classes **do not overlap** and each is at least **one reaction quantum** clear of the next, so a player a
+full reaction late on the longer class still has more window than the shorter class ever offers. They are
+deliberately *not* two quanta apart everywhere: Light spans 47–57 t and Medium starts at 73 t, a 16-tick gap
+that cannot be widened without a Light window fitting two lights, which is the boundary the class exists to
+draw. The bar moved rather than the numbers.
+
+#### Cooldown arming point — a defect, not a tuning change
+
+A4 §5's cooldown column says the cooldown starts when the branch is committed, and taken literally that made a
+branch's own duration eat its own cooldown. `foreclaw_rake` runs 1.65 s against a 2.0 s cooldown, so **0.35 s
+of lockout survived the branch**; `bell_jaw_snap` kept 0.48 s of 1.6 s. Every authored cooldown was therefore
+roughly the number the table says **minus the length of the attack it governs** — which is why a melee player
+saw the same two branches trade places for a whole fight. The cooldown is now re-armed from the tick the branch
+**ends** (`BranchPool.ArmCooldownFrom`). **No authored cooldown moved; the clock they run on did.**
+`BranchPool.LastUsedTick` deliberately stays the commit tick, because that is what the culmination repeat rule
+and the audit replay mean by "last used".
+
+#### The rest beat
+
+Nothing in the framework could decide to give the player a beat: one construct made space (the flat 0.35 s
+neutral gap) and everything else removed it — anti-idle weighting ×2.5, cooldowns relaxed by half, a hard stop
+that *forces* the idle breaker after 3.9 s, and a `Reposition` that re-decided every tick with no gap at all.
+
+| value | number | derivation |
+|---|---|---|
+| `restAfterConsecutiveBranches` | **3** | derived from the anti-repeat structure: the phase-wide no-consecutive groups guarantee no group fires twice in a row, so three branches is the shortest run that can contain a full alternation (A, B, A). The rest lands the first moment the player has seen the pattern come back round. |
+| `restBeatSeconds` | **1.20 s** | derived: the Mourning Phial takes 1.15 s to drink (§4), so the rest is exactly the window a heal fits inside. That makes it a beat the player can **spend**, not a pause they watch. |
+
+The beat uses `RepositionGoal.Circle`, which existed in the enum and which Morrowfang never requested. A hound
+circling is the readable form of "deciding": the distance holds, the bearing swings, and the next attack
+therefore arrives from a different side. The motor moves it at its own `MoveSpeed` — **no new speed constant** —
+and alternates the sweep direction on each entry to `Circle`.
+
+**Why this is not the aggression weighting `BossBrain`'s header refused.** That header declined camera- or
+lock-aware weighting because anything that lowers pressure in response to something the player controls is an
+off switch the player holds. The rest reads exactly one input, `BossStateMachine.BranchesSinceRest` — a count of
+branches *this boss* has committed, the same kind of fact as `LastBranchIndex`, which selection has always read.
+It reads nothing about the player at all, so there is no input to manipulate; it cannot be farmed, because
+"causing" a rest costs three of the boss's attacks, which is the fight and not an exploit; and it is bounded and
+periodic rather than reactive, so it cannot be held open. A Break or Impact cancel does **not** count toward it:
+the boss being knocked out of an attack is already the player's beat.
+
+#### Measured
+
+`MorrowfangDanceTests` publishes the gap histogram **before and after**, both arms in one process, on the same
+seeds, at the same separations, against the same passive player. The before-arm is the Wave F pacing
+reconstructed as data (one flat 0.35 s gap for every class, no rest, cooldowns at the commit tick), because a
+before/after with no control arm is a claim rather than a measurement. A "gap" is every tick on which the boss
+could not hurt the player — no step active **and** no ring or shard lane still crossing the floor.
+
+| | before (Wave F pacing) | after (Wave G) |
+|---|---|---|
+| openings between branches | n 340 | n 238 |
+|  median | 1.617 s | 1.750 s |
+|  **interquartile range** | **0.167 s** | **1.200 s** |
+|  longest | 2.267 s | 3.817 s |
+| modal 0.25 s bucket holds | 37.2% | 25.4% |
+| distinct 0.25 s buckets | 7 | 12 |
+| distinct branch transitions | 23 | 32 |
+| two commonest transitions together | 57.0% | **25.6%** |
+| branches frozen inside 2.0 m | 76% | **19.7%** |
+| the three melee branches' share | 87.2% | 57.3% |
+| branches committed per minute | 28.5 | 19.9 |
+| Recover: mean / longest / ≥ 1.5 s | 0.76 s / 1.35 s / 0 of 344 | 0.87 s / 1.35 s / 0 of 242 |
+
+**The middle half of every opening used to span a tenth of a second.** That is the defect Joel felt, stated as
+a number, and it is the one that moved: IQR **×7.2** while the median moved 0.13 s. The mean rose 1.459 → 1.881 s
+because the distribution grew a tail, not because the fight slowed down in the middle.
+
+**Consequences that were not targeted, and are recorded as risks.** The boss commits 30% fewer branches a
+minute, and `MorrowfangDamageProfileTests` (12 runs × 90 s, passive player) falls **580.7 → 454.7 damage per
+minute and 99 → 75 deaths over the same 12 × 90 s** — with no damage, Break or stamina value touched.
+(Mean time to death in this run was 11.5–14.5 s per configuration; Wave F's per-configuration figure was not
+recorded, so only the two aggregate numbers above are a comparison.)
+That is also the cause R-067 could not name. The share of each minute on which the boss *could* hurt you rose
+17.3% → 22.9%, because the branches it now reaches for are the long ones (the 1.55 s arc, the rings that
+outlive their step). Fewer, bigger, more varied. See R-071, R-072, R-073.
+
+**The combined effect of this lane and lane G3's roll and stamina reshaping is unmeasured until integration.**
+
+
 ## 8. Modes (§15.11)
 
 | Mode | Incoming damage | Boss Break recovery | Other |
@@ -298,6 +579,10 @@ Practice Phase: standardized resources; separate records; no clear credit; resta
 | 2026-09-20 | `morrowfang.p1.collar_toll` selection distance band | 3.5–12.0 m → 3.5–8.5 m | D-7. The ring IS the reach and A4 §5.1 authors it at 9 m/s to a maximum radius of 8.5 m, so at 12 m the hound planted, tolled twice and the ring stopped 3.5 m short: 0 HitRequests at the band maximum (`MorrowfangBranchReachTests`, 2026-09-20). 12.0 was a proposed value (`Docs/ATTACK_CATALOG.md` marks it `p`), not spec-pinned. Re-banded to the distance the attack covers rather than widening the ring past its authored radius. Broken Toll keeps 12.0 m because its shard lanes reach it (measured: 1 request, 12 damage, at 12.00 m). | D-7 lane; root to ratify |
 | 2026-09-21 | Dodge travel distance | 3.35 m → 2.58 m | Wave F, F-4. Rolling outran running by 49% indefinitely (6.93 m/s sustained vs 4.65 m/s) while invulnerable ~45% of the time. 2.58 = 0.90 × 4.65 × the authored 37-tick clip; the 0.90 margin is chosen, the rest is derived from `Art/Generated/Player/clips.json`. Measured after: 4.16 m/s = 0.91× the run (Maul 0.85×, Glaive 0.95×), `PlayerRollShapeTests.ChainRollingDoesNotOutrunRunning`, TestResults/EditMode/20260920-233326. | F4 lane; root to ratify |
 | 2026-09-21 | Dodge late recovery cancel | 0.49 s (tick 29) → 0.62 s (tick 37) | Wave F, F-4. `CancelMask.All` opened at the exact tick travel ended, so the roll's authored 29→37 settle was eight ticks the state machine discarded and a roll could be cancelled into another roll. The cancel is now the clip's own end; the dodge attack still opens at tick 23 where the i-frames end (spec §13.2 "no overlap"). Vulnerable committed tail 6 ticks → 14. | F4 lane; root to ratify |
+| 2026-09-21 | Boss neutral gap after a branch | one flat 0.35 s for every branch → a `PunishClass` ladder: Light 0.20, Medium 0.40, Heavy 0.70, Major 1.00 s | Wave G, G2. `PunishClass` was authored on all 11 branches and read by nothing on the pacing path, so every opening was recovery + 0.35 s and a 0.20 s reaction bought exactly one hit every time. Derived from `attacks.json` (one Vigil light costs 36 t landed-and-out, two 59 t, three 89 t, a Maul heavy 76 t, a full charge 129 t); see §7.3 for which magnitudes are derived and which chosen. **No recovery, damage, Break or stamina value moved** — the gap is not animation. `MorrowfangPunishLadderTests`, `MorrowfangDanceTests`. | G2 lane; root to ratify |
+| 2026-09-21 | Branch cooldown arming point | commit tick → the tick the branch ends | Wave G, G2. A branch's own duration ate its own cooldown: `foreclaw_rake`'s 2.0 s had 0.35 s left when the branch ended, `bell_jaw_snap`'s 1.6 s had 0.48 s, so at melee range nothing was ever really locked out and the same two branches alternated. **No authored cooldown number moved.** `BranchPool.ArmCooldownFrom`; control arm `cooldownArmsAtRecoveryEnd`. | G2 lane; root to ratify |
+| 2026-09-21 | Boss rest beat | did not exist → one 1.20 s circling beat after every 3 committed branches | Wave G, G2. Nothing in the framework could choose to give the player a beat. 3 is derived from the no-consecutive group structure (the shortest run containing a full A-B-A alternation); 1.20 s is derived from the Mourning Phial's 1.15 s, so the rest is a window a heal fits in. Boss-side history only — it reads no player state, which is why it is not the aggression weighting `BossBrain`'s header refused. | G2 lane; root to ratify |
+| 2026-09-21 | `RepositionGoal.Circle` behaviour | a bare tangent step that nothing requested → holds a radius, alternates direction, and with no distance named holds `BossMotor.PreferredBandMin/Max` (2.5–4.0 m) | Wave G, G2. The band was already documented as "where the boss RESTS when nothing else is asked of it" and nothing ever rested in it: every melee lunge walks the hound forward (rake 0.9 m, snap 0.55 m) and no goal walked it back, so **76% of branches froze inside 2.0 m** where only three of seven Phase One branches are legal. The rest beat is the one moment nothing else is asked of the motor. **No authored band or attack range moved** — measured after: inside 2.0 m 76 → 19.7%, the two commonest transitions 57.0 → 25.6%. `BossGateAndRepositionTests.Circle_*`, `MorrowfangDanceTests`. | G2 lane; root to ratify |
 | 2026-09-21 | Dodge travel curve (`dodgeEaseExponent`) | dead field → 2 | Wave F, F-7. The field was serialized, exposed and read by nothing because `MotionSpec.Progress` hard-coded smoothstep. Wired: travel inside the authored i-frame window 61.0% → 71.8%. Every other authored move passes no exponent and is bit-for-bit unchanged. | F4 lane; root to ratify |
 | 2026-09-21 | Weapon move speed / dodge distance | 0.96 / 1.03 and 0.94 / 1.05 → 0.88 / 1.08 and 0.82 / 1.12 | Wave F, F-3 motion half. ±3.5% and ±5% is below the perception threshold for a speed difference; signs and identities unchanged. **Chosen, not derived.** The move multiplier now also scales an attack's authored lunge, which it never did. | F4 lane; root to ratify |
 | 2026-09-21 | Exhausted move speed scale | (nothing) → 0.55 | Wave F, F-4. Exhaustion had no physical consequence: `IsExhausted` was read by two tests and nothing else. 0.55 reuses the authored `guardMoveSpeedScale` rather than inventing a figure. Measured: 4.65 → 2.56 m/s. **Chosen.** | F4 lane; root to ratify |
@@ -305,3 +590,7 @@ Practice Phase: standardized resources; separate records; no clear credit; resta
 | 2026-09-20 | Morrowfang boss hit geometry | one 2.55 m frontal capsule for every attack → six per-attack synthesized placeholder volumes, two of which outlive their step | D-7. §7.2 above. Placeholder in both states; no damage, guard-pressure, Break or recovery number moved. | D-7 lane; root to ratify |
 | 2026-09-21 | Morrowfang impact: knockback, hit-stop, camera impulse, impulse category | one flat pair for all 20 steps (0.55 m over 0.18 s, hit-stop 0.05/0.09, impulse 0.20/0.38 clamped to 0.20) -> derived per step: knockback 0.18-0.80 m over 0.10/0.28/0.57 s, hit-stop 0.04-0.09 s, impulse 0.12-0.38 in its own cap band | Wave F, F-5. `Bellwrought.Combat.ImpactProfile` interpolates each step's values along ONE authored axis, its own `guardPressure` (10-52 across the kit), between anchors that are all numbers this project already authored: 0.18 m = the smallest `PostContactSlideMetres` in the kit; 0.80 m = the root travel `hurt_knockdown` authors by the tick the body is fully down (`unfinished_anim.py` key 34); 0.04 s = the player's own lightest landed-hit hit-stop (`vigil.light1`); 0.09 s, 0.20 and 0.38 = the flat values Morrowfang already shipped, which are therefore CEILINGS that do not move. Push durations are the tick each reaction clip stops absorbing the blow (6 / 17 / 34). **No damage, guard-pressure, Break, stamina, i-frame, active-window or timing value moved.** Measured restraint: kit-wide hit-stop 1.20 s -> 1.24 s (ceiling unchanged at 0.09, largest single rise 0.01 s), camera impulse quieter on 15 of 20 steps and louder on 5. `MorrowfangImpactProfileTests`, `ImpactProfileTests`, `HitReactionTests` (EditMode 20260920-233644, 134/134). | F3 lane; root to ratify |
 | 2026-09-21 | Morrowfang damage profile (passive-player ceiling) | 559.9 -> 580.7 damage/min, 96 -> 99 deaths over the same 12 runs x 90 s and the same seeds | Wave F, F-5/F-6, measured because R-051 asks for it. The cause is the knockdown, not the knockback: `ReactionKind.Knockdown` is now reachable for InterruptClass.Heavy + DamageClass.High (the two rushes and the three pounces, 9.4% of landed hits), replacing a 37-tick stagger with 96 ticks. The per-step table shows both halves of the mechanism - pounces land LESS (29 -> 12 hits, the push moves the player out of the landing radius) and close hits land MORE (bell_jaw_snap 189 -> 229, foreclaw_rake 138 -> 164). **Not isolated:** lanes F1 and F4 were changing the same working tree between the two runs, so +3.7% is an upper bound on what F3 did. Recorded as R-059, NOT tuned. `MorrowfangDamageProfileTests`, TestResults/PlayMode 20260920-230948 (before) and 20260920-234745 (after). | F3 lane; root to ratify |
+| 2026-09-21 | Dodge invulnerability window | 0.17–0.39 s (ticks [10, 23), 13 t) → **0.10–0.40 s (ticks [6, 24), 18 t)** | Wave G, G-3. `foreclaw_rake`'s active window is 15 ticks, so no roll start covered it and four of Morrowfang's twenty steps had margin −2 — the mechanical reason "the rolls dont dodge anything". 18 = 48% of the authored 37-tick clip, the fraction DS3's mid-roll spends invulnerable (THE_DANCE_SPEC §1); the PLACEMENT is the clip's own: tick 6 is `dodge_clip`'s "crouch + push" key and tick 26 its landing key, so the window now starts and stops where the silhouette does, which is §6's readability fix with no cue added. **The clip, the 2.58 m of travel, the 37-tick commitment and the 22 stamina did not move.** Timing margins: 9 of 20 steps negative → 5 (all five are 60–93-tick sweeps answered by travel, not by a window). `PlayerRollAnswersTheFightTests`, TestResults/EditMode/20260921-213959. | G3 lane; root to ratify |
+| 2026-09-21 | Dodge attack earliest | 0.39 s (tick 23) → 0.40 s (tick 24) | Wave G, G-3. Not a retune: the authored rule is "where the i-frames end" (spec §13.2 "no overlap", enforced by `AttackValidator`), so it follows the window. `ScriptedInputSource.DodgeProgressAtDodgeAttack` 0.92814 → 0.95181 with it. | G3 lane; root to ratify |
+| 2026-09-21 | Stamina regen delay | 0.62 s (37 t) → **0.25 s (15 t)** | Wave G, G-3. 0.62 was bit-identical to `dodgeDurationSeconds` and `dodgeLateCancelSeconds`, and the delay is armed at acceptance (spec §12.4), so it expired on the exact tick the next roll became legal: a chained roll regenerated on ZERO ticks, forever, by construction. 0.25 s sits under every action-to-action interval the kit can produce (the roll's 37-tick cadence, `vigil.light1`'s 20-tick `comboStart`). **Chosen** on the 0.10 s grid §22's Resonances already use. No special-case re-arm rule was added; the rule only misbehaved because of the magnitude. | G3 lane; root to ratify |
+| 2026-09-21 | Stamina regen rate | 30/s → **40/s** (guarded 10/s unchanged) | Wave G, G-3, and this row corrects the brief's premise. The delay alone CANNOT fix the economy: at 30/s a 171-tick cycle supplies at most 85.5 stamina with no block at all, against a 73-stamina load, so the whole delay budget for a net-zero cycle is 25 ticks across four spends and no arming rule fits 4 × 37 into 25. The rate is the binding constraint. **Chosen**; the floor is derived (35.6/s is break-even at a 15-tick delay) and 40 was taken as the next round value above it. Measured: two rolls + two lights per phase-one cycle −53.0 → +1.0; a full bar funded 1 cycle of that load and now funds it indefinitely. The cost is that a full bar buys 12 consecutive rolls instead of 5 — see R-066. The roll's 22 stamina was deliberately NOT lowered. `PlayerRollAnswersTheFightTests.TheBarSurvivesTwoRollsAndTwoHitsPerBossCycle`, TestResults/EditMode/20260921-213959. | G3 lane; root to ratify |

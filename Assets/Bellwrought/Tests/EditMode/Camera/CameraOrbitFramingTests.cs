@@ -134,9 +134,11 @@ namespace Bellwrought.Tests.EditMode.Camera
                     {
                         PlayerRoot = player, PivotHeight = p.pivotHeightMetres, LookHeightOffset = p.lookHeightOffsetMetres,
                         Radius = p.distance, YawDegrees = yaw, PitchDegrees = p.restPitchDegrees,
-                        GroundY = 0f, GroundClearance = p.groundClearanceMetres
+                        GroundY = 0f, GroundClearance = p.groundClearanceMetres,
+                        ShoulderMetres = p.shoulderMetres, CompositionRaiseMetres = p.compositionRaiseMetres
                     };
-                    r.AimOverride = CameraOrbitSolver.LockAimPoint(player, p.pivotHeightMetres, lockPoint, p.lockMidBias);
+                    r.AimOverride = CameraOrbitSolver.LockAimPoint(player, p.pivotHeightMetres, lockPoint,
+                                                                   p.lockMidBias, p.lockAimMaxAheadMetres, yaw);
                     r.HasAimOverride = true;
                     CameraPose pose = CameraProjection.ToPose(CameraOrbitSolver.Solve(in r), p.fieldOfView, CameraFrameMath.SafeAspect);
 
@@ -167,9 +169,11 @@ namespace Bellwrought.Tests.EditMode.Camera
                 {
                     PlayerRoot = player, PivotHeight = p.pivotHeightMetres, LookHeightOffset = p.lookHeightOffsetMetres,
                     Radius = p.distance, YawDegrees = 0f, PitchDegrees = p.restPitchDegrees,
-                    GroundY = 0f, GroundClearance = p.groundClearanceMetres
+                    GroundY = 0f, GroundClearance = p.groundClearanceMetres,
+                    ShoulderMetres = p.shoulderMetres, CompositionRaiseMetres = p.compositionRaiseMetres
                 };
-                r.AimOverride = CameraOrbitSolver.LockAimPoint(player, p.pivotHeightMetres, lockPoint, p.lockMidBias);
+                r.AimOverride = CameraOrbitSolver.LockAimPoint(player, p.pivotHeightMetres, lockPoint,
+                                                               p.lockMidBias, p.lockAimMaxAheadMetres, 0f);
                 r.HasAimOverride = true;
                 CameraPose pose = CameraProjection.ToPose(CameraOrbitSolver.Solve(in r), p.fieldOfView, CameraFrameMath.SafeAspect);
 
@@ -199,15 +203,21 @@ namespace Bellwrought.Tests.EditMode.Camera
             // not a camera one — a 4.3 m camera that lifted the player clear of it would be looking at their knees.
             Assert.AreEqual(0f, worstTopPixels, 1f,
                 "the target never crowds the name/health strip at this pose (it did at 17 m: cycle 1, defects 8/11)");
-            // PINNED MEASUREMENT, not a threshold anyone invented. The worst case is the longest lock: at 14 m the aim
-            // point is 7 m ahead of the player, so the target is centred and the player sits low — which is what a lock
-            // camera looks like at range, and is the composition the aim override exists to produce. 60 rows of a
-            // 144-row bottom reservation, with the player horizontally centred and the Toll/weapon cluster in the
-            // corners. Whether the HUD moves is E5's call and Joel's; the camera's guarantee is the assertion above,
-            // that both actors are fully on screen.
-            Assert.AreEqual(60.4f, worstBottomPixels, 8f,
+            // PINNED MEASUREMENT, not a threshold anyone invented, and RE-MEASURED BY WAVE G. Wave E pinned 60.4 rows:
+            // at 14 m the aim point sat 7 m ahead of the player, which pitched the frame down onto the gap between the
+            // two actors and dragged the player's feet into the bottom reservation. G1 caps the aim at
+            // lockAimMaxAheadMetres, so the long lock stops chasing the midpoint and the same worst case now measures
+            // 34.2 rows of the 151-row bottom band. The composition change (a 1.3 m shoulder and a 16-degree lock
+            // pitch) does not move this number — the shoulder is horizontal and the pitch is paid back by the tilt —
+            // so the improvement is the cap's alone.
+            //
+            // D-025 moved the bottom cluster from bottom-CENTRE to bottom-LEFT, and the Wave G shoulder puts the player
+            // on the RIGHT, so the overlap this number measures is now with a band the HUD has largely vacated. It is
+            // still pinned rather than deleted, because it is the cheapest detector of the pose drifting.
+            Assert.AreEqual(34.2f, worstBottomPixels, 6f,
                 "the player's feet sit " + worstBottomPixels.ToString("0.0") + " rows into the bottom HUD reservation "
-                + "(worst at " + worstBottomAt + " m separation). If this moved, the pose or the HUD moved with it.");
+                + "(worst at " + worstBottomAt + " m separation; Wave E measured 60.4). If this moved, the pose or the "
+                + "HUD moved with it.");
         }
 
         [Test]

@@ -310,7 +310,11 @@ MonoBehaviour:
     aimLeadFraction: 0.03
     lockYawWeight: 0
     lockTrackSeconds: 0.12
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.55
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 1
     allowZoom: 1
     collision: 1
@@ -335,7 +339,11 @@ MonoBehaviour:
     aimLeadFraction: 0
     lockYawWeight: 1
     lockTrackSeconds: 0.5
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.65
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 0
     allowZoom: 0
     collision: 1
@@ -360,7 +368,11 @@ MonoBehaviour:
     aimLeadFraction: 0.04
     lockYawWeight: 0
     lockTrackSeconds: 0.12
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.55
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 1
     allowZoom: 0
     collision: 1
@@ -385,7 +397,11 @@ MonoBehaviour:
     aimLeadFraction: 0.03
     lockYawWeight: 0.35
     lockTrackSeconds: 0.12
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.55
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 1
     allowZoom: 0
     collision: 1
@@ -403,14 +419,18 @@ MonoBehaviour:
     pivotHeightMetres: 1.55
     lookHeightOffsetMetres: 0.25
     groundClearanceMetres: 0.4
-    restPitchDegrees: 10
+    restPitchDegrees: 16
     pitchMinDegrees: -20
     pitchMaxDegrees: 58
     followSeconds: 0.06
     aimLeadFraction: 0
     lockYawWeight: 1
     lockTrackSeconds: 0.12
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.55
+    lockAimMaxAheadMetres: 2.5
+    shoulderMetres: 1.3
+    compositionRaiseMetres: 0
     playerControlled: 1
     allowZoom: 0
     collision: 1
@@ -435,7 +455,11 @@ MonoBehaviour:
     aimLeadFraction: 0
     lockYawWeight: 1
     lockTrackSeconds: 0.45
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.7
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 0
     allowZoom: 0
     collision: 1
@@ -460,7 +484,11 @@ MonoBehaviour:
     aimLeadFraction: 0
     lockYawWeight: 1
     lockTrackSeconds: 0.1
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.65
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 0
     allowZoom: 0
     collision: 1
@@ -485,7 +513,11 @@ MonoBehaviour:
     aimLeadFraction: 0
     lockYawWeight: 0
     lockTrackSeconds: 0.12
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.55
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 0
     allowZoom: 0
     collision: 1
@@ -510,7 +542,11 @@ MonoBehaviour:
     aimLeadFraction: 0
     lockYawWeight: 0.5
     lockTrackSeconds: 0.6
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.55
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 0
     allowZoom: 0
     collision: 1
@@ -535,7 +571,11 @@ MonoBehaviour:
     aimLeadFraction: 0.03
     lockYawWeight: 0.35
     lockTrackSeconds: 0.12
+    lockMaxTurnDegreesPerSecond: 540
     lockMidBias: 0.55
+    lockAimMaxAheadMetres: 0
+    shoulderMetres: 0
+    compositionRaiseMetres: 0
     playerControlled: 1
     allowZoom: 0
     collision: 1
@@ -697,7 +737,7 @@ MonoBehaviour:
   TransparentLayers:
     serializedVersion: 2
     m_Bits: 0
-  MinimumDistanceFromTarget: 0.7
+  MinimumDistanceFromTarget: 1.6
   AvoidObstacles:
     Enabled: 1
     DistanceLimit: 0
@@ -710,7 +750,7 @@ MonoBehaviour:
     MaximumEffort: 4
     SmoothingTime: 0.1
     Damping: 0.35
-    DampingWhenOccluded: 0
+    DampingWhenOccluded: 0.06
   ShotQualityEvaluation:
     Enabled: 0
     OptimalDistance: 10
@@ -837,7 +877,7 @@ MonoBehaviour:
   TransparentLayers:
     serializedVersion: 2
     m_Bits: 0
-  MinimumDistanceFromTarget: 0.7
+  MinimumDistanceFromTarget: 1.6
   AvoidObstacles:
     Enabled: 1
     DistanceLimit: 0
@@ -850,7 +890,7 @@ MonoBehaviour:
     MaximumEffort: 4
     SmoothingTime: 0.1
     Damping: 0.35
-    DampingWhenOccluded: 0
+    DampingWhenOccluded: 0.06
   ShotQualityEvaluation:
     Enabled: 0
     OptimalDistance: 10
@@ -977,7 +1017,7 @@ MonoBehaviour:
   TransparentLayers:
     serializedVersion: 2
     m_Bits: 0
-  MinimumDistanceFromTarget: 0.7
+  MinimumDistanceFromTarget: 1.6
   AvoidObstacles:
     Enabled: 1
     DistanceLimit: 0
@@ -990,7 +1030,7 @@ MonoBehaviour:
     MaximumEffort: 4
     SmoothingTime: 0.1
     Damping: 0.35
-    DampingWhenOccluded: 0
+    DampingWhenOccluded: 0.06
   ShotQualityEvaluation:
     Enabled: 0
     OptimalDistance: 10

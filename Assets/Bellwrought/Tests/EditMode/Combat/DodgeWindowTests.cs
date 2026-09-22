@@ -1,5 +1,9 @@
-// QA_MATRIX E09 (DodgeWindowTests) + A3 EM_Dodge_*: i-frames are ticks [10, 23) of the dodge (0.17–0.39 s); dodge attack
-// not before tick 23; the 10-tick dodge buffer survives a cancel window opening at press+9 and drops at press+10.
+// QA_MATRIX E09 (DodgeWindowTests) + A3 EM_Dodge_*: i-frames are ticks [6, 24) of the dodge (0.10–0.40 s); dodge attack
+// not before tick 24; the 10-tick dodge buffer survives a cancel window opening at press+9 and drops at press+10.
+//
+// Wave G (lane G3, G-3) widened the window from [10, 23) to [6, 24) - 13 ticks to 18, 35.1% of the clip to 48.6% -
+// because foreclaw_rake's active window is 15 ticks and no roll start could cover it, and because the old window
+// disagreed with the clip's own silhouette at both ends (the authored crouch key is tick 6, the landing key is 26).
 //
 // Wave F (lane F4, F-4) moved the late cancel from tick 29 to tick 37 - the dodge clip's own end - so the authored
 // 29 -> 37 settle is a recovery you cannot act out of rather than eight ticks the state machine discarded, and cut the
@@ -26,10 +30,10 @@ namespace Bellwrought.Tests.EditMode.Combat
         [Test]
         public void EM_Dodge_Boundaries()
         {
-            Assert.AreEqual("hit", ContactAtDodgeLocal(9), "tick 9: before the i-frames");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(10), "tick 10: first i-frame tick");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(22), "tick 22: last i-frame tick");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(23), "tick 23: i-frames over");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(5), "tick 5: before the i-frames");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(6), "tick 6: first i-frame tick (the clip's crouch key)");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(23), "tick 23: last i-frame tick");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(24), "tick 24: i-frames over");
 
             // the recovery is a commitment: nothing is cancelable at tick 36, everything is at 37 (the clip's end)
             using (CombatHarness h = new CombatHarness())
@@ -53,16 +57,16 @@ namespace Bellwrought.Tests.EditMode.Combat
                 h.Step(1);
                 Assert.AreEqual(2, h.Events.CountState(PlayerState.Dodge), "tick 37: the buffered roll fires at the clip's end");
             }
-            // dodge attack not before tick 23
+            // dodge attack not before tick 24 (it follows the i-frame end; spec §13.2 "no overlap")
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                h.Input.Press(PlayerAction.Light, 5 + 20);
-                h.Step(5 + 22);
-                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 22 of the dodge: light still buffered");
+                h.Input.Press(PlayerAction.Light, 5 + 21);
+                h.Step(5 + 23);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 23 of the dodge: light still buffered");
                 Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Light));
                 h.Step(1);
-                Assert.AreEqual(PlayerState.DodgeAttack, h.State.State, "tick 23 of the dodge: Wake Cut");
+                Assert.AreEqual(PlayerState.DodgeAttack, h.State.State, "tick 24 of the dodge: Wake Cut");
                 Assert.AreEqual(1, h.Events.CountState(PlayerState.DodgeAttack));
             }
             // an uninterrupted dodge lasts 37 ticks and travels 2.58 m (Vigil ×1.00) along the move direction

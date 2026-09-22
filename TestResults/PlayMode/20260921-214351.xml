@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.8546184">
+  <test-suite type="TestSuite" id="1290" name="BELLWROUGHT" fullname="BELLWROUGHT" runstate="Runnable" testcasecount="185" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.854618" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1075" name="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" fullname="C:/PFS/projects/bellwrought/Library/ScriptAssemblies/Bellwrought.Tests.PlayMode.Bosses.Morrowfang.dll" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.847263" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="12840" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1076" name="Bellwrought" fullname="Bellwrought" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.846489" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1077" name="Tests" fullname="Bellwrought.Tests" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.845929" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1078" name="PlayMode" fullname="Bellwrought.Tests.PlayMode" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.845390" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestSuite" id="1079" name="Bosses" fullname="Bellwrought.Tests.PlayMode.Bosses" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.844813" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="TestSuite" id="1080" name="Morrowfang" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.844190" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-suite type="TestFixture" id="1073" name="PlayerRollAgainstMorrowfangTests" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.PlayerRollAgainstMorrowfangTests" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.PlayerRollAgainstMorrowfangTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.842978" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+                  <properties>
+                    <property name="Category" value="F2" />
+                    <property name="Category" value="Morrowfang" />
+                    <property name="Category" value="Player" />
+                  </properties>
+                  <test-case id="1074" name="TheRollsNewShapeDoesNotMakeTheFightUnwinnable" fullname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.PlayerRollAgainstMorrowfangTests.TheRollsNewShapeDoesNotMakeTheFightUnwinnable" methodname="TheRollsNewShapeDoesNotMakeTheFightUnwinnable" classname="Bellwrought.Tests.PlayMode.Bosses.Morrowfang.PlayerRollAgainstMorrowfangTests" runstate="Runnable" seed="802837481" result="Passed" start-time="2026-09-22 04:44:09Z" end-time="2026-09-22 04:44:10Z" duration="0.833547" asserts="0">
+                    <properties>
+                      <property name="_JOINTYPE" value="UnityCombinatorial" />
+                      <property name="Timeout" value="1800000" />
+                      <property name="retryIteration" value="0" />
+                      <property name="repeatIteration" value="0" />
+                    </properties>
+                    <output><![CDATA[
+EVIDENCE F-4 a player who actually rolls, against the autonomous Morrowfang, both roll shapes
+
+| shape | policy | stand m | seed | rolls | i-frame dodges | hits | damage | dmg/min | deaths | end sep m |
+|---|---|---|---|---|---|---|---|---|---|---|
+| WaveF | none | 3.25 | 1 | 0 | 0 | 29 | 522 | 522.0 | 5 | 1.99 |
+| WaveF | none | 3.25 | 7 | 0 | 0 | 25 | 464 | 464.0 | 4 | 0.38 |
+| WaveF | none | 3.25 | 23 | 0 | 0 | 22 | 422 | 422.0 | 4 | 3.55 |
+| WaveF | none | 7.00 | 1 | 0 | 0 | 25 | 437 | 437.0 | 4 | 1.69 |
+| WaveF | none | 7.00 | 7 | 0 | 0 | 27 | 500 | 500.0 | 5 | 1.33 |
+| WaveF | none | 7.00 | 23 | 0 | 0 | 25 | 437 | 437.0 | 4 | 3.30 |
+| WaveF | spam | 3.25 | 1 | 67 | 0 | 11 | 200 | 200.0 | 2 | 18.71 |
+| WaveF | spam | 3.25 | 7 | 65 | 2 | 9 | 154 | 154.0 | 1 | 6.09 |
+| WaveF | spam | 3.25 | 23 | 66 | 1 | 10 | 190 | 190.0 | 1 | 5.75 |
+| WaveF | spam | 7.00 | 1 | 68 | 3 | 8 | 154 | 154.0 | 1 | 5.74 |
+| WaveF | spam | 7.00 | 7 | 66 | 4 | 9 | 154 | 154.0 | 1 | 5.78 |
+| WaveF | spam | 7.00 | 23 | 68 | 2 | 9 | 172 | 172.0 | 1 | 5.77 |
+| WaveF | tell+0 | 3.25 | 1 | 21 | 3 | 18 | 332 | 332.0 | 3 | 1.19 |
+| WaveF | tell+0 | 3.25 | 7 | 20 | 2 | 19 | 324 | 324.0 | 3 | 3.12 |
+| WaveF | tell+0 | 3.25 | 23 | 20 | 3 | 13 | 200 | 200.0 | 2 | 2.58 |
+| WaveF | tell+0 | 7.00 | 1 | 20 | 3 | 16 | 270 | 270.0 | 2 | 4.96 |
+| WaveF | tell+0 | 7.00 | 7 | 22 | 1 | 19 | 336 | 336.0 | 3 | 4.03 |
+| WaveF | tell+0 | 7.00 | 23 | 21 | 2 | 18 | 312 | 312.0 | 3 | 7.41 |
+| WaveF | tell+6 | 3.25 | 1 | 16 | 1 | 27 | 449 | 449.0 | 4 | 2.27 |
+| WaveF | tell+6 | 3.25 | 7 | 17 | 0 | 26 | 436 | 436.0 | 4 | 3.66 |
+| WaveF | tell+6 | 3.25 | 23 | 14 | 1 | 28 | 467 | 467.0 | 4 | 1.97 |
+| WaveF | tell+6 | 7.00 | 1 | 16 | 1 | 24 | 400 | 400.0 | 4 | 2.52 |
+| WaveF | tell+6 | 7.00 | 7 | 15 | 1 | 24 | 412 | 412.0 | 4 | 1.67 |
+| WaveF | tell+6 | 7.00 | 23 | 16 | 1 | 24 | 400 | 400.0 | 4 | 6.49 |
+| WaveF | tell+12 | 3.25 | 1 | 4 | 0 | 26 | 437 | 437.0 | 4 | 2.54 |
+| WaveF | tell+12 | 3.25 | 7 | 4 | 0 | 30 | 500 | 500.0 | 5 | 3.29 |
+| WaveF | tell+12 | 3.25 | 23 | 3 | 1 | 32 | 537 | 537.0 | 5 | 1.27 |
+| WaveF | tell+12 | 7.00 | 1 | 8 | 1 | 23 | 400 | 400.0 | 4 | 3.51 |
+| WaveF | tell+12 | 7.00 | 7 | 4 | 0 | 26 | 459 | 459.0 | 4 | 2.57 |
+| WaveF | tell+12 | 7.00 | 23 | 3 | 0 | 33 | 574 | 574.0 | 5 | 1.86 |
+| WaveE | none | 3.25 | 1 | 0 | 0 | 29 | 522 | 522.0 | 5 | 1.99 |
+| WaveE | none | 3.25 | 7 | 0 | 0 | 25 | 464 | 464.0 | 4 | 0.38 |
+| WaveE | none | 3.25 | 23 | 0 | 0 | 22 | 422 | 422.0 | 4 | 3.55 |
+| WaveE | none | 7.00 | 1 | 0 | 0 | 25 | 437 | 437.0 | 4 | 1.69 |
+| WaveE | none | 7.00 | 7 | 0 | 0 | 27 | 500 | 500.0 | 5 | 1.33 |
+| WaveE | none | 7.00 | 23 | 0 | 0 | 25 | 437 | 437.0 | 4 | 3.30 |
+| WaveE | spam | 3.25 | 1 | 64 | 1 | 9 | 154 | 154.0 | 1 | 5.75 |
+| WaveE | spam | 3.25 | 7 | 64 | 5 | 6 | 118 | 118.0 | 1 | 6.60 |
+| WaveE | spam | 3.25 | 23 | 65 | 1 | 10 | 172 | 172.0 | 1 | 5.77 |
+| WaveE | spam | 7.00 | 1 | 64 | 0 | 10 | 172 | 172.0 | 1 | 7.18 |
+| WaveE | spam | 7.00 | 7 | 65 | 2 | 8 | 136 | 136.0 | 1 | 6.76 |
+| WaveE | spam | 7.00 | 23 | 64 | 0 | 8 | 136 | 136.0 | 1 | 6.60 |
+| WaveE | tell+0 | 3.25 | 1 | 19 | 1 | 17 | 280 | 280.0 | 2 | 4.47 |
+| WaveE | tell+0 | 3.25 | 7 | 20 | 1 | 17 | 300 | 300.0 | 3 | 4.42 |
+| WaveE | tell+0 | 3.25 | 23 | 19 | 1 | 15 | 236 | 236.0 | 2 | 7.81 |
+| WaveE | tell+0 | 7.00 | 1 | 18 | 1 | 14 | 258 | 258.0 | 2 | 4.60 |
+| WaveE | tell+0 | 7.00 | 7 | 20 | 1 | 18 | 369 | 369.0 | 3 | 4.79 |
+| WaveE | tell+0 | 7.00 | 23 | 19 | 2 | 12 | 200 | 200.0 | 2 | 3.51 |
+| WaveE | tell+6 | 3.25 | 1 | 15 | 0 | 23 | 412 | 412.0 | 4 | 3.23 |
+| WaveE | tell+6 | 3.25 | 7 | 17 | 0 | 22 | 384 | 384.0 | 3 | 1.92 |
+| WaveE | tell+6 | 3.25 | 23 | 16 | 0 | 22 | 392 | 392.0 | 3 | 1.45 |
+| WaveE | tell+6 | 7.00 | 1 | 17 | 0 | 22 | 386 | 386.0 | 3 | 1.95 |
+| WaveE | tell+6 | 7.00 | 7 | 15 | 0 | 21 | 382 | 382.0 | 3 | 1.66 |
+| WaveE | tell+6 | 7.00 | 23 | 17 | 1 | 20 | 334 | 334.0 | 3 | 3.33 |
+| WaveE | tell+12 | 3.25 | 1 | 4 | 0 | 24 | 400 | 400.0 | 4 | 3.99 |
+| WaveE | tell+12 | 3.25 | 7 | 5 | 0 | 27 | 449 | 449.0 | 4 | 2.55 |
+| WaveE | tell+12 | 3.25 | 23 | 4 | 0 | 27 | 449 | 449.0 | 4 | 2.13 |
+| WaveE | tell+12 | 7.00 | 1 | 8 | 1 | 23 | 400 | 400.0 | 4 | 6.67 |
+| WaveE | tell+12 | 7.00 | 7 | 9 | 1 | 22 | 371 | 371.0 | 3 | 1.69 |
+| WaveE | tell+12 | 7.00 | 23 | 6 | 0 | 25 | 434 | 434.0 | 4 | 0.99 |
+
+| shape / policy | runs | rolls | i-frame dodges | damage | dmg/min | deaths |
+|---|---|---|---|---|---|---|
+| WaveF/none | 6 | 0 | 0 | 2782 | 463.7 | 26 |
+| WaveF/spam | 6 | 400 | 12 | 1024 | 170.7 | 7 |
+| WaveF/tell+0 | 6 | 124 | 14 | 1774 | 295.7 | 16 |
+| WaveF/tell+6 | 6 | 94 | 5 | 2564 | 427.3 | 24 |
+| WaveF/tell+12 | 6 | 26 | 2 | 2907 | 484.5 | 27 |
+| WaveE/none | 6 | 0 | 0 | 2782 | 463.7 | 26 |
+| WaveE/spam | 6 | 386 | 9 | 888 | 148.0 | 6 |
+| WaveE/tell+0 | 6 | 115 | 7 | 1643 | 273.8 | 14 |
+| WaveE/tell+6 | 6 | 97 | 1 | 2290 | 381.7 | 19 |
+| WaveE/tell+12 | 6 | 36 | 2 | 2503 | 417.2 | 23 |
+
+READING:
+  never rolling at all (this tree's own ceiling): 463.7 / 463.7 dmg/min. The two arms must agree here - the roll shape cannot
+  change what happens to a player who never rolls - and any policy row NEAR it is a player the roll is not saving.
+  spam, which used to be free: 148.0 -> 170.7 dmg/min, 6 -> 7 deaths, over 386 -> 400 rolls.
+  on the tell, NO timing (lead 0):  273.8 -> 295.7 dmg/min, over 115 -> 124 rolls (a roll here is one boss commitment answered).
+  on the tell, BEST lead:           273.8 -> 295.7 dmg/min, i-frame dodges 7 -> 14.
+  The PASSIVE ceiling for the same boss on the same tree is MorrowfangDamageProfileTests' own
+  figure; any row near it is a player the roll is not saving, in EITHER arm.
+  CAVEAT, stated rather than buried: the i-frame column is tiny in both arms, so neither arm is
+  really testing the invulnerability window - a fixed script cannot time it. What these rows do
+  compare honestly is how much SPACE each roll shape buys a player who does nothing else.
+
+Saving results to: C:/Users/phoen/AppData/LocalLow/Phoenix Feather Studios/BELLWROUGHT\TestResults.xml
+]]></output>
+                  </test-case>
+                </test-suite>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

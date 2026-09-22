@@ -57,6 +57,22 @@ namespace Bellwrought.Camera
         /// </summary>
         public Vector3 AimOverride;
         public bool HasAimOverride;
+
+        /// <summary>
+        /// WAVE G, defect 4 — the shoulder. Metres the PLAYER'S BODY is pushed sideways in frame: positive puts them
+        /// to the RIGHT (the camera steps to its own left by the same amount). Applied as a pure TRANSLATION of the
+        /// camera with the look direction left alone, which is the only construction that can do this without
+        /// touching the movement frame: rotating the camera would rotate <see cref="OrbitPose.PlanarYawDegrees"/>, and
+        /// the movement stick is rotated by that. A translation leaves the planar yaw bit-identical and separates the
+        /// two actors by PARALLAX, which is exactly what is wanted — the near player moves off centre by s/R and the
+        /// far target by only s/(R+D), so they stop projecting to the same place.
+        /// <para>
+        /// The sign is not arbitrary: D-025 moved the bottom HUD cluster to bottom-LEFT, so the player goes right.
+        /// </para>
+        /// </summary>
+        public float ShoulderMetres;
+        /// <summary>WAVE G. Metres the camera is raised after the orbit solve, again without rotating. Small; the orbit PITCH is the cheap way to raise a camera, because it tilts down as it climbs and keeps the player's feet in frame.</summary>
+        public float CompositionRaiseMetres;
     }
 
     /// <summary>The solved orbit: where the camera is, where it points, and what the solve had to give up.</summary>
@@ -70,11 +86,27 @@ namespace Bellwrought.Camera
         public readonly Vector3 Pivot;
         /// <summary>True when the ground clearance raised the camera, i.e. the player asked to look further up than the floor allows.</summary>
         public readonly bool GroundClamped;
+        /// <summary>
+        /// WAVE G. The composition translation folded into <see cref="Position"/> (shoulder + raise, world space).
+        /// <c>Position - CompositionOffset</c> is the point on the orbit sphere, which is what "the camera is
+        /// <c>distance</c> from the pivot" still means.
+        /// </summary>
+        public readonly Vector3 CompositionOffset;
 
         public OrbitPose(Vector3 position, Quaternion rotation, Vector3 aimPoint, Vector3 pivot, bool groundClamped)
+            : this(position, rotation, aimPoint, pivot, groundClamped, Vector3.zero)
+        {
+        }
+
+        public OrbitPose(Vector3 position, Quaternion rotation, Vector3 aimPoint, Vector3 pivot, bool groundClamped,
+                         Vector3 compositionOffset)
         {
             Position = position; Rotation = rotation; AimPoint = aimPoint; Pivot = pivot; GroundClamped = groundClamped;
+            CompositionOffset = compositionOffset;
         }
+
+        /// <summary>Where the camera would stand with no composition offset — the point on the orbit sphere.</summary>
+        public Vector3 OrbitPosition => Position - CompositionOffset;
 
         /// <summary>Planar yaw of the solved rotation, degrees — the value ICameraFrame.PlanarYawDegrees publishes and the movement stick is rotated by.</summary>
         public float PlanarYawDegrees => CameraFrameMath.PlanarYawDegrees(Rotation);
@@ -109,12 +141,27 @@ namespace Bellwrought.Camera
             }
 
             Vector3 toAim = aim - pos;
-            if (toAim.sqrMagnitude < 1e-6f)
+            Quaternion look = rot;
+            if (toAim.sqrMagnitude >= 1e-6f)
             {
                 // Degenerate (the camera is standing on its own aim point): keep the requested rotation rather than NaN.
-                return new OrbitPose(pos, rot, aim, pivot, clamped);
+                look = Quaternion.LookRotation(toAim, Vector3.up);
             }
-            return new OrbitPose(pos, Quaternion.LookRotation(toAim, Vector3.up), aim, pivot, clamped);
+
+            // WAVE G — the composition offset. Applied LAST and as a translation only, so the rotation above (and with
+            // it the planar yaw the movement stick is rotated by) is the rotation that renders. The lateral axis is the
+            // FLOOR-PROJECTED right of the look direction, so a shoulder never changes the camera's height and a raise
+            // never changes its bearing.
+            Vector3 offset = Vector3.zero;
+            if (Mathf.Abs(r.ShoulderMetres) > 1e-5f)
+            {
+                Vector3 right = look * Vector3.right;
+                right.y = 0f;
+                if (right.sqrMagnitude > 1e-8f) offset -= right.normalized * r.ShoulderMetres;
+            }
+            if (Mathf.Abs(r.CompositionRaiseMetres) > 1e-5f) offset += Vector3.up * r.CompositionRaiseMetres;
+
+            return new OrbitPose(pos + offset, look, aim, pivot, clamped, offset);
         }
 
         /// <summary>World yaw, degrees, of the horizontal bearing from one point to another. 0 when the two are stacked vertically.</summary>
@@ -160,6 +207,43 @@ namespace Bellwrought.Camera
         {
             Vector3 pivot = playerRoot + Vector3.up * pivotHeight;
             return Vector3.Lerp(pivot, targetPoint, Mathf.Clamp01(midBias));
+        }
+
+        /// <summary>
+        /// WAVE G. The lock aim, rebuilt so it obeys <see cref="OrbitRequest.AimOverride"/>'s own rule at every instant
+        /// and stops dragging the player out of the bottom of the frame at long range.
+        /// <para>
+        /// TWO CHANGES, both measured. (1) IT IS BUILT ON <paramref name="cameraYawDegrees"/>, NOT ON THE TARGET'S
+        /// BEARING. The horizontal component of pivot→target is rotated onto the camera's own yaw, so the aim is in the
+        /// vertical plane through the camera and the pivot BY CONSTRUCTION — including during the swing onto a newly
+        /// acquired target, where the two differ. Wave E wrote that the off-axis aim during that swing was "correct
+        /// rather than a defect" because the rendered yaw leads the orbit yaw; it is a defect, because
+        /// <c>ICameraFrame.PlanarYawDegrees</c> publishes the rendered yaw and that rotates the movement stick, so
+        /// pressing lock while holding forward redirected the player by up to 27.5 degrees on one frame. When the yaw
+        /// has arrived this returns exactly what <see cref="LockAimPoint"/> returns.
+        /// (2) THE BIAS IS CAPPED IN METRES. <paramref name="midBias"/> of the way to a target 14 m away is 7 m ahead of
+        /// the player, which pitches the camera down onto the gap and pushes the player's feet 60 rows into the bottom
+        /// HUD band (the Wave E pinned measurement). Aiming at most <paramref name="maxAheadMetres"/> ahead keeps the
+        /// near composition identical and fixes the far one: the target is centred by the YAW at any range, so the aim
+        /// only ever has to buy the vertical.
+        /// </para>
+        /// </summary>
+        public static Vector3 LockAimPoint(Vector3 playerRoot, float pivotHeight, Vector3 targetPoint,
+                                           float midBias, float maxAheadMetres, float cameraYawDegrees)
+        {
+            Vector3 pivot = playerRoot + Vector3.up * pivotHeight;
+            Vector3 delta = targetPoint - pivot;
+            float planar = new Vector2(delta.x, delta.z).magnitude;
+            if (planar < 1e-4f) return Vector3.Lerp(pivot, targetPoint, Mathf.Clamp01(midBias));
+
+            float ahead = planar * Mathf.Clamp01(midBias);
+            if (maxAheadMetres > 0f && ahead > maxAheadMetres) ahead = maxAheadMetres;
+            float bias = ahead / planar;
+
+            float yaw = cameraYawDegrees * Mathf.Deg2Rad;
+            return new Vector3(pivot.x + Mathf.Sin(yaw) * ahead,
+                               pivot.y + delta.y * bias,
+                               pivot.z + Mathf.Cos(yaw) * ahead);
         }
 
         /// <summary>

@@ -117,6 +117,50 @@ Three things the telemetry says, which will shape how it feels:
   attack already advertised — a bite, a rake, a ring and a rush are now five different shapes instead of one, but none of
   them follows a limb. When the animation clips are baked, one call changes and nothing else moves.
 
+## What Wave G changed: the dance, the roll, and a camera that stays pointed at the fight
+
+Joel after the Wave F build: *"the rolls suck, they dont dodge anything, and there is no clear indication for when
+my roll i frames start and stop... I dont feel a push and pull with Morrowfang, i hit him a bit, and then suddenly
+im dying."* Two audits measured every one of those, and each had a mechanical cause.
+
+- **The camera was spinning on its own.** Holding any direction that was not straight forward fed the camera's
+  auto-recentre from its own output: a held strafe rotated the view **150 degrees a second, forever**. Under soft
+  lock it parked **83.6 degrees off the boss - outside your field of view**, so the thing killing you was off
+  screen. Drift over three seconds is now **0.000 degrees**. Every link in that loop was individually correct,
+  which is why it survived three waves of review.
+- **Locked on, you and the boss were stacked on the same pixel column.** Both projected to exactly screen centre
+  at every range, by construction, with your head where its chest was. There is a real shoulder offset now: you sit
+  right of centre, the boss left, separating by 4 to 11 percent of screen width as the range opens.
+- **Your i-frames did not line up with your own animation.** The roll drops your body on tick 6 and stands up on
+  tick 26; the invulnerability ran ticks 10 to 23. It **opened after you were already down and closed before you
+  came up** - your eyes and the game disagreed at both ends. It is now ticks 6 to 24, matched to the pose. That is
+  the whole of the "clear indication" fix: no glow, no outline, nothing added. The animation was always telling
+  the truth and the window was wrong.
+- **The window is wider: 13 to 18 ticks**, which is 48% of the roll - the same fraction a Dark Souls 3 mid-roll
+  spends invulnerable. Our roll is still only 0.617 s against DS3's ~0.9 s, so the shape now matches and the
+  duration does not; closing that is an animation job.
+- **`foreclaw_rake` is dodgeable for the first time.** Its active window is 15 ticks and your i-frames were 13, so
+  a *perfect* roll still ate two ticks of it - and at melee range that attack is 48% of everything the hound
+  throws. Negative-margin attack steps: **9 of 20 down to 5**, and the five that remain are long sweeps you are
+  meant to roll clear of rather than through.
+- **The fight has a rhythm now.** Openings used to be 21 near-identical gaps; the middle half of them spanned one
+  tenth of a second. The spread is **7.2x wider**, the longest opening went 2.3 s to 3.8 s, and the median barely
+  moved - this is variance, not a slower fight. Each attack's authored punish class now decides how much room it
+  owes you, so a light check gives you one hit and a committed swing gives you a real window.
+- **The hound stops crowding you.** 76% of its attacks used to be thrown from inside 2 m, because every lunge
+  walked it forward and nothing ever walked it back. It now circles out after three committed attacks. Attacks
+  from inside 2 m: **76% to 19.7%**, and the two commonest attack pairings went from 57% of the fight to 26%.
+- **Stamina survives playing properly.** Two rolls and two hits per boss cycle used to put you 53 stamina
+  underwater every cycle - empty in about 14 seconds. It is now solvent indefinitely.
+
+**One measurement that did not go my way, stated plainly.** Against a scripted player, the new roll takes slightly
+*more* damage than the old one (273.8 to 295.7 per minute on the tell). The reason is legible: cheaper stamina
+makes the script roll more, a script cannot time a roll, and a mistimed roll still has a vulnerable tail.
+Successful i-frame dodges doubled (7 to 14), which is the window doing its job - but a fixed script cannot exploit
+it. For a player who can time a roll this should be strictly better; for one who cannot, it buys more bad rolls.
+That is arguably the right shape for a soulslike, and it is unproven until a human rolls on the tell.
+
+
 ## What Wave F changed about how it feels
 
 Joel's verdict on the Wave E build was that the art was good and the feel was not: "missing the heft, the weight,

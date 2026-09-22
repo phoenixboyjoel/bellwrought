@@ -42,12 +42,17 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
         /// roll-spammer 134-188 m away at the end of a 60 s run, which makes any damage number it produces a statement
         /// about escape distance rather than about combat. Default false, which is every pre-existing caller.
         /// </summary>
-        public MorrowfangMeasurementRig(bool suppressAutonomy = true, uint seed = 1u, CombatCatalog playerCatalog = null, bool arenaWalls = false)
+        public MorrowfangMeasurementRig(bool suppressAutonomy = true, uint seed = 1u, CombatCatalog playerCatalog = null, bool arenaWalls = false,
+            BossBalanceDefinition balance = null)
         {
             Lab = new CombatLabRig(WeaponId.VigilBlade, false, 1u, playerCatalog);
             if (arenaWalls) Lab.Query.AddArenaBox(ArenaHalfExtentMetres);
             Detection = Lab.Detection;
             _boss = MorrowfangDataBuilder.BuildInMemory(out _branches, out _phaseOne, out _phaseTwo);
+            // Wave G / G2: BuildInMemory passes no balance asset, so the runtime falls back to BossPacing.FromDefaults().
+            // MorrowfangDanceTests needs the pacing to be a variable rather than a constant, because a before/after with
+            // no control arm is a claim and not a measurement. Every pre-existing caller passes null and is unchanged.
+            if (balance != null) _boss.balance = balance;
 
             _bossGo = new GameObject("Morrowfang");
             _bossGo.SetActive(false);

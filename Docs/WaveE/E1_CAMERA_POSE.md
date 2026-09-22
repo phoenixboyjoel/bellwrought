@@ -8,21 +8,52 @@ is wrong, which is the point of pinning them.
 **Pitch convention everywhere in `Bellwrought.Camera`: positive pitch looks DOWN** (Unity's Euler x). "Pitch band
 −20…+58" means 20° of look-up and 58° of look-down.
 
+> ## AMENDED 2026-09-21 by Wave G lane G1 — read this before trusting a number below
+>
+> Joel played the Wave F build and said the camera still felt off. `Docs/WaveG/THE_DANCE_SPEC.md` §4 ranks eight
+> measured defects; `Docs/WaveG/G1_CAMERA.md` is the lane report. **Five rows of the table below moved, and every one
+> of them was moved deliberately with the measurement next to it.** The table is amended in place so this file stays
+> the one place the pose lives.
+>
+> **What did NOT move: every number `CameraOrbitFramingTests.TheShippedPoseIsTheOneThatWasPublished` pins.** The
+> FreeCombat and Hub columns are untouched — 4.00 m, 1.55 m, FOV 58, rest pitch +10, band −20…+58, ground clearance
+> 0.40, derived heights 2.24 / 0.40 / 4.94 m, hub 4.50 / 6.50 / FOV 60 / 6.87 m. That test is not edited and does not
+> drift. Section 2's "closest the deoccluder may pull it to the pivot" is the one derived number outside that test that
+> changed, and it is called out below.
+>
+> | row | was | is | why |
+> |---|---|---|---|
+> | HardLock resting pitch | +10° | **+16°** | the vertical half of the locked composition. Raising the camera by pitch climbs the orbit sphere *and* tilts down, so the near player drops in frame while the far target does not and the feet stay in shot. A vertical *translation* buys less separation and pushes the feet to 96.9% of frame height. |
+> | HardLock shoulder | did not exist | **1.3 m, player to the RIGHT** | there was no lateral term anywhere in the rig, so camera, player and target were collinear in plan and **both actors projected to x = 0, always**. Applied as a pure translation with the look direction untouched, so the planar yaw — and therefore the movement stick — is bit-identical. Right, because D-025 put the bottom HUD cluster bottom-**left**. |
+> | HardLock aim cap | did not exist | **2.5 m ahead of the player** | `lockMidBias` 0.55 of the way to a 14 m target is 7 m ahead, which pitches the frame onto the empty floor between the actors. The cap takes the pinned "player's feet 60 rows into the bottom HUD band" to **34 rows** and lifts the target into the upper half of the frame at range. |
+> | Auto-recentre, FreeCombat / SoftLock | "yes, after 1.2 s idle" | **pitch yes; yaw only toward a lock bearing, never toward the player's facing** | defect 1, and it was a closed positive-feedback loop, not a tuning value. The unlocked facing IS the camera's yaw plus the stick angle, so "ease toward the facing" ran at 150 °/s forever on a strafe and soft lock's blended home rested 83.6° off the boss — outside the frame. Unlocked with no target the camera now holds exactly where it was put (DS3's behaviour); the recentre **button** still works and latches its home so it terminates. |
+> | Closest the deoccluder may pull it to the pivot (§2) | 0.70 m | **1.60 m**, and the protected point is the **player's pivot**, not the aim point | at 0.70 m the visible world height at the player is 0.78 m — a shot of a torso. And because the protected point was the aim point (55% of the way to the boss), the clamp let the camera pass *through* the player and settle 1.53 m past their head. |
+>
+> One more thing in this file is now wrong and is corrected rather than left standing: §5's closing note that under a
+> hard lock "the player's feet sit up to **60 rows** into the 144-row bottom HUD reservation" is superseded. It is
+> **34.2 rows**, re-pinned in the same test, and D-025 has since moved that cluster to bottom-left while G1 has moved
+> the player to the right of frame.
+
 ---
 
 ## 1. The pose
+
+*(HardLock rows marked ⟳ were amended by Wave G — see the block above.)*
 
 | | FreeCombat / SoftLock | HardLock | Hub (cloister) |
 |---|---|---|---|
 | Orbit radius (camera → pivot) | **4.00 m** | **4.30 m** | **4.50 m**, player dolly **3.00–6.50 m** |
 | Pivot height above the player's feet | **1.55 m** | 1.55 m | 1.55 m |
 | Aim point above the pivot | 0.20 m | 0.25 m | 0.20 m |
+| Lock aim, along the pivot→target line | — | 0.55 of the way, ⟳ **capped at 2.5 m ahead**, built on the camera's own yaw so it is always in the camera/pivot plane | — |
+| Shoulder (camera translated sideways; player pushed the other way in frame) | 0 | ⟳ **1.3 m, player to the RIGHT** | 0 |
 | Vertical FOV | **58°** | 58° | **60°** |
-| Resting pitch | **+10°** | +10° (the lock aims between the actors instead of changing the pitch) | +12° |
+| Resting pitch | **+10°** | ⟳ **+16°** (was +10; the lock aim alone could not separate the two actors vertically) | +12° |
 | Pitch clamp | **−20° … +58°** | −20° … +58° | −15° … +55° |
 | Ground clearance | 0.40 m | 0.40 m | 0.40 m |
 | Player-driven? | yes | **yaw no** (it is the lock bearing; the stick is the target switch), **pitch yes** | yes |
-| Auto-recentre? | yes, after 1.2 s idle | yes, 0.3 s | **no** (O-D1: a dolly that undid itself would be useless) |
+| Auto-recentre? | ⟳ **pitch yes after 1.2 s idle; yaw only toward a lock/soft-lock bearing** | yes, 0.3 s (yaw is the bearing anyway) | **no** (O-D1: a dolly that undid itself would be useless) |
+| Max lock turn rate | — | ⟳ **540 °/s** (a 180° acquisition used to cut at 1400 °/s and drag the movement stick with it) | — |
 | Collision | yes | yes | yes |
 
 The cinematic modes (ArenaIntro 5.5 m, BossTransition 5.5 m, StaggerFocus 3.4 m, Death 3.2 m, Victory 5.0 m) are not
@@ -37,7 +68,8 @@ player-driven and all sit inside the same envelope.
 | Camera height at the look-down limit (combat) | **4.94 m** |
 | **Highest the camera can ever be** (hub, dollied to 6.5 m, pitch +55°) | **6.87 m** |
 | **Furthest the camera can ever be from the pivot** (before collision pulls it in) | **6.50 m** |
-| Closest the deoccluder may pull it to the pivot | **0.70 m** |
+| Closest the deoccluder may pull it to the pivot | ⟳ **1.60 m** (was 0.70; `CameraRigBuilder.MinimumArmMetres`, and the protected point is now the PLAYER'S pivot) |
+| Visible world height at the player when it is fully pulled in | ⟳ **1.77 m** — the whole 1.75 m silhouette, exactly. At 0.70 m it was 0.78 m. |
 
 ---
 
@@ -174,6 +206,21 @@ to **60 rows into the 144-row bottom HUD reservation** (`CameraOrbitFramingTests
 .HardLock_HoldsThePlayerToo_AndOnlyTheBottomHudBandIsCrowded`, pinned). The player is horizontally centred and the
 Toll/weapon cluster is in the corners, so they are probably not actually occluded — but it is a HUD layout question now,
 and it is E5's and Joel's to answer, not the camera's to hide.
+
+> **⟳ SUPERSEDED by Wave G / G1, and by D-025 before it.** Three of the sentences above are now wrong:
+>
+> * **60 rows is now 34.2 rows**, re-pinned in the same test. The cause was the aim point sitting 0.55 of the way to a
+>   14 m target — 7 m ahead of the player, pitching the frame down onto the floor between them. It is capped at 2.5 m
+>   ahead, and only the long-lock case changes.
+> * **"The player is horizontally centred" was the defect, not an observation.** Camera, player and target were
+>   collinear in plan by construction and there was no lateral term, so *both* actors projected to x = 0 at every
+>   range: the player's head sat at 48–55% of frame height and the target's chest at 48–50%, one silhouette. A 1.3 m
+>   shoulder and a 16° lock pitch separate them by 7.5% of the width and 5.4% of the height at a 4 m fighting range.
+> * **"It is a HUD layout question" was answered by D-025**: the cluster moved to bottom-**left**. G1's shoulder puts
+>   the player to the **right** for exactly that reason, so the two decisions agree rather than fight.
+>
+> "The target never crowds the top strip" and "both actors are always fully inside the 16:9 safe band" both survive —
+> re-measured, worst |ndc| 0.783 against the 0.90 band, better than the 0.832 this section was written against.
 
 ## 6. What E4 owns — and what E1 has deleted out from under it
 

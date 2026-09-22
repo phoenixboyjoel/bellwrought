@@ -880,13 +880,15 @@ namespace Bellwrought.Capture
 
         /// <summary>BALANCE §2: 2.58 m over 0–0.49 s (Wave F, F-4; was 3.35), applied by the motor as MotionSpec.Progress.</summary>
         public const float DodgeTravelMetres = 2.58f;
-        /// <summary>PlayerBaselineDefinition.DodgeAttackEarliestTick = TicksFromSeconds(0.39).</summary>
-        public const int DodgeAttackEarliestTick = 23;
+        /// <summary>PlayerBaselineDefinition.DodgeAttackEarliestTick = TicksFromSeconds(0.40) (Wave G, G-3: was 0.39/tick 23,
+        /// and it follows the i-frame end, which moved 23 → 24).</summary>
+        public const int DodgeAttackEarliestTick = 24;
         /// <summary>
         /// MotionSpec.Progress of the dodge at DodgeAttackEarliestTick, on the authored dodgeEaseExponent = 2 curve
-        /// (Wave F, F-7): t = (23/60)/0.49 = 0.78231 → t²/(t²+(1-t)²) = 0.92814. Was 0.87845 under the hard-coded smoothstep.
+        /// (Wave F, F-7): t = (24/60)/0.49 = 0.81633 → t²/(t²+(1-t)²) = 0.95181. Was 0.92814 at tick 23 (Wave F) and
+        /// 0.87845 under the hard-coded smoothstep (Wave E).
         /// </summary>
-        public const float DodgeProgressAtDodgeAttack = 0.92814f;
+        public const float DodgeProgressAtDodgeAttack = 0.95181f;
         /// <summary>Dodge-local tick the follow-up Light is pressed at: inside the dodge, and late enough that even the plain 12-tick light buffer reaches tick 23.</summary>
         public const int DodgeAttackBufferPressTick = 12;
 

@@ -228,8 +228,14 @@ namespace Bellwrought.Tests.EditMode.Combat
             Assert.AreEqual(100f, p.MaxHealth); Assert.AreEqual(100f, p.MaxStamina); Assert.AreEqual(100f, p.MaxToll); Assert.AreEqual(3, p.Phials);
             Assert.AreEqual(4.65f, p.BaseMoveSpeed, 1e-5f); Assert.AreEqual(34f, p.Acceleration); Assert.AreEqual(46f, p.Deceleration);
             Assert.AreEqual(900f, p.FacingSpeedFree); Assert.AreEqual(660f, p.FacingSpeedLocked);
-            Assert.AreEqual(30f, p.StaminaRegen); Assert.AreEqual(10f, p.GuardedStaminaRegen); Assert.AreEqual(37, p.RegenDelayTicks); Assert.AreEqual(63, p.ExhaustionDelayTicks);
-            Assert.AreEqual(22f, p.DodgeStamina); Assert.AreEqual(37, p.DodgeDurationTicks); Assert.AreEqual(10, p.DodgeIFrameStartTick); Assert.AreEqual(23, p.DodgeIFrameEndTick);
+            // Wave G (G-3): regen 30 -> 40/s and the regen delay 0.62 s -> 0.25 s (37 -> 15 ticks). The old delay was
+            // bit-identical to dodgeDurationSeconds, so it expired on the exact tick the next roll became legal and a
+            // chained roll regenerated on zero ticks, forever. See BALANCE §2a and R-064.
+            Assert.AreEqual(40f, p.StaminaRegen); Assert.AreEqual(10f, p.GuardedStaminaRegen); Assert.AreEqual(15, p.RegenDelayTicks); Assert.AreEqual(63, p.ExhaustionDelayTicks);
+            // Wave G (G-3): i-frames [10,23) -> [6,24), 13 -> 18 ticks = 48.6% of the 37-tick clip (DS3 ~48%), and the
+            // window is now the clip's own crouch: its 'crouch + push' key is tick 6 and its landing key is tick 26.
+            Assert.AreEqual(22f, p.DodgeStamina); Assert.AreEqual(37, p.DodgeDurationTicks); Assert.AreEqual(6, p.DodgeIFrameStartTick); Assert.AreEqual(24, p.DodgeIFrameEndTick);
+            Assert.AreEqual(24, p.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close (spec §13.2, BALANCE §2)");
             // Wave F (F-4): travel 3.35 -> 2.58 m and the late cancel 29 -> 37 ticks (the dodge clip's own end).
             Assert.AreEqual(2.58f, p.DodgeTravelMetres, 1e-5f); Assert.AreEqual(10, p.DodgeBufferTicks); Assert.AreEqual(37, p.DodgeLateCancelTick);
             Assert.AreEqual(2f, p.DodgeEaseExponent, 1e-5f, "dodgeEaseExponent is authored and now drives MotionSpec.Progress");

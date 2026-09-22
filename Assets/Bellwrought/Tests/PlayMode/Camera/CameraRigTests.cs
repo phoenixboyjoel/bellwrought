@@ -226,7 +226,10 @@ namespace Bellwrought.Tests.PlayMode.Camera
                     Assert.IsTrue(CameraFrameMath.IsInSafeFrame(in pose, _boss.transform.position, 0.02f), where + ": the effigy is on screen");
 
                     CameraModeProfile p = modes.ProfileFor(expected);
-                    Assert.AreEqual(p.distance, Vector3.Distance(modes.LastPose.Position, modes.LastPose.Pivot), 1e-2f,
+                    // Wave G: OrbitPosition strips the composition offset, which is a translation off the orbit
+                    // sphere and not a change of radius. Position itself is no longer p.distance from the pivot under
+                    // a hard lock, and that is the shoulder doing its job.
+                    Assert.AreEqual(p.distance, Vector3.Distance(modes.LastPose.OrbitPosition, modes.LastPose.Pivot), 1e-2f,
                         where + ": a fight keeps the authored radius (no dolly)");
                     Assert.AreEqual(p.fieldOfView, _rig.OutputCamera.fieldOfView, 0.5f, where + ": the orbit never changes the FOV");
                 }

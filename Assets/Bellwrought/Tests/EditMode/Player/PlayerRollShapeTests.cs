@@ -8,6 +8,11 @@
 // These tests do not assert that it FEELS like Dark Souls 3. That is Joel at the keyboard and nothing here can stand in
 // for it. What they pin is the shape: the tick table, the sustained-speed ratio against a run measured in the same
 // harness on the same ticks, the committed tail, and the four dead authoring knobs that now do something.
+//
+// Wave G (lane G3, G-3) widened the i-frame window from ticks [10, 23) to [6, 24) - 13 ticks to 18 - and shortened the
+// stamina regen delay from 0.62 s to 0.25 s while raising the rate from 30/s to 40/s. Neither is a magnitude picked to
+// make a number look better; both are identities this project authored twice and never reconciled, and both are derived
+// in the tests below rather than asserted as constants.
 using System.Text;
 using Bellwrought.Combat;
 using Bellwrought.Player;
@@ -114,8 +119,9 @@ namespace Bellwrought.Tests.EditMode.Player
             PlayerBaselineDefinition b = CombatHarness.SharedCatalog.Player;
             Assert.AreEqual(37, b.DodgeDurationTicks, "the authored dodge clip is 37 ticks (Art/Generated/Player/clips.json)");
             Assert.AreEqual(29, b.DodgeTravelEndTick, "authored travel ends at tick 29 (clips.json dodge.lateCancelTick)");
-            Assert.AreEqual(10, b.DodgeIFrameStartTick);
-            Assert.AreEqual(23, b.DodgeIFrameEndTick);
+            Assert.AreEqual(6, b.DodgeIFrameStartTick, "G-3: the window opens on the dodge clip's own crouch key (tick 6)");
+            Assert.AreEqual(24, b.DodgeIFrameEndTick, "G-3: and closes two ticks before its landing key (tick 26)");
+            Assert.AreEqual(24, b.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close");
             Assert.AreEqual(37, b.DodgeLateCancelTick, "F-4: the cancel is the clip's end, not the tick travel stops");
 
             StringBuilder sb = new StringBuilder(2048);
@@ -139,7 +145,7 @@ namespace Bellwrought.Tests.EditMode.Player
                     bool iframe = h.Player.Combatant.IsInIFrames;
                     bool acting = h.State.State != PlayerState.Dodge;
                     if (acting && firstActable < 0) firstActable = local;
-                    if (local % 4 == 0 || local == 23 || local == 29 || local == 36 || local == 37)
+                    if (local % 4 == 0 || local == 6 || local == 23 || local == 24 || local == 29 || local == 36 || local == 37)
                     {
                         sb.Append("| ").Append(local)
                           .Append(" | ").Append(h.Motor.Position.x.ToString("0.000"))
@@ -150,11 +156,11 @@ namespace Bellwrought.Tests.EditMode.Player
                 }
             }
             sb.AppendLine();
-            sb.AppendLine("committed tail after the i-frames end: ticks 23-36 = 14 ticks = 0.233 s (was 6 ticks = 0.100 s)");
+            sb.AppendLine("committed tail after the i-frames end: ticks 24-36 = 13 ticks = 0.217 s (Wave F: 14 from tick 23; Wave E: 6)");
             TestContext.Out.WriteLine(sb.ToString());
 
             // and the hard version of the same claim: a buffered guard is refused all the way to tick 36
-            for (int local = 24; local <= 36; local += 4) Assert.IsFalse(CancelableAtDodgeLocal(local), "dodge-local " + local + " must still be committed");
+            for (int local = 25; local <= 36; local += 4) Assert.IsFalse(CancelableAtDodgeLocal(local), "dodge-local " + local + " must still be committed");
             Assert.IsTrue(CancelableAtDodgeLocal(37), "dodge-local 37: the clip is over");
         }
 
@@ -188,7 +194,7 @@ namespace Bellwrought.Tests.EditMode.Player
             float e = cat.Player.DodgeEaseExponent;
             Assert.AreEqual(2f, e, 1e-5f, "attacks.json authors dodgeEaseExponent 2");
 
-            float inStart = 10 * Sim.FixedDelta, inEnd = 23 * Sim.FixedDelta;
+            float inStart = cat.Player.DodgeIFrameStartTick * Sim.FixedDelta, inEnd = cat.Player.DodgeIFrameEndTick * Sim.FixedDelta;
             float smoothstep = m.Progress(inEnd) - m.Progress(inStart);
             float authored = m.Progress(inEnd, e) - m.Progress(inStart, e);
             TestContext.Out.WriteLine("EVIDENCE F-7 travel inside the i-frame window: smoothstep " + (smoothstep * 100f).ToString("0.0")

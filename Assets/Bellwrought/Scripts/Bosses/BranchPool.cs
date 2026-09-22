@@ -32,12 +32,35 @@ namespace Bellwrought.Bosses
         public int UseCount(int branchIndex) => _useCount[branchIndex];
         public long LastUsedTick(int branchIndex) => _lastUsed[branchIndex];
 
-        /// <summary>Called at Telegraph entry: the cooldown starts when the branch is committed, not when it ends (A4 §5 cooldown column).</summary>
+        /// <summary>
+        /// Called at Telegraph entry. It counts the use, stamps the commit tick, and arms a PROVISIONAL cooldown from
+        /// here so the branch is unavailable while it is running; <see cref="ArmCooldownFrom"/> re-arms it from the tick
+        /// the branch actually ends.
+        /// </summary>
         public void MarkUsed(int branchIndex, long tick, int cooldownTicks)
         {
             _useCount[branchIndex]++;
             _lastUsed[branchIndex] = tick;
             _cooldownUntil[branchIndex] = tick + cooldownTicks;
+        }
+
+        /// <summary>
+        /// WAVE G / G2. Re-arm the cooldown from the tick the branch ENDED (recovery complete, or the tick a cancel
+        /// counted as a use). A4 §5's cooldown column says "the cooldown starts when the branch is committed", and taken
+        /// literally that made a branch's own duration eat its own cooldown: <c>foreclaw_rake</c> runs 1.65 s (tell 0.55
+        /// + active 0.25 + recovery 0.85) against a 2.0 s cooldown, so 0.35 s of lockout survived the branch, and
+        /// <c>bell_jaw_snap</c> kept 0.48 s of 1.6 s. Every authored cooldown was therefore roughly the number the table
+        /// says MINUS the length of the attack it governs, which is why a melee player saw the same two branches trade
+        /// places: nothing was ever really locked out. The authored numbers did not move; the clock they run on did.
+        ///
+        /// <see cref="LastUsedTick"/> deliberately stays the COMMIT tick — it is what the culmination repeat rule and the
+        /// audit replay mean by "when was this last used" — so only availability moved.
+        /// </summary>
+        public void ArmCooldownFrom(int branchIndex, long endTick, int cooldownTicks)
+        {
+            if (branchIndex < 0 || branchIndex >= _cooldownUntil.Length) return;
+            long until = endTick + cooldownTicks;
+            if (until > _cooldownUntil[branchIndex]) _cooldownUntil[branchIndex] = until;
         }
 
         public void Reset()

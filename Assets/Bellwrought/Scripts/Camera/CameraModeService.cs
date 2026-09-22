@@ -17,6 +17,34 @@
 // Wave D with zero subscribers, and cycle 1 filed "hard lock does nothing visible" because the lock only moved a
 // framing midpoint. A hard lock now owns the yaw outright: the camera yaw IS the bearing from the player to the
 // target's lock point, and the pitch is solved so the pair is framed.
+//
+// WAVE G (G1) changed four things in this file, all of them things the player can feel:
+//
+//   * EXECUTION ORDER -1400 -> -100 (defect 7). The orbit was solved from a player render root that
+//     PlayerController.LateUpdate writes at -800, i.e. from LAST FRAME's position: 0.403 m of lag at 60 fps in
+//     FreeCombat, constant, which reads as mush rather than as judder. CinemachineBrain carries no
+//     [DefaultExecutionOrder] at all (checked against the 3.1.7 source, CinemachineBrain.cs:24-29), so it runs at 0 and
+//     any negative order still solves before it. -100 is after every writer this camera reads except the boss's
+//     SimPoseInterpolator, which sits at +100 and is not this lane's to move — see the shared-contract request in
+//     Docs/WaveG/G1_CAMERA.md. Nothing in Awake or OnEnable here depends on the old order: the only Awake work is
+//     profile validation and making the pivot child, and Subscribe/PullSettings already no-op until Bind() lands.
+//   * THE DEOCCLUDER PROTECTS THE PLAYER, NOT THE AIM POINT (defect 3). OrbitPivot used to be parked on the solved aim
+//     point, which under a hard lock is 55% of the way to the boss, so MinimumDistanceFromTarget — measured from
+//     state.ReferenceLookAt (CinemachineDeoccluder.cs:611/850-855/903-905) — protected a point in mid-air between the
+//     two actors and let the camera pass THROUGH the player: at a 4 m separation it settled 1.53 m past their head, on
+//     the far side. It is now parked on the orbit pivot, which is the player's own neck line, so the clamp and the
+//     obscured-target metric both mean what their names say and free combat and hard lock finally clamp the same way.
+//   * MODE CHANGES BLEND (defect 6). SetLive switches vcams by CameraContext, so a mode change inside one room left the
+//     same vcam live and the brain had nothing to blend between; and WritePose wrote an identical pose to all three
+//     vcams anyway, so even a real swap would have blended a pose into itself. Rather than invent per-mode vcams, the
+//     blend happens HERE, over the numbers the solve actually reads (radius, lens, pivot, aim, shoulder), across the
+//     incoming mode's transitionSeconds. Writing the same pose to all three vcams is kept deliberately: it is what
+//     makes a CONTEXT change (a real vcam swap, into a room the player has been teleported to) cut instead of swooping
+//     across the map.
+//   * A REFRAME PULL IS A NUDGE, NOT AN INPUT. ApplyReframePull drove the camera through SetYaw, which marks player
+//     input, which zeroes the idle timer, which re-arms the 0.25 s gate the pull had just passed — one 3.64% pull every
+//     0.267 s, so a cue lasting about a second closed 6% of its angle instead of 63% — and which also cleared the
+//     recentring flag, so a live cue suppressed auto-recentre for its whole duration.
 using System;
 using System.Collections.Generic;
 using Bellwrought.Core;
@@ -26,7 +54,7 @@ using UnityEngine;
 namespace Bellwrought.Camera
 {
     [DisallowMultipleComponent]
-    [DefaultExecutionOrder(-1400)]
+    [DefaultExecutionOrder(-100)]      // after PlayerController (-800) writes the render root, before CinemachineBrain (0)
     public sealed class CameraModeService : MonoBehaviour
     {
         /// <summary>
@@ -119,6 +147,60 @@ namespace Bellwrought.Camera
         private bool _hasPose;
         private bool _profilesValidated;
 
+        // ---- mode blending (defect 6). The numbers the solve reads, eased from the outgoing mode to the incoming one.
+        private SolveParams _blendFrom;
+        private float _blendRemaining;
+        private float _blendDuration;
+        private bool _blendValid;
+
+        /// <summary>
+        /// Everything about a mode that changes what the camera SEES. Blended across a mode change so FreeCombat ->
+        /// HardLockCombat is a move rather than a cut: 4.0 -> 4.3 m of arm, a 0.20 -> 0.25 m aim lift, the aim point
+        /// sliding out toward the boss, and the shoulder stepping in.
+        /// </summary>
+        private struct SolveParams
+        {
+            public float Radius, FieldOfView, PivotHeight, LookHeight, GroundClearance;
+            public float LockMidBias, LockAimMaxAhead, Shoulder, Raise, LockAimWeight;
+
+            public static SolveParams From(CameraModeProfile p, float radius, bool aimAtLock)
+            {
+                SolveParams s;
+                s.Radius = radius;
+                s.FieldOfView = p.fieldOfView;
+                s.PivotHeight = p.pivotHeightMetres;
+                s.LookHeight = p.lookHeightOffsetMetres;
+                s.GroundClearance = p.groundClearanceMetres;
+                s.LockMidBias = p.lockMidBias;
+                s.LockAimMaxAhead = p.lockAimMaxAheadMetres;
+                s.Shoulder = p.shoulderMetres;
+                s.Raise = p.compositionRaiseMetres;
+                s.LockAimWeight = aimAtLock ? 1f : 0f;
+                return s;
+            }
+
+            public static SolveParams Lerp(in SolveParams a, in SolveParams b, float t)
+            {
+                SolveParams s;
+                s.Radius = Mathf.Lerp(a.Radius, b.Radius, t);
+                s.FieldOfView = Mathf.Lerp(a.FieldOfView, b.FieldOfView, t);
+                s.PivotHeight = Mathf.Lerp(a.PivotHeight, b.PivotHeight, t);
+                s.LookHeight = Mathf.Lerp(a.LookHeight, b.LookHeight, t);
+                s.GroundClearance = Mathf.Lerp(a.GroundClearance, b.GroundClearance, t);
+                s.LockMidBias = Mathf.Lerp(a.LockMidBias, b.LockMidBias, t);
+                // NOT interpolated, and deliberately so: "0" means UNCAPPED rather than "zero metres", so there is no
+                // meaningful value between a capped mode and an uncapped one. The aim handles the transition by
+                // interpolating the two endpoints' aim POINTS instead (see AimFor), which is continuous whatever the
+                // caps are; these two fields are carried only so a consumer of the blended params sees the incoming
+                // mode's intent.
+                s.LockAimMaxAhead = b.LockAimMaxAhead;
+                s.Shoulder = Mathf.Lerp(a.Shoulder, b.Shoulder, t);
+                s.Raise = Mathf.Lerp(a.Raise, b.Raise, t);
+                s.LockAimWeight = Mathf.Lerp(a.LockAimWeight, b.LockAimWeight, t);
+                return s;
+            }
+        }
+
         // ---- settings (SettingsData.camera)
         private float _mouseSensitivity = 1f;
         private float _padSensitivityX = 1f;
@@ -128,6 +210,8 @@ namespace Bellwrought.Camera
         private bool _autoRecenter = true;
         private float _aimLeadScale = 1f;
         private float _bossFramingIntensity = 1f;
+        /// <summary>SettingsData.camera.softLockStrength (0-1). Scales how fast an idle soft lock returns to the bearing; 0 turns the mode off entirely.</summary>
+        private float _softLockStrength = 1f;
 
         /// <summary>from, to, reason.</summary>
         public event Action<CameraMode, CameraMode, CameraModeReason> ModeChanged;
@@ -270,6 +354,7 @@ namespace Bellwrought.Camera
             // A context change is a new room: the camera is re-seated behind the player rather than carried through the door.
             _orbit = default;
             _followSeeded = false;
+            _blendValid = false;              // and a new room cuts; it does not ease out of the old room's framing
             PullSettings();
             Apply(_mode);
             UpdateOrbit(0f);
@@ -507,7 +592,7 @@ namespace Bellwrought.Camera
 
         private CameraOrbitTuning OrbitTuning()
         {
-            return ProfileFor(_mode).OrbitTuning(_autoRecenter);
+            return ProfileFor(_mode).OrbitTuning(_autoRecenter, _softLockStrength);
         }
 
         // ------------------------------------------------------------------ settings
@@ -530,6 +615,7 @@ namespace Bellwrought.Camera
             _autoRecenter = c.autoRecenter;
             _aimLeadScale = Mathf.Clamp01(c.aimLead);
             _bossFramingIntensity = Mathf.Clamp01(c.bossFramingIntensity);
+            _softLockStrength = Mathf.Clamp01(c.softLockStrength);
             if (impulseService != null)
             {
                 impulseService.SetShakeScale(Mathf.Clamp01(c.cameraShakePercent / 100f));
@@ -559,6 +645,7 @@ namespace Bellwrought.Camera
             if (!CameraModeRules.CanTransition(_mode, mode, release)) return false;
             if (context == CameraContext.Hub && CameraModeRules.IsCombat(mode)) mode = CameraMode.Hub;
             CameraMode from = _mode;
+            if (from != mode) BeginModeBlend(mode);
             _mode = mode;
             Apply(mode);
             if (from != mode)
@@ -577,7 +664,9 @@ namespace Bellwrought.Camera
             _pendingCueId = null;
             _orbit = default;
             _followSeeded = false;
+            _blendValid = false;
             RequestMode(context == CameraContext.Hub ? CameraMode.Hub : BaseCombatMode(), CameraModeReason.Reset);
+            _blendValid = false;              // a reset is a cut, whatever RequestMode just armed
         }
 
         /// <summary>
@@ -646,7 +735,7 @@ namespace Bellwrought.Camera
         {
             CameraModeProfile p = ProfileFor(mode);
             // The new mode may clamp the pitch more tightly than the old one did.
-            _orbit.ClampTo(p.OrbitTuning(_autoRecenter));
+            _orbit.ClampTo(p.OrbitTuning(_autoRecenter, _softLockStrength));
             CinemachineCamera live = LiveCamera;
             SetLive(labCamera, live == labCamera);
             SetLive(arenaCamera, live == arenaCamera);
@@ -654,11 +743,14 @@ namespace Bellwrought.Camera
             if (live == null) return;
             _applied = true;
 
+            // The FOV is set here only so a mode applied before the first solve is not left on the prefab's lens;
+            // UpdateOrbit rewrites it every frame from the BLENDED framing (defect 6), which is what actually renders.
             live.Lens.FieldOfView = p.fieldOfView;
 
             // The deoccluder protects the segment between the camera and state.ReferenceLookAt, which CinemachineCamera
-            // takes from the LookAt target. The orbit pivot IS that point, so the rig's own pivot transform is what the
-            // vcam tracks — never the player's render root, whose feet are a metre and a half below the aim.
+            // takes from the LookAt target. That transform is parked on the PLAYER'S ORBIT PIVOT (their neck line) —
+            // never on the aim point, which under a hard lock is more than half way to the boss and made the minimum
+            // distance protect a point in mid-air, and never on the render root, whose feet are 1.55 m below it.
             live.Target.TrackingTarget = orbitPivot != null ? orbitPivot : _playerRoot;
             live.Target.CustomLookAtTarget = false;
 
@@ -697,8 +789,8 @@ namespace Bellwrought.Camera
         /// <summary>
         /// A rig prefab generated before Wave E has no OrbitPivot child, and the deoccluder needs one: it protects the
         /// segment between the camera and state.ReferenceLookAt, which comes from the vcam's tracking target. Rather
-        /// than fall back to the player's FEET — a metre and a half below what the camera is actually looking at — the
-        /// rig makes its own.
+        /// than fall back to the player's FEET — a metre and a half below the point that has to stay visible — the rig
+        /// makes its own. UpdateOrbit parks it on the player's orbit pivot every frame.
         /// </summary>
         private void EnsureOrbitPivot()
         {
@@ -748,7 +840,7 @@ namespace Bellwrought.Camera
             _hasPose = false;
             if (_playerRoot == null) return;
             CameraModeProfile p = ProfileFor(_mode);
-            CameraOrbitTuning tuning = p.OrbitTuning(_autoRecenter);
+            CameraOrbitTuning tuning = p.OrbitTuning(_autoRecenter, _softLockStrength);
 
             // 1. The pivot follows the player's render root with a short lag, then leans a little along their facing.
             Vector3 root = _playerRoot.position;
@@ -759,53 +851,141 @@ namespace Bellwrought.Camera
             Vector3 anchor = _followPivot + PivotLead(p, radius);
 
             // 2. Where the player is facing, and where the lock target is.
+            //
+            // The transform is resolved WITHOUT the weight gate and the yaw follow is gated separately, because those
+            // are two different questions. A HardLock -> FreeCombat blend still has to ease the aim point back from
+            // the boss to the player's own pivot over transitionSeconds, and it cannot do that if the target it was
+            // aiming at disappears from this method the instant the mode's lock weight drops to zero — which is how
+            // the release half of defect 6 would have survived the fix for the acquire half.
             float facingYaw = PlayerFacingYaw();
             LockTarget target;
-            bool hasTarget = TryCurrentTarget(out target) && target.Point != null && tuning.LockYawWeight > 0f;
+            bool hasTargetPoint = TryCurrentTarget(out target) && target.Point != null;
+            bool hasTarget = hasTargetPoint && tuning.LockYawWeight > 0f;
             float lockYaw = _orbit.YawDegrees;
-            OrbitRequest request = new OrbitRequest
-            {
-                PlayerRoot = anchor,
-                PivotHeight = p.pivotHeightMetres,
-                LookHeightOffset = p.lookHeightOffsetMetres,
-                Radius = radius,
-                YawDegrees = _orbit.YawDegrees,
-                PitchDegrees = _orbit.PitchDegrees,
-                GroundY = root.y,
-                GroundClearance = p.groundClearanceMetres
-            };
             if (hasTarget) lockYaw = CameraOrbitSolver.LockYawDegrees(anchor, p.pivotHeightMetres, target.Point.position);
 
             // 3. Advance the orbit, then let a live reframe nudge the yaw if the player is not driving.
             _orbit.Tick(deltaSeconds, in tuning, facingYaw, hasTarget, lockYaw);
             ApplyReframePull(p, in tuning, anchor, deltaSeconds);
 
+            // 4. The mode's framing numbers, eased across a mode change rather than cut (defect 6).
+            SolveParams now = SolveParams.From(p, radius, hasTarget && tuning.LockDrivesYaw);
+            SolveParams sp = AdvanceModeBlend(in now, deltaSeconds);
+
+            OrbitRequest request = new OrbitRequest
+            {
+                PlayerRoot = anchor,
+                PivotHeight = sp.PivotHeight,
+                LookHeightOffset = sp.LookHeight,
+                Radius = sp.Radius,
+                YawDegrees = _orbit.YawDegrees,
+                PitchDegrees = _orbit.PitchDegrees,
+                GroundY = root.y,
+                GroundClearance = sp.GroundClearance,
+                // The composition composes a frame around something. With no target registered at all there is
+                // nothing to compose around, and a lateral offset would just be a camera pointed off to one side.
+                ShoulderMetres = hasTargetPoint ? sp.Shoulder : 0f,
+                CompositionRaiseMetres = hasTargetPoint ? sp.Raise : 0f
+            };
+
             // A hard lock aims BETWEEN the player and the target, which is what puts the target near the middle of the
             // screen instead of merely somewhere on it. Only a hard lock may do this: the aim has to stay in the
             // vertical plane through the camera and the pivot or the planar yaw — and therefore the player's movement
-            // frame — would rotate with it, and only a hard lock guarantees the three are collinear in plan.
+            // frame — would rotate with it.
             //
-            // During the swing onto a newly acquired target the yaw is still easing toward the bearing, so for those
-            // few frames the aim IS slightly off-axis and the rendered planar yaw leads _orbit.YawDegrees. That is
-            // correct rather than a defect: ICameraFrame publishes the RENDERED yaw, so the player's movement frame
-            // turns with what they can see, not with an internal number they cannot.
-            if (hasTarget && tuning.LockDrivesYaw)
+            // WAVE G. The aim is now built on the CAMERA'S OWN YAW rather than on the target's bearing, so it is in
+            // that plane at every instant instead of only once the swing has finished. Wave E called the off-axis aim
+            // during an acquisition "correct rather than a defect"; it is a defect, and it is defect 5's second half —
+            // the rendered planar yaw led the orbit yaw by up to 27.5 degrees on the acquiring frame and the movement
+            // stick went with it. The blend weight slides the aim out from the pivot instead of teleporting it.
+            if (sp.LockAimWeight > 1e-4f && hasTargetPoint)
             {
-                request.AimOverride = CameraOrbitSolver.LockAimPoint(anchor, p.pivotHeightMetres, target.Point.position, p.lockMidBias);
+                // THE AIM POINTS ARE BLENDED, NOT THE NUMBERS THAT PRODUCE THEM. Lerping lockAimMaxAheadMetres does
+                // not work, because "0" means UNCAPPED rather than "zero metres": blending a capped mode against an
+                // uncapped one has to pick one of them, and whichever it picks snaps on the frame the blend ends —
+                // measured at 5.3 m of aim travel in one frame for a Break taken at long range (HardLock's 2.5 m cap
+                // releasing into StaggerFocus's uncapped 0.65 bias). Solving each endpoint's aim and interpolating
+                // the POINTS is continuous by construction, and stays in the vertical plane through the camera and
+                // the pivot because both endpoints do.
+                Vector3 aim = AimFor(in now, anchor, target.Point.position, _orbit.YawDegrees);
+                if (_blendValid && _blendDuration > 0f)
+                {
+                    float t = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Clamp01(_blendRemaining / _blendDuration));
+                    aim = Vector3.Lerp(AimFor(in _blendFrom, anchor, target.Point.position, _orbit.YawDegrees), aim, t);
+                }
+                request.AimOverride = aim;
                 request.HasAimOverride = true;
             }
 
-            // 4. Solve and write. The deoccluder corrects this afterwards; CameraFrameService snapshots what rendered.
-            request.YawDegrees = _orbit.YawDegrees;
-            request.PitchDegrees = _orbit.PitchDegrees;
+            // 5. Solve and write. The deoccluder corrects this afterwards; CameraFrameService snapshots what rendered.
             OrbitPose pose = CameraOrbitSolver.Solve(in request);
             _lastPose = pose;
             _hasPose = true;
 
-            if (orbitPivot != null) orbitPivot.position = pose.AimPoint;
+            // The deoccluder protects the segment between the camera and state.ReferenceLookAt, and ReferenceLookAt is
+            // this transform. It is the PLAYER'S PIVOT, not the aim point (defect 3): the thing that must never be
+            // occluded, and the thing MinimumDistanceFromTarget must be measured from, is the player.
+            if (orbitPivot != null) orbitPivot.position = pose.Pivot;
+            ApplyLens(sp.FieldOfView);
             WritePose(labCamera, in pose);
             WritePose(arenaCamera, in pose);
             WritePose(hubCamera, in pose);
+        }
+
+        /// <summary>Arms a blend from the framing the camera is using right now to the framing <paramref name="to"/> asks for.</summary>
+        private void BeginModeBlend(CameraMode to)
+        {
+            if (!_hasPose) return;                         // nothing to blend FROM: the first Apply is a placement
+            float seconds = Mathf.Max(0f, ProfileFor(to).transitionSeconds);
+            if (seconds <= 1e-3f) { _blendValid = false; return; }
+            CameraModeProfile from = ProfileFor(_mode);
+            float radius = _orbit.RadiusFor(from.distance, Mathf.Min(from.zoomMin, from.distance), Mathf.Max(from.zoomMax, from.distance));
+            LockTarget t;
+            // Careful: the lock state has usually ALREADY changed by the time a LockChanged handler reaches here, so
+            // this asks what the OUTGOING PROFILE would have done, not what the service is doing now.
+            bool aimed = TryCurrentTarget(out t) && t.Point != null && from.lockYawWeight >= 0.999f;
+            SolveParams live = SolveParams.From(from, radius, aimed);
+            // Mid-blend re-entry (lock, release, re-lock inside 0.3 s) starts from where the frame actually IS.
+            _blendFrom = _blendValid && _blendDuration > 0f
+                ? SolveParams.Lerp(_blendFrom, live, 1f - Mathf.Clamp01(_blendRemaining / _blendDuration))
+                : live;
+            _blendDuration = seconds;
+            _blendRemaining = seconds;
+            _blendValid = true;
+        }
+
+        private SolveParams AdvanceModeBlend(in SolveParams target, float deltaSeconds)
+        {
+            if (!_blendValid || _blendDuration <= 0f) return target;
+            _blendRemaining -= Mathf.Max(0f, deltaSeconds);
+            if (_blendRemaining <= 0f) { _blendValid = false; return target; }
+            float t = 1f - Mathf.Clamp01(_blendRemaining / _blendDuration);
+            return SolveParams.Lerp(in _blendFrom, in target, Mathf.SmoothStep(0f, 1f, t));
+        }
+
+        /// <summary>
+        /// The point one mode's framing wants to look at, given a live target. Lerped from the RESTING aim rather
+        /// than from the pivot, so a mode with no lock authority returns exactly what the non-override path would —
+        /// scaling the bias to zero instead lands on the pivot itself and leaves a <c>lookHeightOffset</c> step,
+        /// about 3 degrees of pitch at 4 m, on the last frame of a release.
+        /// </summary>
+        private static Vector3 AimFor(in SolveParams p, Vector3 anchor, Vector3 targetPoint, float yawDegrees)
+        {
+            Vector3 pivot = anchor + Vector3.up * p.PivotHeight;
+            if (p.LockAimWeight <= 1e-4f) return pivot + Vector3.up * p.LookHeight;
+            Vector3 locked = CameraOrbitSolver.LockAimPoint(anchor, p.PivotHeight, targetPoint,
+                                                            p.LockMidBias, p.LockAimMaxAhead, yawDegrees);
+            return Vector3.Lerp(pivot + Vector3.up * p.LookHeight, locked, p.LockAimWeight);
+        }
+
+        /// <summary>The FOV is part of the framing, so it blends with the rest of it rather than cutting in Apply.</summary>
+        private void ApplyLens(float fieldOfView)
+        {
+            CinemachineCamera live = LiveCamera;
+            if (live == null || Mathf.Approximately(live.Lens.FieldOfView, fieldOfView)) return;
+            LensSettings lens = live.Lens;
+            lens.FieldOfView = fieldOfView;
+            live.Lens = lens;
         }
 
         private static void WritePose(CinemachineCamera cam, in OrbitPose pose)
@@ -846,6 +1026,17 @@ namespace Bellwrought.Camera
             return _orbit.IsSeeded ? _orbit.YawDegrees : spawnYawDegrees;
         }
 
+        /// <summary>
+        /// Swings the camera toward a live cue while the player is not driving.
+        /// <para>
+        /// WAVE G. It used to drive the orbit through <c>SetYaw</c>, which is the PLAYER'S setter: it marks input,
+        /// zeroes the idle timer and clears the recentring flag. So every pull re-armed the 0.25 s idle gate it had
+        /// just cleared, and the pull ran once per 0.267 s instead of once per frame — 3.64% of the remaining angle
+        /// each time, which closes 6% of the error over a cue that lasts about a second, where running every frame
+        /// closes 63%. The same call also suppressed auto-recentre for the cue's whole duration. <c>NudgeYaw</c> is the
+        /// system path: it moves the camera and tells no lies about who moved it.
+        /// </para>
+        /// </summary>
         private void ApplyReframePull(CameraModeProfile p, in CameraOrbitTuning tuning, Vector3 anchor, float deltaSeconds)
         {
             if (_reframeAnchor == null || deltaSeconds <= 0f) return;
@@ -854,7 +1045,7 @@ namespace Bellwrought.Camera
             float cueYaw = CameraOrbitSolver.LockYawDegrees(anchor, p.pivotHeightMetres, _reframeAnchor.position);
             float k = CameraOrbitSolver.Approach(ReframeTurnSeconds, deltaSeconds) * Mathf.Clamp01(_bossFramingIntensity);
             if (k <= 0f) return;
-            _orbit.SetYaw(CameraOrbitSolver.LerpAngle(_orbit.YawDegrees, cueYaw, k), in tuning);
+            _orbit.NudgeYaw(CameraOrbitSolver.LerpAngle(_orbit.YawDegrees, cueYaw, k), in tuning);
         }
 
         private void UpdateOcclusionMetrics()

@@ -34,8 +34,8 @@ MonoBehaviour:
   cancelWindows: []
   hyperarmorWindows: []
   invulnerabilityWindows:
-  - start: 0.17
-    end: 0.39
+  - start: 0.1
+    end: 0.4
     resists: 3
   comboWindowStart: 0
   comboWindowEnd: 0
@@ -111,11 +111,21 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: 'Wave F, F-4. i-frames 0.17-0.39 (authored art, clips.json dodge.iFrames
-    [10,23]) and the 37-tick clip are unchanged. travel 2.58 m x weapon multiplier
-    over 0-0.49 (was 3.35): 2.58 = 0.90 x baseMoveSpeed 4.65 x the 37-tick clip,
-    so a chained roll travels BELOW run speed instead of 1.49x it. The late cancel
-    is the baseline''s dodgeLateCancelSeconds (now 0.62 = the clip''s own end), not
-    a cancel window here: PlayerStateMachine.TickDodge owns the roll''s cancel and
-    never read this block, so the block is gone rather than left lying. No hitbox
-    during i-frames.'
+  notes: 'Wave G, G-3. i-frames 0.10-0.40 = ticks [6,24), 18 ticks (was 0.17-0.39
+    = [10,23), 13 ticks). The 37-tick clip, the 2.58 m of travel and the 22 stamina
+    are UNCHANGED. Two independent derivations give the same window. (a) SHAPE: 18/37
+    = 48.6% of the clip invulnerable, against DS3 mid-roll''s ~48% (Docs/WaveG/THE_DANCE_SPEC.md
+    s1); the fraction transfers, the absolute 0.30 s does not, because our clip is
+    0.617 s and DS3''s is ~0.9 s. (b) THE ANIMATION READ (spec s6): the authored
+    dodge clip drops the root to -0.10 at its ''crouch + push'' key on tick 6 and
+    begins the landing step at i1+3 = tick 26 (Tools/blender/player/unfinished_anim.py
+    dodge_clip). The old window opened FOUR ticks after the body was already down
+    and closed THREE ticks before it came up, so the silhouette and the invulnerability
+    disagreed at both ends - which is exactly ''no clear indication for when my roll
+    i frames start and stop''. [6,24) begins on the tick the body leaves the standing
+    pose and ends two ticks before the landing key. MECHANICAL CONSEQUENCE: foreclaw_rake''s
+    15-tick active window is the widest timing attack Morrowfang throws and was 2
+    ticks wider than the i-frames; margin -2 -> +3, and all four 15-tick rake steps
+    with it. Travel inside the window 71.8% -> 89.0%. dodgeAttackEarliestSeconds
+    follows its own rule (''where the i-frames end'', BALANCE s2) from 0.39 to 0.40.
+    No hitbox during i-frames.'

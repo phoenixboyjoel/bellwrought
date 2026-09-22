@@ -40,6 +40,12 @@ namespace Bellwrought.Bosses
         Reposition,
         /// <summary>Duo: partner is Broken (grace) or this body lacks the Commit Token; support pool only.</summary>
         Support,
+        /// <summary>
+        /// Wave G / G2: the boss chose to STOP. After <see cref="BrainTuning"/>-authored consecutive branches the state
+        /// machine spends one bounded beat circling instead of deciding, so the fight has a rest the player can read and
+        /// spend. Appended last on purpose: <see cref="SelectionRecord"/> is logged by ordinal in development captures.
+        /// </summary>
+        Rest,
     }
 
     /// <summary>Per-candidate rejection reasons from the hard filter (A4 §4.3 step 1). Ok = passed.</summary>

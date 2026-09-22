@@ -16,6 +16,8 @@ namespace Bellwrought.Bosses
         private Vector3 _goalTarget;
         private float _goalDistance = -1f;
         private bool _facingLocked;
+        /// <summary>+1 or -1: which way the next Circle goal sweeps. Flipped on entry to Circle so consecutive rests alternate.</summary>
+        private float _circleSign = 1f;
 
         /// <summary>Base move speed (Morrowfang 4.2 m/s) — data on the boss definition in F2; default here.</summary>
         public float MoveSpeed = 4.2f;
@@ -56,6 +58,7 @@ namespace Bellwrought.Bosses
             _goal = RepositionGoal.None;
             _goalDistance = -1f;
             _facingLocked = false;
+            _circleSign = 1f;
         }
 
         /// <summary>
@@ -65,6 +68,11 @@ namespace Bellwrought.Bosses
         /// </summary>
         public void SetGoal(RepositionGoal goal, Vector3 target, float desiredDistanceMetres = -1f)
         {
+            // Wave G / G2: alternate which way a Circle sweeps, but only on ENTRY to Circle. Reposition re-decides and
+            // re-issues its goal every tick (A4 §4.3), so flipping unconditionally here would reverse the sweep 60
+            // times a second and the hound would vibrate instead of pace. Deterministic: a pure function of the order
+            // goals were issued in, with no RNG draw and nothing read from the player.
+            if (goal == RepositionGoal.Circle && _goal != RepositionGoal.Circle) _circleSign = -_circleSign;
             _goal = goal;
             _goalTarget = target;
             _goalDistance = desiredDistanceMetres;
@@ -133,8 +141,36 @@ namespace Bellwrought.Bosses
                     break;
                 }
                 case RepositionGoal.Circle:
-                    move = new Vector3(dir.z, 0f, -dir.x);
+                {
+                    // Wave G / G2: Circle existed in the enum and no boss ever asked for it. The rest beat does, so it
+                    // has to actually hold a radius: a pure tangent walks the radius out by step²/2r every tick, which
+                    // over a long circle turns "pacing" into "backing off". The radial term is the error itself,
+                    // clamped to the same per-tick step, so the sweep is a circle and not a spiral. No new speed
+                    // constant: the rest moves at the motor's own MoveSpeed, exactly like the liveness strafe.
+                    // WHERE a circle holds, and why it is the preferred band when nobody names a distance. That band is
+                    // documented above as "where the boss RESTS when nothing else is asked of it", and until Wave G
+                    // nothing ever rested: every authored melee lunge walks the hound forward (the rake 0.9 m, the snap
+                    // 0.55 m) and no goal ever walked it back, so it crept in and stayed there. MEASURED, before this
+                    // line existed: 76% of all branches froze inside 2.0 m and only 0.6% between 3.0 and 3.5 m
+                    // (MorrowfangDanceTests, separation-at-freeze histogram) - against a resting band of 2.5-4.0 m. At
+                    // that separation only three of Phase One's seven branches are legal and two of them share a
+                    // no-consecutive group, which is exactly the rake <-> snap alternation the fight reads as. The rest
+                    // beat is the one moment nothing else IS asked of the motor, so it is the right and only place to
+                    // put the band back in force. No authored band moved and no attack range changed.
+                    Vector3 tangent = new Vector3(dir.z, 0f, -dir.x) * _circleSign;
+                    float hold = _goalDistance >= 0f ? _goalDistance : Mathf.Clamp(dist, PreferredBandMin, PreferredBandMax);
+                    float error = dist - hold;                                // > 0: too far out, close in along dir
+                    float correction = Mathf.Clamp(error, -step, step);
+                    Vector3 mixed = tangent * step + dir * correction;
+                    if (mixed.sqrMagnitude > 1e-8f)
+                    {
+                        move = mixed;
+                        travel = Mathf.Min(step, mixed.magnitude);
+                        break;
+                    }
+                    move = tangent;
                     break;
+                }
                 case RepositionGoal.ToBand:
                     if (dist > PreferredBandMax) { move = dir; travel = Mathf.Min(step, dist - PreferredBandMax); }
                     else if (dist < PreferredBandMin) { move = -dir; travel = Mathf.Min(step, PreferredBandMin - dist); }
@@ -142,7 +178,7 @@ namespace Bellwrought.Bosses
             }
             if (move.sqrMagnitude <= 1e-8f)
             {
-                move = new Vector3(dir.z, 0f, -dir.x);   // liveness: never inert while repositioning
+                move = new Vector3(dir.z, 0f, -dir.x) * _circleSign;   // liveness: never inert while repositioning
                 travel = step;
             }
             if (travel <= 0f || move.sqrMagnitude <= 1e-8f) return;
