@@ -199,7 +199,9 @@ namespace Bellwrought.Bosses
             _lastBranchIndex = -1; _prevBranchIndex = -1; _lastGroupHash = 0; _lastAttackEndedTick = long.MinValue; _lastHealPunishTick = long.MinValue;
             _branchesSinceRest = 0; _restUntilTick = long.MinValue;
             _forcedBranchIndex = -1; _forcedUnsafe = false;
-            _instanceSequence = 0;
+            // _instanceSequence is NOT cleared: an AttackInstanceId names one activation for the life of this machine, and a
+            // retry is in-place (no scene reload), so zeroing it re-minted the same ids attempt after attempt. The player's
+            // sequence has never been reset either. Everything above is fight state; this is identity.
             _activeInstance = AttackInstanceId.None;
             _stepIndex = -1; _stepActive = false; _lastExecutedStep = -1; _currentRuntime = null; _current = BranchInstance.None;
             _lastCancel = BranchCancelReason.None;

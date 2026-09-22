@@ -728,7 +728,8 @@ namespace Bellwrought.Bosses
             _forced = ForcedSwing.None;
             _recoverIsGetUp = false;
             _swingIsTrainer = false;
-            _instanceSequence = 0;
+            // _instanceSequence survives the reset, exactly as BossStateMachine.Reset leaves it alone: an AttackInstanceId
+            // names one swing, and the Combat Lab runner resets the effigy between scenarios inside a single capture.
             _swingCount = 0;
             _guardedHits = 0;
             _refillCount = 0;
