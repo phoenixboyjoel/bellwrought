@@ -394,3 +394,91 @@ fiction. Recording all three rather than silently editing them, because this dec
   the moment the marker grew from 56 px to 88.
 - Not verified: whether the mark communicates a bearing to a player under pressure, and whether the bell-mouth
   silhouette reads at 88 px on a real screen at a real viewing distance. Both are Joel-at-the-keyboard questions.
+
+## D-026 Boss hits are named; the damage checks stay player-only, and say so (2026-09-21)
+
+- Context: every boss hit row in every boss capture was written with `attackId: ""` and a real `attackIdHash`.
+  Evidence: all 22 hit rows of
+  `Q:\PFS-Media\artifacts\BELLW\qa-captures\bosses\morrowfang\2026-09-20_d545c13_qacapture\morrowfang-phase1-all-attacks_t01.analysis.json`,
+  7 distinct hashes, every one of them a Morrowfang phase-one step. `ScenarioRunner.RegisterAttackNames` walked
+  `player.Weapons` and nothing else, so `AnalysisWriter.AttackNameOf` returned "" for anything the boss swung.
+  Two consequences: a boss capture's hit table and reports identified each hit by a bare signed integer, and
+  `Tools/analyze/contact_analyzer.py check_damage` returned early on `if not hit.get("attackId")`, leaving
+  ZERO_DAMAGE_CONTACT and EXPECTED_DAMAGE inert for boss rows.
+
+- **Decision 1 - the encounter's STEP table is registered, not its branch list.** `ScenarioRunner` now also registers
+  every `AttackDefinition` reachable from the encounter (`BossEncounter.AttackDefinitionAt` / `HazardDefinitionAt`, and
+  `PracticeEffigy.AttackDefinitionAt`). The obvious source, `IBossEncounter.AttackIds`, is the WRONG one: it is the
+  BRANCH list that exists to feed `ForceAttack`, and the two lists do not nest in either direction. Of the 22 rows,
+  17 carry a hash that is also a branch id and 5 do not (`rake_bite_delay_rake` x2, `rake_bite_delay_bite` x2,
+  `collar_toll_ring_one` x1) - so registering from `AttackIds` would have named 17 of 22, looked like a fix, and
+  additionally registered two branch ids (`rake_bite_delay`, `collar_toll`) that are never themselves an attack.
+  Registering from the definitions instead takes the id and the hash from the same object HitDetection sweeps, so a
+  name cannot disagree with the hash it is filed under. `MorrowfangRunsStepIdsThatAreNotBranchIds` pins the trap.
+
+- **Decision 2 - the damage checks stay PLAYER-ONLY, deliberately, and the inertness stops being silent.**
+  Naming the rows removes only the FIRST of two early returns. The second survives: `catalog.expected()` looks the id
+  up in `Assets/Bellwrought/Data/Weapons/attacks.json`, which holds 34 attacks all of `owner: Player`, so `pairs` is
+  empty and `check_damage` still returns None for every boss row. A boss catalog is NOT added now, for reasons that
+  are about value rather than purity:
+  * *The arithmetic the check verifies is presently the identity.* `BossAttackFactory.Compile` gives every boss step a
+    single window `[0, active)` with damageScale/breakScale 1, `breakDamage = 0` (bosses deal no Break to the player,
+    D-009), `arc.kind = None` and no charge; every observed row carried `zoneHealthMultiplier: 1`. The catalog formula
+    `damage x band x zone x window` therefore collapses to `damage x 1 x 1 x 1`, and EXPECTED_DAMAGE would be asserting
+    `x == x`. Measured against the authored table it already holds: BellJawSnap 15, ForeclawRake 22,
+    RakeBiteDelayRake 22, RakeBiteDelayBite 15, ChainPounce 28, CollarTollRingOne 18, ShoulderRush 32 - every
+    unclamped applied value in the capture equals its authored number exactly.
+  * *A naive port would produce false positives on the most common row in a boss capture.* `healthDamage` is the
+    damage APPLIED, clamped by the target's remaining health. 4 of the 22 rows are killing blows reporting less than
+    the catalog (22 -> 2 at hp 2, 22 -> 1 at hp 1, 15 -> 9 at hp 9, twice), and the 2026-09-21 re-capture repeats the
+    pattern independently (1 of 10 rows: ForeclawRake's authored 22 applied as 18 against 18 hp remaining, while
+    DraggingCircle's authored 12 applied as exactly 12). The player-side check never met this
+    because its targets have large pools and the only cap it models is Break-meter headroom. Porting the rule
+    therefore REQUIRES a health-headroom clause analogous to the existing `headroom = max(0, threshold - meter_before)`
+    - implementable (frames carry `player.health`) but real work, in a lane that is not the one that found this.
+  * The cost is a new compiled boss catalog artifact (there is none: `MorrowfangDataGenerator` deliberately refuses to
+    write boss AttackDefinition assets while the hit geometry is a placeholder) plus that analyzer clause, to verify
+    three multiplications by 1.0.
+
+- Alternatives rejected:
+  * *Generating a boss catalog from `MorrowfangAttackTable` now.* Rejected on cost/benefit above, NOT on circularity -
+    and the circularity argument is worth refuting in writing because it is the tempting one and it is wrong.
+    `attacks.json` is not an independent authoring of the player's numbers either: its own `source` field says it is
+    compiled to the `.asset` definitions by `WeaponDataGenerator`, and `CatalogLoader` is the compiler. The
+    independence that makes EXPECTED_DAMAGE worth having is of the ARITHMETIC PATH (Python re-multiplies what C#
+    resolved), not of the numbers. A boss catalog would have had exactly the same standing.
+  * *Registering from `IBossEncounter.AttackIds`.* Rejected: names 17 of 22 (Decision 1).
+  * *Declaring the definition accessors on a shared interface in Contracts* so Capture need not know two concrete
+    types. Correct long-term, root-owned, and not worth a Contracts change for two `as` casts today.
+  * *Silence.* Rejected twice over. `ScenarioRunner.Finish` now warns when an encounter was present all run and
+    registered no names at all, and F2-02 asks B1 for the analyzer's half.
+
+- Evidence (2026-09-21): a re-run of the same scenario headless, from a QACapture player built off this working tree,
+  3600 ticks, 0 errors logged - `Q:\PFS-Media\artifacts\BELLW\qa-captures\bosses\morrowfang\2026-09-21_bb49f1f-wt_attackid-evidence\`
+  (its README states the provenance; the committed copy of the table is `TestResults/_attackid_evidence/analysis.report.md`).
+  It wrote 10 of 10 hit rows with a readable `attackId` - including `rake_bite_delay_rake`, `rake_bite_delay_bite` and
+  the hazard row `collar_toll_ring_one`, the three the branch list does not contain - and all 36 boss `activeHitboxes`
+  samples named. The analyzer's hit table now prints the step id where it printed an empty cell, and every `expected`
+  column in it is still `None`, which is decision 2 visible on the page.
+  **This run is naming evidence ONLY and must not be cited for contact quality.** Headless means nothing was drawn:
+  the socket probe resolved on all 3600 frames (`contactMethod: renderSocket`) but `rendererUndrawnFrames` is 3600
+  too, `renderContactFrames` is 0, all 10 hits carry NO_RENDER_CONTACT, and the analyzer rightly refuses to PASS it.
+  That is the boss-subject gap the contact-gate work owns. A WINDOWED capture could not be used instead:
+  `ProjectSettings` has `runInBackground: 0`, so the player throttles whenever its window lacks focus - 20.7 s of CPU
+  in 13 minutes, 5 frames - which is worth knowing before anyone schedules an unattended boss capture.
+
+- Consequences: boss hit rows carry a readable `attackId`; the `activeHitboxes` and `visibleContact` blocks gain the
+  same name for free (they already called `AttackNameOf`). The damage checks remain inert for boss rows and this is
+  now a stated position rather than an accident. The analyzer's own comment on that early return - "the schema check
+  reports the gap" - is FALSE as written: `attackId` appears in `contact_analyzer.py` only at that guard, at
+  `Catalog.expected`, and twice in the hit-table rendering; nothing validates it and nothing counts it. Fixing that
+  comment and counting unchecked rows is the B1 half, filed as F2-02.
+
+- Revisit when any of these makes the boss arithmetic non-trivial: baked boss hit geometry with real per-band scales;
+  per-zone multipliers on the player; a charged or multi-window boss step; or a hazard whose damage stops matching the
+  step that threw it. At that point the catalog earns its cost and the health-headroom clause has to exist anyway.
+
+- Not verified: that the damage checks would have CAUGHT anything on a boss row had they been live - on the evidence
+  above they would have passed all 18 non-killing rows and produced 4 false positives. Whether a boss step can resolve
+  0/0 the way the maul's haft did (the defect ZERO_DAMAGE_CONTACT was written for) is untested for bosses; no row in
+  this capture applied 0.

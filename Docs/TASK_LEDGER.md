@@ -42,4 +42,10 @@ States: `open`, `active`, `blocked(<reason>)`, `done(<evidence>)`. One active fe
 
 ## Fencepost 2–5
 
-Populated when Fencepost 1 closes (Golden Boss tasks per spec §8 Wave B5/C1; roster per Wave C; demo per Wave D; release per Wave E).
+Mostly populated when Fencepost 1 closes (Golden Boss tasks per spec §8 Wave B5/C1; roster per Wave C; demo per Wave D;
+release per Wave E). Items already opened against the active Fencepost 2 are listed here.
+
+| ID | Task | Owner | State | Evidence |
+|---|---|---|---|---|
+| F2-01 | Boss hit rows carry a readable `attackId`: `ScenarioRunner` registers the encounter's STEP AttackDefinitions (not `IBossEncounter.AttackIds`, which is the branch list and names only 17 of 22 rows) | B6 | done 2026-09-21 (D-026 decision 1) | `Assets/Bellwrought/Scripts/Capture/ScenarioRunner.cs` (`RegisterEncounterAttackNames`); 4 PlayMode tests in `Tests/PlayMode/Capture/BossAttackNamingTests.cs`; `TestResults/PlayMode/20260921-231603.xml` (51/52, 1 pre-existing ignore); re-capture `Q:\PFS-Media\artifacts\BELLW\qa-captures\bosses\morrowfang\2026-09-21_bb49f1f-wt_attackid-evidence\` = 10/10 hit rows named, 36/36 boss activeHitboxes named (naming evidence only: headless, so 3600 undrawn frames and a correct PASS refusal) |
+| F2-02 | Analyzer: stop reporting an un-checkable damage row as silence. `check_damage` returns None for any row whose `attackId` is absent from the catalog (every boss row, by D-026 decision 2) — COUNT those rows and state them in `analysis.summary` and the report ("N of M hit rows not damage-checked: no boss catalog"). Also correct the false comment at that guard: `attackId` is validated nowhere, so "the schema check reports the gap" is not true. If a boss catalog is ever added (D-026 revisit triggers), it needs a health-headroom clause first — `healthDamage` is clamped by remaining health, and 4 of 22 rows in the reference capture are killing blows that would otherwise flag EXPECTED_DAMAGE | B1 (`Tools/analyze/*.py` is B1's lane; B6 found it and did not cross the boundary) | open | the report for a boss capture states the unchecked-row count instead of printing blank `attackId` cells |

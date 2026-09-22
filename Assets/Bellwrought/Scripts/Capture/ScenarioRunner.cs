@@ -88,6 +88,8 @@ namespace Bellwrought.Capture
         private bool _hasPendingEquip;
         private WeaponId _pendingEquip;
         private AnalysisWriter.RenderContact _pendingRender = AnalysisWriter.RenderContact.None;
+        private bool _encounterNamesRegistered;
+        private bool _sawEncounter;
 
         public RunnerStatus Status => _status;
         public int ExitCode => _exitCode;
@@ -192,6 +194,8 @@ namespace Bellwrought.Capture
             _hasPending = false;
             _pendingTick = -1;
             _pendingRender = AnalysisWriter.RenderContact.None;
+            _encounterNamesRegistered = false;
+            _sawEncounter = false;
             _startedUtc = DateTime.UtcNow.ToString("o");
             _startedRealtime = Time.realtimeSinceStartupAsDouble;
 
@@ -292,6 +296,7 @@ namespace Bellwrought.Capture
                     QualityName(), def.input != null && def.input.kind == "record" ? "record" : "script", _startedUtc);
                 _analysis.SetWeapon(def.player != null ? (def.player.weapon ?? "") : "");
                 RegisterAttackNames(_analysis);
+                TryRegisterEncounterAttackNames();
             }
 
             // Render-socket probe: the contact evidence. Armed only for an analysed run; it measures every rendered frame and
@@ -380,6 +385,8 @@ namespace Bellwrought.Capture
         private void OnTick(long tick)
         {
             if (_status != RunnerStatus.Running) return;
+            // The encounter may only have installed its attack table after Run() (see TryRegisterEncounterAttackNames).
+            TryRegisterEncounterAttackNames();
             // More than one tick in a rendered frame (Realtime modes): flush the older one now, unmeasured, so ticks are never
             // merged. FixedStepCapture is one tick per frame, so this never fires during a contact capture.
             if (_hasPending) FlushTick(AnalysisWriter.RenderContact.None);
@@ -459,6 +466,71 @@ namespace Bellwrought.Capture
             }
         }
 
+        /// <summary>
+        /// The same service for the ENCOUNTER's attacks. Before this, RegisterAttackNames above walked the player's weapon
+        /// catalog and nothing else, so every boss hit row in every boss capture was written with attackId "" while carrying
+        /// a real attackIdHash — 22 of 22 rows in morrowfang-phase1-all-attacks_t01 (2026-09-20, d545c13). The hit table and
+        /// every generated report then identified boss hits by a bare signed integer.
+        ///
+        /// THE SOURCE IS THE STEP TABLE, NOT <see cref="IBossEncounter.AttackIds"/>. That property is the BRANCH list
+        /// (BossEncounter builds it from _rt.Branches) and it exists to feed ForceAttack; a multi-step branch runs step ids
+        /// that never appear in it. Morrowfang's `rake_bite_delay` branch runs `rake_bite_delay_rake` and
+        /// `rake_bite_delay_bite`, and `collar_toll` runs `collar_toll_ring_one`/`_two` — 3 of the 7 distinct hashes in that
+        /// capture. Registering from AttackIds would have named 17 rows of 22 and looked like it worked, while also
+        /// registering two branch ids (`rake_bite_delay`, `collar_toll`) that are never themselves an attack. The step
+        /// AttackDefinitions are the same objects HitDetection sweeps and the same IdHash the HitRequest carries, so a name
+        /// taken from them cannot disagree with the hash it is filed under.
+        ///
+        /// Neither <see cref="BossEncounter"/> nor <see cref="PracticeEffigy"/> declares the definition accessors on a shared
+        /// interface (that would be a Contracts change, root-owned), so both concrete shapes are read here.
+        /// Returns the number of DISTINCT names added; a hazard deliberately shares its step's id (BossAttackFactory.CreateHazard).
+        /// </summary>
+        public static int RegisterEncounterAttackNames(AnalysisWriter analysis, IBossEncounter encounter)
+        {
+            if (analysis == null || encounter == null) return 0;
+            int added = 0;
+            BossEncounter boss = encounter as BossEncounter;
+            if (boss != null)
+            {
+                for (int i = 0; i < boss.AttackDefinitionCount; i++)
+                {
+                    added += RegisterOne(analysis, boss.AttackDefinitionAt(i));
+                    added += RegisterOne(analysis, boss.HazardDefinitionAt(i));
+                }
+            }
+            PracticeEffigy practice = encounter as PracticeEffigy;
+            if (practice != null)
+            {
+                for (int i = 0; i < practice.AttackDefinitionCount; i++) added += RegisterOne(analysis, practice.AttackDefinitionAt(i));
+            }
+            return added;
+        }
+
+        private static int RegisterOne(AnalysisWriter analysis, AttackDefinition def)
+        {
+            if (def == null || string.IsNullOrEmpty(def.Id)) return 0;
+            if (!string.IsNullOrEmpty(analysis.AttackNameOf(def.IdHash))) return 0;   // already known (a hazard shares its step's id)
+            analysis.RegisterAttackName(def.IdHash, def.Id);
+            return 1;
+        }
+
+        /// <summary>
+        /// Registers the encounter's names as soon as it can, and keeps trying until it can. The attack table is installed by
+        /// BossEncounter.EnsureBuilt (from its IBossAttackTable component), and an arena wires itself in its first Update
+        /// rather than in Awake — QaCaptureStage waits for context.Encounter to EXIST before starting a run, which is not the
+        /// same fact as "its bundle is installed". Retrying per tick costs one bool test and removes the ordering assumption
+        /// entirely; a boss cannot land a hit before it is built, so the names are always in the dictionary before the first
+        /// boss hit row is serialized.
+        /// </summary>
+        private void TryRegisterEncounterAttackNames()
+        {
+            if (_encounterNamesRegistered || _analysis == null || context == null) return;
+            IBossEncounter encounter = context.Encounter;
+            if (encounter == null) return;
+            _sawEncounter = true;
+            if (RegisterEncounterAttackNames(_analysis, encounter) > 0) _encounterNamesRegistered = true;
+        }
+
         private IEnumerator EndOfFrameLoop()
         {
             // Started before _status becomes Running (first capture run, 2026-09-05: the loop exited on its first check and
@@ -512,6 +584,16 @@ namespace Bellwrought.Capture
             }
             if (_analysis != null)
             {
+                // An encounter was present all run and never produced a single attack name: every hit it landed is about to be
+                // written with attackId "". That used to happen silently, which is exactly how 22 unnamed rows shipped as
+                // evidence. It does not change the exit code — naming is readability, not combat truth — but it is never quiet.
+                if (_sawEncounter && !_encounterNamesRegistered)
+                {
+                    _notes.Add("the encounter registered no attack names: its hit rows carry attackIdHash but attackId \"\"");
+                    Debug.LogWarning("[QA] the encounter registered no attack names (no AttackDefinition table reachable on "
+                        + (context != null && context.Encounter != null ? context.Encounter.GetType().Name : "it")
+                        + "): every boss hit row in this analysis carries an empty attackId");
+                }
                 _analysis.Finalize(audioBinder != null ? audioBinder.Log : null, vfxPools != null ? vfxPools.Log : null);
                 _analysisPath = Path.Combine(_outDir, _def.name + ".analysis.json");
                 _analysis.WriteTo(_analysisPath);
