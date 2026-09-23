@@ -89,6 +89,35 @@ PEAK_PLAYER_HURT = -11.0
 PEAK_MAJOR = -5.0         # guard break, death
 PEAK_BREAK = -4.0         # the loudest thing in the mix, once per Break
 
+# ---- Wave H (H3). The boss's own voice, the bed and the theme.
+#
+# Every number below is derived from the ladder ABOVE, which was measured off our own files - not from a DS3 figure.
+# RESEARCH_atmosphere.md section 6.2 explicitly declined to invent a LUFS/dB reference ("I have no measured LUFS figure
+# for DS3 and will not invent one; set it by ear against the loudest attack and then hold that relationship"), so the
+# relationship is set against OUR loudest attack:
+#   break.burst / body_art  -4 dBFS  ... the loudest events in the game
+#   telegraph.generic      -12       ... a tell must be heard over a swing
+#   body_light             -15, surface -16, swing_light -18
+# A Morrowfang tell therefore sits at telegraph.generic's slot (-12) with the six HIGH-severity branches 2 dB above it,
+# because the runtime severity trim only spans 1.8 dB (AudioRouter intensity 0.7 -> -1.8 dB, 1.0 -> 0 dB) and that is
+# not enough on its own to separate "the hound clicked its collar" from "the hound is about to leave the ground".
+# The hurt voices sit UNDER the weapon body that causes them (a victim layer, not a replacement for the impact), and
+# the death voice sits at the -5 "major" slot with player.death.
+PEAK_BOSS_TELL = -12.0        # Low / Medium severity branch tells
+PEAK_BOSS_TELL_HIGH = -10.0   # High severity branch tells (the six undeflectable branches)
+PEAK_BOSS_HURT_LIGHT = -14.0  # 1 dB under weapon body_light: a layer beneath the hit, never louder than it
+PEAK_BOSS_HURT_HEAVY = -10.0  # 1 dB under body_heavy
+PEAK_BOSS_HURT_BREAK = -7.0   # under break.burst (-4), audible through it
+PEAK_BOSS_PHASE = -6.0
+PEAK_BOSS_DEATH = -5.0
+# The bed and the theme are CONTINUOUS, so their peak is not their loudness: a bed peaking at -18 dBFS runs at roughly
+# -30 dBFS RMS, and the Combat snapshot then puts Ambience a further -12 dB down (AudioSnapshotTable). A boss wind-up at
+# -12 dBFS on a 0 dB Telegraphs bus is ~30 dB over the bed. That is the relationship section 6.2 asks to hold.
+PEAK_AMBIENCE_BED = -18.0
+PEAK_AMBIENCE_ONESHOT = -21.0
+PEAK_MUSIC = -12.0            # Music bus is -6 in Combat -> ~-18 dBFS peak, under every impact
+PEAK_MUSIC_PHASE2 = -10.0     # phase two is allowed to be 2 dB bigger; the snapshot lifts Music to -3 during the turn
+
 
 def cue_table() -> list[Cue]:
     cues: list[Cue] = []
@@ -131,7 +160,111 @@ def cue_table() -> list[Cue]:
     cues.append(Cue("ui.confirm", "UI", "ui_confirm", variants=1, peak_dbfs=PEAK_UI, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=3))
     cues.append(Cue("ui.move", "UI", "ui_move", variants=1, peak_dbfs=PEAK_UI_QUIET, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=2))
     cues.append(Cue("ui.death_screen", "UI", "ui_death_screen", variants=1, peak_dbfs=PEAK_MAJOR, gain_db=0.0, gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=120))
+    cues.extend(morrowfang_cues())
+    cues.extend(atmosphere_cues())
     return cues
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Wave H (H3): Morrowfang's voice
+# --------------------------------------------------------------------------------------------------------------------
+#
+# The eleven ids below are NOT invented here. They are authored in Scripts/Bosses/Morrowfang/MorrowfangIds.cs:56-66 and
+# have been referenced by the attack table since Wave B; what did not exist was a sound behind any of them, so every
+# tell fell through to telegraph.generic. The `tell` column in each comment is the branch's own authored TellReads
+# string (MorrowfangAttackTable.cs) - the brief, verbatim, that each recipe is built to realise.
+#
+# hurt_light / hurt_heavy / hurt_break / death / phase_two are new ids in the same family. They have no authored
+# counterpart because nothing in the project ever asked the boss to make a sound when it was hit or when it died.
+
+
+def morrowfang_cues() -> list[Cue]:
+    m = "morrowfang.cue."
+    return [
+        # tell: "mouth closes; head pulls six inches back; ONE DRY CLICK FROM THE COLLAR; weight shifts to the rear paws"
+        Cue(m + "collar_click_one", "Telegraphs", "mf_collar_click", variants=3, peak_dbfs=PEAK_BOSS_TELL,
+            pitch_jitter_semitones=0.4, max_voices=2, cooldown_ticks=4, params={"clicks": 1}),
+        # tell: "the rake tell, but the collar gives TWO CLICKS instead of one - the branch is readable before the first paw moves"
+        Cue(m + "collar_click_two", "Telegraphs", "mf_collar_click", variants=2, peak_dbfs=PEAK_BOSS_TELL,
+            pitch_jitter_semitones=0.25, max_voices=2, cooldown_ticks=4, params={"clicks": 2}),
+        # tell: "near shoulder rises; paw opens; THE CHAIN SWINGS OPPOSITE the attack direction (the chain names the side)"
+        Cue(m + "shoulder_rise", "Telegraphs", "mf_shoulder_rise", variants=3, peak_dbfs=PEAK_BOSS_TELL,
+            pitch_jitter_semitones=0.4, max_voices=2, cooldown_ticks=4),
+        # tell: "chest lowers; rear legs compress; the chain draws taut across the floor; A LOW RISING BELL TONE"
+        Cue(m + "chest_low", "Telegraphs", "mf_chest_low", variants=2, peak_dbfs=PEAK_BOSS_TELL_HIGH,
+            pitch_jitter_semitones=0.2, max_voices=2, cooldown_ticks=8),
+        # tell: "...THE CHAIN DRAWS TAUT ACROSS THE FLOOR..." - the collar-toll / broken-toll plant
+        Cue(m + "chain_taut", "Telegraphs", "mf_chain_taut", variants=2, peak_dbfs=PEAK_BOSS_TELL_HIGH,
+            pitch_jitter_semitones=0.3, max_voices=2, cooldown_ticks=6),
+        # tell: "drops a shoulder into the turn and THE CHAIN LIFTS, then LIES DOWN as a visible floor trail"
+        Cue(m + "chain_drag", "Telegraphs", "mf_chain_drag", variants=2, peak_dbfs=PEAK_BOSS_TELL,
+            pitch_jitter_semitones=0.3, max_voices=2, cooldown_ticks=10),
+        # tell: "the difference arrives mid-attack as A METALLIC SNAG and a full-body check"
+        Cue(m + "chain_snag", "Telegraphs", "mf_chain_snag", variants=2, peak_dbfs=PEAK_BOSS_TELL,
+            pitch_jitter_semitones=0.3, max_voices=2, cooldown_ticks=6),
+        # tell: "one forepaw SCRAPES A LONG LINE IN THE STONE, THE BELL COLLAR DROPS TO SHIN HEIGHT, the whole body lines up behind it"
+        Cue(m + "paw_scrape", "Telegraphs", "mf_paw_scrape", variants=2, peak_dbfs=PEAK_BOSS_TELL_HIGH,
+            pitch_jitter_semitones=0.25, max_voices=2, cooldown_ticks=10),
+        # tell: "the Chain Pounce tell, but THE CRACKED COLLAR RINGS TWICE - the sequence is announced before the first leap"
+        Cue(m + "two_bell", "Telegraphs", "mf_two_bell", variants=2, peak_dbfs=PEAK_BOSS_TELL_HIGH,
+            pitch_jitter_semitones=0.15, max_voices=2, cooldown_ticks=12),
+        # tell: "THE COLLAR FRAGMENT RINGS FLAT AND DOES NOT STOP RINGING; the hound comes forward off both forelegs at once"
+        Cue(m + "first_toll_frenzy", "Telegraphs", "mf_frenzy", variants=1, peak_dbfs=PEAK_BOSS_TELL_HIGH,
+            pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=20),
+        # tell: "the Collar Toll plant, but AMBER LIGHT IS ALREADY SPILLING FROM THE COLLAR FRACTURE before the strike"
+        #       (the shards step: the fracture itself, mid-branch)
+        Cue(m + "collar_break", "Telegraphs", "mf_collar_break", variants=1, peak_dbfs=PEAK_BOSS_TELL_HIGH,
+            pitch_jitter_semitones=0.1, max_voices=1, cooldown_ticks=20),
+
+        # ---- vocalisations. No authored id existed; these are new (see H3_VOICE.md, shared-contract request 2).
+        Cue(m + "hurt_light", "Boss", "mf_hurt", variants=3, peak_dbfs=PEAK_BOSS_HURT_LIGHT,
+            pitch_jitter_semitones=0.8, max_voices=2, cooldown_ticks=9, params={"weight": "light"}),
+        Cue(m + "hurt_heavy", "Boss", "mf_hurt", variants=3, peak_dbfs=PEAK_BOSS_HURT_HEAVY,
+            pitch_jitter_semitones=0.6, max_voices=2, cooldown_ticks=9, params={"weight": "heavy"}),
+        Cue(m + "hurt_break", "Boss", "mf_hurt", variants=1, peak_dbfs=PEAK_BOSS_HURT_BREAK,
+            pitch_jitter_semitones=0.2, max_voices=1, cooldown_ticks=60, params={"weight": "break"}),
+        Cue(m + "phase_two", "Boss", "mf_phase_two", variants=1, peak_dbfs=PEAK_BOSS_PHASE,
+            gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=120),
+        Cue(m + "death", "Boss", "mf_death", variants=1, peak_dbfs=PEAK_BOSS_DEATH,
+            gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=120),
+    ]
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Wave H (H3): the bed and the theme
+# --------------------------------------------------------------------------------------------------------------------
+#
+# The Music and Ambience buses have existed since Wave B, are mixed into all eight snapshots, and carry two pooled
+# voices each - and until now carried zero cues, so the arena was silent between exchanges. RESEARCH_atmosphere.md
+# section 6.1/6.2/6.3 sets the structure and it is a DESIGN CONSTRAINT, not a hole to fill:
+#   * exploration (here: the hub) is deliberately unscored - one continuous broadband bed and nothing else;
+#   * the bed is "a constant unidentifiable noise" treated with reverb, plus two or three sparse diegetic one-shots on
+#     long randomised intervals, "long enough apart that they never form a rhythm";
+#   * boss music ENTERS ON A THRESHOLD, not a fade - the abruptness is the effect;
+#   * phase two is "mass -> collapse -> a single exposed instrument", not "add more layers".
+# The bed loops have NO placed events for exactly that reason: a struck object inside a 20 s loop is a metronome.
+# Everything sparse lives in the one-shot cues and is scheduled with jitter by AmbienceDirector.
+
+
+def atmosphere_cues() -> list[Cue]:
+    return [
+        Cue("ambience.arena.morrowfang", "Ambience", "amb_bed", variants=1, peak_dbfs=PEAK_AMBIENCE_BED,
+            gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=0, loop=True,
+            params={"seconds": 20.0, "room": "arena"}),
+        Cue("ambience.hub.cloister", "Ambience", "amb_bed", variants=1, peak_dbfs=PEAK_AMBIENCE_BED,
+            gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=0, loop=True,
+            params={"seconds": 16.0, "room": "hub"}),
+        Cue("ambience.cue.bell_distant", "Ambience", "amb_bell_distant", variants=2, peak_dbfs=PEAK_AMBIENCE_ONESHOT,
+            pitch_jitter_semitones=1.5, max_voices=1, cooldown_ticks=300),
+        Cue("ambience.cue.stone_settle", "Ambience", "amb_stone_settle", variants=2, peak_dbfs=PEAK_AMBIENCE_ONESHOT,
+            pitch_jitter_semitones=2.0, max_voices=1, cooldown_ticks=180),
+        Cue("ambience.cue.chain_shift", "Ambience", "amb_chain_shift", variants=2, peak_dbfs=PEAK_AMBIENCE_ONESHOT,
+            pitch_jitter_semitones=2.0, max_voices=1, cooldown_ticks=180),
+        Cue("music.morrowfang.phase_one", "Music", "mus_phase_one", variants=1, peak_dbfs=PEAK_MUSIC,
+            gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=0, loop=True),
+        Cue("music.morrowfang.phase_two", "Music", "mus_phase_two", variants=1, peak_dbfs=PEAK_MUSIC_PHASE2,
+            gain_jitter_db=0.0, pitch_jitter_semitones=0.0, max_voices=1, cooldown_ticks=0, loop=True),
+    ]
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -278,6 +411,35 @@ class Synth:
         peak = float(np.max(np.abs(x))) + 1e-9
         return x * (10.0 ** (peak_db / 20.0) / peak)
 
+    def finish_loop(self, x: np.ndarray, peak_db: float) -> np.ndarray:
+        """finish() for a looping cue: no tail fade, because a 4 ms dip at the end IS the audible loop point.
+
+        Everything else is safe to keep: the mean removal is a constant, and the FFT filters here are CIRCULAR
+        (np.fft.rfft/irfft over exactly `count` samples), so filtering a loop leaves it a loop. That is why no loop
+        recipe may use sweep_bandpass (segment-wise, Hann-windowed, fades at both ends), resonators or np.convolve
+        (both linear convolutions padded to 2*count) - use loop_freq() sines and wrap_tail() instead.
+        """
+        x = x - np.mean(x)
+        x = self.highpass(x, 24.0)
+        peak = float(np.max(np.abs(x))) + 1e-9
+        return x * (10.0 ** (peak_db / 20.0) / peak)
+
+    def loop_freq(self, hz: float, count: int) -> float:
+        """Snap a frequency to the nearest whole number of cycles in `count` samples, so the sine is seamless.
+
+        At a 20 s loop the grid is 0.05 Hz, i.e. under 0.6 cents at 146 Hz - inaudible, and the alternative is a click
+        once per loop for every sustained partial in the piece.
+        """
+        cycles = max(1, int(round(hz * count / self.sr)))
+        return cycles * self.sr / count
+
+    def loop_sine(self, hz: float, count: int, phase: float = 0.0) -> np.ndarray:
+        return self.sine(self.loop_freq(hz, count), count, phase)
+
+    def loop_lfo(self, cycles: int, count: int, phase: float = 0.0) -> np.ndarray:
+        """0..1 raised cosine with exactly `cycles` periods across the loop."""
+        return 0.5 - 0.5 * np.cos(2.0 * np.pi * cycles * np.arange(count) / count + phase)
+
 
 # --------------------------------------------------------------------------------------------------------------------
 # recipes (A5 section 6.3)
@@ -291,6 +453,37 @@ def fit(x: np.ndarray, count: int) -> np.ndarray:
     if x.shape[0] > count:
         return x[:count]
     return np.pad(x, (0, count - x.shape[0]))
+
+
+def place(dst: np.ndarray, src: np.ndarray, start: int) -> np.ndarray:
+    """Mix `src` into `dst` at sample `start`, truncating at the end of `dst`."""
+    n = dst.shape[0]
+    if start >= n or src.shape[0] == 0:
+        return dst
+    if start < 0:
+        src = src[-start:]
+        start = 0
+    end = min(n, start + src.shape[0])
+    dst[start:end] += src[: end - start]
+    return dst
+
+
+def wrap_tail(x: np.ndarray, count: int) -> np.ndarray:
+    """Fold everything past `count` back onto the head, so a decay that runs off the end reappears at the loop point.
+
+    Without this, every bell struck in the last two bars of a loop is cut dead at the seam. With it the loop is a true
+    cylinder: the tail of bar 8 is already ringing underneath bar 1.
+    """
+    if x.shape[0] <= count:
+        return fit(x, count)
+    head = x[:count].copy()
+    tail = x[count:]
+    i = 0
+    while i < tail.shape[0]:
+        seg = tail[i:i + count]
+        head[: seg.shape[0]] += seg
+        i += count
+    return head
 
 
 def metal_transient(s: Synth, f0: float, decay_scale: float = 1.0, count: int | None = None) -> np.ndarray:
@@ -411,9 +604,415 @@ def chain_grains(s: Synth, seconds: float, grains_per_s: float = 45.0) -> np.nda
     return s.lowpass(out, 4000.0)
 
 
+def glide_partials(s: Synth, f_start: float, f_end: float, ratios: list[float], amps: list[float], count: int, shape: float = 0.55) -> np.ndarray:
+    """Partials whose fundamental glides f_start -> f_end. `bell()` cannot do this: its partials are fixed sines.
+
+    Needed for Morrowfang's "a low rising bell tone" (Chain Pounce) and for the death howl's falling contour.
+    """
+    t = np.arange(count) / s.sr
+    u = t / max(t[-1], 1e-9)
+    base = f_start + (f_end - f_start) * np.power(u, shape)
+    out = np.zeros(count)
+    for r, a in zip(ratios, amps):
+        f = base * r
+        if float(np.max(f)) >= s.sr * 0.45:
+            continue
+        phase = 2.0 * np.pi * np.cumsum(f) / s.sr
+        out += a * np.sin(phase + s.rng.random() * 6.283)
+    return out
+
+
+def stone_scrape(s: Synth, seconds: float, f_start: float = 2600.0, f_end: float = 700.0, grit: float = 0.6) -> np.ndarray:
+    """A claw or a chain dragged over flagstone: a descending band of noise plus discrete grit impacts."""
+    count = s.n(seconds)
+    swept = s.sweep_bandpass(s.noise(count), f_start, f_end, width=1.6)
+    train = s.pulse_train(count, 190.0, 0.6)
+    gr = np.convolve(train * s.noise(count), s.env_ad(s.n(0.005), 0.0002, 0.0018), mode="same")
+    return swept + s.bandpass(gr, 700.0, 5200.0) * grit
+
+
+def beast_voice(s: Synth, seconds: float, f0_start: float, f0_end: float, f1: float, f2: float,
+                rasp: float = 0.35, swell: float = 0.12, hold: float = 0.30, fall: float = 0.45) -> np.ndarray:
+    """A quadruped's throat: a glottal pulse train with a moving rate, filtered through two formants plus chest.
+
+    formant_noise() gives a static growl; this one has a pitch CONTOUR, which is the whole difference between a grunt
+    and a howl. f0 is the vocal-fold rate (a large hound sits far below a human's 110 Hz), f1/f2 the formants.
+    """
+    count = s.n(seconds)
+    t = np.arange(count) / s.sr
+    u = t / max(t[-1], 1e-9)
+    f0 = f0_start + (f0_end - f0_start) * u
+    cycles = np.cumsum(f0) / s.sr
+    pulses = np.zeros(count)
+    marks = np.searchsorted(cycles, np.arange(1.0, float(cycles[-1]) + 1.0))
+    marks = marks[marks < count]
+    if marks.shape[0] > 0:
+        pulses[marks] = 1.0
+    src = np.convolve(pulses, s.env_ad(s.n(0.005), 0.0002, 0.0018), mode="same")[:count]
+    src = src + s.pink(count) * rasp
+    voice = s.bandpass(src, f1 * 0.72, f1 * 1.32) + 0.65 * s.bandpass(src, f2 * 0.84, f2 * 1.22) + 0.35 * s.lowpass(src, 260.0)
+    return voice * s.env_swell(count, seconds * swell, seconds * hold, seconds * fall)
+
+
+def collar_click(s: Synth, count: int) -> np.ndarray:
+    """One dry click from the bell collar: a brass tick with the ring caught before it can become a note."""
+    tick = metal_transient(s, s.jitter(1180.0, 0.05), 0.20, count) * 0.95
+    caught = fit(bell(s, s.jitter(565.0, 0.03), damp=0.085, count=count), count) * 0.45
+    return tick + caught
+
+
+def render_morrowfang(cue: Cue, s: Synth) -> np.ndarray | None:
+    """The eleven authored tells plus the vocalisations. Each block quotes the TellReads line it realises."""
+    p = cue.params
+    r = cue.recipe
+
+    if r == "mf_collar_click":
+        # "one dry click from the collar" / "the collar gives TWO clicks instead of one".
+        # The whole read is the COUNT, so the two clicks must be far enough apart to be counted (110 ms, well over the
+        # ~30 ms at which two transients fuse) and the second must be the same object, not a new one.
+        clicks = int(p.get("clicks", 1))
+        gap = 0.112
+        count = s.n(0.26 + gap * (clicks - 1))
+        one = s.n(0.22)
+        out = np.zeros(count)
+        for i in range(clicks):
+            layer = collar_click(s, one) * (1.0 if i == 0 else 0.86)
+            place(out, layer, s.n(gap) * i)
+        # "weight shifts to the rear paws" - a soft shuffle under the click, never competing with it
+        place(out, thump(s, 96.0, 52.0, 0.05, s.n(0.12)) * 0.22, s.n(0.035))
+        place(out, s.lowpass(s.noise(s.n(0.10)), 900.0) * s.env_ad(s.n(0.10), 0.006, 0.030) * 0.10, s.n(0.045))
+        return out
+
+    if r == "mf_shoulder_rise":
+        # "near shoulder rises; paw opens; the chain swings opposite the attack direction (the chain names the side)".
+        # The informative part is the CHAIN SWING, so the chain grains rise in density and pitch across the cue while
+        # the hide/muscle layer under them swells - one gesture, upward.
+        count = s.n(0.50)
+        grains = fit(chain_grains(s, 0.36, 26.0), count)
+        rise = np.linspace(0.25, 1.0, count) ** 1.4
+        out = s.highpass(grains, 900.0) * rise * 0.9
+        hide = s.bandpass(s.pink(count), 220.0, 1400.0) * s.env_swell(count, 0.30, 0.04, 0.12) * 0.45
+        creak = fit(s.resonators(fit(s.noise(s.n(0.003)), count), [92.0, 168.0, 331.0], [0.18, 0.13, 0.09], [1.0, 0.5, 0.3]), count) * 0.30
+        return out + hide + creak
+
+    if r == "mf_chest_low":
+        # "chest lowers; rear legs compress; the chain draws taut across the floor; A LOW RISING BELL TONE".
+        # The rising bell is the one thing in the kit that says LEAVING THE GROUND, so it is the loudest layer and it
+        # is genuinely a glide (bell() cannot glide). 58 -> 104 Hz over 0.62 s, bell ratios, swelling and then stopping
+        # dead - the stop is the launch.
+        count = s.n(0.86)
+        tone = glide_partials(s, 58.0, 104.0, [1.0, 2.0, 2.51, 3.0, 4.2], [1.0, 0.55, 0.30, 0.22, 0.10], count, shape=0.70)
+        tone = tone * s.env_swell(count, 0.62, 0.04, 0.16)
+        chest = fit(thump(s, 150.0, 44.0, 0.13, s.n(0.28)), count) * 0.60       # the chest going down
+        compress = s.lowpass(s.bandpass(s.pink(count), 110.0, 620.0), 900.0) * s.env_swell(count, 0.22, 0.20, 0.30) * 0.20
+        taut = s.lowpass(fit(chain_grains(s, 0.22, 34.0), count), 2400.0) * 0.20
+        return tone * 1.35 + chest + compress + place(np.zeros(count), taut[: s.n(0.22)], s.n(0.30))
+
+    if r == "mf_chain_taut":
+        # "the chain draws taut across the floor" - links dragging at a falling rate, then a hard metallic STOP.
+        # The stop is the information: the slack is gone, the next thing that moves is the hound.
+        count = s.n(0.58)
+        drag = fit(chain_grains(s, 0.34, 52.0), count)
+        slow = np.linspace(1.0, 0.25, count) ** 0.8
+        out = drag * slow * 0.85
+        out = out + fit(stone_scrape(s, 0.30, 1800.0, 900.0, 0.35), count) * 0.30
+        place(out, metal_transient(s, 1750.0, 0.55, s.n(0.20)) * 0.95, s.n(0.355))
+        place(out, thump(s, 120.0, 58.0, 0.05, s.n(0.14)) * 0.40, s.n(0.360))
+        return out
+
+    if r == "mf_chain_drag":
+        # "drops a shoulder into the turn and the chain LIFTS, then LIES DOWN as a visible floor trail".
+        # Two halves: the lift (grains up, stone gone) and the lay-down (grains settling, stone back).
+        count = s.n(1.02)
+        grains = fit(chain_grains(s, 0.95, 38.0), count)
+        lift = s.env_swell(count, 0.30, 0.16, 0.42)
+        out = grains * (0.45 + 0.75 * lift)
+        floor = fit(stone_scrape(s, 0.55, 1500.0, 520.0, 0.55), count) * 0.5
+        out = out + place(np.zeros(count), floor[: s.n(0.55)], s.n(0.42))
+        out = out + s.bandpass(s.pink(count), 90.0, 300.0) * s.env_swell(count, 0.28, 0.30, 0.34) * 0.22
+        return out
+
+    if r == "mf_chain_snag":
+        # "the difference arrives mid-attack as a METALLIC SNAG and a full-body check".
+        # A snag is an arrest: dense links, then nothing, then the mass arriving against the stop.
+        count = s.n(0.56)
+        out = fit(chain_grains(s, 0.15, 95.0), count) * 0.8
+        place(out, metal_transient(s, 2350.0, 0.95, s.n(0.26)) * 1.0, s.n(0.145))
+        place(out, thump(s, 128.0, 46.0, 0.11, s.n(0.26)) * 0.85, s.n(0.185))    # the body check
+        place(out, fit(bell(s, 420.0, damp=0.22, cracked=True, count=s.n(0.30)), s.n(0.30)) * 0.35, s.n(0.150))
+        return out
+
+    if r == "mf_paw_scrape":
+        # "one forepaw SCRAPES A LONG LINE IN THE STONE, THE BELL COLLAR DROPS TO SHIN HEIGHT, the whole body lines up".
+        # The longest tell in the kit and the one with two distinct events: a 0.62 s scrape, then the collar falling.
+        count = s.n(0.98)
+        out = fit(stone_scrape(s, 0.64, 2800.0, 650.0, 0.75), count) * s.env_swell(count, 0.16, 0.34, 0.22)
+        drop = glide_partials(s, 300.0, 186.0, [1.0, 2.0, 2.66], [1.0, 0.45, 0.22], s.n(0.34), shape=0.5)
+        drop = drop * s.env_ad(s.n(0.34), 0.004, 0.12)
+        place(out, drop * 0.85, s.n(0.60))
+        place(out, thump(s, 110.0, 50.0, 0.07, s.n(0.20)) * 0.55, s.n(0.625))
+        return out
+
+    if r == "mf_two_bell":
+        # "the CRACKED COLLAR RINGS TWICE - the sequence is announced before the first leap".
+        # Same object as collar_click, but rung not clicked, cracked, and unmistakably twice. 0.30 s apart.
+        count = s.n(1.26)
+        out = np.zeros(count)
+        for i, (f, amp) in enumerate(((198.0, 1.0), (191.0, 0.90))):
+            ring = bell(s, f, damp=0.55, cracked=True, count=s.n(0.95))
+            place(out, ring * amp, s.n(0.30) * i)
+        place(out, fit(chain_grains(s, 0.18, 30.0), s.n(0.18)) * 0.30, s.n(0.13))
+        place(out, thump(s, 105.0, 52.0, 0.06, s.n(0.16)) * 0.30, s.n(0.0))
+        return out
+
+    if r == "mf_frenzy":
+        # "the collar fragment RINGS FLAT AND DOES NOT STOP RINGING; the hound comes forward off BOTH FORELEGS AT ONCE".
+        # "Flat" = the partials are no longer a bell: near-unison ratios that beat against each other instead of
+        # resolving, with the longest decays in the whole set, so it is still there when the attack lands.
+        count = s.n(1.72)
+        flat = s.partials(196.0, [1.0, 1.006, 1.492, 2.011, 2.026, 3.04], [2.4, 2.2, 1.7, 1.3, 1.25, 0.9],
+                          [1.0, 0.85, 0.45, 0.40, 0.36, 0.18], count, detune=0.0015, attack=0.0015)
+        trem = 1.0 - 0.18 * (0.5 - 0.5 * np.cos(2.0 * np.pi * 5.5 * np.arange(count) / s.sr))
+        out = flat * trem
+        place(out, s.lowpass(metal_transient(s, 2100.0, 0.5, s.n(0.22)), 5000.0) * 0.22, 0)
+        for t0 in (0.0, 0.085):                                                  # both forelegs, all but together
+            place(out, thump(s, 130.0, 44.0, 0.10, s.n(0.26)) * 0.55, s.n(t0))
+        place(out, fit(beast_voice(s, 0.55, 88.0, 74.0, 320.0, 860.0, rasp=0.28, swell=0.10, hold=0.35, fall=0.45), s.n(0.55)) * 0.32, s.n(0.10))
+        return out
+
+    if r == "mf_collar_break":
+        # "AMBER LIGHT IS ALREADY SPILLING FROM THE COLLAR FRACTURE before the strike" - the fracture itself.
+        # The collar is brass over an amber (glass, per D-022) core, so the break is a cracked toll plus a shard spray.
+        count = s.n(1.08)
+        out = fit(bell(s, 262.0, damp=0.65, cracked=True, count=count), count) * 0.9
+        out = out + fit(glass_shatter(s), count) * 0.55
+        out = out + fit(chain_grains(s, 0.30, 60.0), count) * 0.35
+        place(out, thump(s, 140.0, 48.0, 0.12, s.n(0.32)) * 0.7, 0)
+        place(out, fit(bell(s, 110.0, damp=1.1, incomplete=True, count=s.n(0.85)), s.n(0.85)) * 0.5, s.n(0.06))
+        return out
+
+    if r == "mf_hurt":
+        # The layer this game has never had: the thing being hit says so. Three weights, matching the body cue's own
+        # three ImpulseCategory buckets, so audio alone separates a jab from a maul (acceptance criterion 6).
+        weight = p.get("weight", "light")
+        if weight == "light":
+            # a closed-mouth grunt through the nose: short, no mouth opening, no chain
+            out = beast_voice(s, 0.24, 108.0, 94.0, 380.0, 1020.0, rasp=0.32, swell=0.10, hold=0.20, fall=0.55)
+            return out * 0.9 + fit(thump(s, 112.0, 68.0, 0.04, s.n(0.24)), s.n(0.24)) * 0.22
+        if weight == "heavy":
+            # the mouth opens: lower, longer, brighter second formant, and the collar answers
+            count = s.n(0.52)
+            out = fit(beast_voice(s, 0.50, 92.0, 64.0, 248.0, 720.0, rasp=0.30, swell=0.06, hold=0.26, fall=0.50), count)
+            place(out, s.lowpass(fit(chain_grains(s, 0.22, 34.0), s.n(0.22)), 1900.0) * 0.13, s.n(0.05))
+            place(out, thump(s, 118.0, 42.0, 0.10, s.n(0.28)) * 0.60, 0)
+            out = out + s.lowpass(s.pink(count), 340.0) * s.env_swell(count, 0.04, 0.16, 0.30) * 0.28
+            return out
+        # break: the bellow at the moment the collar meter trips - rises, cracks, and falls away
+        count = s.n(1.05)
+        out = fit(beast_voice(s, 1.0, 78.0, 118.0, 280.0, 1250.0, rasp=0.55, swell=0.18, hold=0.30, fall=0.42), count) * 1.0
+        place(out, fit(bell(s, 190.0, damp=0.5, cracked=True, count=s.n(0.7)), s.n(0.7)) * 0.45, s.n(0.14))
+        place(out, thump(s, 135.0, 45.0, 0.13, s.n(0.34)) * 0.5, 0)
+        return out
+
+    if r == "mf_phase_two":
+        # The collar finally gives. Phase two has had a camera move, a snapshot and an animation since Wave B and no
+        # sound at all (AUDIT_hit_feedback.md channel 8b: "No cue, no impulse").
+        count = s.n(2.35)
+        roar = fit(beast_voice(s, 1.7, 72.0, 132.0, 270.0, 1320.0, rasp=0.6, swell=0.26, hold=0.28, fall=0.40), count) * 1.0
+        out = roar
+        place(out, s.lowpass(fit(glass_shatter(s), s.n(0.5)), 4500.0) * 0.30, s.n(0.55))
+        place(out, fit(bell(s, 246.0, damp=1.0, cracked=True, count=s.n(1.6)), s.n(1.6)) * 0.75, s.n(0.55))
+        swell = glide_partials(s, 48.0, 96.0, [1.0, 2.0, 3.0], [1.0, 0.4, 0.2], count, shape=0.9)
+        out = out + swell * s.env_swell(count, 1.25, 0.10, 0.60) * 0.55
+        place(out, fit(chain_grains(s, 0.55, 55.0), s.n(0.55)) * 0.35, s.n(0.60))
+        return out
+
+    if r == "mf_death":
+        # "the boss has no voice ... Boss death plays no sound at all". A falling howl that breaks into the collar
+        # coming apart, the chain going slack on stone, and a low incomplete toll left ringing. 3.2 s, which is the
+        # 2.6 s death clip plus its settle.
+        count = s.n(3.25)
+        howl = fit(beast_voice(s, 2.0, 122.0, 58.0, 300.0, 980.0, rasp=0.5, swell=0.08, hold=0.22, fall=0.60), count)
+        out = howl * 1.0
+        place(out, fit(bell(s, 96.0, damp=1.5, incomplete=True, count=s.n(2.6)), s.n(2.6)) * 0.8, s.n(0.55))
+        place(out, fit(chain_grains(s, 0.9, 26.0), s.n(0.9)) * 0.40, s.n(0.95))
+        place(out, thump(s, 96.0, 38.0, 0.20, s.n(0.55)) * 0.8, s.n(1.05))       # the body reaching the floor
+        place(out, fit(stone_scrape(s, 0.5, 900.0, 320.0, 0.3), s.n(0.5)) * 0.25, s.n(1.15))
+        out = out + s.bandpass(s.pink(count), 90.0, 520.0) * s.env_swell(count, 0.9, 0.5, 1.4) * 0.12
+        return out
+
+    return None
+
+
+def render_atmosphere(cue: Cue, s: Synth) -> np.ndarray | None:
+    r = cue.recipe
+    p = cue.params
+
+    if r == "amb_bed":
+        # "The ambiences of Dark Souls are sparse and usually consist mainly of a CONSTANT UNIDENTIFIABLE NOISE ...
+        #  probably treated with reverb to create a sense of space" (RESEARCH_atmosphere.md 6.2).
+        # Everything here is circular by construction so the loop has no seam: circular FFT band-passes over pink
+        # noise, plus sustained partials snapped to whole cycles, plus LFOs with whole-cycle periods. No placed events
+        # - a struck object inside a 20 s loop is a metronome, and 6.2's rule is "never form a rhythm".
+        seconds = float(p.get("seconds", 20.0))
+        arena = p.get("room", "arena") == "arena"
+        count = s.n(seconds)
+        src = s.pink(count)
+        bed = s.lowpass(src, 620.0 if arena else 470.0)
+        room = s.bandpass(src, 88.0, 215.0 if arena else 180.0) * (0.55 if arena else 0.40)
+        air = s.bandpass(s.pink(count), 2800.0, 7600.0) * (0.055 if arena else 0.035)
+        drift = 1.0 + 0.24 * (s.loop_lfo(1, count) - 0.5) + 0.14 * (s.loop_lfo(2, count, 1.1) - 0.5) + 0.09 * (s.loop_lfo(5, count, 2.3) - 0.5)
+        out = (bed + room + air) * drift
+        # The room's own note. In the arena this is the silent bell arch (spec 16.3: visual north holds it): a 55 Hz
+        # fundamental and its fifth, so low and so quiet that it reads as the building rather than as a tone.
+        out = out + s.loop_sine(55.0, count) * s.loop_lfo(1, count, 0.7) * (0.13 if arena else 0.07)
+        out = out + s.loop_sine(82.5, count) * s.loop_lfo(2, count, 2.0) * (0.06 if arena else 0.03)
+        if arena:
+            out = out + s.loop_sine(164.0, count) * s.loop_lfo(3, count, 4.1) * 0.025
+        return out
+
+    if r == "amb_bell_distant":
+        # 6.2 rule 3: "a distant bell" - incomplete partials, low-passed by the distance, never a clean note.
+        count = s.n(2.7)
+        out = fit(bell(s, s.jitter(165.0, 0.02), damp=1.35, incomplete=True, count=count), count)
+        return s.lowpass(out, 1150.0) * s.env_swell(count, 0.02, 0.5, 1.6)
+
+    if r == "amb_stone_settle":
+        count = s.n(1.15)
+        click = np.zeros(count)
+        click[: s.n(0.004)] = s.noise(s.n(0.004))
+        body = s.resonators(click, [118.0, 297.0, 706.0], [0.30, 0.20, 0.12], [1.0, 0.55, 0.28])
+        grit = s.bandpass(s.noise(count), 400.0, 2600.0) * s.env_ad(count, 0.002, 0.055) * 0.35
+        return s.lowpass(body + grit, 3200.0)
+
+    if r == "amb_chain_shift":
+        count = s.n(0.92)
+        out = fit(chain_grains(s, 0.5, 18.0), count) * s.env_swell(count, 0.10, 0.18, 0.40)
+        return s.lowpass(out, 2600.0) + fit(thump(s, 88.0, 52.0, 0.05, count), count) * 0.18
+
+    if r == "mus_phase_one":
+        return music_phase_one(s)
+    if r == "mus_phase_two":
+        return music_phase_two(s)
+    return None
+
+
+# ---- the theme -------------------------------------------------------------------------------------------------
+#
+# RESEARCH_atmosphere.md 6.3: the DS3 palette is "bells, choruses, brass, and strings"; the cheap structural win for a
+# multi-boss slice is "ONE SHARED THREE-NOTE MOTIF, stated plainly ... and distorted differently per boss"; and phase
+# two is "MASS -> COLLAPSE -> A SINGLE EXPOSED INSTRUMENT. Not 'add more layers'."
+#
+# The motif is the First Toll: D3 - F3 - A2. Rising minor third, then a fall of a sixth. It is stated on a bell,
+# because the boss is a hound wearing a bell, and in phase two the same three notes are rung on the CRACKED collar
+# (the third flattened by about a quartertone and the final note pulled down to Ab2) so the lineage is audible and
+# wrong. Both loops are written in D minor at whole-cycle frequencies (Synth.loop_freq) and closed with wrap_tail, so
+# the bells struck in the last bar are already ringing underneath the first.
+
+MOTIF_ONE = (146.832, 174.614, 110.000)     # D3, F3, A2
+MOTIF_TWO = (146.832, 169.6, 103.826)       # D3, F3 flattened, Ab2 - the same shape, cracked
+
+
+def music_phase_one(s: Synth) -> np.ndarray:
+    seconds, bars = 28.0, 8                  # 8 bars of 3.5 s = 68.6 BPM in 4/4: a walking pulse, not a battle tempo
+    count = s.n(seconds)
+    bar = seconds / bars
+    beat = bar / 4.0
+    work = np.zeros(count + s.n(6.0))        # headroom for tails; wrap_tail folds them back over the seam
+
+    # 1. the drone: a low D that never stops, breathing on three whole-cycle LFOs
+    drone = np.zeros(count)
+    for ratio, amp, cyc in ((1.0, 1.0, 1), (1.5, 0.30, 2), (2.0, 0.45, 1), (3.0, 0.20, 3), (4.0, 0.10, 2)):
+        drone += amp * s.loop_sine(73.416 * ratio, count, s.rng.random() * 6.283) * (0.62 + 0.38 * s.loop_lfo(cyc, count, s.rng.random() * 6.283))
+    work[:count] += s.lowpass(drone, 900.0) * 0.85
+
+    # 2. strings and brass: a D minor chord as a saw-ish mass, one swell across the loop peaking in bar 6
+    mass = np.zeros(count)
+    for note in (146.832, 174.614, 220.0):
+        for h in range(1, 9):
+            mass += (1.0 / h) * s.loop_sine(note * h, count, s.rng.random() * 6.283)
+        mass += 0.6 * s.loop_sine(note * 1.004, count, s.rng.random() * 6.283)     # the detune that makes it a section
+    mass = s.bandpass(mass, 150.0, 2400.0)
+    swell = 0.35 + 0.65 * np.power(s.loop_lfo(1, count, -2.0 * np.pi * 5.5 / bars), 1.6)
+    work[:count] += mass * swell * 0.45
+
+    # 3. choir: two voices, formant-shaped, entering under the swell
+    choir = s.bandpass(s.loop_sine(293.66, count) + 0.8 * s.loop_sine(440.0, count) + 0.5 * s.loop_sine(349.23, count), 300.0, 1500.0)
+    work[:count] += choir * (0.25 + 0.75 * np.power(s.loop_lfo(1, count, -2.0 * np.pi * 4.5 / bars), 2.2)) * 0.18
+
+    # 4. the toll: one low strike on the downbeat of every bar, bars 1 and 5 heavier
+    for b in range(bars):
+        amp = 0.70 if b % 4 == 0 else 0.38
+        place(work, thump(s, 165.0, 47.0, 0.20, s.n(0.55)) * amp, s.n(b * bar))
+        if b % 4 == 0:
+            place(work, fit(bell(s, 73.416, damp=1.5, incomplete=True, count=s.n(3.0)), s.n(3.0)) * 0.30, s.n(b * bar))
+
+    # 5. the motif, stated twice: plainly in bar 1, answered a fifth lower in bar 5
+    for statement, (start_bar, transpose, amp) in enumerate(((0, 1.0, 0.70), (4, 2.0 / 3.0, 0.50))):
+        for i, f in enumerate(MOTIF_ONE):
+            ring = bell(s, f * transpose, damp=0.85 if statement == 0 else 1.05, count=s.n(2.6))
+            place(work, fit(ring, s.n(2.6)) * amp * (1.0 if i < 2 else 0.9), s.n(start_bar * bar + i * beat))
+
+    return wrap_tail(work, count)
+
+
+def music_phase_two(s: Synth) -> np.ndarray:
+    seconds, bars = 22.0, 8                  # 8 bars of 2.75 s = 87.3 BPM: the same pulse, 27% faster
+    count = s.n(seconds)
+    bar = seconds / bars
+    beat = bar / 4.0
+    work = np.zeros(count + s.n(6.0))
+
+    # The shape of the loop, written out rather than swelled: bars 1-5 mass, bar 6 collapse, bars 7-8 one bell alone.
+    collapse_at = s.n(5.0 * bar)
+    tail_at = s.n(6.0 * bar)
+    gate = np.ones(count)
+    fade = s.n(0.45)
+    gate[collapse_at:collapse_at + fade] = np.linspace(1.0, 0.06, fade)
+    gate[collapse_at + fade:] = 0.06
+    gate[tail_at:] = 0.0
+
+    # 1. an unstable drone: D against Ab, a tritone apart, beating
+    drone = np.zeros(count)
+    for f, amp, cyc in ((73.416, 1.0, 1), (103.826, 0.55, 2), (146.832, 0.40, 1), (110.0, 0.30, 3)):
+        drone += amp * s.loop_sine(f, count, s.rng.random() * 6.283) * (0.55 + 0.45 * s.loop_lfo(cyc, count, s.rng.random() * 6.283))
+    work[:count] += s.lowpass(drone, 1100.0) * 0.78 * np.maximum(gate, 0.18)
+
+    # 2. the mass: more partials, driven, and it is the thing that collapses
+    mass = np.zeros(count)
+    for note in (146.832, 169.6, 220.0, 293.66):
+        for h in range(1, 11):
+            mass += (1.0 / h) * s.loop_sine(note * h, count, s.rng.random() * 6.283)
+        mass += 0.7 * s.loop_sine(note * 1.006, count, s.rng.random() * 6.283)
+    mass = s.sat(s.bandpass(mass, 160.0, 3000.0) * 0.5, 1.5)
+    work[:count] += mass * gate * 0.62
+
+    # 3. the pulse, doubled through bars 4-5 as the mass peaks, gone after the collapse
+    for b in range(6):
+        place(work, thump(s, 175.0, 45.0, 0.16, s.n(0.45)) * (0.78 if b % 4 == 0 else 0.42), s.n(b * bar))
+        if b in (3, 4):
+            place(work, thump(s, 175.0, 45.0, 0.13, s.n(0.35)) * 0.40, s.n(b * bar + 2 * beat))
+
+    # 4. the motif on the cracked collar: bar 1 inside the mass, then ALONE in bars 7-8, which is the whole point
+    for start_bar, amp, damp, alone in ((0, 0.62, 0.75, False), (6, 0.60, 1.35, True)):
+        for i, f in enumerate(MOTIF_TWO):
+            ring = bell(s, f, damp=damp, cracked=True, count=s.n(3.2 if alone else 2.2))
+            place(work, fit(ring, s.n(3.2 if alone else 2.2)) * amp, s.n(start_bar * bar + i * beat * (1.35 if alone else 1.0)))
+
+    # 5. the room under the exposed bell: nothing but air, so the silence is audible
+    work[:count] += s.bandpass(s.pink(count), 110.0, 700.0) * 0.045 * (1.0 - gate * 0.8)
+    return wrap_tail(work, count)
+
+
 def render(cue: Cue, s: Synth) -> np.ndarray:
     p = cue.params
     r = cue.recipe
+    out = render_morrowfang(cue, s)
+    if out is not None:
+        return out
+    out = render_atmosphere(cue, s)
+    if out is not None:
+        return out
     if r == "body":
         # The weapon's own contact voice, before the surface colours it. Weight decides the tail, the low body and how
         # much of the metal transient survives: a light tap is a short bright tick, an Art is a long low crack.
@@ -616,6 +1215,21 @@ def file_name(cue_id: str, variant: int) -> str:
     return cue_id.replace(".", "_") + f"_v{variant}.wav"
 
 
+def manifest_row(cue: Cue, files: list[str]) -> dict:
+    return {
+        "id": cue.id,
+        "bus": cue.bus,
+        "files": files,
+        "peakDbfs": cue.peak_dbfs,
+        "gainDb": cue.gain_db,
+        "gainJitterDb": cue.gain_jitter_db,
+        "pitchJitterSemitones": cue.pitch_jitter_semitones,
+        "maxVoices": cue.max_voices,
+        "cooldownTicks": cue.cooldown_ticks,
+        "loop": cue.loop,
+    }
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="BELLWROUGHT procedural SFX generator (deterministic)")
     parser.add_argument("--out", default="Assets/Bellwrought/Audio/Generated", help="output folder (repo-relative or absolute)")
@@ -640,32 +1254,31 @@ def main(argv: list[str]) -> int:
     manifest_cues = []
     total_samples = 0
     written = 0
+    skipped = 0
     for cue in cues:
-        if args.only and not cue.id.startswith(args.only):
+        # --only skips RENDERING, never the manifest row. It used to `continue` here, which wrote a manifest holding
+        # only the cues that matched - and since AudioLibraryGenerator (and Tools/audio/sync_unity_audio.py) build the
+        # cue library FROM the manifest, one `--only impact.` while iterating on a single sound silently deleted the
+        # other 88 cues from the game. Found the hard way in Wave H.
+        render_this = not args.only or cue.id.startswith(args.only)
+        files = [file_name(cue.id, v) for v in range(1, cue.variants + 1)]
+        if not render_this:
+            missing = [f for f in files if not (out_dir / f).exists()]
+            if missing:
+                print(f"ERROR --only skipped {cue.id} but its files do not exist yet: {', '.join(missing)}", file=sys.stderr)
+                return 2
+            skipped += 1
+            manifest_cues.append(manifest_row(cue, files))
             continue
-        files = []
         for v in range(1, cue.variants + 1):
             seed = (args.seed ^ fnv1a(cue.id) ^ ((v * 0x9E3779B9) & 0xFFFFFFFF)) & 0xFFFFFFFF
             s = Synth(args.sample_rate, np.random.default_rng(seed))
-            samples = s.finish(render(cue, s), cue.peak_dbfs)
+            rendered = render(cue, s)
+            samples = s.finish_loop(rendered, cue.peak_dbfs) if cue.loop else s.finish(rendered, cue.peak_dbfs)
             name = file_name(cue.id, v)
             total_samples += write_wav(out_dir / name, samples, args.sample_rate)
-            files.append(name)
             written += 1
-        manifest_cues.append(
-            {
-                "id": cue.id,
-                "bus": cue.bus,
-                "files": files,
-                "peakDbfs": cue.peak_dbfs,
-                "gainDb": cue.gain_db,
-                "gainJitterDb": cue.gain_jitter_db,
-                "pitchJitterSemitones": cue.pitch_jitter_semitones,
-                "maxVoices": cue.max_voices,
-                "cooldownTicks": cue.cooldown_ticks,
-                "loop": cue.loop,
-            }
-        )
+        manifest_cues.append(manifest_row(cue, files))
     manifest = {
         "schema": SCHEMA,
         "generator": "Tools/audio/synth_sfx.py",
@@ -678,7 +1291,7 @@ def main(argv: list[str]) -> int:
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     seconds = total_samples / args.sample_rate
-    print(f"WROTE {written} wav file(s) for {len(manifest_cues)} cue(s), {seconds:.1f} s of audio, seed {args.seed}, {args.sample_rate} Hz -> {out_dir}")
+    print(f"WROTE {written} wav file(s) for {len(manifest_cues)} cue(s) ({skipped} kept), {seconds:.1f} s of audio, seed {args.seed}, {args.sample_rate} Hz -> {out_dir}")
     print(f"MANIFEST {out_dir / 'manifest.json'}")
     return 0
 

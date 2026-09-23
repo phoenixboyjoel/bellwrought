@@ -30,10 +30,13 @@ namespace Bellwrought.Tests.EditMode.Combat
         [Test]
         public void EM_Dodge_Boundaries()
         {
-            Assert.AreEqual("hit", ContactAtDodgeLocal(5), "tick 5: before the i-frames");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(6), "tick 6: first i-frame tick (the clip's crouch key)");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(23), "tick 23: last i-frame tick");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(24), "tick 24: i-frames over");
+            // Wave H (H-1): the window is [0, 21). There is deliberately NO "before the i-frames" case any more —
+            // that case existing at all was the defect. DS3's roll is invulnerable on the tick it begins, and the
+            // six ticks we used to spend committed-but-vulnerable were the whole of "the rolls dont dodge anything".
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(0), "tick 0: invulnerable on the tick the roll begins — this is the point");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(20), "tick 20: last i-frame tick");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(21), "tick 21: i-frames over, and the 16-tick naked tail begins");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(36), "tick 36: still committed, still exposed — the tail is what punishes a panic roll");
 
             // the recovery is a commitment: nothing is cancelable at tick 36, everything is at 37 (the clip's end)
             using (CombatHarness h = new CombatHarness())
@@ -57,16 +60,17 @@ namespace Bellwrought.Tests.EditMode.Combat
                 h.Step(1);
                 Assert.AreEqual(2, h.Events.CountState(PlayerState.Dodge), "tick 37: the buffered roll fires at the clip's end");
             }
-            // dodge attack not before tick 24 (it follows the i-frame end; spec §13.2 "no overlap")
+            // dodge attack not before tick 21 (it follows the i-frame end; spec §13.2 "no overlap"). Wave H moved the
+            // window to [0, 21), and this rule follows it rather than being renumbered independently.
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                h.Input.Press(PlayerAction.Light, 5 + 21);
-                h.Step(5 + 23);
-                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 23 of the dodge: light still buffered");
+                h.Input.Press(PlayerAction.Light, 5 + 18);
+                h.Step(5 + 20);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 20 of the dodge: light still buffered");
                 Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Light));
                 h.Step(1);
-                Assert.AreEqual(PlayerState.DodgeAttack, h.State.State, "tick 24 of the dodge: Wake Cut");
+                Assert.AreEqual(PlayerState.DodgeAttack, h.State.State, "tick 21 of the dodge: Wake Cut");
                 Assert.AreEqual(1, h.Events.CountState(PlayerState.DodgeAttack));
             }
             // an uninterrupted dodge lasts 37 ticks and travels 2.58 m (Vigil ×1.00) along the move direction
@@ -99,14 +103,43 @@ namespace Bellwrought.Tests.EditMode.Combat
             }
         }
 
+        /// <summary>
+        /// Wave H (H-1), and this assertion is INVERTED rather than renumbered, deliberately.
+        ///
+        /// It used to assert that a dodge pressed ten ticks before the cancel window was DROPPED, and it passed for as
+        /// long as it existed. That behaviour was the defect: `InputBuffer.SetHold` was only ever called for Light and
+        /// Heavy, so a Dodge, Guard or Art press expired on the ordinary ~10-tick buffer and vanished — across 62% of a
+        /// Maul heavy, with no cue that the game had eaten the input. A test asserting a defect is worse than no test,
+        /// because it makes the defect look load-bearing.
+        ///
+        /// The rule now: a press made anywhere inside a commitment arrives on the tick its rung of the cancel ladder
+        /// opens. This is a change to COMMITMENT, not to latency — the roll still cannot come out one tick earlier than
+        /// the ladder allows. Note DS3 also discards presses that are too early (it has no global buffer, only
+        /// per-animation accept windows); what it does not do is make the window unreachable from the first half of the
+        /// attack you are standing in.
+        /// </summary>
         [Test]
         public void EM_Dodge_BufferWindow()
         {
-            Assert.IsTrue(DodgeAcceptedWhenPressedAt(16), "cancel window opens at tick 25 = press + 9: accepted");
-            Assert.IsFalse(DodgeAcceptedWhenPressedAt(15), "cancel window opens at press + 10: dropped");
+            // Light1's roll rung is now local 26. Press at every tick from the attack's first to its rung and the roll
+            // must come out every time — there is no tick inside the commitment at which the input is thrown away.
+            // From tick 2: at tick 1 the light itself is still being pressed, and a dodge on that same tick outranks it
+            // in TryBest, so the player rolls instead of attacking and there is no commitment to be held to. That is
+            // the priority table working, not a buffer failure, and InputBufferTests owns it.
+            for (long press = 2; press <= 27; press++)
+            {
+                Assert.IsTrue(DodgeAcceptedWhenPressedAt(press),
+                    "a dodge pressed at tick " + press + " inside Light1 was discarded; no press inside a commitment may be dropped (spec §10.5)");
+            }
+
+            // The other half of the rule — that a press made against a commitment the player has already LEFT ages out
+            // normally, so a dodge pressed in light1 cannot surface two attacks later — cannot be posed here, because
+            // an idle player who presses dodge simply rolls. It needs a chained-light fixture and lives in
+            // Tests/EditMode/Player/PlayerCommitmentTests.cs (H-1). Without that floor this fix would be an unbounded
+            // queue of stored intentions, so if that file is ever deleted, this assertion is only half a rule.
         }
 
-        /// <summary>Light1 starts at tick 1 (its dodge cancel opens at local 24 = tick 25); the dodge is pressed at <paramref name="press"/>.</summary>
+        /// <summary>Light1 starts at tick 1 (its dodge cancel rung opens at local 26); the dodge is pressed at <paramref name="press"/>.</summary>
         private static bool DodgeAcceptedWhenPressedAt(long press)
         {
             using (CombatHarness h = new CombatHarness())

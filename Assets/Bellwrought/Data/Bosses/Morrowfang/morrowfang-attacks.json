@@ -155,7 +155,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "lunge",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -219,7 +219,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:lunge",
+                "travel:0.55m",
+                "tell-stride:stop-1.10m",
+                "rest-odds:100"
             ],
             "notes": "quick check (§15.2) — the beat that teaches guard vs perfect guard | tell: mouth closes; head pulls six inches back; one dry click from the collar; weight shifts to the rear paws | recovery: jaw held open past the player's line, head over-committed forward, one reorientation step back onto four paws"
         },
@@ -271,7 +275,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "lunge",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -335,7 +339,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:lunge",
+                "travel:0.90m",
+                "tell-stride:stop-1.10m",
+                "rest-odds:100"
             ],
             "notes": "committed punishable strike (§15.2) — broad dodge/guard test; perfect guard rocks the shoulder without fully staggering | tell: near shoulder rises; paw opens; the chain swings opposite the attack direction (the chain names the side) | recovery: paw planted across the body, shoulder over-rotated past the swing, a reorientation step to square up again"
         },
@@ -387,7 +395,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "lunge",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -451,7 +459,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:lunge",
+                "travel:0.90m",
+                "tell-stride:stop-1.10m",
+                "rest-odds:100"
             ],
             "notes": "delayed rhythm attack (§15.2) — punishes the reflex counter after a rake | tell: the rake tell, but the collar gives TWO clicks instead of one — the branch is readable before the first paw moves | recovery: (inner step — the 0.34 s pause is the recovery the player is being tempted by)"
         },
@@ -503,7 +515,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "lunge",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -567,7 +579,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:lunge",
+                "travel:0.60m",
+                "tell-stride:stop-1.10m",
+                "rest-odds:100"
             ],
             "notes": "delayed rhythm attack (§15.2) — punishes the reflex counter after a rake | tell: the rake tell, but the collar gives TWO clicks instead of one — the branch is readable before the first paw moves | recovery: head thrown across the far side, neck extended past balance, a full reorientation step to face the player again"
         },
@@ -610,7 +626,7 @@
             "fullCharge": 0.0,
             "branchAt": 0.0,
             "motion": {
-                "forward": 0.0,
+                "forward": 4.5,
                 "lateral": 0.0,
                 "start": 0.7400000095367432,
                 "end": 1.1800000667572022
@@ -619,14 +635,14 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "pounce",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
                 "endPitch": 0.0,
                 "gripHeight": 0.0,
                 "reachScale": 0.0,
-                "radialMetres": 0.0
+                "radialMetres": 11.0
             },
             "damage": 28.0,
             "damageMax": 0.0,
@@ -687,7 +703,12 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:pounce",
+                "travel:4.50m",
+                "travel-band:4.50-11.00m",
+                "leads-wind-up-drift",
+                "rest-odds:100"
             ],
             "notes": "gap closer and recovery punish (§15.2) — teaches that a locked direction can be side-stepped | tell: chest lowers; rear legs compress; the chain draws taut across the floor; the broken-ring cue appears under the launch line; a low rising bell tone | recovery: forelegs splayed on the landing, chest low and past balance, chain slack on the floor, a heavy push back up to standing"
         },
@@ -730,8 +751,8 @@
             "fullCharge": 0.0,
             "branchAt": 0.0,
             "motion": {
-                "forward": 0.0,
-                "lateral": 0.0,
+                "forward": 5.974874019622803,
+                "lateral": 2.4748735427856447,
                 "start": 0.5,
                 "end": 2.049999952316284
             },
@@ -739,14 +760,14 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "arc",
                 "startYaw": 0.0,
-                "endYaw": 0.0,
+                "endYaw": 225.0,
                 "startPitch": 0.0,
                 "endPitch": 0.0,
                 "gripHeight": 0.0,
                 "reachScale": 0.0,
-                "radialMetres": 0.0
+                "radialMetres": 3.5
             },
             "damage": 12.0,
             "damageMax": 0.0,
@@ -803,7 +824,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:arc",
+                "travel:13.74m",
+                "arc:225deg@3.50m",
+                "rest-odds:0"
             ],
             "notes": "movement and spatial-awareness test (§15.2) — the body is not the threat, the chain is | tell: the hound drops a shoulder into the turn and the chain lifts, then lies down as a visible floor trail before the arc begins | recovery: the arc overshoots, the chain wraps and pulls the near shoulder round, and the hound plants to unwind it"
         },
@@ -855,7 +880,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "none",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -919,7 +944,10 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:none",
+                "travel:0.00m",
+                "rest-odds:100"
             ],
             "notes": "ranged / floor-pressure tool (§15.2) — a low planar ring that can be dodged through, not blocked away | tell: forelegs plant wide, the head drops, the collar is drawn back and struck against the ground | recovery: (inner step — the collar is still on the floor for the second toll)"
         },
@@ -971,7 +999,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "none",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -1035,7 +1063,10 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p1"
+                "p1",
+                "motion:none",
+                "travel:0.00m",
+                "rest-odds:100"
             ],
             "notes": "ranged / floor-pressure tool (§15.2) — a low planar ring that can be dodged through, not blocked away | tell: forelegs plant wide, the head drops, the collar is drawn back and struck against the ground | recovery: collar still down and the head with it: the hound is folded over its own forelegs and has to lift the collar clear before it can move"
         },
@@ -1054,7 +1085,7 @@
             "windUpEnd": 0.8199999928474426,
             "trackingStart": 0.0,
             "trackingEnd": 0.8199999928474426,
-            "correctionCap": 25.0,
+            "correctionCap": 10.0,
             "sweepTracking": false,
             "active": [
                 {
@@ -1087,7 +1118,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "rush",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -1156,7 +1187,11 @@
             "qaTags": [
                 "morrowfang",
                 "p1",
-                "wall-stagger"
+                "wall-stagger",
+                "motion:rush",
+                "travel:14.00m",
+                "tell-stride:stop-6.00m",
+                "rest-odds:100"
             ],
             "notes": "anti-retreat tool and heal punish (§15.2) — the only attack that turns the arena wall into a weapon against the boss | tell: one forepaw scrapes a long line in the stone, the bell collar drops to shin height, the whole body lines up behind it | recovery: the run runs out under it: forequarters drop, the collar swings forward and drags, and the hound has to brake and turn its whole body"
         },
@@ -1199,7 +1234,7 @@
             "fullCharge": 0.0,
             "branchAt": 0.0,
             "motion": {
-                "forward": 0.0,
+                "forward": 4.0,
                 "lateral": 0.0,
                 "start": 0.7400000095367432,
                 "end": 1.1800000667572022
@@ -1208,14 +1243,14 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "pounce",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
                 "endPitch": 0.0,
                 "gripHeight": 0.0,
                 "reachScale": 0.0,
-                "radialMetres": 0.0
+                "radialMetres": 11.0
             },
             "damage": 28.0,
             "damageMax": 0.0,
@@ -1276,7 +1311,12 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:pounce",
+                "travel:4.00m",
+                "travel-band:4.00-11.00m",
+                "leads-wind-up-drift",
+                "rest-odds:100"
             ],
             "notes": "phase signature (§15.2) — transforms the Phase One gap closer into a two-beat commitment | tell: the Chain Pounce tell, but the cracked collar rings TWICE — the sequence is announced before the first leap | recovery: (inner step — the landing rolls straight into the visible pivot)"
         },
@@ -1319,7 +1359,7 @@
             "fullCharge": 0.0,
             "branchAt": 0.0,
             "motion": {
-                "forward": 0.0,
+                "forward": 3.0,
                 "lateral": 0.0,
                 "start": 0.550000011920929,
                 "end": 0.9900000095367432
@@ -1328,14 +1368,14 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "pounce",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
                 "endPitch": 0.0,
                 "gripHeight": 0.0,
                 "reachScale": 0.0,
-                "radialMetres": 0.0
+                "radialMetres": 11.0
             },
             "damage": 28.0,
             "damageMax": 0.0,
@@ -1396,7 +1436,12 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:pounce",
+                "travel:3.00m",
+                "travel-band:3.00-11.00m",
+                "leads-wind-up-drift",
+                "rest-odds:100"
             ],
             "notes": "phase signature (§15.2) — transforms the Phase One gap closer into a two-beat commitment | tell: the Chain Pounce tell, but the cracked collar rings TWICE — the sequence is announced before the first leap | recovery: both landings' worth of weight in the forequarters: chest on the stone, rear legs still trailing, a slow gather back to four paws"
         },
@@ -1448,7 +1493,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "none",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -1512,7 +1557,10 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:none",
+                "travel:0.00m",
+                "rest-odds:100"
             ],
             "notes": "floor pressure, transformed (§15.2 phase signature) — two axes of floor danger instead of one | tell: the Collar Toll plant, but amber light is already spilling from the collar fracture before the strike | recovery: (inner step)"
         },
@@ -1564,7 +1612,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "none",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -1629,7 +1677,10 @@
             "qaTags": [
                 "morrowfang",
                 "p2",
-                "projectiles:12"
+                "projectiles:12",
+                "motion:none",
+                "travel:0.00m",
+                "rest-odds:100"
             ],
             "notes": "floor pressure, transformed (§15.2 phase signature) — two axes of floor danger instead of one | tell: the Collar Toll plant, but amber light is already spilling from the collar fracture before the strike | recovery: (inner step)"
         },
@@ -1681,7 +1732,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "none",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -1745,7 +1796,10 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:none",
+                "travel:0.00m",
+                "rest-odds:100"
             ],
             "notes": "floor pressure, transformed (§15.2 phase signature) — two axes of floor danger instead of one | tell: the Collar Toll plant, but amber light is already spilling from the collar fracture before the strike | recovery: collar down, head with it, amber light pouring out of the fracture onto the stone while the hound levers itself up"
         },
@@ -1788,8 +1842,8 @@
             "fullCharge": 0.0,
             "branchAt": 0.0,
             "motion": {
-                "forward": 0.0,
-                "lateral": 0.0,
+                "forward": 6.788924217224121,
+                "lateral": 1.197070598602295,
                 "start": 0.5,
                 "end": 2.049999952316284
             },
@@ -1797,14 +1851,14 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "arc",
                 "startYaw": 0.0,
-                "endYaw": 0.0,
+                "endYaw": 200.0,
                 "startPitch": 0.0,
                 "endPitch": 0.0,
                 "gripHeight": 0.0,
                 "reachScale": 0.0,
-                "radialMetres": 0.0
+                "radialMetres": 3.5
             },
             "damage": 12.0,
             "damageMax": 0.0,
@@ -1861,7 +1915,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:arc",
+                "travel:12.22m",
+                "arc:200deg@3.50m",
+                "rest-odds:0"
             ],
             "notes": "movement test, transformed (§15.2 phase signature) — the learned safe side stops being safe | tell: the Dragging Circle tell; the difference arrives mid-attack as a metallic snag and a full-body check | recovery: (inner step — the snag interrupts the arc, it does not end it)"
         },
@@ -1904,8 +1962,8 @@
             "fullCharge": 0.0,
             "branchAt": 0.0,
             "motion": {
-                "forward": 0.0,
-                "lateral": 0.0,
+                "forward": 6.788924217224121,
+                "lateral": 1.1970707178115845,
                 "start": 0.20000000298023225,
                 "end": 1.2000000476837159
             },
@@ -1913,14 +1971,14 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "arc",
                 "startYaw": 0.0,
-                "endYaw": 0.0,
+                "endYaw": -160.0,
                 "startPitch": 0.0,
                 "endPitch": 0.0,
                 "gripHeight": 0.0,
                 "reachScale": 0.0,
-                "radialMetres": 0.0
+                "radialMetres": 3.5
             },
             "damage": 12.0,
             "damageMax": 0.0,
@@ -1981,7 +2039,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:arc",
+                "travel:9.77m",
+                "arc:-160deg@3.50m",
+                "rest-odds:0"
             ],
             "notes": "movement test, transformed (§15.2 phase signature) — the learned safe side stops being safe | tell: the Dragging Circle tell; the difference arrives mid-attack as a metallic snag and a full-body check | recovery: the chain finishes wrapped the wrong way across the chest; the hound stands and shakes it clear before it can attack again"
         },
@@ -2033,7 +2095,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "lunge",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -2097,7 +2159,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:lunge",
+                "travel:0.90m",
+                "tell-stride:stop-1.10m",
+                "rest-odds:0"
             ],
             "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: (inner step)"
         },
@@ -2149,7 +2215,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "lunge",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -2208,7 +2274,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:lunge",
+                "travel:0.90m",
+                "tell-stride:stop-1.10m",
+                "rest-odds:0"
             ],
             "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: (inner step)"
         },
@@ -2260,7 +2330,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "lunge",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -2319,7 +2389,11 @@
             "contactSockets": [],
             "qaTags": [
                 "morrowfang",
-                "p2"
+                "p2",
+                "motion:lunge",
+                "travel:0.60m",
+                "tell-stride:stop-1.10m",
+                "rest-odds:0"
             ],
             "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: the bite misses long, the hound retreats two and a half metres on its haunches and stands there breathing — the fight's biggest open window"
         },
@@ -2338,7 +2412,7 @@
             "windUpEnd": 0.8199999928474426,
             "trackingStart": 0.0,
             "trackingEnd": 0.8199999928474426,
-            "correctionCap": 25.0,
+            "correctionCap": 10.0,
             "sweepTracking": false,
             "active": [
                 {
@@ -2371,7 +2445,7 @@
             "mayClipArenaEdges": false,
             "maxSweepStep": 0.0,
             "arc": {
-                "kind": "",
+                "kind": "rush",
                 "startYaw": 0.0,
                 "endYaw": 0.0,
                 "startPitch": 0.0,
@@ -2436,7 +2510,12 @@
             "qaTags": [
                 "morrowfang",
                 "p2",
-                "wall-stagger"
+                "wall-stagger",
+                "motion:rush",
+                "travel:14.00m",
+                "premotion:retreat:2.50m@-1.67..-0.90s",
+                "tell-stride:stop-1.10m",
+                "rest-odds:0"
             ],
             "notes": "low-health culmination (§15.2) — a fixed, learnable sentence with a full stop at the end | tell: the collar fragment rings flat and does not stop ringing; the hound comes forward off both forelegs at once | recovery: the spent-run recovery, but the hound has nothing left behind it: it goes down onto its forequarters at the end of the run and stays there"
         }

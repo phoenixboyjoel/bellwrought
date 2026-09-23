@@ -27,6 +27,7 @@ using Bellwrought.Presentation.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
@@ -83,6 +84,44 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
         /// <summary>Bearing the key light comes FROM, degrees. The sky's horizon glow is authored to the same bearing.</summary>
         public const float SunBearingDegrees = 25f;
 
+        // ---- WAVE H (H5). The ONE number this lane changes in a lighting rig it is otherwise forbidden to touch.
+        //
+        // The rig is good and stays: key 1.15 warm at 46 deg, cool fill 0.46, cool rim 0.32, flat ambient
+        // (0.272, 0.274, 0.292) at 7.5 % of floor irradiance, key:fill 4.50:1. None of that moves. What moves is the
+        // CAST SHADOW, which at shadowStrength 0.62 was a 2.02:1 step on the floor — shallower than the 2.5:1 floor
+        // of RESEARCH_atmosphere §3.3's recommended 2.5:1-to-4:1 band, and the single largest reason a room with a
+        // real key light still photographs flat.
+        //
+        // The arithmetic, against H-A2's measured irradiance (floor lit 0.817 = key 0.665 + fill 0.043 + rim 0.048 +
+        // ambient 0.061; a shadowed pixel keeps everything except (1 - strength) of the key):
+        //     0.62  ->  0.405   2.02 : 1   (what shipped)
+        //     0.75  ->  0.318   2.57 : 1   (RESEARCH §1.2's recommendation, bottom of its own band)
+        //     0.82  ->  0.272   3.01 : 1   (here)
+        //     1.00  ->  0.152   5.37 : 1   (refused)
+        // 1.0 is refused for the reason RESEARCH §3.3 writes the whole section about, and the reason D-016's own
+        // amendment exists: a shadow term that multiplies to zero is how "dark" becomes "black", which is the exact
+        // bug Wave E chased. At 0.82 a shadowed floor pixel still receives 18 % of the key plus all of the fill, rim
+        // and ambient — it is a dimmer version of the lit surface, with its albedo hue intact, and it stays inside
+        // D-016's dark-floor band (Y <= 0.16) rather than falling out of the bottom of it.
+        /// <summary>Key-light shadow strength. 3.01:1 on the floor; deliberately not 1.0 (that is 5.37:1 and reads black).</summary>
+        public const float KeyShadowStrength = 0.82f;
+
+        /// <summary>
+        /// Post-processing AA on the arena camera. Deliberately SMAA and not "turn MSAA on and call it done".
+        /// <para>
+        /// MSAA cannot touch the thing in this frame that is actually aliased. D-016's outline is a FULL-SCREEN
+        /// depth/normal edge pass injected after opaques (PC_Renderer.asset, 1.4 px fixed at 1080p) — it is drawn
+        /// into a resolved single-sample target, so no amount of MSAA antialiases it, and MSAA alone would leave
+        /// smooth geometry carrying a hard-edged line. SMAA runs at the end of the post chain and catches both.
+        /// </para>
+        /// <para>
+        /// DS3's own AA is an FXAA on/off toggle and no AA pass appeared in the frame capture at all
+        /// (RESEARCH §9). SMAA is the modern equivalent of that budget: one pass, no temporal history, no ghosting on
+        /// a boss that teleports at a phase transition.
+        /// </para>
+        /// </summary>
+        public const AntialiasingMode ArenaAntialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+
         [ContentGenerator(310, Name = "MorrowfangArenaScene")]
         public static void Generate(ContentContext ctx)
         {
@@ -120,8 +159,9 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             GameObject geometry = new GameObject("Courtyard");
             BuildFloor(geometry.transform, stone, inlay, ctx);
             BuildPerimeter(geometry.transform, wall, wax, ctx);
-            BuildBellArch(geometry.transform, arch, bell);
-            BuildLighting(ctx, geometry.transform);
+            GameObject bellCrack = BuildBellArch(geometry.transform, arch, bell);
+            Light phaseFill, coolFill;
+            BuildLighting(ctx, geometry.transform, out phaseFill, out coolFill);
 
             GameObject anchorRoot = new GameObject("Anchors");
             Transform entrance = Anchor(anchorRoot.transform, MorrowfangIds.AnchorEntranceSouth, new Vector3(0f, 0f, -(MorrowfangTuning.ArenaRadius - EdgeInset)));
@@ -158,7 +198,17 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             if (mainCamera != null)
             {
                 UniversalAdditionalCameraData camData = mainCamera.GetUniversalAdditionalCameraData();
-                if (camData != null) camData.renderPostProcessing = true;
+                if (camData != null)
+                {
+                    camData.renderPostProcessing = true;
+                    // WAVE H (H5). The arena shipped with m_Antialiasing: 0 and m_Dithering: 0 on this camera.
+                    // Dithering is the cheaper of the two and the one nobody lists: this room's sky is a large smooth
+                    // three-stop gradient, which is the textbook case for 8-bit banding, and a fog that now covers the
+                    // far half of the frame is a second one. Dithering costs a noise fetch and removes both.
+                    camData.antialiasing = ArenaAntialiasing;
+                    camData.antialiasingQuality = AntialiasingQuality.High;
+                    camData.dithering = true;
+                }
             }
 
             CombatRulesDefinition combatRules = AssetDatabase.LoadAssetAtPath<CombatRulesDefinition>(RulesPath);
@@ -208,6 +258,15 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             vfxPools.Bind(vfxLib, accessibility);
             CombatVfxBinder vfxBinder = presentationGo.AddComponent<CombatVfxBinder>();
             vfxBinder.Bind(presentation, vfxPools);
+
+            // §16.6's phase-two beat, which until Wave H existed only as a comment on an inactive light. The amber
+            // fill and the bell crack are passed as the references the generator itself authored, not looked up by
+            // name at runtime, so a rename cannot silently unhook the beat the way it silently never hooked it.
+            ArenaPhaseDressing phaseDressing = presentationGo.AddComponent<ArenaPhaseDressing>();
+            phaseDressing.Bind(presentation, phaseFill, coolFill,
+                bellCrack != null ? new GameObject[] { bellCrack } : new GameObject[0], MorrowfangIds.CombatantId);
+            if (phaseFill == null || bellCrack == null)
+                ctx.Warn("MorrowfangArenaScene: the phase-two amber fill or the bell crack is missing; §16.6's lighting change will not fire");
 
             // The boss body is moved by BossMotor, which is simulation state; nothing was copying it onto the transform,
             // so Morrowfang would have stood at its intro anchor for the whole fight while the sim walked away from it.
@@ -450,7 +509,7 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
         /// §16.3: one silent bell arch at visual north. §16.6 cracks it at the phase transition and the chain stays fixed
         /// in it, so the arch is authored with a named crack child that presentation can reveal; nothing here animates.
         /// </summary>
-        private static void BuildBellArch(Transform parent, Material arch, Material bell)
+        private static GameObject BuildBellArch(Transform parent, Material arch, Material bell)
         {
             GameObject go = new GameObject("BellArch_North");
             go.transform.SetParent(parent, false);
@@ -465,6 +524,9 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             crack.SetActive(false);
             MorrowfangEditorPaths.Empty(go.transform, "ChainAnchor_Phase2", new Vector3(0f, 2.95f, z - 0.5f));
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic);
+            // Returned rather than found by name later: ArenaPhaseDressing is what finally makes the comment above
+            // true, and a generator that hands the reference over cannot drift from the object it authored.
+            return crack;
         }
 
         /// <summary>
@@ -496,7 +558,7 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
         /// E1's stills also contain, and it is fixed by authoring light, not by raising exposure.
         /// </para>
         /// </summary>
-        private static void BuildLighting(ContentContext ctx, Transform geometry)
+        private static void BuildLighting(ContentContext ctx, Transform geometry, out Light phaseFill, out Light coolFill)
         {
             GameObject lighting = new GameObject("Lighting");
 
@@ -507,7 +569,7 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             key.color = MorrowfangEditorPaths.Hex(0xFF, 0xE4, 0xBC);   // low sun through a cloister
             key.intensity = 1.15f;
             key.shadows = LightShadows.Soft;
-            key.shadowStrength = 0.62f;
+            key.shadowStrength = KeyShadowStrength;
             keyGo.transform.rotation = Quaternion.Euler(46f, SunBearingDegrees + 180f, 0f);
 
             // Cool fill from the sun's opposite bearing, low: it lights exactly the faces the key cannot reach, which
@@ -539,17 +601,50 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             phase.intensity = 0.55f;
             phase.shadows = LightShadows.None;
             phaseGo.transform.rotation = Quaternion.Euler(18f, 0f, 0f);
-            phaseGo.SetActive(false);                                    // enabled by presentation at the phase transition
+            // Still authored inactive, but no longer a promise: ArenaPhaseDressing (Presentation) is wired to this
+            // exact Light by the caller, ramps it up at PhaseTransitionStarted(phase >= 2) while ramping the cool
+            // fill down, and puts both back at ResetEncounter. Wave H, H5.
+            phaseGo.SetActive(false);
+            phaseFill = phase;
+            coolFill = fill;
 
             RenderSettings.sun = key;
             ctx.Add(MorrowfangIds.ScenePath,
                 "lighting: D-016 rig - warm key at 46 deg from bearing " + SunBearingDegrees +
-                " (soft shadows), cool fill at 12 deg opposite, cool rim at 10 deg across, plus the disabled amber " +
-                "Phase Two fill (§16.6 'changes lighting'). Was one key and an un-authored skybox ambient probe.");
+                " (soft shadows, strength " + KeyShadowStrength + " = 3.01:1 on the floor, was 0.62 = 2.02:1), cool fill at 12 deg opposite, " +
+                "cool rim at 10 deg across, plus the amber Phase Two fill (§16.6 'changes lighting') now driven by ArenaPhaseDressing.");
 
             // R-043: the sky, and the dead bell-city the court stands above. See SkyGenerator for the whole argument.
+            // ApplySky also turns the room's distance fog on (Wave H): it was writing RenderSettings.fog = false.
             SkyGenerator.ApplySky(ctx, "MorrowfangArenaScene", SkyRoom.Courtyard, ArenaAmbient, SunBearingDegrees);
             SkyGenerator.BuildBackdrop(ctx, "MorrowfangArenaScene", geometry, SkyRoom.Courtyard);
+            BuildPostProcess(ctx, lighting.transform);
+        }
+
+        /// <summary>
+        /// The arena's global <see cref="Volume"/>. It had none — the only playable room in the game without one
+        /// (H-A2 grepped `sharedProfile` across Assets and found Hub, CombatLab and CaptureStage), so the only real
+        /// fight was graded by whatever the pipeline's defaults happened to hold. AtmosphereGenerator (order 215)
+        /// authors the profile; this puts it in the room.
+        /// </summary>
+        private static void BuildPostProcess(ContentContext ctx, Transform parent)
+        {
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(AtmosphereGenerator.CourtyardProfilePath);
+            if (profile == null)
+            {
+                ctx.Warn("MorrowfangArenaScene: " + AtmosphereGenerator.CourtyardProfilePath +
+                    " missing (Atmosphere generator runs at order 215); the arena ships on the pipeline defaults again");
+                return;
+            }
+            GameObject post = new GameObject("PostProcess");
+            post.transform.SetParent(parent, false);
+            Volume volume = post.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 0f;
+            volume.weight = 1f;
+            volume.sharedProfile = profile;
+            ctx.Add(MorrowfangIds.ScenePath, "post: global Volume on " + AtmosphereGenerator.CourtyardProfilePath +
+                " (the arena had no Volume at all); camera AA " + ArenaAntialiasing + ", dithering on");
         }
 
         /// <summary>

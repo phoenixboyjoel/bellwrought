@@ -63,6 +63,8 @@ namespace Bellwrought.Bosses
         private int _stepIndex = -1;
         private long _stepStartTick;
         private bool _stepActive;
+        /// <summary>Wave H / H4: this step's voice cue has already been published; it is announced once, at its tell start.</summary>
+        private bool _stepVoiced;
         private AttackInstanceId _activeInstance = AttackInstanceId.None;
         private uint _instanceSequence;
         private int _lastExecutedStep = -1;
@@ -78,6 +80,11 @@ namespace Bellwrought.Bosses
         // the rest beat (Wave G / G2): boss-side history only, never anything the player holds
         private int _branchesSinceRest;
         private long _restUntilTick = long.MinValue;
+        // Wave H / H4: the rest the branch that just ended rolled for itself (H-R3 R18/R19). Decided at the tick the
+        // branch ends, spent when the punish gap the branch owes has run out.
+        private RestKind _pendingRest = RestKind.None;
+        private int _pendingRestTicks;
+        private RestKind _lastRest = RestKind.None;
 
         // QA / practice
         private int _forcedBranchIndex = -1;
@@ -131,6 +138,10 @@ namespace Bellwrought.Bosses
         /// <summary>Tick the current rest beat ends, or long.MinValue when the boss is not resting.</summary>
         public long RestUntilTick => _restUntilTick;
         public bool IsResting => _restUntilTick != long.MinValue;
+        /// <summary>The menu entry the last rest roll drew (H-R3 R19); <see cref="RestKind.None"/> when the roll failed. Diagnostics and tests.</summary>
+        public RestKind LastRest => _lastRest;
+        /// <summary>The rest this boss has already rolled for and not yet spent. Tests read it; nothing outside this class writes it.</summary>
+        public RestKind PendingRest => _pendingRest;
         public int BreakCountThisPhase => _breakCountThisPhase;
         public bool IsFrozen => _frozenAi;
         public bool AutonomySuppressed => _autonomySuppressed;
@@ -489,8 +500,46 @@ namespace Bellwrought.Bosses
         /// therefore arrives from a different side. No RNG draw is taken - the rest is not a selection - so the
         /// selection stream still advances exactly once per decision and any decision still replays offline.
         /// </summary>
+        /// <summary>
+        /// WAVE H / H4 - THE REST ROLL (H-R3 R18). Taken at the tick a branch ENDS, against that branch's own authored
+        /// `restOdds`, and followed immediately by a weighted draw over the spacing menu (R19). Both draws are taken
+        /// UNCONDITIONALLY, before any gate is applied, so the RNG stream's position is a pure function of how many
+        /// branches have ended - a rest that does not fire advances the stream exactly as far as one that does, and an
+        /// attempt still replays offline from its seed. That is the same discipline BossBrain.Select's single draw
+        /// keeps, for the same reason.
+        ///
+        /// What this replaces: Wave G's "circle out after three committed attacks", a deterministic counter that was an
+        /// honest approximation of a mechanism nobody had read yet. It is still reachable (RestMenu.PerAttackOdds
+        /// false) because it is the before-arm of the measurement, and BossBalanceDefinition.Validate refuses to let a
+        /// shipping asset carry it.
+        /// </summary>
+        private void RollRest(BranchRuntime branch, long tick)
+        {
+            _pendingRest = RestKind.None;
+            _pendingRestTicks = 0;
+            RestMenu menu = _rt.Pacing.Rest;
+            if (!menu.PerAttackOdds) return;                       // the Wave G counter arm draws nothing, exactly as it did
+
+            float odds = _rng.NextFloat01();
+            float pick = _rng.NextFloat01();
+            _lastRest = RestKind.None;
+
+            if (branch == null) return;
+            if (_forcedBranchIndex >= 0 || _autonomySuppressed) return;   // QA/Practice drills are never interrupted by a rest
+            if (odds * 100f >= branch.RestOdds) return;                   // R18: the independent roll failed
+
+            RestKind kind = menu.Draw(pick);
+            _lastRest = kind;
+            if (kind == RestKind.NoAct) return;                           // R19 NoAct: the rest fired and drew "carry on"
+            int ticks = menu.TicksFor(kind);
+            if (ticks <= 0) return;
+            _pendingRest = kind;
+            _pendingRestTicks = ticks;
+        }
+
         private bool TryRest(in SelectionSnapshot s)
         {
+            if (_rt.Pacing.Rest.PerAttackOdds) return TryPendingRest(in s);
             int after = _rt.Pacing.RestAfterConsecutiveBranches;
             if (after <= 0 || _branchesSinceRest < after) return false;
             if (_rt.Pacing.RestBeatTicks <= 0) { _branchesSinceRest = 0; return false; }
@@ -511,6 +560,42 @@ namespace Bellwrought.Bosses
             SelectionResult rest = new SelectionResult(SelectionReason.Rest, -1, RepositionGoal.Circle, _rng.State, 0f, 0f, 0, -1f);
             _audit.Append(new SelectionRecord(_attemptSeed, _rt.BossIdHash, phase.Index, in rest, 0, in s));
             EnterReposition(RepositionGoal.Circle, tick, -1f);
+            return true;
+        }
+
+        /// <summary>
+        /// Spend the rest the ending branch already rolled for (H-R3 R18/R19). It is entered AFTER the punish gap the
+        /// branch owes, not instead of it: the gap is the player's window and the rest is the boss's own beat, and
+        /// collapsing them would hand the player one long opening instead of two different beats.
+        ///
+        /// Every guard the Wave G rest carried still applies, and for the same reasons: a culmination outranks a rest
+        /// (A4 §2.5 forces it, and a boss that stopped to pace on the way into its own finisher would be the
+        /// culmination failing to fire), and a QA drill is never interrupted.
+        /// </summary>
+        private bool TryPendingRest(in SelectionSnapshot s)
+        {
+            if (_pendingRest == RestKind.None || _pendingRestTicks <= 0) return false;
+            if (_forcedBranchIndex >= 0 || _autonomySuppressed) { _pendingRest = RestKind.None; return false; }
+            PhaseRuntime phase = CurrentPhase;
+            if (phase.CulminationBranchIndex >= 0 && s.BossHealth <= phase.CulminationThresholdHp) { _pendingRest = RestKind.None; return false; }
+
+            RestKind kind = _pendingRest;
+            RepositionGoal goal = RestMenu.GoalFor(kind);
+            int ticks = _pendingRestTicks;
+            _pendingRest = RestKind.None;
+            _pendingRestTicks = 0;
+            if (goal == RepositionGoal.None) return false;
+
+            long tick = s.Tick;
+            _branchesSinceRest = 0;
+            _restUntilTick = tick + ticks;
+            // No distance is named, for the same reason Wave G's circle named none: "no opinion" means the motor uses
+            // its own PREFERRED BAND as the stop distance, so Back and BackAndSide give ground only while the boss is
+            // INSIDE that band. A player who has already run past it gets no help from the boss backing off, which is
+            // the property that keeps a spacing beat from becoming a second escape hatch for a kiter.
+            SelectionResult rest = new SelectionResult(SelectionReason.Rest, -1, goal, _rng.State, 0f, 0f, 0, -1f);
+            _audit.Append(new SelectionRecord(_attemptSeed, _rt.BossIdHash, phase.Index, in rest, 0, in s));
+            EnterReposition(goal, tick, -1f);
             return true;
         }
 
@@ -615,11 +700,42 @@ namespace Bellwrought.Bosses
             if (_audit.TryGetLatest(out latest)) _audit.ReplaceLatest(latest.WithTellStart(tick));
 
             SetState(BossState.Telegraph, tick, StaggerKind.Break, false);
+            _stepVoiced = false;
             if (_publisher != null)
             {
                 _publisher.Publish(new TelegraphStarted(tick, _id, b.Steps[0].AttackIdHash, tick, b.CueId, s.BossPosition, b.AccessibilityTag, b.CueSeverity));
             }
+            PublishVoice(b.Steps[0], b, s.BossPosition, tick);
             if (_listener != null) _listener.OnBranchFrozen(in _current, b, in s);
+        }
+
+        /// <summary>
+        /// WAVE H / H4, for H3 — THE BOSS'S VOICE, PUBLISHED WHERE IT CAN ACTUALLY BE HEARD.
+        ///
+        /// <see cref="BossAudioCue"/> had exactly one publisher in the project, the practice dummy, so the shipping
+        /// boss made none of its own sounds; and the step's authored audio cue reached only the Combat catalog row,
+        /// where `AttackDefinition.AudioCue` is read by the validator and by nothing that plays anything.
+        ///
+        /// Two things this does that <see cref="TelegraphStarted"/> structurally cannot:
+        ///   1. it is ADDITIVE. TelegraphStarted carries the branch's ACCESSIBILITY cue, and A4 §9 requires six of
+        ///      Morrowfang's eleven branches to set that to the shared `floorcue.broken_ring`. Those six could
+        ///      therefore never announce themselves in the boss's own voice - the pulse was all there was. Nothing here
+        ///      touches or weakens that cue; the voice plays beside it.
+        ///   2. it reaches MID-BRANCH steps. TelegraphStarted fires once, at branch freeze, so a sound authored on a
+        ///      later step (Broken Toll's `collar_break`, the shard volley's own fracture) could never arrive at all.
+        ///      This fires at each step's own tell start - and, for a step whose authored condition fails, never,
+        ///      which is right: a cue for a swing that was withdrawn would be a tell that lies.
+        ///
+        /// The caption key is deliberately empty. <see cref="CaptionLine"/> falls back to the cue id, which is already
+        /// a readable phrase ("morrowfang.cue.collar_break"); inventing a localisation key here would name a string
+        /// table entry that does not exist, which is the same silent-failure shape as the cue ids themselves were.
+        /// </summary>
+        private void PublishVoice(StepRuntime step, BranchRuntime branch, Vector3 bossPosition, long tick)
+        {
+            _stepVoiced = true;
+            if (_publisher == null || step == null || string.IsNullOrEmpty(step.VoiceCueId)) return;
+            CueSeverity severity = branch != null ? branch.CueSeverity : CueSeverity.Medium;
+            _publisher.Publish(new BossAudioCue(tick, _id, step.VoiceCueId, bossPosition, false, "", severity));
         }
 
         private void TickTelegraph(in SelectionSnapshot s)
@@ -641,6 +757,11 @@ namespace Bellwrought.Bosses
             // step 0's tell ran in Telegraph; later steps carry gapBefore + their own tell inside Attack (frozen timings)
             int lead = _stepIndex == 0 ? 0 : step.GapBeforeTicks + step.TellTicks;
             long bodyStart = _stepStartTick + lead;
+
+            // Wave H / H4: a later step announces itself at ITS OWN tell start, which is after its authored gap. Step 0
+            // was announced at Telegraph entry, so this only ever fires for _stepIndex > 0.
+            if (!_stepVoiced && tick >= _stepStartTick + step.GapBeforeTicks)
+                PublishVoice(step, _currentRuntime, s.BossPosition, tick);
 
             long activeStart = bodyStart + step.ActiveStartTicks;
             long activeEnd = bodyStart + step.ActiveEndTicks;
@@ -670,15 +791,45 @@ namespace Bellwrought.Bosses
             }
         }
 
+        /// <summary>
+        /// WAVE H / H4 - WHY A MIDDLE LINK CAN FAIL (H-R3 R5/R6).
+        ///
+        /// A DS3 string is `opener -> N x repeat -> final`, and every middle link carries BOTH a success distance and a
+        /// success ANGLE of 90 degrees while the finisher carries 180 - i.e. nothing. That pair is the whole mechanism
+        /// by which a string self-terminates: roll out of the cone and the middles withdraw, but the finisher always
+        /// comes out, which is how the player learns to read "it's ending" without a tutorial.
+        ///
+        /// The angle is read from the same committed snapshot as the distance, once, at the step's scheduled start
+        /// (A4 §3.1). It is the player's bearing from the boss's CURRENT facing, so a player who circles behind a
+        /// committed hound drops out of the string exactly as one who runs does.
+        /// </summary>
         private static bool StepConditionHolds(StepRuntime step, in SelectionSnapshot s)
         {
             switch (step.Condition)
             {
                 case StepConditionKind.PlayerInDistanceBand:
-                    return s.HasPlayer && s.Distance >= step.ConditionMin && s.Distance <= step.ConditionMax;
+                    return s.HasPlayer && InBand(step, in s);
+                case StepConditionKind.PlayerInCone:
+                    return s.HasPlayer && InCone(step, in s);
+                case StepConditionKind.PlayerInBandAndCone:
+                    return s.HasPlayer && InBand(step, in s) && InCone(step, in s);
                 default:
                     return true;
             }
+        }
+
+        private static bool InBand(StepRuntime step, in SelectionSnapshot s)
+        {
+            return s.Distance >= step.ConditionMin && s.Distance <= step.ConditionMax;
+        }
+
+        private static bool InCone(StepRuntime step, in SelectionSnapshot s)
+        {
+            float half = step.ConditionAngleHalfWidthDegrees;
+            if (half <= 0f) return false;
+            if (half >= 180f) return true;
+            float ang = s.SignedAngleDegrees < 0f ? -s.SignedAngleDegrees : s.SignedAngleDegrees;
+            return ang <= half;
         }
 
         /// <summary>Move to the next step whose authored condition holds (read once, at the step's scheduled start, from the committed snapshot — A4 §3.1); Recover after the last.</summary>
@@ -688,6 +839,7 @@ namespace Bellwrought.Bosses
             {
                 _stepIndex++;
                 _stepStartTick = tick;
+                _stepVoiced = false;
                 if (StepConditionHolds(_currentRuntime.Steps[_stepIndex], in s)) return;
                 // condition failed: the step is skipped (its projectiles were reserved at freeze; give them back)
                 if (_currentRuntime.Steps[_stepIndex].ProjectileCount > 0) _projectiles.CancelReservation(_currentRuntime.Steps[_stepIndex].ProjectileCount);
@@ -717,6 +869,8 @@ namespace Bellwrought.Bosses
                 // And the punish class the branch has always carried finally decides what it owes the player.
                 gapTicks = _rt.Pacing.NeutralGapTicksFor(_currentRuntime.Punish);
                 _branchesSinceRest++;
+                // WAVE H / H4. One independent roll against this branch's own "back off now" probability (H-R3 R18).
+                RollRest(_currentRuntime, tick);
                 _token.Release(_id, tick);
             }
             _lastAttackEndedTick = tick;
@@ -755,6 +909,12 @@ namespace Bellwrought.Bosses
                 // being knocked out of an attack is already the player's beat, and counting it would spend the rest
                 // the player just earned.
                 if (_rt.Pacing.CooldownArmsAtRecoveryEnd) _pool.ArmCooldownFrom(_current.BranchIndex, tick, _currentRuntime.CooldownTicks);
+                // ...and for the same reason it does not count toward the rest, a cancelled branch does not ROLL one:
+                // the boss being knocked out of an attack is already the player's beat, and a spacing act on top of it
+                // would spend a beat the player earned. The RNG stream is untouched here, which is why RollRest is not
+                // called with "draw anyway" - a cancel is not a branch END in the sense R18 rolls for.
+                _pendingRest = RestKind.None;
+                _pendingRestTicks = 0;
             }
             _current = BranchInstance.None;
             _currentRuntime = null;
@@ -821,6 +981,8 @@ namespace Bellwrought.Bosses
             // it rather than firing on the phase's first attack.
             _branchesSinceRest = 0;
             _restUntilTick = long.MinValue;
+            _pendingRest = RestKind.None;
+            _pendingRestTicks = 0;
             if (_rt.Phases[_phase].BreakOnEnter == BreakCarryPolicy.Reset) _break.ResetMeter(tick);
             _break.SetExternalLock(false);
             if (_listener != null) _listener.OnPhaseEntered(_phase, viaTransition, tick);
@@ -840,6 +1002,14 @@ namespace Bellwrought.Bosses
             // that would fire the moment the boss next repositioned for an unrelated reason. Mirrors the motor's own
             // ClearGoal in BossEncounter.OnStateChanged.
             if (to != BossState.Reposition) _restUntilTick = long.MinValue;
+            // A pending rest belongs to the branch that rolled it. Anything that ends the encounter's continuity -
+            // death, a phase transition, a reset - drops it rather than letting it fire on the far side of a beat that
+            // has nothing to do with it.
+            if (to == BossState.Death || to == BossState.PhaseTransition || to == BossState.Dormant || to == BossState.EncounterComplete)
+            {
+                _pendingRest = RestKind.None;
+                _pendingRestTicks = 0;
+            }
             _state = to;
             _stateEnteredTick = tick;
             if (silent) return;

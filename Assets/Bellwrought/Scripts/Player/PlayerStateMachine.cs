@@ -36,6 +36,8 @@ namespace Bellwrought.Player
         private long _now;
         private AttackDefinition _attack;
         private long _attackStartTick;
+        /// <summary>Wave H (H1): the first tick of the current COMMITMENT; see <see cref="IsCommitmentContinuation"/>.</summary>
+        private long _commitStartTick = long.MinValue;
         private AttackInstanceId _instance;
         private readonly AttackInstanceId[] _windowInstances = new AttackInstanceId[MaxWindows];
         private uint _sequence;
@@ -146,9 +148,18 @@ namespace Bellwrought.Player
             return IsInIFrames(tick) || _state == PlayerState.Death || _state == PlayerState.ControlLocked || _state == PlayerState.Victory;
         }
 
+        /// <summary>
+        /// Wave H (H1, AUDIT_attack_feel F-11): ChargeHold counts. It is excluded from <see cref="IsAttackState"/> on
+        /// purpose - there is no hitbox during a charge and <see cref="ActiveDefinition"/> must stay null - but
+        /// hyperarmour is a property of the ATTACK's authored timeline, not of whether a hitbox is open, and gating it
+        /// on IsAttackState silently deleted armour the data promises. maul.heavy authors [24, 44) and branches at 34,
+        /// so holding the button threw away ticks 34-43 of it: the move sold as "hyperarmor late wind-up only" had none
+        /// the moment you used the charge it exists for. The window is still the authored one and still ends where the
+        /// data says it ends - nothing was widened, a read was corrected.
+        /// </summary>
         public bool HasHyperarmorAgainst(InterruptClass cls, long tick)
         {
-            if (_attack == null || !IsAttackState) return false;
+            if (_attack == null || (!IsAttackState && _state != PlayerState.ChargeHold)) return false;
             return _attack.HasHyperarmorAt((int)(tick - _attackStartTick), cls);
         }
 
@@ -286,6 +297,7 @@ namespace Bellwrought.Player
             _positionCount = 0; _positionWrite = 0;
             _buffer.ClearBuffered();
             _buffer.ClearHolds();
+            _commitStartTick = tick;
             _resources.TollFrozen = false;
             PlayerState from = _state;
             _state = PlayerState.Locomotion;
@@ -1056,6 +1068,7 @@ namespace Bellwrought.Player
             if (!IsGuardingState && next != PlayerState.GuardExit) _guardPressTick = -1;
             if (wasAttack && !IsAttackState && next != PlayerState.ChargeHold && next != PlayerState.Locomotion) { /* attack cancelled by a non-attack state; hitbox closes as ActiveDefinition turns null */ }
             if (next == PlayerState.Locomotion || next == PlayerState.GuardExit) { _motor.SetFree(_buffer.MoveWorld, 1f); _motor.SetCorrectionCap(float.MaxValue); }
+            if (!IsCommitmentContinuation(from, next)) _commitStartTick = _now;
             RefreshHolds();
             _publisher.Publish(new PlayerStateChanged(_now, from, next, _attack != null ? _attack.IdHash : 0, _instance, _stateDirection));
             StateEnteredHandler h = OnStateEntered;
@@ -1072,6 +1085,8 @@ namespace Bellwrought.Player
         private void RefreshHolds()
         {
             _buffer.ClearHolds();
+            _buffer.SetHoldFloor(_commitStartTick);
+            HoldCancelWindows();
             switch (_state)
             {
                 case PlayerState.Light1:
@@ -1086,6 +1101,94 @@ namespace Bellwrought.Player
                 case PlayerState.Dodge:
                     if (_weapon != null && _weapon.DodgeAttack != null) _buffer.SetHold(PlayerAction.Light, _enteredTick + _baseline.DodgeAttackEarliestTick);
                     break;
+            }
+        }
+
+        /// <summary>Every action the buffer carries, in no particular order; the priority table lives in InputBuffer.TryBest.</summary>
+        private static readonly PlayerAction[] BufferableActions =
+        {
+            PlayerAction.Dodge, PlayerAction.Guard, PlayerAction.WeaponArt,
+            PlayerAction.Utility, PlayerAction.Heavy, PlayerAction.Light, PlayerAction.Phial,
+        };
+
+        /// <summary>
+        /// Wave H (H1, AUDIT_attack_feel F-8; SOULSLIKE_SPEC §10.5). EVERY bufferable action gets a hold at the first
+        /// tick THIS commitment can honour it, so a press made anywhere inside the commitment survives to its rung of
+        /// the cancel ladder and fires on the first legal tick instead of expiring, unobservably, about ten ticks after
+        /// the press. Before this, SetHold had exactly three callers and all three were Light or Heavy, so a buffered
+        /// Dodge, Guard or Art was discarded across 55 of a Maul heavy's 89 ticks (62% of the move) with no event, no
+        /// cue and no ledger row.
+        ///
+        /// This is NOT an unbounded queue. The accept window is the commitment's own length and nothing more: holds are
+        /// cleared at every state entry, and InputBuffer's hold FLOOR refuses a hold to any entry pressed against a
+        /// commitment the player has already left. DS3 works the same way - a per-animation gated accept window, with
+        /// early presses genuinely discarded (RESEARCH_frame_data §5.1) - and the difference we are fixing is the size
+        /// and authoring of the window, not the existence of a discard.
+        /// </summary>
+        private void HoldCancelWindows()
+        {
+            switch (_state)
+            {
+                case PlayerState.Dodge:
+                    // player.dodge authors no cancel array; the roll's exits are the two authored baseline ticks, and
+                    // the dodge-attack hold below overrides Light with the earlier of the two.
+                    for (int i = 0; i < BufferableActions.Length; i++) Hold(BufferableActions[i], _enteredTick + _baseline.DodgeLateCancelTick);
+                    return;
+                case PlayerState.Heal:
+                    // TickHeal's own gate, not a cancel window: the phial is interruptible from phialCancelFromSeconds.
+                    Hold(PlayerAction.Dodge, _enteredTick + _baseline.PhialCancelFromTick);
+                    Hold(PlayerAction.Guard, _enteredTick + _baseline.PhialCancelFromTick);
+                    return;
+            }
+            AttackDefinition def = _attack;
+            if (def == null || (!IsAttackState && _state != PlayerState.ChargeHold)) return;
+            for (int i = 0; i < BufferableActions.Length; i++)
+            {
+                PlayerAction action = BufferableActions[i];
+                int open = FirstCancelTick(def, InputBuffer.MaskOf(action));
+                if (open == int.MaxValue) continue;
+                Hold(action, _attackStartTick + open);
+            }
+        }
+
+        private void Hold(PlayerAction action, long untilTick)
+        {
+            if (untilTick > _now) _buffer.SetHold(action, untilTick);
+        }
+
+        /// <summary>Earliest local tick at which some cancel window admits <paramref name="action"/>; int.MaxValue when none does.</summary>
+        private static int FirstCancelTick(AttackDefinition def, CancelMask action)
+        {
+            if (action == CancelMask.None) return int.MaxValue;
+            int best = int.MaxValue;
+            for (int i = 0; i < def.CancelWindowCount; i++)
+            {
+                CancelWindow w = def.CancelWindowAt(i);
+                if ((w.allowed & action) == 0) continue;
+                int start = Sim.TicksFromSeconds(w.start);   // the same conversion AttackDefinition.RebuildTicks uses
+                if (start < best) best = start;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Wave H (H1): one COMMITMENT is one uninterrupted run of states the player did not choose. A heavy that
+        /// becomes a charge that becomes a release, a stance that becomes its cut, a leap that becomes its landing, and
+        /// a glaive art part that earned the next part are all the same commitment. A CHAINED LIGHT is not, because the
+        /// player pressed for it - which is what stops a dodge pressed in light1 from surfacing two attacks later.
+        /// The commitment's first tick is the buffer's hold floor.
+        /// </summary>
+        private static bool IsCommitmentContinuation(PlayerState from, PlayerState to)
+        {
+            switch (from)
+            {
+                case PlayerState.HeavyWindup: return to == PlayerState.HeavyActive || to == PlayerState.ChargeHold;
+                case PlayerState.ChargeHold: return to == PlayerState.HeavyActive || to == PlayerState.ChargedRelease;
+                case PlayerState.ArtVigilStance: return to == PlayerState.ArtVigilDeflectCut || to == PlayerState.ArtVigilTimeoutCut;
+                case PlayerState.ArtMaulLeap: return to == PlayerState.ArtMaulLand;
+                case PlayerState.ArtGlaivePart1: return to == PlayerState.ArtGlaivePart2;
+                case PlayerState.ArtGlaivePart2: return to == PlayerState.ArtGlaivePart3;
+                default: return false;
             }
         }
 

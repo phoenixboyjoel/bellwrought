@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.58
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.4
+  - start: 0.35
     end: 0.58
-    allowed: 35
+    allowed: 48
+  - start: 0.4333
+    end: 0.58
+    allowed: 1
+  - start: 0.5
+    end: 0.58
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0.34
@@ -335,4 +341,9 @@ MonoBehaviour:
   contactSocketIds: []
   qaTags: []
   notes: 'spec: windUpEnd 0.21 == first active start; catalog wind-up column 0.16
-    is the anticipation cue'
+    is the anticipation cue. Wave H, H1 cancel ladder: hitbox closes at tick 19;
+    offence +2, roll +7, guard +11, move +16 = 0.10/0.44/0.67 of the recovery span,
+    DS3 straight sword (Longsword, Reg 1.06.1): 0.08/0.44/0.67. Roll cancel was tick
+    24 (+5), now tick 26 (+7). The offence rung is the combo window on this row,
+    so Light/Heavy are NOT in the cancel list (a cancel-accepted Light would restart
+    the chain at stage 1).'

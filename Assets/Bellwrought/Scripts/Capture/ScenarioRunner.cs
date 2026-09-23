@@ -39,6 +39,10 @@ namespace Bellwrought.Capture
         private RenderSocketProbe renderProbe;
         [SerializeField, Tooltip("Rendered player root the weapon sockets live under; handed to the render-socket probe.")]
         private Transform playerVisualRoot;
+        [SerializeField, Tooltip("Measures the BOSS's rendered Hit_* limb chain against the player (MASTER_PROMPT 16.10).")]
+        private BossSocketProbe bossProbe;
+        [SerializeField, Tooltip("Rendered boss root the Hit_* sockets live under; defaults to the context target's transform.")]
+        private Transform bossVisualRoot;
         [SerializeField, Tooltip("The Lab player; scripted input, weapon and starting pools are applied through it (optional).")]
         private PlayerController player;
         [SerializeField, Tooltip("The Lab target; boss.aiFreeze in a scenario puts it in Idle (optional).")]
@@ -85,9 +89,13 @@ namespace Bellwrought.Capture
         private long _pendingTick = -1;
         private bool _hasPending;
         private bool _probeArmed;
+        private bool _bossProbeArmed;
+        private readonly AnalysisWriter.RenderContact[] _subjectScratch = new AnalysisWriter.RenderContact[1];
+        private int _subjectCount;
         private bool _hasPendingEquip;
         private WeaponId _pendingEquip;
         private AnalysisWriter.RenderContact _pendingRender = AnalysisWriter.RenderContact.None;
+        private bool _hasPlayerRender;
 
         public RunnerStatus Status => _status;
         public int ExitCode => _exitCode;
@@ -111,6 +119,10 @@ namespace Bellwrought.Capture
         public TimelineInputSource Input => _input;
         public bool InputInjected => _inputInjected;
         public RenderSocketProbe RenderProbe => renderProbe;
+        /// <summary>The boss-subject probe, or null. Armed only for a scenario whose target is an IAttackTrackSource.</summary>
+        public BossSocketProbe BossProbe => bossProbe;
+        /// <summary>True while the boss-subject probe is measuring; it, not the player probe, then closes each tick.</summary>
+        public bool BossProbeArmed => _bossProbeArmed;
         /// <summary>True while the render-socket probe is measuring (contact evidence is a measurement, not a sim echo).</summary>
         public bool ProbeArmed => _probeArmed;
         public bool ExitOnFinish { get { return _exitOnFinish; } set { _exitOnFinish = value; } }
@@ -313,6 +325,38 @@ namespace Bellwrought.Capture
             }
             else if (wantAnalysis) _notes.Add("no RenderSocketProbe wired: visibleContact falls back to simContact and the analyzer will refuse to PASS this run");
 
+            // WAVE H (H6). The BOSS-SUBJECT probe. MASTER_PROMPT 16.10 gates Boss Two on Morrowfang's visible-contact
+            // accuracy, and until now nothing could measure it: the player probe's subject is a PlayerController, so
+            // the 2026-09-21 Morrowfang capture recorded ten boss hits with zero visible-contact data. Armed whenever
+            // the scenario's target can actually swing (IAttackTrackSource); silent for the frozen Practice Effigy.
+            _bossProbeArmed = false;
+            _subjectCount = 0;
+            if (wantAnalysis && bossProbe != null)
+            {
+                IAttackTrackSource bossSource = context.Target as IAttackTrackSource;
+                // The target's own transform first: an arena wires its boss through SetRuntimeTarget, and
+                // PresentationContext.TargetComponent only ever returns the SERIALIZED component, which is then null.
+                Component bossComponent = context.Target as Component;
+                Transform bossRoot = bossVisualRoot != null ? bossVisualRoot
+                    : (bossComponent != null ? bossComponent.transform
+                        : (context.TargetComponent != null ? context.TargetComponent.transform : null));
+                if (bossSource != null && bossRoot != null)
+                {
+                    bossProbe.Bind(context, bossSource, bossRoot, context.TargetDisplayName);
+                    Camera bossCamera;
+                    if (cameraSet != null && cameraSet.TryGet(CaptureCameraSet.Gameplay, out bossCamera)) bossProbe.BindCamera(bossCamera);
+                    bossProbe.Arm(OnBossProbeMeasured);
+                    _bossProbeArmed = true;
+                    if (!bossProbe.HasSockets)
+                        _notes.Add("boss-subject probe found no Hit_*_<A|B|C> chain under " + bossRoot.name +
+                            ": the boss's visible contacts cannot be measured and every boss hit will report NO_RENDER_CONTACT");
+                }
+                else if (bossSource == null && def.boss != null && !string.IsNullOrEmpty(def.boss.id) && def.boss.id != "practice_effigy")
+                {
+                    _notes.Add("scenario names boss '" + def.boss.id + "' but its target is not an IAttackTrackSource: no boss-subject contact evidence");
+                }
+            }
+
             // Frames.
             if (kind == CaptureKind.Contact && _cameras.Length > 0 && frameDumper != null)
             {
@@ -406,19 +450,41 @@ namespace Bellwrought.Capture
             _pendingTick = tick;
             _hasPending = true;
             _pendingRender = AnalysisWriter.RenderContact.None;
+            _hasPlayerRender = false;
             _ticks++;
             if (_def.durationTicks > 0 && tick >= _def.durationTicks) _finishRequested = true;
         }
 
-        /// <summary>The probe measured the rendered frame: write the tick's analysis frame from what was actually rendered.</summary>
+        /// <summary>
+        /// The player probe measured the rendered frame. With a boss probe armed the tick is NOT closed here: the
+        /// boss probe runs at execution order 901, after this one, and closes the tick with both subjects in hand.
+        /// Closing early would write the frame before the boss's own measurement existed.
+        /// </summary>
         private void OnProbeMeasured(RenderSocketProbe probe)
         {
             if (_status != RunnerStatus.Running || !_hasPending) return;
+            if (_bossProbeArmed) { _pendingRender = probe.ToRenderContact(); _hasPlayerRender = true; return; }
             FlushTick(probe.ToRenderContact());
+        }
+
+        /// <summary>The boss-subject probe measured: close the tick with every subject that measured this frame.</summary>
+        private void OnBossProbeMeasured(BossSocketProbe probe)
+        {
+            if (_status != RunnerStatus.Running || !_hasPending) return;
+            _subjectScratch[0] = probe.ToRenderContact();
+            _subjectCount = 1;
+            AnalysisWriter.RenderContact primary = _hasPlayerRender ? _pendingRender : AnalysisWriter.RenderContact.None;
+            _hasPlayerRender = false;
+            FlushTick(primary, _subjectScratch, _subjectCount);
         }
 
         /// <summary>Appends the analysis frame for the pending tick and closes it on the ledger. Idempotent per tick.</summary>
         private void FlushTick(AnalysisWriter.RenderContact render)
+        {
+            FlushTick(render, null, 0);
+        }
+
+        private void FlushTick(AnalysisWriter.RenderContact render, AnalysisWriter.RenderContact[] moreSubjects, int moreCount)
         {
             if (!_hasPending) return;
             long tick = _pendingTick;
@@ -427,7 +493,7 @@ namespace Bellwrought.Capture
             if (_analysis != null)
             {
                 _analysis.AppendFrame(_ledger, tick, context.Clock, context.Player, context.PlayerObservable, context.Target, _invariants,
-                    audioBinder != null ? audioBinder.Log : null, vfxPools != null ? vfxPools.Log : null, render);
+                    audioBinder != null ? audioBinder.Log : null, vfxPools != null ? vfxPools.Log : null, render, moreSubjects, moreCount);
             }
             if (overlay != null) overlay.SampleTick(tick);
             _ledger.EndTick(tick);
@@ -435,9 +501,10 @@ namespace Bellwrought.Capture
 
         private void LateUpdate()
         {
-            // Without an armed probe nothing else closes the tick; with one, the probe's own LateUpdate (order 900) runs after
-            // this one and closes it with a real measurement, so leave the pending tick alone here.
-            if (_status != RunnerStatus.Running || _probeArmed) return;
+            // Without an armed probe nothing else closes the tick; with one, the probe's own LateUpdate (order 900, or
+            // 901 for the boss probe) runs after this one and closes it with a real measurement, so leave the pending
+            // tick alone here.
+            if (_status != RunnerStatus.Running || _probeArmed || _bossProbeArmed) return;
             FlushTick(AnalysisWriter.RenderContact.None);
         }
 
@@ -490,11 +557,22 @@ namespace Bellwrought.Capture
         public void Finish(int code)
         {
             if (_status != RunnerStatus.Running) return;
-            if (_hasPending) FlushTick(_probeArmed && renderProbe != null ? renderProbe.ToRenderContact() : AnalysisWriter.RenderContact.None);
+            if (_hasPending)
+            {
+                AnalysisWriter.RenderContact last = _probeArmed && renderProbe != null ? renderProbe.ToRenderContact() : AnalysisWriter.RenderContact.None;
+                if (_bossProbeArmed && bossProbe != null)
+                {
+                    _subjectScratch[0] = bossProbe.ToRenderContact();
+                    FlushTick(last, _subjectScratch, 1);
+                }
+                else FlushTick(last);
+            }
             _status = RunnerStatus.Finished;
             Unsubscribe();
             if (renderProbe != null) renderProbe.Disarm();
+            if (bossProbe != null) bossProbe.Disarm();
             _probeArmed = false;
+            _bossProbeArmed = false;
             if (_endOfFrame != null) { StopCoroutine(_endOfFrame); _endOfFrame = null; }
             string finishedUtc = DateTime.UtcNow.ToString("o");
             int frames = 0;
@@ -516,6 +594,19 @@ namespace Bellwrought.Capture
                 _analysisPath = Path.Combine(_outDir, _def.name + ".analysis.json");
                 _analysis.WriteTo(_analysisPath);
                 if (code == QaExit.Pass && !_analysis.ContactPass) code = QaExit.Flags;
+                // WAVE H (H6) fix wave. CONTACT_LATE used to be stamped from the SIMULATION's contact tick, so a
+                // contact capture that measured NOTHING could still raise a flag and downgrade this exit code. It
+                // can't any more - correctly, because that number was never a visible-contact measurement. Without
+                // this line the same run would now exit Pass, which is the "gate that cannot fail" shape. The
+                // analyzer already refuses such a document (contact_analyzer.py: contactMethod != renderSocket);
+                // this makes the runner agree with it instead of reporting a pass it cannot support. The _notes
+                // entries added when no probe was wired say the same thing in words.
+                if (code == QaExit.Pass && _analysis.ContactMethod != AnalysisWriter.MethodRenderSocket)
+                {
+                    _notes.Add("contact analysis measured no rendered sockets (contactMethod " + _analysis.ContactMethod +
+                        "): exit downgraded to Flags because no visible-contact claim in this run is evidence");
+                    code = QaExit.Flags;
+                }
             }
             if (_kind == CaptureKind.Perf && perfRecorder != null)
             {
@@ -598,6 +689,13 @@ namespace Bellwrought.Capture
         public void SetPlayerVisualRoot(Transform visualRoot)
         {
             playerVisualRoot = visualRoot;
+        }
+
+        /// <summary>Generator / test wiring of the boss-subject probe and the rendered boss root it reads Hit_* sockets from.</summary>
+        public void BindBossProbe(BossSocketProbe probe, Transform visualRoot)
+        {
+            bossProbe = probe;
+            if (visualRoot != null) bossVisualRoot = visualRoot;
         }
 
         public void Bind(PresentationContext ctx, FrameDumper dumper, CaptureCameraSet cameras, CaptureHitShapeOverlay shapeOverlay, PerfRecorder perf, MemoryRecorder memory, CombatAudioBinder audio, VfxPoolService pools)

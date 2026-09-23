@@ -41,6 +41,24 @@ namespace Bellwrought.Bosses.Morrowfang
         /// <summary>True only for attacks whose hit volume sweeps around the boss's own body along a path fixed at selection.</summary>
         public bool SweepAroundBody = false;
 
+        /// <summary>
+        /// WAVE H / H4 - A LEAP AIMS WHERE THE ANIMAL IS GOING (H-R3's gap-closer rule, and the answer to the kiting
+        /// measurement).
+        ///
+        /// A pounce resolves its landing point ONCE, at the lock tick, and then flies for 0.44 s. Against a player who
+        /// is standing still that is exact. Against a player who is moving it lands where they WERE 0.59 s ago, which
+        /// is why the measured contact band of both pounces against a chained roller was empty - not narrow, empty.
+        ///
+        /// With this set, the landing point is displaced by the radial ground the player gave up DURING THE WIND-UP,
+        /// scaled by (time still to fly / length of the wind-up). No speed constant and no prediction of intent: it is
+        /// committed, already-happened displacement, read once, at the same tick everything else about this step is
+        /// frozen. A player who changes direction after the lock - which is what a dodge is - defeats it completely,
+        /// and that is the distinction this lane exists to make mechanical: <b>dodging still works, kiting does not.</b>
+        /// The lead is still clamped by MorrowfangMotion.ClampTargetDistance, so the leap can never exceed its own
+        /// authored travel band.
+        /// </summary>
+        public bool LeadsTargetByWindUpDrift = false;
+
         /// <summary>Commitment rate implied by the framework's fixed 0.4 factor on the Telegraph state.</summary>
         public float CommitmentDegreesPerSecond => AcquisitionDegreesPerSecond * FrameworkCommitmentFactor;
 
@@ -79,6 +97,7 @@ namespace Bellwrought.Bosses.Morrowfang
                 ActiveSteerDegreesPerSecond = ActiveSteerDegreesPerSecond,
                 ActiveCorrectionCapDegrees = ActiveCorrectionCapDegrees,
                 SweepAroundBody = SweepAroundBody,
+                LeadsTargetByWindUpDrift = LeadsTargetByWindUpDrift,
             };
         }
     }

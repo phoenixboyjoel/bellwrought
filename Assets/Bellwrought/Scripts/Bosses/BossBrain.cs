@@ -220,6 +220,60 @@ namespace Bellwrought.Bosses
             return true;
         }
 
+        /// <summary>
+        /// R-072 - THE DEAD ZONE, AND THE RULE THAT REMOVES IT (H-R3 R20).
+        ///
+        /// Measured in the Wave H gate run: a player standing at 9 m - which is the arena's own fight-start threshold,
+        /// so it is the first place a real player stands - took ZERO attacks in fifteen seconds. Not a camera finding
+        /// (the count was identical at all 24 yaws); a geometry one.
+        ///
+        /// At 9 m only two phase-one branches are legal at all, and BOTH need forward runway: Chain Pounce 6.0 m and
+        /// Shoulder Rush 8.0 m. Every attack and every Approach pushes the boss toward the player, so over a fight the
+        /// pair marches across the arena until the boss is pinned against the wall FACING OUTWARD - at which point its
+        /// forward runway is ~0, both branches reject on <see cref="RejectReason.ArenaSpace"/>, the brain returns
+        /// Reposition, and the machine falls back to the phase default... which is <c>Approach</c>. <b>A boss with no
+        /// runway walked further into the wall.</b> Nothing in the framework could recover the space.
+        ///
+        /// H-R3 R20 is the rule, datamined: movement acts are gated on arena space, and a boss with no room <i>picks a
+        /// different act</i> rather than walking into a wall. So when the only thing stopping the pool is space, the
+        /// brain names a retreat far enough to restore the runway the pool actually needs. Backing off by k metres
+        /// increases the forward ray-circle distance by exactly k, so the distance is derived rather than chosen, and
+        /// it is capped at the pool's own widest band so the boss can never back itself out of its own kit.
+        ///
+        /// <b>No band was widened and no cooldown was lowered to paper over this.</b> The bands and the runway
+        /// requirements are exactly what they were; what changed is that "I have no room" now produces a goal that
+        /// makes room instead of a goal that spends it.
+        /// </summary>
+        public static bool TryRecoverArenaSpace(in SelectionSnapshot s, PhaseRuntime phase, BranchRuntime[] branches, out float desiredDistanceMetres)
+        {
+            desiredDistanceMetres = -1f;
+            if (!s.HasPlayer || branches == null || phase == null || phase.PoolBranchIndices == null) return false;
+
+            float smallestDeficit = float.MaxValue;
+            float widestBand = 0f;
+            int[] poolIdx = phase.PoolBranchIndices;
+            for (int k = 0; k < poolIdx.Length; k++)
+            {
+                int i = poolIdx[k];
+                if (i < 0 || i >= branches.Length) continue;
+                BranchRuntime b = branches[i];
+                if (b.DistanceMax > widestBand) widestBand = b.DistanceMax;
+                if (b.RequiredRunwayForward <= 0f) continue;                 // needs no room; space is not why it failed
+                if (b.IsCulmination) continue;                               // forced by rule 2, never a reason to walk
+                if (s.Distance < b.DistanceMin || s.Distance > b.DistanceMax) continue;   // out of band here for a different reason
+                float deficit = b.RequiredRunwayForward - s.FreeRunwayForward;
+                if (deficit <= 0f) return false;                             // this branch HAS its room: space is not the problem
+                if (deficit < smallestDeficit) smallestDeficit = deficit;
+            }
+            if (smallestDeficit >= float.MaxValue) return false;
+
+            float target = s.Distance + smallestDeficit;
+            if (widestBand > 0f && target > widestBand) target = widestBand;
+            if (target <= s.Distance + 1e-4f) return false;                  // backing off would not help
+            desiredDistanceMetres = target;
+            return true;
+        }
+
         private static SelectionResult Repositioning(SelectionReason reason, in SelectionSnapshot s, PhaseRuntime phase, BranchRuntime[] branches,
             IBranchPoolView pool, in BrainTuning t, bool healEligible, bool idle, uint stateBefore, float u)
         {
@@ -227,6 +281,12 @@ namespace Bellwrought.Bosses
             RepositionGoal goal;
             if (TryChooseRepositionDistance(in s, phase, branches, pool, in t, healEligible, idle, out desired, out goal))
                 return new SelectionResult(reason, -1, goal, stateBefore, u, 0f, 0, desired);
+            // R-072: TryChooseRepositionDistance asks "is there a DISTANCE that helps", and at the wall the answer is no
+            // because the obstacle is not distance at all. Ask the other question before falling back to a default that
+            // walks the boss further into the thing that is blocking it.
+            float spaceTarget;
+            if (TryRecoverArenaSpace(in s, phase, branches, out spaceTarget))
+                return new SelectionResult(reason, -1, RepositionGoal.Retreat, stateBefore, u, 0f, 0, spaceTarget);
             return new SelectionResult(reason, -1, phase.DefaultReposition, stateBefore, u, 0f, 0);
         }
 

@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 1.48
   recoveryEndMax: 0
   cancelWindows:
-  - start: 1.07
+  - start: 1.2
     end: 1.48
-    allowed: 35
+    allowed: 60
+  - start: 1.35
+    end: 1.48
+    allowed: 1
+  - start: 1.3833
+    end: 1.48
+    allowed: 2
   hyperarmorWindows:
   - start: 0.4
     end: 0.73
@@ -661,4 +667,7 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: HA vs Light+Medium late wind-up only; branch 0.56 p
+  notes: 'HA vs Light+Medium late wind-up only; branch 0.56 p. Wave H, H1 cancel
+    ladder: hitbox closes at tick 55; offence +17, roll +26, guard +28, move +34
+    = 0.50/0.75/0.83 of the recovery span, DS3 ultra greatsword (Zweihander, Reg
+    1.08): 0.50/0.75/0.83. Roll cancel was tick 64 (+9), now tick 81 (+26).'

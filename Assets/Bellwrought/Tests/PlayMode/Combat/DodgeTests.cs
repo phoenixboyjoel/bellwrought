@@ -1,5 +1,5 @@
 // QA_MATRIX P11 (DodgeTests.InvulnerabilityBeginsAndEnds) + A3 PM_Dodge_IFramesBeginAndEnd: scripted hits at dodge ticks
-// 5 / 6 / 23 / 24 (0.083 / 0.10 / 0.383 / 0.40 s) → hit / dodged / dodged / hit; the IsInIFrames observable flips at the
+// 0 / 20 / 21 / 36 (0.000 / 0.333 / 0.350 / 0.600 s) → dodged / dodged / hit / hit; the IsInIFrames observable flips at the
 // same ticks; a clean dodge grants the follow-up Toll window. (After-image VFX timing is Presentation's — B6.)
 //
 // Wave G (lane G3, G-3): the window was [10, 23) and is [6, 24) — 13 ticks to 18, 35.1% of the 37-tick clip to 48.6%.
@@ -36,26 +36,28 @@ namespace Bellwrought.Tests.PlayMode.Combat
         private static IEnumerator Body()
         {
             yield return null;
-            // the observable flips exactly at ticks 6 and 24 of the dodge
+            // Wave H (H-1): the observable is TRUE on the dodge's very first tick and flips off at 21. There is no
+            // "not yet" tick any more — DS3's roll is invulnerable from tick 0, and the six ticks we used to spend
+            // committed-but-unprotected were the whole of "the rolls dont dodge anything".
             using (CombatLabRig rig = new CombatLabRig())
             {
                 rig.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                rig.Step(5 + 5);
+                rig.Step(5);
                 Assert.AreEqual(PlayerState.Dodge, rig.State.State);
-                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 5: not yet");
+                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 0: invulnerable on the tick the roll begins");
+                rig.Step(20);
+                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 20: still invulnerable");
                 rig.Step(1);
-                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 6: i-frames begin (0.10 s, the clip's crouch key)");
-                rig.Step(17);
-                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 23: still invulnerable");
-                rig.Step(1);
-                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 24: i-frames end (0.40 s)");
+                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 21: i-frames end (0.35 s), and the 16-tick naked tail begins");
                 Assert.AreEqual(PlayerState.Dodge, rig.State.State);
                 Assert.AreEqual(PlayerCommittedState.Dodging, rig.Core.Combatant.State);
             }
-            Assert.AreEqual("hit", ContactAtDodgeLocal(5), "0.083 s: before the i-frames");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(6), "0.10 s: first i-frame tick");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(23), "0.383 s: last i-frame tick");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(24), "0.40 s: i-frames over");
+            // Wave H (H-1): [0, 21). The scripted contact at local 0 is the one that matters — it is the case that
+            // could not pass before, and the reason a roll pressed on the tell used to eat the attack anyway.
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(0), "0.000 s: invulnerable on the tick the roll begins");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(20), "0.333 s: last i-frame tick");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(21), "0.350 s: i-frames over, the naked tail begins");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(36), "0.600 s: still committed, still exposed");
         }
 
         private static string ContactAtDodgeLocal(int local)

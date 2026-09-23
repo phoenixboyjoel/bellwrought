@@ -167,12 +167,29 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
                     shapeSet = 0, damageScale = 1f, breakScale = 1f, newInstance = false, skipIfParentHit = false,
                 },
             };
+            // WAVE H / H4. This block used to read `forward = DistanceMetres` for every kind. DistanceMetres is
+            // authored ONLY for Lunge, Rush and Retreat, so a Pounce (4.5-11 m) and an Arc (3.5 m radius over 225
+            // degrees) both exported 0.00 metres of travel - and root nearly reported "a pounce that travels zero
+            // metres" from this file. Wave F fixed the same export silently zeroing knockback, hitStop and impulse.
+            // MorrowfangMotion.PlanarDisplacement now decomposes every MorrowfangMotionKind exactly; see its comment.
+            float lateral, forward;
+            step.Motion.PlanarDisplacement(out lateral, out forward);
             a.motion = new CatalogMotion
             {
-                forward = step.Motion.Kind == MorrowfangMotionKind.Retreat ? -step.Motion.DistanceMetres : step.Motion.DistanceMetres,
-                lateral = 0f,
+                forward = forward,
+                lateral = lateral,
                 start = step.TellSeconds + step.Motion.StartSecondsAfterTell,
                 end = step.TellSeconds + step.Motion.EndSecondsAfterTell,
+            };
+            // The kind, and whatever the linear pair cannot carry, go in the arc block rather than being lost: a reader
+            // that sees `arc.kind == "pounce"` knows `motion.forward` is the leap's FLOOR and that the band is here.
+            a.arc = new CatalogArc
+            {
+                kind = step.Motion.Kind.ToString().ToLowerInvariant(),
+                startYaw = 0f,
+                endYaw = step.Motion.Kind == MorrowfangMotionKind.Arc ? step.Motion.ArcDegrees : 0f,
+                radialMetres = step.Motion.Kind == MorrowfangMotionKind.Arc ? step.Motion.ArcRadiusMetres
+                    : (step.Motion.Kind == MorrowfangMotionKind.Pounce ? step.Motion.MaxTargetMetres : 0f),
             };
             List<CatalogCue> audio = new List<CatalogCue>(2);
             if (!string.IsNullOrEmpty(step.AudioCueId)) audio.Add(new CatalogCue { time = 0f, cue = step.AudioCueId });
@@ -184,6 +201,24 @@ namespace Bellwrought.Bosses.Morrowfang.Editor
             List<string> tags = new List<string> { "morrowfang", "p" + branch.Phase };
             if (step.ProjectileCount > 0) tags.Add("projectiles:" + step.ProjectileCount);
             if (step.Motion.StaggersOnWall) tags.Add("wall-stagger");
+            // Machine-readable motion truth, so a grep answers "how far does this step actually move the boss".
+            tags.Add("motion:" + step.Motion.Kind.ToString().ToLowerInvariant());
+            tags.Add("travel:" + step.Motion.PathLengthMetres.ToString("0.00") + "m");
+            if (step.Motion.TravelIsARange)
+                tags.Add("travel-band:" + step.Motion.MinTargetMetres.ToString("0.00") + "-" + step.Motion.MaxTargetMetres.ToString("0.00") + "m");
+            if (step.Motion.Kind == MorrowfangMotionKind.Arc)
+                tags.Add("arc:" + step.Motion.ArcDegrees.ToString("0") + "deg@" + step.Motion.ArcRadiusMetres.ToString("0.00") + "m");
+            if (step.PreMotion != null)
+            {
+                // The frenzy's backward retreat lives in PreMotion, runs inside an authored gap, and had no
+                // representation in this file at all - a 2.5 m displacement the export did not mention.
+                tags.Add("premotion:" + step.PreMotion.Kind.ToString().ToLowerInvariant()
+                    + ":" + step.PreMotion.PathLengthMetres.ToString("0.00") + "m@"
+                    + step.PreMotion.StartSecondsAfterTell.ToString("0.00") + ".." + step.PreMotion.EndSecondsAfterTell.ToString("0.00") + "s");
+            }
+            if (step.Tracking.LeadsTargetByWindUpDrift) tags.Add("leads-wind-up-drift");
+            if (branch.TellStride) tags.Add("tell-stride:stop-" + branch.TellStrideStopMetres.ToString("0.00") + "m");
+            tags.Add("rest-odds:" + branch.RestOdds);
             a.qaTags = tags.ToArray();
             return a;
         }

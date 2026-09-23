@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.8
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.54
+  - start: 0.55
     end: 0.8
-    allowed: 3
+    allowed: 60
+  - start: 0.65
+    end: 0.8
+    allowed: 1
+  - start: 0.7
+    end: 0.8
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -559,5 +565,8 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: window 0.65 p; player side-steps 0.8 m p; humanoid hooked (stagger tag),
-    large boss strike only
+  notes: 'window 0.65 p; player side-steps 0.8 m p; humanoid hooked (stagger tag),
+    large boss strike only. Wave H, H1 cancel ladder: hitbox closes at tick 24; offence
+    +9, roll +15, guard +18, move +24 = 0.38/0.64/0.75 of the recovery span, DS3
+    halberd (Lucerne, Reg 1.06.1): 0.38/0.64, guard interpolated. Roll cancel was
+    tick 32 (+8), now tick 39 (+15).'

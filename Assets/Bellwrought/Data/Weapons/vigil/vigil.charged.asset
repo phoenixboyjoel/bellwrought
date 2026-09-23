@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 1.25
   recoveryEndMax: 1.45
   cancelWindows:
-  - start: 0.5
+  - start: 0.4
     end: 1.45
-    allowed: 3
+    allowed: 60
+  - start: 0.7167
+    end: 1.45
+    allowed: 1
+  - start: 0.9333
+    end: 1.45
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -54,7 +60,7 @@ MonoBehaviour:
     lateralMetres: 0
     start: 0.05
     end: 0.28
-  turnRateDegPerSec: 90
+  turnRateDegPerSec: 0
   stopsAtArenaSolid: 1
   hitShapes:
     chainLength: 2
@@ -646,5 +652,18 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: timeline relative to release; recovery 1.25-1.45 scaled by charge; auto-release
-    at 1.45; rotate 90 deg/s during hold
+  notes: 'timeline relative to release; recovery 1.25-1.45 scaled by charge; auto-release
+    at 1.45; rotate 90 deg/s during hold. Wave H, H1 cancel ladder: hitbox closes
+    at tick 18; offence +6, roll +25, guard +38, move +57 = 0.10/0.44/0.67 of the
+    recovery span, DS3 straight sword (Longsword, Reg 1.06.1): 0.08/0.44/0.67. Roll
+    cancel was tick 30 (+12), now tick 43 (+25). Wave H, H1 (AUDIT_attack_feel F-13,
+    dead data): turnRate was 90 next to correctionCap 0. PlayerMotor clamps every
+    facing step to the remaining correction cap, so the 90 deg/s was clamped to zero
+    and a charged release could not turn at all; these three rows are the only ones
+    in the catalog that ever authored a non-zero turnRate, so the field was dead
+    game-wide. RESOLVED AS 0 rather than by raising the cap: the 90 deg/s belongs
+    to the HOLD, is already authored there on the weapon as chargeHoldTurnRate 90,
+    and is read by PlayerStateMachine.TickChargeHold, which resets the cap to MaxValue
+    first. A charged release is the kit''s largest commitment and does not track
+    - trackingEnd 0 and correctionCap 0 were already saying so, and the data now
+    agrees with them.'

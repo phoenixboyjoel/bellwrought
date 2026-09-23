@@ -279,6 +279,30 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             away.y = 0f;
             if (away.sqrMagnitude < 1e-4f) away = Vector3.forward;
             Vector3 want = boss + away.normalized * standMetres;
+
+            // WAVE H, root. THE SEPARATION MUST BE HELD INSIDE THE ARENA, and before this it was not.
+            //
+            // This teleport had no bound, while BossMotor clamps the boss to MorrowfangTuning.ArenaRadius (12.5 m). So
+            // at the 9 m stand the pair marched outward together until the boss pinned against its own clamp at ~11.4 m
+            // and the player sat at ~20.4 m — OUTSIDE THE ARENA, in a configuration real play cannot produce, with the
+            // boss facing outward and its forward runway at zero. Both branches legal at 9 m (Chain Pounce, 6.0 m
+            // runway; Shoulder Rush, 8.0 m) require runway, so both rejected forever and the boss did nothing.
+            //
+            // That is why this stand read 1 attack in 15 s before Wave H and 0 after: it was never measuring the game,
+            // it was measuring a chase off the edge of the world, and it happened to clear `min > 0` by one attack.
+            // Wave H's rest beat spends a beat the old kit spent attacking, which was enough to take that 1 to 0.
+            //
+            // Keeping the separation but choosing the IN-BOUNDS side preserves what the fixture is for — the player
+            // holds distance so the boss cannot close to melee and the camera question stays answerable — without
+            // staging the boss, whose behaviour remains untouched.
+            float limit = MorrowfangMeasurementRig.ArenaHalfExtentMetres - 0.5f;
+            if (new Vector2(want.x, want.z).magnitude > limit)
+            {
+                Vector3 inward = boss - away.normalized * standMetres;
+                if (new Vector2(inward.x, inward.z).magnitude <= limit) want = inward;
+                else want = Vector3.ClampMagnitude(new Vector3(want.x, 0f, want.z), limit);
+            }
+
             want.y = rig.Lab.Motor.Position.y;
             rig.Lab.Motor.Teleport(want, CapsuleMath.ForwardToYaw(boss - want));
         }

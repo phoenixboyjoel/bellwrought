@@ -5,10 +5,11 @@
 //   EventSystem   — UnityEngine.EventSystems.EventSystem + InputSystemUIInputModule (Input System only project; default UI
 //                   actions until B3 assigns the project asset). One EventSystem for the whole game: content scenes add none.
 //
-// Two further roots are added to this same scene by Bellwrought.Menus.Editor.BootstrapMenuGenerator at order 310 (D2):
-// "Menus" (the screen stack + pause router, Canvas sortingOrder 100) and "SceneCurtain" (the fade, Canvas 200). They are
-// listed in ExternalRoots below so this generator leaves them alone instead of reporting them as strays — the split
-// exists so Bellwrought.Editor never has to reference the menu assembly that references it.
+// Three further roots are added to this same scene by Bellwrought.Menus.Editor.BootstrapMenuGenerator at order 310:
+// "Menus" (the screen stack + pause router, Canvas sortingOrder 100) from D2, "DeathCard" (THE BELL DOES NOT ANSWER,
+// Canvas 90) from Wave H, and "SceneCurtain" (the fade, Canvas 200) from D2. They are listed in ExternalRoots below so
+// this generator leaves them alone instead of reporting them as strays — the split exists so Bellwrought.Editor never
+// has to reference the menu assembly that references it.
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -26,7 +27,7 @@ namespace Bellwrought.Editor
         public const string FlowObjectName = "GameFlow";
         public const string EventSystemObjectName = "EventSystem";
         /// <summary>Bootstrap roots another generator owns. Not created here, not deleted here, not warned about here.</summary>
-        public static readonly string[] ExternalRoots = { "Menus", "SceneCurtain" };
+        public static readonly string[] ExternalRoots = { "Menus", "DeathCard", "SceneCurtain" };
 
         [ContentGenerator(300)]
         public static void Generate(ContentContext ctx)

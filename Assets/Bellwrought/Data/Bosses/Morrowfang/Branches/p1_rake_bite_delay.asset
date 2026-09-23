@@ -29,6 +29,9 @@ MonoBehaviour:
   healPunishOnly: 0
   requiredRunwayForward: 0
   usesPeakBudget: 0
+  restOdds: 100
+  tellStride: 1
+  tellStrideStopMetres: 1.1
   cueId: morrowfang.cue.collar_click_two
   accessibilityTag: 0
   cueSeverity: 1
@@ -45,10 +48,12 @@ MonoBehaviour:
     condition: 0
     conditionMin: 0
     conditionMax: 0
+    conditionAngleHalfWidthDegrees: 90
     projectileCount: 0
     cueId: 
     accessibilityTag: 0
     cueSeverity: 1
+    voiceCueId: morrowfang.cue.collar_click_two
   - attackId: morrowfang.p1.rake_bite_delay_bite
     tellSeconds: 0.1
     activeStartSeconds: 0
@@ -61,7 +66,9 @@ MonoBehaviour:
     condition: 0
     conditionMin: 0
     conditionMax: 0
+    conditionAngleHalfWidthDegrees: 90
     projectileCount: 0
     cueId: 
     accessibilityTag: 0
     cueSeverity: 1
+    voiceCueId: morrowfang.cue.collar_click_one

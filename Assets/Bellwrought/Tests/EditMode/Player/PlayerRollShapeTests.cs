@@ -10,9 +10,15 @@
 // harness on the same ticks, the committed tail, and the four dead authoring knobs that now do something.
 //
 // Wave G (lane G3, G-3) widened the i-frame window from ticks [10, 23) to [6, 24) - 13 ticks to 18 - and shortened the
-// stamina regen delay from 0.62 s to 0.25 s while raising the rate from 30/s to 40/s. Neither is a magnitude picked to
-// make a number look better; both are identities this project authored twice and never reconciled, and both are derived
-// in the tests below rather than asserted as constants.
+// stamina regen delay from 0.62 s to 0.25 s while raising the rate from 30/s to 40/s.
+//
+// Wave H (lane H1) moved both again, and in one case reversed Wave G. The window is now [0, 21): it starts on TICK 0,
+// because DS3's does and because SOULSLIKE_SPEC s2.1 rules the animation read - which is what put it on tick 6 - the
+// wrong authority for it. The count is derived from DS3's 16-tick NAKED TAIL rather than from a fraction of the clip,
+// on the grounds that a tail is a reaction-time quantity and does not scale with animation length. The regen delay went
+// the other way, 0.25 s -> 0.6333 s (38 ticks, one tick past the roll's own 37-tick period), so a chained roll now
+// regenerates exactly nothing; the roll's cost fell 22 -> 10 to pay for that, which is DS3's own 10% of the bar and
+// DS3's own ten-rolls-per-bar. Docs/WaveH/H1_ROLL.md carries the arithmetic.
 using System.Text;
 using Bellwrought.Combat;
 using Bellwrought.Player;
@@ -111,7 +117,7 @@ namespace Bellwrought.Tests.EditMode.Player
         /// <summary>
         /// The whole roll, tick by tick: where the travel is, where the i-frames are, and where control comes back.
         /// The committed tail - vulnerable, travelling or settling, and unable to act - is the number the defect was
-        /// about: it was 6 ticks (0.10 s) and a cancel into another roll; it is now the clip's own 14-tick settle.
+        /// about: it was 6 ticks (0.10 s) and a cancel into another roll; it is now 16, which is DS3's.
         /// </summary>
         [Test]
         public void TheRollsRecoveryIsACommitment()
@@ -119,9 +125,9 @@ namespace Bellwrought.Tests.EditMode.Player
             PlayerBaselineDefinition b = CombatHarness.SharedCatalog.Player;
             Assert.AreEqual(37, b.DodgeDurationTicks, "the authored dodge clip is 37 ticks (Art/Generated/Player/clips.json)");
             Assert.AreEqual(29, b.DodgeTravelEndTick, "authored travel ends at tick 29 (clips.json dodge.lateCancelTick)");
-            Assert.AreEqual(6, b.DodgeIFrameStartTick, "G-3: the window opens on the dodge clip's own crouch key (tick 6)");
-            Assert.AreEqual(24, b.DodgeIFrameEndTick, "G-3: and closes two ticks before its landing key (tick 26)");
-            Assert.AreEqual(24, b.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close");
+            Assert.AreEqual(0, b.DodgeIFrameStartTick, "H1: the roll is invulnerable from the tick it begins, as DS3's is");
+            Assert.AreEqual(21, b.DodgeIFrameEndTick, "H1: 37-tick period minus DS3's 16-tick naked tail");
+            Assert.AreEqual(21, b.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close");
             Assert.AreEqual(37, b.DodgeLateCancelTick, "F-4: the cancel is the clip's end, not the tick travel stops");
 
             StringBuilder sb = new StringBuilder(2048);
@@ -145,7 +151,8 @@ namespace Bellwrought.Tests.EditMode.Player
                     bool iframe = h.Player.Combatant.IsInIFrames;
                     bool acting = h.State.State != PlayerState.Dodge;
                     if (acting && firstActable < 0) firstActable = local;
-                    if (local % 4 == 0 || local == 6 || local == 23 || local == 24 || local == 29 || local == 36 || local == 37)
+                    if (local % 4 == 0 || local == b.DodgeIFrameEndTick - 1 || local == b.DodgeIFrameEndTick
+                        || local == b.DodgeTravelEndTick || local == b.DodgeLateCancelTick - 1 || local == b.DodgeLateCancelTick)
                     {
                         sb.Append("| ").Append(local)
                           .Append(" | ").Append(h.Motor.Position.x.ToString("0.000"))
@@ -156,7 +163,8 @@ namespace Bellwrought.Tests.EditMode.Player
                 }
             }
             sb.AppendLine();
-            sb.AppendLine("committed tail after the i-frames end: ticks 24-36 = 13 ticks = 0.217 s (Wave F: 14 from tick 23; Wave E: 6)");
+            sb.AppendLine("committed tail after the i-frames end: ticks 21-36 = 16 ticks = 0.267 s, DS3's own tail exactly"
+                + " (Wave G: 13 from tick 24; Wave F: 14 from 23; Wave E: 6)");
             TestContext.Out.WriteLine(sb.ToString());
 
             // and the hard version of the same claim: a buffered guard is refused all the way to tick 36

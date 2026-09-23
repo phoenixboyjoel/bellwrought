@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.9
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.6
+  - start: 0.5667
     end: 0.9
-    allowed: 3
+    allowed: 60
+  - start: 0.7
+    end: 0.9
+    allowed: 1
+  - start: 0.7667
+    end: 0.9
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -613,4 +619,7 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: retreat 1.0 m p; each boss hit once per part
+  notes: 'retreat 1.0 m p; each boss hit once per part. Wave H, H1 cancel ladder:
+    hitbox closes at tick 22; offence +12, roll +20, guard +24, move +32 = 0.38/0.64/0.75
+    of the recovery span, DS3 halberd (Lucerne, Reg 1.06.1): 0.38/0.64, guard interpolated.
+    Roll cancel was tick 36 (+14), now tick 42 (+20).'

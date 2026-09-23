@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.58
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.42
+  - start: 0.4
     end: 0.58
-    allowed: 35
+    allowed: 60
+  - start: 0.4833
+    end: 0.58
+    allowed: 1
+  - start: 0.5167
+    end: 0.58
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -442,5 +448,8 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: direction = dodge travel (weapon dodgeAttackDirection Travel); lateral passing
-    cut travels 1.0 m p
+  notes: 'direction = dodge travel (weapon dodgeAttackDirection Travel); lateral
+    passing cut travels 1.0 m p. Wave H, H1 cancel ladder: hitbox closes at tick
+    18; offence +6, roll +11, guard +13, move +17 = 0.38/0.64/0.75 of the recovery
+    span, DS3 halberd (Lucerne, Reg 1.06.1): 0.38/0.64, guard interpolated. Roll
+    cancel was tick 25 (+7), now tick 29 (+11).'

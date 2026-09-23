@@ -46,9 +46,15 @@ MonoBehaviour:
   recoveryEnd: 1.6
   recoveryEndMax: 0
   cancelWindows:
-  - start: 1.05
+  - start: 0.8333
     end: 1.6
-    allowed: 3
+    allowed: 60
+  - start: 1.2167
+    end: 1.6
+    allowed: 1
+  - start: 1.3333
+    end: 1.6
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -998,5 +1004,8 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: direct 104/180; outer ring 18/34 = 104*0.1731 / 180*0.1889 (window 1, radius
-    2.2 m p, own instance, skipped for direct-hit targets)
+  notes: 'direct 104/180; outer ring 18/34 = 104*0.1731 / 180*0.1889 (window 1, radius
+    2.2 m p, own instance, skipped for direct-hit targets). Wave H, H1 cancel ladder:
+    hitbox closes at tick 4; offence +46, roll +69, guard +76, move +92 = 0.50/0.75/0.83
+    of the recovery span, DS3 ultra greatsword (Zweihander, Reg 1.08): 0.50/0.75/0.83.
+    Roll cancel was tick 63 (+59), now tick 73 (+69).'

@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.78
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.61
+  - start: 0.6167
     end: 0.78
-    allowed: 35
+    allowed: 48
+  - start: 0.7
+    end: 0.78
+    allowed: 1
+  - start: 0.7333
+    end: 0.78
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0.47
@@ -406,4 +412,9 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: low cross-body swing; haft band deals nothing
+  notes: 'low cross-body swing; haft band deals nothing. Wave H, H1 cancel ladder:
+    hitbox closes at tick 27; offence +10, roll +15, guard +17, move +20 = 0.50/0.75/0.83
+    of the recovery span, DS3 ultra greatsword (Zweihander, Reg 1.08): 0.50/0.75/0.83.
+    Roll cancel was tick 37 (+10), now tick 42 (+15). The offence rung is the combo
+    window on this row, so Light/Heavy are NOT in the cancel list (a cancel-accepted
+    Light would restart the chain at stage 1).'

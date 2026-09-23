@@ -1104,6 +1104,77 @@ namespace Bellwrought.Capture
             return (int)(s.LastTick + DefaultGapTicks * 2 + SlipAllowanceTicks);
         }
 
+        // ------------------------------------------------------------ the boss kit (Wave H, H6)
+
+        /// <summary>
+        /// Separation tolerance for a boss approach. Three times the Lab kit's, because the target MOVES: a gate held
+        /// to 0.12 m against a charging hound never settles, and a gate that can never be reached is not evidence of
+        /// anything. Widening it costs contact-tick precision, which is why the kit captures keep the tight one.
+        /// </summary>
+        public const float BossStandoffToleranceMetres = 0.35f;
+
+        /// <summary>Ticks a boss approach may spend. Longer than the Lab's 180: the target is walking away from it.</summary>
+        public const int BossSeparationBudgetTicks = 300;
+
+        /// <summary>Attack cycles the boss kit performs. Six chains plus six heavies is 12+ hits in a 60 s capture.</summary>
+        public const int BossKitCycles = 6;
+
+        /// <summary>Ticks the boss kit runs for: 60 s, matching the other morrowfang-* scenarios.</summary>
+        public const int BossKitDurationTicks = 3600;
+
+        /// <summary>
+        /// WAVE H (H6). THE CAPTURE THE PROJECT HAS NEVER TAKEN. ScenarioCatalog hard-coded input.file = "idle" for
+        /// every boss scenario, so every Morrowfang capture in the project's history is the player standing still —
+        /// which is why MASTER_PROMPT 16.10's "visible-contact accuracy for Morrowfang" has no player-side evidence
+        /// at all, and why the one boss capture's CONTACT_LATE count was boss-to-player hits nothing could measure.
+        ///
+        /// This script makes the player FIGHT: lock on, close to the weapon's own opener standoff, run a light chain,
+        /// back the heavy onto it, dodge, and repeat. Every approach is closed loop through the same Separation gate
+        /// the Lab kit uses, so it tracks a boss that moves — with a wider tolerance and a longer budget, because it
+        /// is chasing rather than re-centring on a frozen effigy.
+        ///
+        /// It is NOT the full kit: no Weapon Art (the Toll is not seeded here and must not be), no utility, no phial.
+        /// Those are move-list coverage, and this scenario exists to put the player's blade on the boss.
+        /// </summary>
+        public static ScriptedInputSource BossKit(WeaponId weapon, int cycles = BossKitCycles, long startTick = DefaultStartTick)
+        {
+            ScriptedInputSource s = new ScriptedInputSource();
+            Vector3 aim = Vector3.forward;
+            int combo1 = ComboPressOffsetTicks(weapon, 1);
+            int combo2 = ComboPressOffsetTicks(weapon, 2);
+            long t = startTick;
+            s.Held(0, Vector3.zero, aim);
+
+            // Lock on first and stay locked. A scripted aim vector cannot follow a boss that circles; the hard lock
+            // is the same one a player uses, and it is the only aim authority in the kit that tracks.
+            t = s.Press(t, PlayerAction.HardLock, aim) + 30;
+
+            for (int c = 0; c < cycles; c++)
+            {
+                string tag = "." + (c + 1);
+                t = s.BossReach(t, weapon, KitCluster.Chain, "approach.chain" + tag);
+                t = s.Press(t, PlayerAction.Light, aim);
+                t = s.Press(t + combo1 - PressLength, PlayerAction.Light, aim);
+                t = s.Press(t + combo2 - PressLength, PlayerAction.Light, aim) + DefaultGapTicks;
+                t = s.Pool(t, TimelineGateKind.Stamina, ChainStaminaCost(weapon), "stamina.chain" + tag);
+                t = s.BossReach(t, weapon, KitCluster.Heavy, "approach.heavy" + tag);
+                t = s.Press(t, PlayerAction.Heavy, aim) + DefaultGapTicks + 30;
+                // Get out before the answer arrives. A dead player stops producing contact evidence halfway through.
+                s.PressMoving(t, PlayerAction.Dodge, -aim, aim);
+                t += DefaultGapTicks;
+            }
+            s.SortTimeline();
+            return s;
+        }
+
+        /// <summary>A Separation gate sized for a moving target (see BossStandoffToleranceMetres).</summary>
+        private long BossReach(long tick, WeaponId weapon, KitCluster cluster, string label)
+        {
+            AddGate(new TimelineGate(tick, TimelineGateKind.Separation, StandoffMetres(weapon, cluster),
+                BossStandoffToleranceMetres, BossSeparationBudgetTicks, 0L, label));
+            return tick + NominalRecentreTicks;
+        }
+
         /// <summary>Stand still; used by boss scenarios and the loop scripts.</summary>
         public static ScriptedInputSource Idle()
         {
@@ -1130,6 +1201,7 @@ namespace Bellwrought.Capture
             switch (file)
             {
                 case "fullkit": return FullKit(weapon);
+                case "bosskit": return BossKit(weapon);
                 case "loop": return Loop(def.durationTicks);
                 default: return Idle();
             }

@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Bellwrought.Presentation
 {
     [DisallowMultipleComponent]
-    public sealed class AudioRouter : MonoBehaviour
+    public sealed class AudioRouter : MonoBehaviour, IAudioSink
     {
         private sealed class Voice
         {
@@ -21,6 +21,11 @@ namespace Bellwrought.Presentation
             public long StartedTick;
             public float BaseGainDb;
             public bool Loop;
+            /// <summary>Per-voice fade in dB on top of everything else; 0 = the voice's own level, -80 = silent.</summary>
+            public float FadeDb;
+            public float FadeTargetDb;
+            public float FadeRateDbPerSecond;
+            public bool StopAtSilence;
         }
 
         [SerializeField] private AudioCueLibrary library;
@@ -49,6 +54,7 @@ namespace Bellwrought.Presentation
         private long _plays;
         private long _refusedByLimit;
         private long _unknownCues;
+        private int _fadingVoices;
 
         public AudioSnapshotId Snapshot => _snapshot;
         public bool Mono => monoMix;
@@ -182,35 +188,112 @@ namespace Bellwrought.Presentation
         /// <summary>Plays a cue at a world position. Returns false when the cue is unknown, voice-limited, or on cooldown.</summary>
         public bool Play(string cueId, Vector3 worldPos, float intensity01, long tick)
         {
-            return PlayInternal(cueId, worldPos, intensity01, tick, true);
+            return PlayInternal(cueId, worldPos, intensity01, tick, true, 0f) >= 0;
         }
 
         /// <summary>UI / non-positional cue.</summary>
         public bool PlayUi(string cueId, long tick)
         {
-            return PlayInternal(cueId, Vector3.zero, 1f, tick, false);
+            return PlayInternal(cueId, Vector3.zero, 1f, tick, false, 0f) >= 0;
         }
 
-        private bool PlayInternal(string cueId, Vector3 worldPos, float intensity01, long tick, bool positional)
+        /// <summary>
+        /// Starts a looping cue (authored `loop: true` in the manifest) and fades it in over <paramref name="fadeInSeconds"/>
+        /// of real time. Wave H: the Music and Ambience buses have been mixed into all eight snapshots since Wave B with
+        /// nothing to play through them, and part of the reason is that there was no way to start a bed and no way to stop
+        /// one. Pass 0 for the threshold entry a boss theme wants (RESEARCH_atmosphere.md 6.3: "Entry is a threshold, not
+        /// a fade ... the transition is abrupt by design - the contrast is the effect").
+        /// A cue already playing is not restarted; any fade-out on it is cancelled and it is aimed back at full level, so
+        /// a redundant call is harmless and a stop-then-start inside one fade does not double the bed.
+        /// </summary>
+        public bool PlayLoop(string cueId, float fadeInSeconds, long tick)
+        {
+            Initialize();
+            int cueIndex;
+            if (library == null || !library.TryGetIndex(cueId, out cueIndex)) { _unknownCues++; return false; }
+            for (int v = 0; v < _voices.Length; v++)
+            {
+                Voice existing = _voices[v];
+                if (existing.CueIndex != cueIndex || !existing.Source.isPlaying) continue;
+                SetFade(existing, 0f, fadeInSeconds, false);
+                return true;
+            }
+            return PlayInternal(cueId, Vector3.zero, 1f, tick, false, fadeInSeconds) >= 0;
+        }
+
+        /// <summary>Fades every voice playing <paramref name="cueId"/> to silence over real seconds, then stops it.</summary>
+        public void FadeOutCue(string cueId, float seconds)
+        {
+            Initialize();
+            int cueIndex;
+            if (library == null || !library.TryGetIndex(cueId, out cueIndex)) return;
+            for (int v = 0; v < _voices.Length; v++)
+            {
+                Voice voice = _voices[v];
+                if (voice.CueIndex != cueIndex || !voice.Source.isPlaying) continue;
+                if (seconds <= 0f) { StopVoice(voice); continue; }
+                SetFade(voice, AudioBuses.SilentDb, seconds, true);
+            }
+        }
+
+        /// <summary>True when a voice is playing this cue and is not already on its way out.</summary>
+        public bool IsCuePlaying(string cueId)
+        {
+            Initialize();
+            int cueIndex;
+            if (library == null || !library.TryGetIndex(cueId, out cueIndex)) return false;
+            for (int v = 0; v < _voices.Length; v++)
+            {
+                Voice voice = _voices[v];
+                if (voice.CueIndex == cueIndex && voice.Source.isPlaying && !voice.StopAtSilence) return true;
+            }
+            return false;
+        }
+
+        private void SetFade(Voice voice, float targetDb, float seconds, bool stopAtSilence)
+        {
+            bool wasFading = voice.FadeRateDbPerSecond > 0f;
+            voice.FadeTargetDb = targetDb;
+            voice.StopAtSilence = stopAtSilence;
+            voice.FadeRateDbPerSecond = seconds <= 0f ? 0f : 80f / seconds;
+            if (seconds <= 0f) voice.FadeDb = targetDb;
+            if (voice.FadeRateDbPerSecond > 0f && !wasFading) _fadingVoices++;
+            else if (voice.FadeRateDbPerSecond <= 0f && wasFading) _fadingVoices--;
+            _gainsDirty = true;
+        }
+
+        private void StopVoice(Voice voice)
+        {
+            if (voice.FadeRateDbPerSecond > 0f) _fadingVoices--;
+            voice.Source.Stop();
+            voice.CueIndex = -1;
+            voice.Loop = false;
+            voice.StopAtSilence = false;
+            voice.FadeDb = 0f;
+            voice.FadeTargetDb = 0f;
+            voice.FadeRateDbPerSecond = 0f;
+        }
+
+        private int PlayInternal(string cueId, Vector3 worldPos, float intensity01, long tick, bool positional, float fadeInSeconds)
         {
             Initialize();
             int cueIndex;
             if (library == null || !library.TryGetIndex(cueId, out cueIndex))
             {
                 _unknownCues++;
-                return false;
+                return -1;
             }
             AudioCueEntry cue = library.Get(cueIndex);
-            if (cue == null || !cue.HasClips) { _unknownCues++; return false; }
+            if (cue == null || !cue.HasClips) { _unknownCues++; return -1; }
             if (cueIndex < _lastPlayTick.Length && cue.cooldownTicks > 0 && _lastPlayTick[cueIndex] != long.MinValue && tick - _lastPlayTick[cueIndex] < cue.cooldownTicks)
             {
                 _refusedByLimit++;
-                return false;
+                return -1;
             }
             int bus = (int)cue.bus;
             if (bus == (int)AudioBus.Master) bus = (int)AudioBus.UI;
             int start = _busVoiceStart[bus], end = _busVoiceStart[bus + 1];
-            if (end <= start) { _refusedByLimit++; return false; }
+            if (end <= start) { _refusedByLimit++; return -1; }
 
             // Voice limit per cue, then pick a free voice or steal the oldest on the bus.
             int playingThisCue = 0;
@@ -225,15 +308,20 @@ namespace Bellwrought.Presentation
                 if (!playing && free < 0) free = v;
                 if (playing && !voice.Loop && voice.StartedTick < oldestTick) { oldestTick = voice.StartedTick; oldest = v; }
             }
-            if (cue.maxVoices > 0 && playingThisCue >= cue.maxVoices) { _refusedByLimit++; return false; }
+            if (cue.maxVoices > 0 && playingThisCue >= cue.maxVoices) { _refusedByLimit++; return -1; }
             int slot = free >= 0 ? free : oldest;
             Voice target = _voices[slot];
-            if (target.Loop && free < 0) { _refusedByLimit++; return false; }
+            if (target.Loop && free < 0) { _refusedByLimit++; return -1; }
 
             _rng.Reseed((uint)(tick * 2654435761L) ^ (uint)(cueIndex * 40503 + 17));
             int clipIndex = PickClip(cue);
             AudioClip clip = cue.clips[clipIndex];
-            if (clip == null) { _unknownCues++; return false; }
+            if (clip == null) { _unknownCues++; return -1; }
+            if (target.FadeRateDbPerSecond > 0f) _fadingVoices--;   // the slot is being reused: its old fade dies with it
+            target.FadeRateDbPerSecond = 0f;
+            target.StopAtSilence = false;
+            target.FadeDb = 0f;
+            target.FadeTargetDb = 0f;
 
             float jitterGain = (_rng.NextFloat01() * 2f - 1f) * cue.gainJitterDb;
             float jitterPitch = (_rng.NextFloat01() * 2f - 1f) * cue.pitchJitterSemitones;
@@ -248,11 +336,12 @@ namespace Bellwrought.Presentation
             src.loop = cue.loop;
             src.pitch = AudioMixMath.SemitonesToPitch(jitterPitch);
             src.panStereo = positional && listener != null ? AudioMixMath.PanFor(listener.position, listener.right, worldPos, monoMix) : 0f;
+            if (fadeInSeconds > 0f) { SetFade(target, 0f, fadeInSeconds, false); target.FadeDb = AudioBuses.SilentDb; }
             src.volume = VoiceVolume(target);
             src.Play();
             if (cueIndex < _lastPlayTick.Length) _lastPlayTick[cueIndex] = tick;
             _plays++;
-            return true;
+            return slot;
         }
 
         private int PickClip(AudioCueEntry cue)
@@ -266,12 +355,8 @@ namespace Bellwrought.Presentation
 
         public void StopAll()
         {
-            for (int v = 0; v < _voices.Length; v++)
-            {
-                _voices[v].Source.Stop();
-                _voices[v].CueIndex = -1;
-                _voices[v].Loop = false;
-            }
+            for (int v = 0; v < _voices.Length; v++) StopVoice(_voices[v]);
+            _fadingVoices = 0;
         }
 
         public int PlayingVoices(AudioBus bus)
@@ -322,7 +407,23 @@ namespace Bellwrought.Presentation
                 if (Mathf.Abs(_lowPassHz - _lowPassTargetHz) < 5f) _lowPassHz = _lowPassTargetHz;
                 _gainsDirty = true;
             }
+            if (_fadingVoices > 0) StepFades(deltaSeconds);
             if (_gainsDirty) ApplyGains();
+        }
+
+        private void StepFades(float deltaSeconds)
+        {
+            for (int v = 0; v < _voices.Length; v++)
+            {
+                Voice voice = _voices[v];
+                if (voice.FadeRateDbPerSecond <= 0f) continue;
+                if (!voice.Source.isPlaying) { SetFade(voice, 0f, 0f, false); continue; }
+                voice.FadeDb = AudioMixMath.MoveTowardsDb(voice.FadeDb, voice.FadeTargetDb, voice.FadeRateDbPerSecond * deltaSeconds);
+                _gainsDirty = true;
+                if (voice.FadeDb != voice.FadeTargetDb) continue;
+                if (voice.StopAtSilence && voice.FadeTargetDb <= AudioBuses.SilentDb) StopVoice(voice);
+                else SetFade(voice, voice.FadeTargetDb, 0f, false);
+            }
         }
 
         private void ApplyGains()
@@ -344,7 +445,7 @@ namespace Bellwrought.Presentation
         private float VoiceVolume(Voice voice)
         {
             int b = (int)voice.Bus;
-            float db = voice.BaseGainDb + _busDb[b] + _userDb[b] + _duckDb[b] + _busDb[(int)AudioBus.Master] + _userDb[(int)AudioBus.Master];
+            float db = voice.BaseGainDb + voice.FadeDb + _busDb[b] + _userDb[b] + _duckDb[b] + _busDb[(int)AudioBus.Master] + _userDb[(int)AudioBus.Master];
             return AudioMixMath.DbToLinear(db);
         }
     }

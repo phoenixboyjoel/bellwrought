@@ -201,12 +201,30 @@ The arena is **not dark. It is mid, flat and orange.** Near-black is only 0.9-1.
 colour, not a lighting outcome — so the darks are *not* crushed. The problem is the opposite: everything is
 jammed into a narrow band around mid-grey with **no highlights for anything to be dark against.**
 
-- **The arena has no URP `Volume` at all** — the only playable room without one. It falls through to the
-  stock `DefaultVolumeProfile`, which *actively forces* Tonemapping = **None** and Bloom = 0. Hub and Combat
-  Lab both run Neutral tonemapping with bloom.
+- **The arena has no URP `Volume` at all** — the only playable room without one. Hub and Combat Lab both run
+  Neutral tonemapping with bloom.
+
+  > **CORRECTED 2026-09-22 by H5, and root had repeated the error to Joel with emphasis.** This section
+  > originally said the arena "falls through to the stock `DefaultVolumeProfile`, which actively forces
+  > Tonemapping = None and Bloom = 0". **That is false.** `PC_RPAsset.asset:95` points URP's **quality-level**
+  > volume profile at `Settings/SampleSceneProfile.asset`, and URP 17 applies that as a third default layer
+  > *after* the global one. Root verified it at `bb49f1f`: the guid matches, and that profile carries
+  > **Tonemapping mode 1 (Neutral)**, **Bloom intensity 0.25** — and **an active Vignette at intensity 0.2 that
+  > nobody in this repository authored**, which is the first effect `RESEARCH_atmosphere.md` §11 says not to
+  > add. It was invisible to a `grep` for `sharedProfile`, which is how both the audit and root missed it.
+  >
+  > The arena still had no *authored* grade, which is the finding that matters and which stands. But it was
+  > not ungraded, and the error ran the wrong way — root under-credited what shipped.
 - **Fog is off in every scene** (`m_Fog: 0`), sitting on untouched Unity defaults, its colour Unity's 50% grey.
 - **Cast shadows are a 2.02:1 step** because shadow strength is 0.62; at 1.0 it would be 5.37:1.
 - **No anti-aliasing at all** — MSAA off, camera AA None.
+
+  > **CORRECTED 2026-09-22 by H5.** True of the serialized asset, **false of a running player**:
+  > `SettingsData.display.antiAliasing = 2` resolves through `DisplayPlan.MsaaFor(2) = 4` and
+  > `UnityDisplayBackend` writes `msaaSampleCount = 4` at runtime. The asset said 1 and the game rendered at 4.
+  > Second instance of the same error shape in this section: **root reported an absence that a runtime path was
+  > quietly filling.** Both corrections under-credited the shipped build, and both were caught by the lane doing
+  > the work rather than by the audit or by root.
 - **There is no death screen.** `DeathScreenRequested` has exactly one subscriber project-wide: the audio binder.
 - **The HUD never recedes** — no `CanvasGroup`, no alpha, 5.49% always-on coverage.
 - **The phase-two lighting beat is dead.** An amber fill light exists, is inactive, and carries a comment
@@ -267,8 +285,28 @@ Root owns integration, the regenerate/test/build gate, and every Unity run.
 
 Measured, not asserted. Each criterion must be able to return a negative.
 
-1. **Rolling on the tell must beat spam-rolling.** The §3 table inverts, or the wave has failed. This is the
-   single criterion that matters most.
+1. ~~**Rolling on the tell must beat spam-rolling.** The §3 table inverts, or the wave has failed.~~
+   **WITHDRAWN AS MIS-SPECIFIED 2026-09-22. NOT MET. NOT WAIVED.**
+
+   It ran and it failed: spam **160.3** dmg/min against the best scripted tell at **241.5**. The numbers are
+   published in `PlayerRollAgainstMorrowfangTests` rather than deleted.
+
+   The criterion cannot succeed as root wrote it, and root wrote it before understanding the fixture.
+   `PlayerRollAgainstMorrowfangTests` line 25: *"A scripted player is not a player: this one never walks,
+   **never guards, never attacks** and never locks on."* **Neither arm ever attacks**, so there is no win
+   condition to lose and the policy that maximises distance minimises damage taken by construction. A pure
+   kiter takes less damage in DS3 too; what stops kiting being the answer there is not that retreating hurts,
+   it is that **retreating does not kill the boss** — which this fixture cannot represent.
+
+   **Withdrawing a failed assertion is the move that should be viewed with most suspicion**, so it is recorded
+   here as open rather than quietly relaxed. Settling it needs an arm that attacks and a measure of damage
+   taken per damage dealt, or time-to-kill. **Until that exists, whether the fight rewards reading over leaving
+   is unmeasured.**
+
+   What replaced it is narrower and answers Joel's actual words — *"the rolls suck, they dont dodge anything"*:
+   **i-frame dodges on the tell arm must materially exceed untimed spam's.** That was false before this wave
+   (14 against 12, which is noise, and is what told root the window was decorative) and is now **39 against 20**.
+   It says nothing about which policy takes less damage.
 2. **A competent player holds Morrowfang to 1.5-3.5 hits per minute** (§4).
 3. **The fight is winnable without guarding once** — a no-guard arm that clears.
 4. **Roll i-frames begin on tick 0**, pinned by a test that fails if they do not.

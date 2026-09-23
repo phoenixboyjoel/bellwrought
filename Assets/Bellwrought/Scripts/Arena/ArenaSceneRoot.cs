@@ -57,8 +57,14 @@ namespace Bellwrought.Arena
         [SerializeField] private float floorY;
         [SerializeField, Tooltip("Planar distance from the arena centre at which crossing inward starts the fight. The fight NEVER starts on bind in real play.")]
         private float thresholdRadius = 9f;
-        [SerializeField, Tooltip("Real seconds between the player's death and the in-place retry. A Fencepost 2 condition caps the whole loop at 5 s, so this stays well under it.")]
-        private float retryDelaySeconds = 1.5f;
+        [SerializeField, Tooltip("Real seconds between the player's death and the in-place retry. A Fencepost 2 condition caps the whole loop at 5 s, so this stays under it. Must also outlast the death card, or the player never sees it.")]
+        // Wave H, root. Was 1.5 s, which predated the death card existing. SHARED_CONTRACTS §5.2 authors
+        // `DeathScreenRequested` at +1.20 s and the menu beat at +1.80 s, and H5's card runs 0.30/1.60/0.40 = 2.30 s
+        // from that request. At 1.5 s the retry fired BEFORE the contract's own menu beat and the player saw roughly
+        // 0.3 s of a card built to run 2.3 s — the genre's signature moment, clipped by a number authored when
+        // nothing rendered it. 3.6 s lets the card finish (1.20 + 2.30 = 3.50) with 0.1 s of air, and still clears
+        // the Fencepost 2 "< 5 s" retry condition by 1.4 s.
+        private float retryDelaySeconds = 3.6f;
         [SerializeField, Tooltip("Real seconds the victory is held on screen before the return to the cloister.")]
         private float victoryDelaySeconds = 3f;
 

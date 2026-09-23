@@ -287,6 +287,22 @@ namespace Bellwrought.Bosses
                     break;
                 case BossState.Telegraph:
                     if (s.HasPlayer) _motor.TurnToward(s.PlayerPosition, 0.4f * _machine.CurrentPhase.AcquireTurnRateScale); // commitment ≤ 40% of acquisition
+                    // WAVE H / H4: the boss may WALK during a wind-up it used to spend frozen. Opt-in per branch
+                    // (BranchDefinition.tellStride), off for every attack whose authored tell is a plant or a coil, and
+                    // at the boss's own unchanged MoveSpeed. See BossMotor.TickTellStride for the measurement.
+                    if (s.HasPlayer)
+                    {
+                        BranchRuntime tellBranch = _machine.CurrentBranchRuntime;
+                        if (tellBranch != null && tellBranch.TellStride)
+                        {
+                            // R-072: the stride may spend only the runway the branch did NOT reserve at selection.
+                            // Negative means "this branch reserved none", i.e. unbounded.
+                            float allowance = tellBranch.RequiredRunwayForward > 0f
+                                ? s.FreeRunwayForward - tellBranch.RequiredRunwayForward
+                                : -1f;
+                            _motor.TickTellStride(s.PlayerPosition, true, tellBranch.TellStrideStopMetres, allowance);
+                        }
+                    }
                     break;
             }
             _machine.Tick(in s);

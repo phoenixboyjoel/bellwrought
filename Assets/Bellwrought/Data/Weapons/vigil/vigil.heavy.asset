@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 1.16
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.83
+  - start: 0.7167
     end: 1.16
-    allowed: 35
+    allowed: 60
+  - start: 0.8833
+    end: 1.16
+    allowed: 1
+  - start: 1
+    end: 1.16
+    allowed: 2
   hyperarmorWindows:
   - start: 0.36
     end: 0.53
@@ -548,4 +554,7 @@ MonoBehaviour:
   contactSocketIds: []
   qaTags: []
   notes: 'HA vs Light in late wind-up (spec: modest late hyperarmor); branch to ChargeHold
-    at 0.40 p'
+    at 0.40 p. Wave H, H1 cancel ladder: hitbox closes at tick 40; offence +3, roll
+    +13, guard +20, move +30 = 0.10/0.44/0.67 of the recovery span, DS3 straight
+    sword (Longsword, Reg 1.06.1): 0.08/0.44/0.67. Roll cancel was tick 50 (+10),
+    now tick 53 (+13).'

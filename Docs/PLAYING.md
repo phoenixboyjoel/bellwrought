@@ -117,6 +117,63 @@ Three things the telemetry says, which will shape how it feels:
   attack already advertised — a bite, a rake, a ring and a rush are now five different shapes instead of one, but none of
   them follows a limb. When the animation clips are baked, one call changes and nothing else moves.
 
+## What Wave H changed: the roll starts working on the tick you press it
+
+Joel asked for "that authentic DS3 experience of fwacking your sword into a boss and rolling and going back and
+forth with it", plus "that real dark dreary weight". Eight lanes ran first - four researching Dark Souls 3 from
+primary sources (FromSoftware's own shipped parameter definitions, decompiled boss AI, a GPU frame capture of the
+retail game, the community's 60 fps frame data), four auditing what we actually ship.
+
+**The single most important thing they found:** DS3's roll is invulnerable from **tick zero** - the instant you press
+it, before the body has visibly moved. Ours opened on tick 6. For the first 100 ms of every roll you were committed
+and unprotected, having just pressed the defensive button. Wave G set that window from where the animation looked
+right; that was the wrong authority.
+
+- **I-frames now begin on tick 0** and run 21 ticks, with a 16-tick tail where you are committed and exposed. That
+  tail is deliberate and it is DS3's: 267 ms is inside human reaction time, so you cannot react your way out of a
+  roll you threw away. It is what punishes panic-rolling.
+- **Measured against the boss: successful i-frame dodges went from 14 to 39** on a scripted player rolling at the
+  boss's commitment, against 20 for one rolling constantly. Before this wave those columns read 14 and 12 - noise,
+  which is how we learned the window was decorative. They now clearly separate. Timing the roll buys something.
+- **A roll press is never thrown away again.** The buffer only ever held Light and Heavy presses; a Dodge, Guard or
+  Art press expired and vanished - across **62% of a maul heavy**, with no cue that the game had eaten your input.
+  Press roll anywhere inside a swing and it now comes out on the first legal tick.
+- **Attacks have a cancel ladder instead of one gate.** Offence first, then roll, then guard, then move, scaled by
+  weapon weight. A maul heavy commits you 17 ticks longer before a roll is legal than the blade does.
+- **Stamina: the delay is the economy.** The regen delay went 15 ticks to 38 - one tick past the roll's own 37-tick
+  period, so a chained roll refunds exactly nothing. The roll now costs 10 (10% of the bar, ten rolls from full, both
+  DS3's own figures). Wave G cut this delay to fix a real bug and cut it the wrong way.
+
+**The boss reacts to being hit.** A 20-damage jab and a 96-break maul heavy used to differ by a 25% blend weight on a
+head nod, and Morrowfang's body never moved for any player hit at all. The reaction tier is now read from the break
+damage your hit actually applied - so **where you hit moves the tier**: a charged blade strike is a jolt on the body
+and a stagger on the collar. The full-body 42-tick hurt animation, authored long ago and reachable only by the boss
+running into a wall, now plays on a heavy blow. Knockback, discarded in code, is restored. The heavy impact effect
+could never fire from a player attack (9 of 30 attacks); it now fires on 22.
+
+**Morrowfang has a voice.** All eleven of its authored telegraph sounds existed only as ids wired to a validator -
+every tell fell back to a generic beep, and death made no sound at all. It now has eleven distinct tells, hurt
+vocalisations, a break bellow, a phase-two roar and a death cry, plus an ambient bed and a two-phase theme.
+
+**The arena is graded and fogged for the first time.** It was the only playable room with no post-processing volume
+of its own, and fog was switched off in every scene since the beginning (a generator was writing `fog = false` on
+every regenerate). The frame measured mid, flat and orange: 95% of pixels below byte 94 and **nothing at all above
+192**. There is now a real highlight, atmospheric depth, deeper cast shadows, anti-aliasing, and a death card - the
+genre's signature moment, which had exactly one subscriber in the whole project and it was the audio binder.
+
+**The fight reaches you.** A chained roll sustains 4.161 m/s; Morrowfang moves at 4.200. Nobody had put those two
+numbers beside each other. The boss was also completely stationary through every wind-up, handing a retreating
+player 1.7-5.5 m for free before any attack's geometry began - measured as the share of each attack's own range from
+which it could still reach a rolling player: **21.2%, with both gap-closers at zero.** It is now 60.7%.
+
+**One honest caveat, and it is the same one as last time.** The measurement that would settle whether the fight
+rewards reading over leaving does not exist yet. The fixture we have measures damage taken by a player who never
+attacks, and in that setup the policy that maximises distance wins by construction - a pure kiter takes less damage
+in DS3 too; what stops it there is that running away does not kill the boss. So the acceptance criterion root wrote
+for this is recorded as **mis-specified and open, not met**, with its failing numbers published rather than deleted.
+What is proven is narrower and is the thing you actually complained about: the roll dodges now.
+
+
 ## What Wave G changed: the dance, the roll, and a camera that stays pointed at the fight
 
 Joel after the Wave F build: *"the rolls suck, they dont dodge anything, and there is no clear indication for when

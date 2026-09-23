@@ -654,7 +654,14 @@ function Update-BellwroughtCaptureIndex {
     )
     $preamble = @()
     if (Test-Path -LiteralPath $IndexPath) {
-        foreach ($line in (Get-Content -LiteralPath $IndexPath)) {
+        # -Encoding UTF8 is load-bearing, not tidiness (Wave H, H5). Write-Utf8NoBom writes UTF-8 WITHOUT a BOM, and
+        # Windows PowerShell 5.1's Get-Content defaults to the ANSI codepage on a BOM-less file. So every capture read
+        # the preamble as Windows-1252, turned each non-ASCII character into its UTF-8 bytes re-read as separate
+        # characters, and wrote those back out as UTF-8 - roughly 2.4x more bytes for the same character, every run.
+        # Two characters were caught in that loop (an em dash on line 1 and a <= on line 4) and after about twenty
+        # captures Docs\CAPTURE_INDEX.md was 55.7 MB of mojibake on 25 lines, tracked by git, in every clone.
+        # The preamble is now pure ASCII as well, so the loop cannot restart even if this line is lost again.
+        foreach ($line in (Get-Content -LiteralPath $IndexPath -Encoding UTF8)) {
             if ($line.StartsWith('| captureId')) { break }
             $preamble += $line
         }

@@ -43,6 +43,8 @@ namespace Bellwrought.Bosses.Morrowfang
         public StepConditionKind Condition = StepConditionKind.Always;
         public float ConditionMin = 0f;
         public float ConditionMax = 0f;
+        /// <summary>Half-width of the middle-link cone (H-R3 R6: ComboRepeat successAngle 90, ComboFinal 180).</summary>
+        public float ConditionAngleHalfWidthDegrees = MorrowfangAttackTable.MiddleLinkConeHalfWidthDegrees;
 
         public MorrowfangTracking Tracking = new MorrowfangTracking();
         public MorrowfangMotion Motion = new MorrowfangMotion();
@@ -96,6 +98,13 @@ namespace Bellwrought.Bosses.Morrowfang
         public bool HealPunishOnly = false;
         public float RequiredRunwayForward = 0f;
         public bool UsesPeakBudget = false;
+
+        /// <summary>0-100 chance of a spacing beat after this branch ends (H-R3 R18). Per-row reasons on each branch.</summary>
+        public int RestOdds = MorrowfangAttackTable.RestOddsAttack;
+        /// <summary>The boss walks at its own authored move speed while this branch's first tell runs (Wave H / H4).</summary>
+        public bool TellStride = false;
+        /// <summary>The stride never closes past this separation; authored as DistanceMin, or the body radius where that is zero.</summary>
+        public float TellStrideStopMetres = 0f;
 
         public string CueId = "";
         public AccessibilityTag AccessibilityTag = AccessibilityTag.None;
@@ -163,6 +172,44 @@ namespace Bellwrought.Bosses.Morrowfang
         /// <summary>Shoulder Rush run speed (A4 §5.1).</summary>
         public const float RushSpeedMetresPerSecond = 13f;
         public const float RushMaxDistanceMetres = 14f;
+
+        // ------------------------------------------------------------------ Wave H / H4 authored constants
+
+        /// <summary>
+        /// H-R3 R6, from the reference implementations of the shared combo goals: `ComboRepeat successAngle = 90`,
+        /// `ComboFinal successAngle = 180`. A middle link only comes out while the player is inside +/-90 degrees of the
+        /// boss's facing; the finisher always comes out. That pair is the whole of "strings self-terminate
+        /// geometrically", and the reason the finisher is the silhouette players learn as "it's ending".
+        /// </summary>
+        public const float MiddleLinkConeHalfWidthDegrees = 90f;
+
+        /// <summary>
+        /// H-R3 R18 [DATA]: in Gyoubu Oniwa every ATTACK act returns `GetWellSpace_Odds = 100` and every REPOSITIONING
+        /// act returns 0, so a spacing beat always follows an attack and never follows another spacing beat. Morrowfang
+        /// takes the same pair; the three branches that carry 0 each say why on their own row.
+        /// </summary>
+        public const int RestOddsAttack = 100;
+        public const int RestOddsNone = 0;
+
+        /// <summary>
+        /// The tell stride's stop distance where a branch's own DistanceMin is zero: the boss's body radius. No new
+        /// magnitude enters the fight - a hound cannot be closer to anything than its own body.
+        /// </summary>
+        public const float TellStrideBodyStopMetres = MorrowfangTuning.BodyRadius;
+
+        /// <summary>
+        /// WAVE H / H4 - THE RUSH'S ACTIVE-STEERING CAP, RE-DERIVED. A4 authored 25 degrees.
+        ///
+        /// H-R3 R22 is explicit that an attack meant to be dodged BY DIRECTION is authored to zero tracking, and the
+        /// audit of all twenty steps found 18 already at 0/0 - the two rushes were the exception, and 25 degrees was
+        /// too much to be the exception §16.5 describes ("can be side-stepped by a player who commits early"). Worst
+        /// case, a run that spends its whole correction budget up front redirects the rest of its own authored 14 m by
+        /// 14 x sin(theta) metres of lateral; for that to stay under one roll of the player's authored travel
+        /// (dodgeTravelMetres 2.58, Data/Weapons/attacks.json) needs sin(theta) &lt;= 0.1843, i.e. theta &lt;= 10.62
+        /// degrees. 10 is the whole degree under that bound. The steering WINDOW does not move, so "moderate during the
+        /// first third" still reads as moderate; the budget is simply spent inside 0.083 s of it.
+        /// </summary>
+        public const float RushActiveCorrectionCapDegrees = 10f;
 
         private static MorrowfangBranch[] _all;
 
@@ -234,6 +281,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.BellJawSnap,
+                RestOdds = RestOddsAttack,   // R18 [DATA] attack act. A quick check is exactly the beat DS3 spaces out (R4).
+                TellStride = true, TellStrideStopMetres = TellStrideBodyStopMetres,
                 Phase = 1,
                 AntiRepeatGroup = MorrowfangIds.GroupSnap,
                 Tags = BranchTag.QuickCheck,
@@ -285,6 +334,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.ForeclawRake,
+                RestOdds = RestOddsAttack,   // R18 [DATA] attack act.
+                TellStride = true, TellStrideStopMetres = TellStrideBodyStopMetres,
                 Phase = 1,
                 AntiRepeatGroup = MorrowfangIds.GroupRake,
                 Tags = BranchTag.Committed | BranchTag.GuardPressure,
@@ -333,6 +384,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.RakeBiteDelay,
+                RestOdds = RestOddsAttack,   // R18 [DATA] attack act.
+                TellStride = true, TellStrideStopMetres = TellStrideBodyStopMetres,
                 Phase = 1,
                 AntiRepeatGroup = MorrowfangIds.GroupRake,   // shares `rake`, so it can never follow Foreclaw Rake directly
                 Tags = BranchTag.DelayedRhythm | BranchTag.Committed,
@@ -411,6 +464,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.ChainPounce,
+                RestOdds = RestOddsAttack,   // No stride: §16.5 authors this tell as a COIL ("chest lowers; rear legs compress"), not a step. It leads its landing point instead - see MorrowfangTracking.LeadsTargetByWindUpDrift.
+                TellStride = false,
                 Phase = 1,
                 AntiRepeatGroup = MorrowfangIds.GroupPounce,
                 Tags = BranchTag.GapCloser | BranchTag.Committed | BranchTag.HealPunish | BranchTag.Undeflectable,
@@ -442,7 +497,8 @@ namespace Bellwrought.Bosses.Morrowfang
                         Tracking = new MorrowfangTracking
                         {
                             AcquisitionDegreesPerSecond = 200f,        // commitment 80°/s
-                            LockLeadSecondsBeforeTellEnd = 0.15f,      // §16.5 "locks 0.15 seconds before launch"
+                            LockLeadSecondsBeforeTellEnd = 0.15f,
+                            LeadsTargetByWindUpDrift = true,   // Wave H / H4: a leap aims where the animal is going      // §16.5 "locks 0.15 seconds before launch"
                             ActiveCorrectionCapDegrees = 0f,           // §16.5 "no midair homing"
                         },
                         Motion = new MorrowfangMotion
@@ -467,6 +523,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.DraggingCircle,
+                RestOdds = RestOddsNone,   // R18 [DATA]: a REPOSITIONING act returns 0 - a 225-degree arc already IS a spacing beat and the boss does not reposition twice in a row. No stride: the tell drops a shoulder into the turn.
+                TellStride = false,
                 Phase = 1,
                 AntiRepeatGroup = MorrowfangIds.GroupCircle,
                 Tags = BranchTag.AntiHugging | BranchTag.Committed,
@@ -517,6 +575,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.CollarToll,
+                RestOdds = RestOddsAttack,   // No stride: §16.5 authors this tell as a PLANT ("forelegs plant wide"). A planted hound that walked would be a different attack.
+                TellStride = false,
                 Phase = 1,
                 AntiRepeatGroup = MorrowfangIds.GroupToll,
                 Tags = BranchTag.RangedPressure | BranchTag.AntiRetreat | BranchTag.Undeflectable,
@@ -584,6 +644,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.ShoulderRush,
+                RestOdds = RestOddsAttack,   // Stride stops at this branch's own DistanceMin: the charge lines up and walks in, and still cannot begin its run from inside its own band.
+                TellStride = true, TellStrideStopMetres = 6.0f,
                 Phase = 1,
                 AntiRepeatGroup = MorrowfangIds.GroupRush,
                 Tags = BranchTag.AntiRetreat | BranchTag.HealPunish | BranchTag.GuardPressure | BranchTag.Committed | BranchTag.Undeflectable,
@@ -617,7 +679,7 @@ namespace Bellwrought.Bosses.Morrowfang
                             // and can never curve onto a player who already left.
                             ActiveSteerSeconds = 0.36f,
                             ActiveSteerDegreesPerSecond = 120f,
-                            ActiveCorrectionCapDegrees = 25f,
+                            ActiveCorrectionCapDegrees = RushActiveCorrectionCapDegrees,   // Wave H / H4; was 25, see the constant
                         },
                         Motion = new MorrowfangMotion
                         {
@@ -645,6 +707,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.TwinPounce,
+                RestOdds = RestOddsAttack,   // No stride (a coil); both leaps lead instead.
+                TellStride = false,
                 Phase = 2,
                 AntiRepeatGroup = MorrowfangIds.GroupPounce,
                 Tags = BranchTag.PhaseSignature | BranchTag.GapCloser | BranchTag.Committed | BranchTag.Undeflectable,
@@ -675,6 +739,7 @@ namespace Bellwrought.Bosses.Morrowfang
                         {
                             AcquisitionDegreesPerSecond = 200f,
                             LockLeadSecondsBeforeTellEnd = 0.15f,
+                            LeadsTargetByWindUpDrift = true,   // Wave H / H4: a leap aims where the animal is going
                             ActiveCorrectionCapDegrees = 0f,
                         },
                         Motion = new MorrowfangMotion
@@ -706,7 +771,8 @@ namespace Bellwrought.Bosses.Morrowfang
                         Tracking = new MorrowfangTracking
                         {
                             AcquisitionDegreesPerSecond = 200f,
-                            LockLeadSecondsBeforeTellEnd = 0.15f,   // §16.7 "second direction does not update after its lock point"
+                            LockLeadSecondsBeforeTellEnd = 0.15f,
+                            LeadsTargetByWindUpDrift = true,   // Wave H / H4: a leap aims where the animal is going   // §16.7 "second direction does not update after its lock point"
                             ActiveCorrectionCapDegrees = 0f,
                         },
                         Motion = new MorrowfangMotion
@@ -731,6 +797,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.BrokenToll,
+                RestOdds = RestOddsAttack,   // No stride (a plant), as Collar Toll.
+                TellStride = false,
                 Phase = 2,
                 AntiRepeatGroup = MorrowfangIds.GroupToll,
                 Tags = BranchTag.RangedPressure | BranchTag.AntiRetreat | BranchTag.PhaseSignature | BranchTag.Undeflectable,
@@ -763,6 +831,11 @@ namespace Bellwrought.Bosses.Morrowfang
                     new MorrowfangStep
                     {
                         AttackId = MorrowfangIds.BrokenTollShards,
+                        // H-R3 R6 middle link. The shards leave the fracture in a 60-degree lane spread AHEAD of the
+                        // hound, so a player who has already left the front is being fired at by lanes that cannot
+                        // reach them. The ring that follows is radial, is the finisher, and always comes out.
+                        Condition = StepConditionKind.PlayerInCone,
+                        ConditionAngleHalfWidthDegrees = MiddleLinkConeHalfWidthDegrees,
                         GapBeforeSeconds = 0.10f,
                         TellSeconds = 0.06f,
                         ActiveStartSeconds = 0f, ActiveEndSeconds = 0.08f,
@@ -809,6 +882,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.ChainReversal,
+                RestOdds = RestOddsNone,   // R18 [DATA] repositioning act, as Dragging Circle.
+                TellStride = false,
                 Phase = 2,
                 AntiRepeatGroup = MorrowfangIds.GroupCircle,
                 Tags = BranchTag.PhaseSignature | BranchTag.AntiHugging | BranchTag.Committed,
@@ -881,6 +956,8 @@ namespace Bellwrought.Bosses.Morrowfang
             b.Add(new MorrowfangBranch
             {
                 BranchId = MorrowfangIds.FirstTollFrenzy,
+                RestOdds = RestOddsNone,   // R18: 0 because §16.7 calls this branch "highly punishable at the end" - a culmination that backed off would spend the punish it promises. Strides: its opener is a rake.
+                TellStride = true, TellStrideStopMetres = TellStrideBodyStopMetres,
                 Phase = 2,
                 AntiRepeatGroup = MorrowfangIds.GroupFrenzy,
                 Tags = BranchTag.Culmination | BranchTag.Committed | BranchTag.Undeflectable,
@@ -924,6 +1001,14 @@ namespace Bellwrought.Bosses.Morrowfang
                         AttackId = MorrowfangIds.FrenzyRakeOpposite,
                         GapBeforeSeconds = 0.12f,
                         TellSeconds = 0.40f,
+                        // H-R3 R6: a MIDDLE link gates on a +/-90 degree cone; the finisher does not. The sentence
+                        // §16.7 describes is unchanged for the player who stays in front of the hound to punish it, and
+                        // withdraws for the player who rolls out of the front - the only mid-string agency R7 says a
+                        // player has. Distance is deliberately NOT gated as well: the tell stride closes radial ground
+                        // during the wind-up, so gating on distance too would terminate the string for a reason the
+                        // player never sees.
+                        Condition = StepConditionKind.PlayerInCone,
+                        ConditionAngleHalfWidthDegrees = MiddleLinkConeHalfWidthDegrees,
                         ActiveStartSeconds = 0f, ActiveEndSeconds = 0.25f,
                         RecoverySeconds = 0f,
                         RecoveryReads = "(inner step)",
@@ -940,6 +1025,8 @@ namespace Bellwrought.Bosses.Morrowfang
                         AttackId = MorrowfangIds.FrenzyBite,
                         GapBeforeSeconds = RakeBitePauseSeconds,   // the same 0.34 s delay the player learned in Phase One
                         TellSeconds = 0.28f,
+                        Condition = StepConditionKind.PlayerInCone,   // H-R3 R6 middle link, as the step above
+                        ConditionAngleHalfWidthDegrees = MiddleLinkConeHalfWidthDegrees,
                         ActiveStartSeconds = 0f, ActiveEndSeconds = 0.12f,
                         // If the rush is skipped this is the branch's recovery: the backward retreat with nothing after it.
                         RecoverySeconds = 1.60f,
@@ -975,7 +1062,7 @@ namespace Bellwrought.Bosses.Morrowfang
                         Tracking = new MorrowfangTracking
                         {
                             AcquisitionDegreesPerSecond = 150f,
-                            ActiveSteerSeconds = 0.36f, ActiveSteerDegreesPerSecond = 120f, ActiveCorrectionCapDegrees = 25f,
+                            ActiveSteerSeconds = 0.36f, ActiveSteerDegreesPerSecond = 120f, ActiveCorrectionCapDegrees = RushActiveCorrectionCapDegrees,
                         },
                         Motion = new MorrowfangMotion
                         {

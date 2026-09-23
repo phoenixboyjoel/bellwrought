@@ -63,9 +63,9 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             Arm after = null;
             // The arms run one after the other in the same process so nothing but the pacing data differs.
             IEnumerator run;
-            run = Measure("BEFORE (Wave F pacing: flat 0.35 s gap, no rest, cooldown at commit)", true, r => before = r);
+            run = Measure("BEFORE (Wave F pacing: flat 0.35 s gap, no rest of any kind, cooldown at commit)", true, r => before = r);
             while (run.MoveNext()) yield return run.Current;
-            run = Measure("AFTER  (Wave G: PunishClass ladder, rest beat, cooldown at recovery end)", false, r => after = r);
+            run = Measure("AFTER  (shipping: PunishClass ladder, cooldown at recovery end, and Wave H's per-attack rest odds + spacing menu)", false, r => after = r);
             while (run.MoveNext()) yield return run.Current;
 
             sb.Append(Histogram("BEFORE", before));
@@ -265,6 +265,10 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             b.neutralGapMajorSeconds = flat;
             b.restAfterConsecutiveBranches = 0;
             b.cooldownArmsAtRecoveryEnd = false;
+            // WAVE H / H4: the before-arm must also turn OFF the per-attack rest mechanism, or it would silently run
+            // the thing it is supposed to be the control for. A ScriptableObject built with CreateInstance runs its
+            // field initialisers, so this defaults to the SHIPPING value and has to be set here explicitly.
+            b.restUsesPerAttackOdds = false;
             return b;
         }
 
@@ -283,6 +287,8 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
                     BossStateMachine machine = rig.Encounter.Machine;
                     Assert.AreEqual(legacy ? false : true, rig.Encounter.Runtime.Pacing.CooldownArmsAtRecoveryEnd,
                         "the arm under test is not the arm that was asked for");
+                    Assert.AreEqual(legacy ? false : true, rig.Encounter.Runtime.Pacing.Rest.PerAttackOdds,
+                        "the rest mechanism under test is not the arm that was asked for");
 
                     int ticks = Sim.TicksFromSeconds(WindowSeconds);
                     long gapStart = -1;

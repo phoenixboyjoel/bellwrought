@@ -27,9 +27,26 @@ namespace Bellwrought.Presentation
 
         private void OnEnable()
         {
+            ExemptFromHudFade();
             if (context != null && context.Events != null) _sub = context.Events.Subscribe<BossAudioCue>(OnCue);
             if (text != null) text.SetVisible(false);
             _visible = false;
+        }
+
+        /// <summary>
+        /// Wave H: HudView now fades the whole HUD canvas to its authored dim when the game goes quiet, and the caption
+        /// line lives on that canvas. A caption is an ACCESSIBILITY surface — the substitute for a sound the player
+        /// cannot hear — and an offscreen boss cue can arrive during exactly the quiet the fade is for. One CanvasGroup
+        /// with ignoreParentGroups keeps it at full strength whatever the HUD around it is doing.
+        /// </summary>
+        private void ExemptFromHudFade()
+        {
+            if (text == null || !Application.isPlaying) return;
+            Transform t = text.transform;
+            CanvasGroup group = t.GetComponent<CanvasGroup>();
+            if (group == null) group = t.gameObject.AddComponent<CanvasGroup>();
+            group.ignoreParentGroups = true;
+            group.alpha = 1f;
         }
 
         private void OnDisable()
@@ -95,6 +112,7 @@ namespace Bellwrought.Presentation
         {
             if (_sub != null) { _sub.Dispose(); _sub = null; }
             context = ctx;
+            ExemptFromHudFade();
             if (Application.isPlaying && isActiveAndEnabled && context != null && context.Events != null) _sub = context.Events.Subscribe<BossAudioCue>(OnCue);
         }
 

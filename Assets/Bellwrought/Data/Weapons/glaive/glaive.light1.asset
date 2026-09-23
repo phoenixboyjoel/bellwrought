@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.52
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.38
+  - start: 0.3833
     end: 0.52
-    allowed: 35
+    allowed: 48
+  - start: 0.4333
+    end: 0.52
+    allowed: 1
+  - start: 0.4667
+    end: 0.52
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0.31
@@ -406,4 +412,9 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: forward thrust; combo window proposed (spec silent)
+  notes: 'forward thrust; combo window proposed (spec silent). Wave H, H1 cancel
+    ladder: hitbox closes at tick 18; offence +5, roll +8, guard +10, move +13 =
+    0.38/0.64/0.75 of the recovery span, DS3 halberd (Lucerne, Reg 1.06.1): 0.38/0.64,
+    guard interpolated. Roll cancel was tick 23 (+5), now tick 26 (+8). The offence
+    rung is the combo window on this row, so Light/Heavy are NOT in the cancel list
+    (a cancel-accepted Light would restart the chain at stage 1).'

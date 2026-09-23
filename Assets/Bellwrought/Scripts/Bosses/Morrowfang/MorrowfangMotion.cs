@@ -133,6 +133,87 @@ namespace Bellwrought.Bosses.Morrowfang
             }
         }
 
+        /// <summary>
+        /// WAVE H / H4 - THE HONEST EXPORT, AND THE DEFECT IT CLOSES.
+        ///
+        /// `Data/Bosses/Morrowfang/morrowfang-attacks.json` exported a single linear `motion.forward` taken straight
+        /// from <see cref="DistanceMetres"/>, which is authored ONLY for Lunge, Rush and Retreat. A Pounce carries its
+        /// travel in MinTargetMetres/MaxTargetMetres and an Arc carries it in ArcRadiusMetres/ArcDegrees, so both
+        /// exported <b>0.00 metres of travel</b> - a 4.5-11 m leap and a 225-degree sweep both reading as a boss that
+        /// does not move. That file has now caused two wrong conclusions in two waves (Wave F found the same export
+        /// silently zeroing knockback, hit-stop and impulse for all twenty steps), and the rule this method exists to
+        /// enforce is the one that came out of it: <b>a generated file that silently writes a plausible wrong number is
+        /// worse than one that writes nothing.</b>
+        ///
+        /// Every kind IS expressible as a planar displacement in the boss's own locked frame, so nothing has to be
+        /// refused:
+        ///   None     (0, 0)                       - genuinely no displacement.
+        ///   Lunge    (0, +d)                      - along the locked forward.
+        ///   Rush     (0, +d)                      - the same, over a longer run.
+        ///   Retreat  (0, -d)                      - backwards along it.
+        ///   Arc      (-r sin θ, r (1 - cos θ))    - exact. The body starts at radius r from a centre frozen at
+        ///                                           selection, which sits on its own forward, so rel = -r*forward and
+        ///                                           the displacement is R(θ)·rel - rel. For the Dragging Circle
+        ///                                           (r 3.5, θ 225°) that is (+2.475, +5.975) m, i.e. 6.47 m travelled,
+        ///                                           against the 0.00 the file used to claim.
+        ///   Pounce   (0, +MinTargetMetres)        - the only range-DEPENDENT kind. The forward component is written as
+        ///                                           the leap's guaranteed floor rather than as a single number
+        ///                                           pretending to be the whole band; the band itself is exported
+        ///                                           beside it, and a reader that takes this figure is reading a true
+        ///                                           lower bound instead of a false zero.
+        /// </summary>
+        public void PlanarDisplacement(out float lateralMetres, out float forwardMetres)
+        {
+            lateralMetres = 0f;
+            switch (Kind)
+            {
+                case MorrowfangMotionKind.Lunge:
+                case MorrowfangMotionKind.Rush:
+                    forwardMetres = DistanceMetres;
+                    return;
+                case MorrowfangMotionKind.Retreat:
+                    forwardMetres = -DistanceMetres;
+                    return;
+                case MorrowfangMotionKind.Pounce:
+                    forwardMetres = MinTargetMetres;
+                    return;
+                case MorrowfangMotionKind.Arc:
+                {
+                    float rad = ArcDegrees * Mathf.Deg2Rad;
+                    lateralMetres = -ArcRadiusMetres * Mathf.Sin(rad);
+                    forwardMetres = ArcRadiusMetres * (1f - Mathf.Cos(rad));
+                    return;
+                }
+                default:
+                    forwardMetres = 0f;
+                    return;
+            }
+        }
+
+        /// <summary>Metres the body actually travels along its path (an arc's path length, not its chord). 0 for None.</summary>
+        public float PathLengthMetres
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case MorrowfangMotionKind.Lunge:
+                    case MorrowfangMotionKind.Rush:
+                    case MorrowfangMotionKind.Retreat:
+                        return DistanceMetres;
+                    case MorrowfangMotionKind.Pounce:
+                        return MinTargetMetres;                       // the guaranteed floor; the band is exported beside it
+                    case MorrowfangMotionKind.Arc:
+                        return ArcRadiusMetres * Mathf.Abs(ArcDegrees) * Mathf.Deg2Rad;
+                    default:
+                        return 0f;
+                }
+            }
+        }
+
+        /// <summary>True when a single scalar cannot describe this kind's travel, so the export must publish the band too.</summary>
+        public bool TravelIsARange => Kind == MorrowfangMotionKind.Pounce;
+
         public float ClampTargetDistance(float metres)
         {
             if (MaxTargetMetres <= 0f) return metres;

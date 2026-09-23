@@ -19,6 +19,8 @@ namespace Bellwrought.Capture
     public sealed class AnalysisWriter
     {
         public const string Schema = "bellwrought.contact-analysis/1";
+        /// <summary>The swinging subject a visibleContact block belongs to. One document may carry both.</summary>
+        public const string SubjectPlayer = "player";
         public static readonly string[] KnownFlags =
         {
             "CONTACT_LATE", "CONTACT_EARLY", "AUDIO_DRIFT", "VFX_DRIFT", "HITSTOP_DRIFT", "DOUBLE_HIT", "GHOST_HIT", "MISS_THROUGH", "BRANCH_SWITCH", "TRACK_ACTIVE",
@@ -42,7 +44,7 @@ namespace Bellwrought.Capture
         /// One rendered frame's answer to "did the weapon the player can see touch the target?". Built by the runner from
         /// <see cref="RenderSocketProbe"/> so the writer stays a plain class an EditMode test can drive without a scene.
         /// </summary>
-        public readonly struct RenderContact
+        public struct RenderContact
         {
             public readonly bool HasSockets;
             public readonly int SocketCount;
@@ -66,6 +68,28 @@ namespace Bellwrought.Capture
             public readonly int RenderersDrawn;
             public readonly bool RendererInGameplayFrustum;
 
+            // ---- Wave H (H6). Everything below is set through an object initializer by the probe that produced the
+            // measurement, so the four positional constructors every existing caller uses keep working unchanged.
+            /// <summary>Who swung: "player" or the boss's ledger name. One document can carry both.</summary>
+            public string Subject { get; set; }
+            /// <summary>Whom the sweep was tested against — the PLAYER for a boss subject. Pinning a contact against
+            /// the wrong combatant is how a boss hit could never match its own hit event.</summary>
+            public CombatantId TargetId { get; set; }
+            /// <summary>Every (link x hurtbox) overlap of the frame. Shared buffer, valid only for this call.</summary>
+            public ContactSample[] Contacts { get; set; }
+            public int ContactCount { get; set; }
+            public int ContactsDropped { get; set; }
+            /// <summary>Attack-relative tick of this frame, or -1 outside an attack.</summary>
+            public int AttackLocalTick { get; set; }
+            public int ActiveWindowIndex { get; set; }
+            public bool InActiveWindow { get; set; }
+            public long ActiveWindowStartTick { get; set; }
+            public long ActiveWindowEndTick { get; set; }
+            /// <summary>Bit mask over ContactBand of the bands this attack can hurt with (highest BandScale).</summary>
+            public int DamagingBandMask { get; set; }
+            /// <summary>Per-link human name ("Jaw_AB", "Chain_BC") for a boss subject; null for the player's weapon chain.</summary>
+            public string[] LinkNames { get; set; }
+
             public RenderContact(bool hasSockets, int socketCount, bool detected, AttackInstanceId instance, int attackIdHash, Vector3 point,
                 ContactBand band, HurtZone zone, SurfaceFamily surface, int linkIndex, int hurtboxIndex, float subSample)
                 : this(hasSockets, socketCount, detected, instance, attackIdHash, point, band, zone, surface, linkIndex, hurtboxIndex, subSample,
@@ -81,6 +105,18 @@ namespace Bellwrought.Capture
                 Point = point; Band = band; Zone = zone; Surface = surface; LinkIndex = linkIndex; HurtboxIndex = hurtboxIndex; SubSample = subSample;
                 VisibilityMeasured = visibilityMeasured; RendererDrawn = rendererDrawn; RendererCount = rendererCount;
                 RenderersEnabled = renderersEnabled; RenderersDrawn = renderersDrawn; RendererInGameplayFrustum = rendererInGameplayFrustum;
+                Subject = SubjectPlayer;
+                TargetId = CombatantId.None;
+                Contacts = null;
+                ContactCount = 0;
+                ContactsDropped = 0;
+                AttackLocalTick = -1;
+                ActiveWindowIndex = -1;
+                InActiveWindow = false;
+                ActiveWindowStartTick = -1;
+                ActiveWindowEndTick = -1;
+                DamagingBandMask = 0;
+                LinkNames = null;
             }
 
             /// <summary>No rendered rig to measure (no probe, or the weapon FBX carries no sockets yet).</summary>
@@ -99,6 +135,10 @@ namespace Bellwrought.Capture
         private readonly Dictionary<long, long> _renderContactTick = new Dictionary<long, long>(64);
         /// <summary>Per hit key: was the weapon DRAWN on the frame that recorded this instance's render contact? Absent = unknown.</summary>
         private readonly Dictionary<long, bool> _renderContactDrawn = new Dictionary<long, bool>(64);
+        /// <summary>Per hit key: was that instance's FIRST render contact inside the credited active window? (Wave H)</summary>
+        private readonly Dictionary<long, bool> _renderContactInWindow = new Dictionary<long, bool>(64);
+        /// <summary>Hits whose SIM contact tick preceded the outcome by more than the tolerance. Reported, not flagged.</summary>
+        private int _simContactLagHits;
         private readonly string _buildHash, _profile, _unity, _scenario, _quality, _inputDevice, _startedUtc;
         private string _weapon = "";
         private long _renderSocketFrames;
@@ -137,6 +177,11 @@ namespace Bellwrought.Capture
         public long UndrawnFrames => _undrawnFrames;
         /// <summary>True once any frame answered the drawn question. False = the run never measured it and cannot PASS.</summary>
         public bool VisibilityMeasured => _visibilityFrames > 0;
+        /// <summary>
+        /// Hits whose SIMULATION contact tick preceded the outcome by more than a tick. Reported, never flagged: it is
+        /// the resolver's internal contact-to-outcome lag, not a visible-contact measurement (Wave H, H6).
+        /// </summary>
+        public int SimContactLagHits => _simContactLagHits;
         /// <summary>
         /// "renderSocket" once any frame measured the rendered rig, else "simContact". The analyzer refuses to PASS a
         /// simContact run: there T_vis is the simulation's own contact tick and the |T_hit − T_vis| rule proves nothing.
@@ -214,21 +259,35 @@ namespace Bellwrought.Capture
         public void AppendFrame(EventLedger ledger, long tick, ICombatClock clock, ICombatant player, IPlayerObservable observable, ICombatant target,
             ScenarioInvariant[] invariants, PresentationCueLog audioLog, PresentationCueLog vfxLog, RenderContact render)
         {
+            AppendFrame(ledger, tick, clock, player, observable, target, invariants, audioLog, vfxLog, render, null, 0);
+        }
+
+        /// <summary>
+        /// WAVE H (H6). The multi-SUBJECT overload. §16.10 scores MORROWFANG's visible-contact accuracy, and a boss
+        /// swings with its own rig, so one frame can carry two measurements: the player's weapon chain and the boss's
+        /// Hit_* limb chain. <paramref name="render"/> is the primary subject (the player when one is bound);
+        /// <paramref name="moreSubjects"/> holds the rest. Every subject's first contact is pinned, so a boss hit can
+        /// match its own contact instead of reporting NO_RENDER_CONTACT for the whole capture.
+        /// </summary>
+        public void AppendFrame(EventLedger ledger, long tick, ICombatClock clock, ICombatant player, IPlayerObservable observable, ICombatant target,
+            ScenarioInvariant[] invariants, PresentationCueLog audioLog, PresentationCueLog vfxLog, RenderContact render,
+            RenderContact[] moreSubjects, int moreCount)
+        {
             if (_finalized) return;
-            if (render.HasSockets)
-            {
-                _renderSocketFrames++;
-                if (render.SocketCount > _maxSocketCount) _maxSocketCount = render.SocketCount;
-            }
-            if (render.VisibilityMeasured)
-            {
-                _visibilityFrames++;
-                if (!render.RendererDrawn) _undrawnFrames++;
-            }
-            if (render.Detected) _renderContactFrames++;
+            int subjects = moreSubjects == null ? 0 : (moreCount < moreSubjects.Length ? moreCount : moreSubjects.Length);
+            CountSubject(in render);
+            for (int i = 0; i < subjects; i++) CountSubject(in moreSubjects[i]);
             if (tick <= _lastTick) tick = _lastTick + 1; // the schema demands strictly increasing ticks; a repeated tick is itself reported by TickMonotonic
             _lastTick = tick;
             _frameFlags.Clear();
+            // WAVE H (H6). The pin used to happen inside the visibleContact block, sixty lines BELOW the hitEvents
+            // block, on the same frame. So a hit that landed on the very tick its render contact first appeared
+            // recorded "renderContactTick": null - and in all six such hits in 2026-09-06_a0f45d1 the first contact
+            // tick EQUALLED the outcome tick. The measurement was discarding its own honest zero-delta results, and
+            // the analyzer then rescued them through a fallback, so they scored "ok" for the wrong reason.
+            // The contact for THIS tick is already known when the frame is serialized: pin it first.
+            PinRenderContact(ledger, tick, in render, target);
+            for (int i = 0; i < subjects; i++) PinRenderContact(ledger, tick, in moreSubjects[i], target);
             JsonWriter w = _frames;
             w.BeginObject();
             w.Property("tick", tick);
@@ -354,45 +413,28 @@ namespace Bellwrought.Capture
 
             // visibleContact: the RENDERED measurement when the rig has sockets, otherwise the simulation's own contact tick
             // as an explicitly-labelled fallback the analyzer will not PASS (critic defect 3).
-            CombatantId visTarget = target != null ? target.Id : ledger.TargetId;
-            if (render.HasSockets)
+            CombatantId visTarget = RenderTargetOf(in render, ledger, target);
+            if (render.HasSockets || AnySubjectHasSockets(moreSubjects, subjects))
             {
+                // The single object stays, unchanged in shape, for every reader written before Wave H. It describes
+                // the PRIMARY subject (the player when one is bound).
                 w.BeginObject("visibleContact");
-                w.Property("detected", render.Detected);
-                w.Property("method", MethodRenderSocket);
-                w.Property("socketCount", render.SocketCount);
-                // B8: the sockets say WHERE, these say WHETHER ANYTHING WAS DRAWN there. Omitted entirely when the probe could
-                // not evaluate it, so a reader can tell "not drawn" from "never looked" — the analyzer refuses to PASS either.
-                if (render.VisibilityMeasured)
-                {
-                    w.Property("rendererDrawn", render.RendererDrawn);
-                    w.Property("rendererCount", render.RendererCount);
-                    w.Property("renderersEnabled", render.RenderersEnabled);
-                    w.Property("renderersDrawn", render.RenderersDrawn);
-                    w.Property("rendererInGameplayFrustum", render.RendererInGameplayFrustum);
-                }
-                if (render.Detected)
-                {
-                    w.Property("attackInstanceId", render.Instance.Value);
-                    w.Property("attackId", AttackNameOf(render.AttackIdHash));
-                    w.Property("target", ledger.NameOf(visTarget));
-                    w.Vector("point", render.Point);
-                    w.Property("band", BandName(render.Band));
-                    w.Property("zone", ZoneName(render.Zone));
-                    w.Property("surface", SurfaceName(render.Surface));
-                    w.Property("link", render.LinkIndex);
-                    w.Property("hurtbox", render.HurtboxIndex);
-                    w.Property("tickFraction", render.SubSample);
-                    long rkey = OneHitPerInstance.Key(render.Instance, visTarget);
-                    if (!_renderContactTick.ContainsKey(rkey))
-                    {
-                        _renderContactTick[rkey] = tick;
-                        // Pin the drawn-ness of THE frame that recorded the contact. Left absent when unmeasured, so the hit
-                        // row reports null rather than a comfortable default.
-                        if (render.VisibilityMeasured) _renderContactDrawn[rkey] = render.RendererDrawn;
-                    }
-                }
+                WriteVisibleContactBody(w, ledger, in render, visTarget);
                 w.EndObject();
+                // WAVE H (H6). One frame, every subject. §16.10 scores MORROWFANG, and a boss swings with its own
+                // rig; without this array a boss hit has no contact to match and the whole capture reports
+                // NO_RENDER_CONTACT, which is exactly what 2026-09-21's Morrowfang evidence run did.
+                w.BeginArray("visibleContacts");
+                w.BeginObject();
+                WriteVisibleContactBody(w, ledger, in render, visTarget);
+                w.EndObject();
+                for (int i = 0; i < subjects; i++)
+                {
+                    w.BeginObject();
+                    WriteVisibleContactBody(w, ledger, in moreSubjects[i], RenderTargetOf(in moreSubjects[i], ledger, target));
+                    w.EndObject();
+                }
+                w.EndArray();
             }
             else if (ledger.Contacts.Count > 0)
             {
@@ -474,6 +516,147 @@ namespace Bellwrought.Capture
             w.EndArray();
             w.EndObject();
             _frameCount++;
+        }
+
+        private static bool AnySubjectHasSockets(RenderContact[] subjects, int count)
+        {
+            for (int i = 0; i < count && subjects != null && i < subjects.Length; i++) if (subjects[i].HasSockets) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// One subject's visibleContact body (properties only; the caller owns Begin/EndObject). Shared so the legacy
+        /// single object and the per-subject array can never describe the same measurement differently.
+        /// </summary>
+        private void WriteVisibleContactBody(JsonWriter w, EventLedger ledger, in RenderContact render, CombatantId visTarget)
+        {
+            w.Property("detected", render.Detected);
+            w.Property("method", render.HasSockets ? MethodRenderSocket : MethodSimContact);
+            w.Property("subject", string.IsNullOrEmpty(render.Subject) ? SubjectPlayer : render.Subject);
+            w.Property("socketCount", render.SocketCount);
+            // B8: the sockets say WHERE, these say WHETHER ANYTHING WAS DRAWN there. Omitted entirely when the probe
+            // could not evaluate it, so a reader can tell "not drawn" from "never looked".
+            if (render.VisibilityMeasured)
+            {
+                w.Property("rendererDrawn", render.RendererDrawn);
+                w.Property("rendererCount", render.RendererCount);
+                w.Property("renderersEnabled", render.RenderersEnabled);
+                w.Property("renderersDrawn", render.RenderersDrawn);
+                w.Property("rendererInGameplayFrustum", render.RendererInGameplayFrustum);
+            }
+            // WAVE H (H6). WHERE IN THE ATTACK this frame sat. Without it "first contact" means "first contact
+            // anywhere in the attack state", which for the player includes the entire wind-up: that is the whole
+            // CONTACT_LATE artefact (Docs/WaveH/AUDIT_contact_accuracy.md).
+            if (render.AttackLocalTick >= 0)
+            {
+                w.Property("attackLocalTick", render.AttackLocalTick);
+                w.Property("inActiveWindow", render.InActiveWindow);
+                w.Property("activeWindowIndex", render.ActiveWindowIndex);
+                w.Property("activeWindowStartTick", render.ActiveWindowStartTick);
+                w.Property("activeWindowEndTick", render.ActiveWindowEndTick);
+                w.StringArray("damagingBands", BandNamesOf(render.DamagingBandMask));
+            }
+            if (render.Detected)
+            {
+                w.Property("attackInstanceId", render.Instance.Value);
+                w.Property("attackId", AttackNameOf(render.AttackIdHash));
+                w.Property("target", ledger.NameOf(visTarget));
+                w.Vector("point", render.Point);
+                w.Property("band", BandName(render.Band));
+                w.Property("zone", ZoneName(render.Zone));
+                w.Property("surface", SurfaceName(render.Surface));
+                w.Property("link", render.LinkIndex);
+                w.Property("hurtbox", render.HurtboxIndex);
+                w.Property("tickFraction", render.SubSample);
+            }
+            // WAVE H (H6). EVERY overlap of the frame, not only the deepest one. The probe used to keep a single pair
+            // per frame, so the maul's long haft crossing the wide body capsule beat its compact head reaching the
+            // head capsule by two ticks, and a haft graze then certified a head hit. The simulation fixed this once
+            // already (HitDetection.cs:171-178, "never the pass-through haft"); the probe never learned it.
+            // THIS ARRAY IS THE EVIDENCE; the single-contact block above is the deepest pair, for old readers.
+            if (render.ContactCount > 0 && render.Contacts != null)
+            {
+                w.BeginArray("contacts");
+                int n = render.ContactCount < render.Contacts.Length ? render.ContactCount : render.Contacts.Length;
+                for (int i = 0; i < n; i++)
+                {
+                    ContactSample c = render.Contacts[i];
+                    w.BeginObject();
+                    w.Property("attackInstanceId", render.Instance.Value);
+                    w.Property("attackId", AttackNameOf(render.AttackIdHash));
+                    w.Property("target", ledger.NameOf(visTarget));
+                    w.Property("band", BandName(c.Band));
+                    w.Property("zone", ZoneName(c.Zone));
+                    w.Property("surface", SurfaceName(c.Surface));
+                    w.Property("link", c.Link);
+                    if (render.LinkNames != null && c.Link >= 0 && c.Link < render.LinkNames.Length && !string.IsNullOrEmpty(render.LinkNames[c.Link]))
+                        w.Property("part", render.LinkNames[c.Link]);
+                    w.Property("hurtbox", c.Hurtbox);
+                    w.Property("depth", c.Depth);
+                    w.Property("damagingBand", ContactSweep.IsDamagingBand(render.DamagingBandMask, c.Band));
+                    w.Vector("point", c.Point);
+                    w.Property("tickFraction", c.SubSample);
+                    w.EndObject();
+                }
+                w.EndArray();
+                if (render.ContactsDropped > 0) w.Property("contactsDropped", render.ContactsDropped);
+            }
+        }
+
+        /// <summary>Per-subject frame counters. A run is "measured" when ANY subject's rig carried sockets.</summary>
+        private void CountSubject(in RenderContact render)
+        {
+            if (render.HasSockets)
+            {
+                _renderSocketFrames++;
+                if (render.SocketCount > _maxSocketCount) _maxSocketCount = render.SocketCount;
+            }
+            if (render.VisibilityMeasured)
+            {
+                _visibilityFrames++;
+                if (!render.RendererDrawn) _undrawnFrames++;
+            }
+            if (render.Detected) _renderContactFrames++;
+        }
+
+        /// <summary>
+        /// The combatant the probe swept AGAINST. For the player probe that is the scene target; for a boss probe it
+        /// is the player, and taking the scene target there would key every boss contact against the boss itself, so
+        /// no boss hit could ever match its own contact.
+        /// </summary>
+        private static CombatantId RenderTargetOf(in RenderContact render, EventLedger ledger, ICombatant target)
+        {
+            if (!render.TargetId.IsNone) return render.TargetId;
+            return target != null ? target.Id : ledger.TargetId;
+        }
+
+        /// <summary>
+        /// WAVE H (H6). Records the first render contact of each (instance, target) pair for THIS tick, before the
+        /// frame writes anything else. Ordering is the whole point: see the comment at the call site.
+        /// </summary>
+        private void PinRenderContact(EventLedger ledger, long tick, in RenderContact render, ICombatant target)
+        {
+            if (!render.HasSockets || !render.Detected) return;
+            long key = OneHitPerInstance.Key(render.Instance, RenderTargetOf(in render, ledger, target));
+            if (_renderContactTick.ContainsKey(key)) return;
+            _renderContactTick[key] = tick;
+            // Pin the drawn-ness of THE frame that recorded the contact. Left absent when unmeasured, so the hit row
+            // reports null rather than a comfortable default.
+            if (render.VisibilityMeasured) _renderContactDrawn[key] = render.RendererDrawn;
+            // And whether that first contact was inside the credited active window at all. A first contact in the
+            // wind-up is the pre-window graze, not the hit, and a reader must be able to tell without recomputing.
+            _renderContactInWindow[key] = render.InActiveWindow;
+        }
+
+        /// <summary>Band names of a damaging-band mask (ContactSweep.DamagingBandMask), for the document.</summary>
+        private static string[] BandNamesOf(int mask)
+        {
+            int n = 0;
+            for (int b = 0; b < BandNames.Length; b++) if ((mask & (1 << b)) != 0) n++;
+            string[] names = new string[n];
+            int at = 0;
+            for (int b = 0; b < BandNames.Length; b++) if ((mask & (1 << b)) != 0) names[at++] = BandNames[b];
+            return names;
         }
 
         /// <summary>
@@ -579,6 +762,13 @@ namespace Bellwrought.Capture
                 bool drawnAtContact;
                 if (_renderContactDrawn.TryGetValue(key, out drawnAtContact)) w.Property("renderContactDrawn", drawnAtContact);
                 else w.PropertyNull("renderContactDrawn");
+                // WAVE H (H6). renderContactTick is the first contact of the whole ATTACK STATE, wind-up included,
+                // and is kept only as a diagnostic. This says whether it was inside the window the resolver credited;
+                // false means the row's delta measures the wind-up length and nothing else. The gate rule itself is
+                // recomputed from visibleContact.contacts by Tools/analyze/contact_analyzer.py.
+                bool inWindowAtContact;
+                if (_renderContactInWindow.TryGetValue(key, out inWindowAtContact)) w.Property("renderContactInWindow", inWindowAtContact);
+                else w.PropertyNull("renderContactInWindow");
             }
             else
             {
@@ -591,10 +781,26 @@ namespace Bellwrought.Capture
             {
                 w.Property("contactTick", contactTick);
                 w.Property("contactToOutcomeTicks", tick - contactTick);
-                // |T_hit − T_vis| ≤ 1 tick (A6 §2.4): flag the frame itself so frames / summary / analyzer report the same count.
-                if (tick - contactTick > 1) { _frameFlags.Add("CONTACT_LATE"); AddFlag("CONTACT_LATE"); }
+                // WAVE H (H6) — THIS USED TO STAMP CONTACT_LATE, AND IT WAS THE WRONG TICK.
+                // contactTick is the SIMULATION's own HitContact, not a visible contact, so the delta it measures is
+                // the resolver's internal contact-to-outcome lag. On 2026-09-21's Morrowfang capture that lag is a
+                // constant 2 ticks on every boss attack, which stamped CONTACT_LATE on all ten boss hits — hits the
+                // probe could not see at all, since its subject could not be a boss. That number then propagated as
+                // if it were evidence of late hit registration. CONTACT_LATE is |T_hit − T_vis| (A6 §2.4) and T_vis
+                // is a VISIBLE contact; it is stamped below, from the render contact, or not at all.
+                if (tick - contactTick > 1) _simContactLagHits++;
             }
             else w.PropertyNull("contactTick");
+            // The per-frame flag, from the RENDER contact and only when that contact was inside the credited window.
+            // A first contact in the wind-up says nothing about hit registration (Docs/WaveH/AUDIT_contact_accuracy.md),
+            // so it must not raise the flag either; the analyzer recomputes the full rule from the contact array.
+            bool renderInWindow;
+            if (hasRender && _renderContactInWindow.TryGetValue(key, out renderInWindow) && renderInWindow)
+            {
+                long renderDelta = tick - renderTick;
+                if (renderDelta > 1) { _frameFlags.Add("CONTACT_LATE"); AddFlag("CONTACT_LATE"); }
+                else if (renderDelta < -1) { _frameFlags.Add("CONTACT_EARLY"); AddFlag("CONTACT_EARLY"); }
+            }
             w.EndObject();
         }
 
@@ -640,6 +846,8 @@ namespace Bellwrought.Capture
                 // CONTACT_LATE is stamped per frame in WriteHit; CONTACT_EARLY (outcome before its contact) cannot occur with
                 // the simContact method because the contact tick is only known once HitContact was seen.
             }
+            // NOTE (Wave H): these are SIM contact-to-outcome statistics. The visible-contact rule lives in
+            // Tools/analyze/contact_analyzer.py and is recomputed there from visibleContact.contacts.
             HitsWithContact = withContact;
             MeanContactToOutcomeTicks = withContact > 0 ? (double)sum / withContact : 0.0;
             MaxContactToOutcomeTicks = max;
@@ -687,6 +895,9 @@ namespace Bellwrought.Capture
             w.Property("renderContactFrames", _renderContactFrames);
             // B8: a second, independent "was it measured": sockets in the right place is not a weapon on screen.
             w.Property("rendererVisibilityMeasured", _visibilityFrames > 0);
+            // WAVE H (H6). The resolver's own contact-to-outcome lag, reported so it is visible and NOT flagged: it is
+            // not a visible-contact measurement and was never evidence of late hit registration.
+            w.Property("simContactLagHits", _simContactLagHits);
             w.Property("rendererVisibilityFrames", _visibilityFrames);
             w.Property("rendererUndrawnFrames", _undrawnFrames);
             w.BeginObject("flags");

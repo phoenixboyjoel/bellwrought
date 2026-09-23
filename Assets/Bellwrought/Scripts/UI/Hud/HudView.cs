@@ -61,6 +61,24 @@ namespace Bellwrought.Presentation
         [SerializeField] private Color breakColor = new Color(0.78f, 0.62f, 0.30f, 1f);
         [SerializeField] private Color breakActiveColor = new Color(0.95f, 0.90f, 0.75f, 1f);
 
+        // ---- Wave H (lane H2): the lagging damage bar and the receding HUD. See HudBarAnimator / HudPresence for the
+        // derivations. The chip Image is optional: when the prefab has none (every prefab generated before this wave),
+        // one is created at runtime behind the live fill, so no scene or prefab has to be regenerated for the bar to
+        // start lagging. A generator may supply it later through Bind/BindTargetChip and this code will use that one.
+        [Header("Target health trail (Wave H)")]
+        [SerializeField, Tooltip("Drawn behind the live target-health fill; holds at the pre-hit value, then drains to meet it.")]
+        private Image targetHealthChipFill;
+        [SerializeField] private Color targetChipColor = new Color(0.62f, 0.32f, 0.20f, 1f);
+        [SerializeField, Tooltip("Create the chip Image at runtime when the prefab carries none.")]
+        private bool createChipIfMissing = true;
+        [SerializeField, Tooltip("Fade the whole HUD to its authored dim when nothing has happened for HudPresence.QuietTicks.")]
+        private bool recedeWhenQuiet = true;
+
+        private readonly HudBarAnimator _targetHealthBar = new HudBarAnimator();
+        private readonly HudPresence _presence = new HudPresence();
+        private CanvasGroup _group;
+        private bool _chipChecked;
+
         private HudModel _model;
         private IPlayerPoolsView _pools;
         private int _lastVersion = int.MinValue;
@@ -73,10 +91,70 @@ namespace Bellwrought.Presentation
 
         public HudModel Model => _model;
         public bool IsBound => _model != null;
+        /// <summary>The lagging target-health trail. Read by tests; the view only draws it.</summary>
+        public HudBarAnimator TargetHealthBar => _targetHealthBar;
+        /// <summary>The HUD's own alpha policy. Read by tests.</summary>
+        public HudPresence Presence => _presence;
+        public Image TargetHealthChipImage => targetHealthChipFill;
+        public float CurrentAlpha => _group != null ? _group.alpha : 1f;
+
+        private void Awake()
+        {
+            EnsureCanvasGroup();
+        }
 
         private void OnEnable()
         {
+            EnsureCanvasGroup();
+            EnsureChipImage();
             TryBind();
+        }
+
+        /// <summary>
+        /// The HUD had no CanvasGroup anywhere in the project, so there was nothing to fade. One is added here rather
+        /// than in the prefab generator because the generator is another lane's file this wave, and because a
+        /// runtime-added group behaves identically. Only `alpha` is ever written: `interactable` and `blocksRaycasts`
+        /// are left alone, and every HUD Image already ships with raycastTarget off.
+        /// </summary>
+        private void EnsureCanvasGroup()
+        {
+            if (_group != null) return;
+            _group = GetComponent<CanvasGroup>();
+            if (_group != null || !Application.isPlaying) return;   // never mutate an authored prefab in edit mode
+            _group = gameObject.AddComponent<CanvasGroup>();
+        }
+
+        /// <summary>
+        /// Creates the trail Image behind the live fill when the prefab carries none. uGUI draws siblings in hierarchy
+        /// order, so inserting at the live fill's own index puts the trail behind it: the only part of the trail the
+        /// player ever sees is the stretch between the new health and the old.
+        /// </summary>
+        private void EnsureChipImage()
+        {
+            if (_chipChecked || !Application.isPlaying) return;      // never mutate an authored prefab in edit mode
+            _chipChecked = true;
+            if (targetHealthChipFill != null || !createChipIfMissing || targetHealthFill == null) return;
+            RectTransform source = targetHealthFill.rectTransform;
+            Transform parent = source.parent;
+            if (parent == null) return;
+            GameObject go = new GameObject("TargetHealthChip", typeof(RectTransform));
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.anchorMin = source.anchorMin;
+            rt.anchorMax = source.anchorMax;
+            rt.offsetMin = source.offsetMin;
+            rt.offsetMax = source.offsetMax;
+            rt.pivot = source.pivot;
+            rt.SetSiblingIndex(source.GetSiblingIndex());
+            Image img = go.AddComponent<Image>();
+            img.sprite = targetHealthFill.sprite;
+            img.type = Image.Type.Filled;
+            img.fillMethod = targetHealthFill.fillMethod;
+            img.fillOrigin = targetHealthFill.fillOrigin;
+            img.raycastTarget = false;
+            img.color = targetChipColor;
+            img.fillAmount = targetHealthFill.fillAmount;
+            targetHealthChipFill = img;
         }
 
         private void OnDisable()
@@ -107,6 +185,40 @@ namespace Bellwrought.Presentation
             // A seeded pool (scenario reset) changes outside the event stream; one int compare per frame catches it.
             if (_pools != null && _model.RefreshPools(_pools)) { _lastVersion = _model.Version; Refresh(tick); }
             RefreshRiposte(tick);
+            RefreshTargetTrail(tick);
+            RefreshPresence(tick);
+        }
+
+        /// <summary>
+        /// The lagging damage bar. The live fill is written in <see cref="Refresh"/> the moment the model moves — the
+        /// damage still reads on its own frame — and the trail left behind is advanced here every frame.
+        /// </summary>
+        private void RefreshTargetTrail(long tick)
+        {
+            if (targetHealthChipFill == null) return;
+            _targetHealthBar.Advance(tick);
+            SetFill(targetHealthChipFill, _targetHealthBar.Chip);
+            if (targetHealthChipFill.enabled != _targetHealthBar.ChipVisible) targetHealthChipFill.enabled = _targetHealthBar.ChipVisible;
+        }
+
+        private void RefreshPresence(long tick)
+        {
+            if (_group == null) return;
+            HudModel m = _model;
+            if (!recedeWhenQuiet || m == null)
+            {
+                _group.alpha = 1f;
+                return;
+            }
+            // Urgent: a punish window closing, a broken guard, a Broken boss, or a boss that has committed to a swing
+            // the player may not be looking at. None of these may dim, whatever the quiet timer says.
+            bool urgent = m.RiposteOpen || m.GuardBroken || m.TargetInBreak || m.CommittedAt(tick);
+            // Hidden: the phase transition, which the camera profile ALREADY declares uiVisible = false for and which
+            // nothing in the project acted on. Death and victory are deliberately NOT hidden here - that belongs with
+            // the death screen, which is another lane's this wave.
+            bool hidden = m.TargetInTransition;
+            _presence.Advance(tick, m.Version, urgent, hidden);
+            _group.alpha = _presence.Alpha;
         }
 
         private bool TryBind()
@@ -123,6 +235,8 @@ namespace Bellwrought.Presentation
             IBreakable breakable = context.TargetBreakable;
             if (target != null) _model.SetTarget(target.Id, context.TargetDisplayName, target.MaxHealth, breakable != null ? breakable.BreakThreshold : -1f);
             _lastVersion = int.MinValue;
+            _targetHealthBar.Reset(_model.TargetHealth01);
+            _presence.Reset();
             return true;
         }
 
@@ -183,7 +297,8 @@ namespace Bellwrought.Presentation
 
             if (targetPanel != null && targetPanel.activeSelf != m.HasTarget) targetPanel.SetActive(m.HasTarget);
             if (targetName != null) targetName.SetText(m.TargetName);
-            SetFill(targetHealthFill, m.TargetHealth01);
+            _targetHealthBar.Set(m.TargetHealth01, tick);
+            SetFill(targetHealthFill, _targetHealthBar.Fill);
             bool showBreak = m.HasTarget && m.TargetBreakRevealed;
             if (targetBreakPanel != null && targetBreakPanel.activeSelf != showBreak) targetBreakPanel.SetActive(showBreak);
             SetFill(targetBreakFill, m.TargetBreak01);
@@ -237,6 +352,8 @@ namespace Bellwrought.Presentation
             GameObject breakRoot, Image targetBreak, Image[] phases)
         {
             BindExtras(null, null, null, null);
+            targetHealthChipFill = null;
+            _chipChecked = false;
             context = ctx;
             healthFill = health;
             staminaFill = stamina;
@@ -263,6 +380,18 @@ namespace Bellwrought.Presentation
             ripostePanel = riposteRoot;
             riposteFill = riposteBar;
             riposteLabel = riposteText;
+        }
+
+        /// <summary>
+        /// Generator seam for the Wave H trail (optional). Left unbound, the view builds its own at runtime, so the
+        /// lagging bar works on prefabs generated before this wave and stops building one the moment a generator
+        /// supplies a properly authored Image.
+        /// </summary>
+        public void BindTargetChip(Image chip)
+        {
+            targetHealthChipFill = chip;
+            _chipChecked = chip != null;
+            if (chip != null) chip.color = targetChipColor;
         }
     }
 }

@@ -103,10 +103,13 @@ namespace Bellwrought.Tests.EditMode.Combat
                 h.Input.Press(PlayerAction.Light, 1);
                 h.Input.Press(PlayerAction.Guard, 20);
                 h.Input.Press(PlayerAction.Dodge, 20);
-                h.Step(24);
+                h.Step(26);
                 Assert.AreEqual(PlayerState.Light1, h.State.State);
                 h.Step(1);
-                Assert.AreEqual(PlayerState.Dodge, h.State.State, "cancel window opened at local 24: dodge first");
+                // Wave H (H-1): the rung moved 24 -> 26 because Light1's cancels became a LADDER (offence, then roll,
+                // then guard, then move) instead of one window granting Dodge|Guard|Art at the same tick. The priority
+                // table is unchanged and is what this case is actually testing: with both buffered, dodge still wins.
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "the roll rung opened at local 26: dodge first");
             }
             // TryBest is the single priority table
             using (CombatHarness h = new CombatHarness())
@@ -135,7 +138,10 @@ namespace Bellwrought.Tests.EditMode.Combat
             combat = clock.ConsumeRealDelta(1.0 / 60.0);
             Assert.AreEqual(1.0 / 60.0, combat, 1e-6, "the 7th frame is combat time again (float→double residue of the 0.10 s request aside)");
             Assert.IsFalse(clock.IsHitStopped);
-            // the buffer counts ticks only: a dodge pressed 9 ticks before the cancel window is accepted whatever happened in real time
+            // The buffer counts ticks only: a dodge held for its rung is accepted whatever happened in real time.
+            // This is the assertion that proves hit-stop does not eat an input — six frames of wall time pass inside
+            // the freeze and the press survives because no TICK elapsed. Wave H moved the rung 24 -> 26 (the cancel
+            // ladder), so the step is 11 rather than 9; the property being tested is unchanged.
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Light, 1);
@@ -147,8 +153,8 @@ namespace Bellwrought.Tests.EditMode.Combat
                 h.Clock.BurnHitStop(0.10f); // six frames of wall time pass; the harness produced no tick meanwhile
                 Assert.AreEqual(16, h.Tick);
                 Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Dodge), "still buffered: no tick elapsed");
-                h.Step(9);
-                Assert.AreEqual(PlayerState.Dodge, h.State.State, "accepted at the cancel window (press + 9 ticks)");
+                h.Step(11);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "accepted at the roll rung (press + 11 ticks)");
             }
         }
 

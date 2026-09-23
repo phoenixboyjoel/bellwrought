@@ -74,6 +74,32 @@ namespace Bellwrought.Bosses
         public int restAfterConsecutiveBranches = Defaults.RestAfterConsecutiveBranches;
         [Tooltip("How long that rest beat lasts. Derived: the Mourning Phial is 1.15 s, so the rest is the window a heal fits in.")]
         public float restBeatSeconds = Defaults.RestBeatSeconds;
+        [Header("The rest MENU (Wave H / H4; H-R3 R18/R19)")]
+        [Tooltip("SHIPPING (true): the rest is a per-attack probability (BranchDefinition.restOdds) followed by a weighted "
+            + "draw over the menu below - H-R3 R18/R19, datamined. MEASUREMENT CONTROL ARM (false): the Wave G "
+            + "deterministic counter, restAfterConsecutiveBranches + restBeatSeconds. A before/after with no control arm "
+            + "is a claim rather than a measurement, which is why the old mechanism is kept reachable instead of deleted.")]
+        public bool restUsesPerAttackOdds = Defaults.RestUsesPerAttackOdds;
+        [Tooltip("R19 NoAct: the rest fired and drew 'carry on'. The commonest entry, and the reason the menu is a "
+            + "redistribution of neutral rather than an addition to it.")]
+        public int restMenuNoActWeight = Defaults.RestMenuNoActWeight;
+        [Tooltip("R19 BitWait: a brief hold in place.")]
+        public int restMenuBitWaitWeight = Defaults.RestMenuBitWaitWeight;
+        [Tooltip("R19 Backstep: one short hop back.")]
+        public int restMenuBackstepWeight = Defaults.RestMenuBackstepWeight;
+        [Tooltip("R19 BackAndSide: give ground and strafe.")]
+        public int restMenuBackAndSideWeight = Defaults.RestMenuBackAndSideWeight;
+        [Tooltip("R19 Back: straight back to the resting band.")]
+        public int restMenuBackWeight = Defaults.RestMenuBackWeight;
+        [Tooltip("GOAL_COMMON_Wait, datamined at 0.5 s (H-R3 rest-beat table, [DATA]).")]
+        public float restBitWaitSeconds = Defaults.RestBitWaitSeconds;
+        [Tooltip("One boss step back. Derived per boss as bodyRadius / moveSpeed; the value here is Morrowfang's (1.1 / 4.2).")]
+        public float restBackstepSeconds = Defaults.RestBackstepSeconds;
+        [Tooltip("GOAL_COMMON_SidewayMove, shortest datamined goal life (H-R3 rest-beat table, [DATA]).")]
+        public float restBackAndSideSeconds = Defaults.RestBackAndSideSeconds;
+        [Tooltip("GOAL_COMMON_LeaveTarget, the floor of its datamined rand_float(2,4) (H-R3 rest-beat table, [DATA]).")]
+        public float restBackSeconds = Defaults.RestBackSeconds;
+
         [Tooltip("MEASUREMENT CONTROL ARM, not a tuning knob. True (shipping) re-arms a branch's cooldown from the tick it "
             + "ENDS; false reproduces the pre-Wave-G behaviour where the cooldown ran from the commit tick and the branch's "
             + "own duration ate it. Only MorrowfangDanceTests' before-arm sets it false, and an EditMode test pins the "
@@ -122,6 +148,29 @@ namespace Bellwrought.Bosses
             public const float NeutralGapMajorSeconds = 1.00f;
             public const int RestAfterConsecutiveBranches = 3;
             public const float RestBeatSeconds = 1.20f;
+            // ---- Wave H / H4 rest menu. THE DURATIONS ARE DATAMINED; THE WEIGHTS ARE MINE AND ARE DERIVED, and the
+            //      difference is stated rather than blurred. H-R3's rest-beat table reads GOAL_COMMON_Wait 0.5 s,
+            //      GOAL_COMMON_SidewayMove 1/3/4/10 s and GOAL_COMMON_LeaveTarget rand_float(2,4) s; the three entries
+            //      below take 0.5, the shortest SidewayMove, and the floor of LeaveTarget. Backstep is ours: one boss
+            //      step is bodyRadius / moveSpeed = 1.1 / 4.2 = 0.262 s, so no new magnitude enters the fight.
+            //
+            //      THE WEIGHTS ARE CHOSEN SO THE MENU IS A REDISTRIBUTION AND NOT A SLOWDOWN. Wave G's mechanism added
+            //      one 1.20 s rest every 3 branches = 0.400 s of neutral per branch. These weights, with restOdds 100,
+            //      give an expectation of
+            //          (45*0 + 25*0.500 + 15*0.262 + 10*1.000 + 5*2.000) / 100 = 0.364 s per branch,
+            //      i.e. 91% of what they replace - inside a tenth of the old mean, with a distribution that runs from
+            //      0.000 s to 2.000 s instead of being 1.200 s or nothing. That is the whole point: Wave G's own rule
+            //      is that an improved mean proves nothing and the distribution is the measurement.
+            public const bool RestUsesPerAttackOdds = true;
+            public const int RestMenuNoActWeight = 45;
+            public const int RestMenuBitWaitWeight = 25;
+            public const int RestMenuBackstepWeight = 15;
+            public const int RestMenuBackAndSideWeight = 10;
+            public const int RestMenuBackWeight = 5;
+            public const float RestBitWaitSeconds = 0.50f;
+            public const float RestBackstepSeconds = 0.262f;
+            public const float RestBackAndSideSeconds = 1.00f;
+            public const float RestBackSeconds = 2.00f;
             public const bool CooldownArmsAtRecoveryEnd = true;
             public const float DuoMinHandoffIntervalSeconds = 1.2f;
             public const float DuoBreakGraceSeconds = 0.55f;
@@ -148,7 +197,11 @@ namespace Bellwrought.Bosses
                 Sim.TicksFromSeconds(minNeutralGapSeconds), Sim.TicksFromSeconds(postTransitionNeutralSeconds),
                 Sim.TicksFromSeconds(neutralGapLightSeconds), Sim.TicksFromSeconds(neutralGapMediumSeconds),
                 Sim.TicksFromSeconds(neutralGapHeavySeconds), Sim.TicksFromSeconds(neutralGapMajorSeconds),
-                restAfterConsecutiveBranches, Sim.TicksFromSeconds(restBeatSeconds), cooldownArmsAtRecoveryEnd);
+                restAfterConsecutiveBranches, Sim.TicksFromSeconds(restBeatSeconds), cooldownArmsAtRecoveryEnd,
+                new RestMenu(restUsesPerAttackOdds,
+                    restMenuNoActWeight, restMenuBitWaitWeight, restMenuBackstepWeight, restMenuBackAndSideWeight, restMenuBackWeight,
+                    Sim.TicksFromSeconds(restBitWaitSeconds), Sim.TicksFromSeconds(restBackstepSeconds),
+                    Sim.TicksFromSeconds(restBackAndSideSeconds), Sim.TicksFromSeconds(restBackSeconds)));
         }
 
         /// <summary>Data check: the asset must still say what BALANCE.md says. Returns the number of problems appended.</summary>
@@ -176,6 +229,18 @@ namespace Bellwrought.Bosses
             if (neutralGapMajorSeconds < neutralGapHeavySeconds) problems.Add(name + ": Major owes less neutral than Heavy; the punish ladder is not a ladder");
             if (restAfterConsecutiveBranches < 0) problems.Add(name + ": restAfterConsecutiveBranches < 0");
             if (restAfterConsecutiveBranches > 0 && restBeatSeconds <= 0f) problems.Add(name + ": a rest beat of zero seconds is not a rest");
+            int menuTotal = restMenuNoActWeight + restMenuBitWaitWeight + restMenuBackstepWeight + restMenuBackAndSideWeight + restMenuBackWeight;
+            if (restMenuNoActWeight < 0 || restMenuBitWaitWeight < 0 || restMenuBackstepWeight < 0 || restMenuBackAndSideWeight < 0 || restMenuBackWeight < 0)
+                problems.Add(name + ": a rest-menu weight is negative");
+            if (restUsesPerAttackOdds && menuTotal <= 0)
+                problems.Add(name + ": the rest menu has no weight at all, so every rest would resolve to nothing; that is the rest beat deleted, wearing a menu's clothes");
+            if (restBitWaitSeconds < 0f || restBackstepSeconds < 0f || restBackAndSideSeconds < 0f || restBackSeconds < 0f)
+                problems.Add(name + ": a rest-menu duration is negative");
+            // The menu must stay a LADDER of costs for the same reason the punish gaps do: if "back off" were cheaper
+            // than "wait a moment" the menu would have three names for one beat.
+            if (restBackSeconds < restBackAndSideSeconds) problems.Add(name + ": Back is shorter than BackAndSide; the rest menu is not a ladder");
+            if (restBackAndSideSeconds < restBitWaitSeconds) problems.Add(name + ": BackAndSide is shorter than BitWait; the rest menu is not a ladder");
+            if (!restUsesPerAttackOdds) problems.Add(name + ": restUsesPerAttackOdds is false. That is the measurement CONTROL ARM (Wave G's deterministic every-third-branch counter); no shipping asset may carry it");
             if (!cooldownArmsAtRecoveryEnd) problems.Add(name + ": cooldownArmsAtRecoveryEnd is false. That is the measurement CONTROL arm (pre-Wave-G arming, where a branch's own duration ate its own cooldown); no shipping asset may carry it");
             if (duoMinHandoffIntervalSeconds < 1.2f) problems.Add(name + ": duoMinHandoffIntervalSeconds below the spec floor 1.2 s");
             return problems.Count - before;
@@ -259,12 +324,18 @@ namespace Bellwrought.Bosses
         /// R-042's camera sweep carried one).
         /// </summary>
         public readonly bool CooldownArmsAtRecoveryEnd;
+        /// <summary>Wave H / H4: the post-action spacing menu (H-R3 R19) and whether it is in use at all.</summary>
+        public readonly RestMenu Rest;
 
         public BossPacing(int decisionIntervalTicks, int repositionTimeoutTicks, int minNeutralGapTicks, int postTransitionNeutralTicks,
             int neutralGapLightTicks = -1, int neutralGapMediumTicks = -1, int neutralGapHeavyTicks = -1, int neutralGapMajorTicks = -1,
-            int restAfterConsecutiveBranches = -1, int restBeatTicks = -1, bool cooldownArmsAtRecoveryEnd = true)
+            int restAfterConsecutiveBranches = -1, int restBeatTicks = -1, bool cooldownArmsAtRecoveryEnd = true,
+            RestMenu rest = default)
         {
             CooldownArmsAtRecoveryEnd = cooldownArmsAtRecoveryEnd;
+            // A caller that does not author the menu gets the BALANCE defaults, for the same reason the punish ladder
+            // does: a default that silently means "no rest ever" is the dead-gate shape D-023 found twice.
+            Rest = rest.Authored ? rest : RestMenu.FromDefaults();
             DecisionIntervalTicks = decisionIntervalTicks < 1 ? 1 : decisionIntervalTicks;
             RepositionTimeoutTicks = repositionTimeoutTicks;
             MinNeutralGapTicks = minNeutralGapTicks;
@@ -367,7 +438,120 @@ namespace Bellwrought.Bosses
                 Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.NeutralGapMajorSeconds),
                 BossBalanceDefinition.Defaults.RestAfterConsecutiveBranches,
                 Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RestBeatSeconds),
-                BossBalanceDefinition.Defaults.CooldownArmsAtRecoveryEnd);
+                BossBalanceDefinition.Defaults.CooldownArmsAtRecoveryEnd,
+                RestMenu.FromDefaults());
+        }
+    }
+
+    /// <summary>
+    /// WAVE H / H4 - THE POST-ACTION SPACING MENU (H-R3 R18/R19).
+    ///
+    /// Wave G gave Morrowfang "circle out after three committed attacks" - a deterministic counter, and the honest
+    /// approximation of a mechanism nobody had read yet. The mechanism is two independent draws, in this order:
+    ///
+    ///   1. R18. After EVERY action the engine rolls `GetRandam_Int(1,100)` against that attack's own authored
+    ///      `GetWellSpace_Odds`. In Gyoubu Oniwa every attack act returns 100 and every repositioning act returns 0,
+    ///      so a rest always follows an attack and never follows a rest. That number lives on the branch
+    ///      (BranchDefinition.restOdds), not here.
+    ///   2. R19. The rest itself is a weighted menu -
+    ///      `GetWellSpace_Act(Odds_Guard, Odds_NoAct, Odds_BackAndSide, Odds_Back, Odds_BitWait, Odds_Backstep)`.
+    ///      Guard is dropped (Morrowfang has no guard meter, so it would be standing still under another name); the
+    ///      other five are this struct.
+    ///
+    /// The distinction that matters, and the reason two draws are not one: "does the boss rest?" is a property of the
+    /// attack that just happened, and "what does the rest look like?" is not. Collapsing them would make a quick check
+    /// and a fourteen-metre charge disagree about the LENGTH of the beat they buy, which is the punish ladder's job and
+    /// is already done, rather than about WHETHER there is one.
+    /// </summary>
+    public readonly struct RestMenu
+    {
+        /// <summary>False only on the default-constructed value, so BossPacing can tell "nobody authored a menu" from "a menu of all zeroes".</summary>
+        public readonly bool Authored;
+        /// <summary>Shipping true. False reproduces Wave G's deterministic counter, for the before-arm of a measurement.</summary>
+        public readonly bool PerAttackOdds;
+        public readonly int NoActWeight, BitWaitWeight, BackstepWeight, BackAndSideWeight, BackWeight;
+        public readonly int BitWaitTicks, BackstepTicks, BackAndSideTicks, BackTicks;
+
+        public RestMenu(bool perAttackOdds, int noAct, int bitWait, int backstep, int backAndSide, int back,
+            int bitWaitTicks, int backstepTicks, int backAndSideTicks, int backTicks)
+        {
+            Authored = true;
+            PerAttackOdds = perAttackOdds;
+            NoActWeight = noAct < 0 ? 0 : noAct;
+            BitWaitWeight = bitWait < 0 ? 0 : bitWait;
+            BackstepWeight = backstep < 0 ? 0 : backstep;
+            BackAndSideWeight = backAndSide < 0 ? 0 : backAndSide;
+            BackWeight = back < 0 ? 0 : back;
+            BitWaitTicks = bitWaitTicks; BackstepTicks = backstepTicks; BackAndSideTicks = backAndSideTicks; BackTicks = backTicks;
+        }
+
+        public int TotalWeight => NoActWeight + BitWaitWeight + BackstepWeight + BackAndSideWeight + BackWeight;
+
+        /// <summary>Draw one entry. <paramref name="u"/> is a single uniform in [0,1) - the machine's own per-decision draw, never a second one.</summary>
+        public RestKind Draw(float u)
+        {
+            int total = TotalWeight;
+            if (total <= 0) return RestKind.NoAct;
+            float acc = u * total;
+            // Asset order is the tie-break here exactly as it is in the branch roulette.
+            if ((acc -= NoActWeight) < 0f) return RestKind.NoAct;
+            if ((acc -= BitWaitWeight) < 0f) return RestKind.BitWait;
+            if ((acc -= BackstepWeight) < 0f) return RestKind.Backstep;
+            if ((acc -= BackAndSideWeight) < 0f) return RestKind.BackAndSide;
+            if (BackWeight > 0) return RestKind.Back;
+            return RestKind.NoAct;                 // float error at the very top of the range
+        }
+
+        public int TicksFor(RestKind kind)
+        {
+            switch (kind)
+            {
+                case RestKind.BitWait: return BitWaitTicks;
+                case RestKind.Backstep: return BackstepTicks;
+                case RestKind.BackAndSide: return BackAndSideTicks;
+                case RestKind.Back: return BackTicks;
+                default: return 0;
+            }
+        }
+
+        public static RepositionGoal GoalFor(RestKind kind)
+        {
+            switch (kind)
+            {
+                case RestKind.BitWait: return RepositionGoal.Hold;
+                case RestKind.Backstep: return RepositionGoal.Backstep;
+                case RestKind.BackAndSide: return RepositionGoal.BackAndSide;
+                case RestKind.Back: return RepositionGoal.Retreat;
+                default: return RepositionGoal.None;
+            }
+        }
+
+        /// <summary>Expected seconds of neutral one rest adds, at odds 100. The measurement the weights were chosen against.</summary>
+        public float ExpectedSecondsAtFullOdds
+        {
+            get
+            {
+                int total = TotalWeight;
+                if (total <= 0) return 0f;
+                float ticks = BitWaitWeight * BitWaitTicks + BackstepWeight * BackstepTicks
+                    + BackAndSideWeight * BackAndSideTicks + BackWeight * BackTicks;
+                return (float)(ticks / total * Sim.FixedDeltaD);
+            }
+        }
+
+        public static RestMenu FromDefaults()
+        {
+            return new RestMenu(
+                BossBalanceDefinition.Defaults.RestUsesPerAttackOdds,
+                BossBalanceDefinition.Defaults.RestMenuNoActWeight,
+                BossBalanceDefinition.Defaults.RestMenuBitWaitWeight,
+                BossBalanceDefinition.Defaults.RestMenuBackstepWeight,
+                BossBalanceDefinition.Defaults.RestMenuBackAndSideWeight,
+                BossBalanceDefinition.Defaults.RestMenuBackWeight,
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RestBitWaitSeconds),
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RestBackstepSeconds),
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RestBackAndSideSeconds),
+                Sim.TicksFromSeconds(BossBalanceDefinition.Defaults.RestBackSeconds));
         }
     }
 }

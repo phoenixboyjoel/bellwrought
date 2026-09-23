@@ -32,6 +32,34 @@
 //                     layer, driven by BossStateChanged(Stagger/RiposteWindow) and BreakEnded.
 //
 // Everything above is animation. No particle, hit-stop, shake, zoom or darkness is requested from here.
+//
+// ================================================================ WAVE H (lane H2, SOULSLIKE_SPEC §5)
+//
+// Two things were wrong with the policy above, and only with the policy — the layer, the mask and the clips were all
+// correct and all shipped.
+//
+//   1. IT WAS ONE CLIP AT THREE BLEND WEIGHTS. `WeightFor(InterruptClass)` put a 20-damage glaive jab at 0.55 and a
+//      96-Break maul heavy at 0.80 — a 25% change on 24 of 63 bones, for the same 19-tick clip. The attack did not
+//      select the victim's reaction; it scaled one. FromSoft's `dmgLevel` selects WHICH damage motion plays, and its
+//      KNOCKBACK_PARAM_ST gives each class its own hold time and decay time. Both now exist, in `VictimReaction`:
+//      the tier is read off the hit's APPLIED Break damage against two spec-pinned anchors, and each tier carries its
+//      own (weight, hold, decay). The middle tier is bit-identical to what shipped.
+//
+//   2. `morrowfang_hurt_heavy` — 42 ticks, FULL BODY, authored, in the build, mapped — was reachable only by the boss
+//      running into a wall. `StaggerKind.Impact` has exactly two publishers and both are MorrowfangDriver's wall
+//      collision. A Stagger-tier player hit now plays the SAME authored clip through the SAME state table row
+//      (`ClipForState(Stagger, Impact)`), so nothing is hard-coded and every later warden inherits it for free.
+//
+// THE RULE IN `Docs/PLAYING.md` IS KEPT, AND IS THE REASON FOR THE TWO GATES BELOW: "a souls boss should not stagger
+// from every tap". A full-body reaction is presentation only — no state moves, no window moves, no hurtbox moves
+// (Morrowfang's hurtboxes and attack tracks are rigid to BossMotor's pose, BossEncounter.cs:439-451, not to the clip)
+// — and it is refused whenever it would lie:
+//
+//   * NEVER WHILE THE BOSS IS COMMITTED. Telegraph and Attack keep the masked reaction, because the body playing a
+//     hurt clip while its hitbox is open would hide a tell the player is reading. That is hyperarmor, and it is what
+//     DS3 does. A Stagger-grade blow the body refuses still gets the hardest masked reaction there is.
+//   * CANCELLED THE INSTANT THE BOSS COMMITS. If a tell starts mid-reaction the tell wins, on its own frame.
+//   * LOCKED OUT for its own clip length after it ends, so the animal cannot be held down by a maul chain.
 using System;
 using UnityEngine;
 
@@ -94,6 +122,16 @@ namespace Bellwrought.Presentation
         [Tooltip("The authored get-up clip played when the riposte window closes (BreakEnded).")]
         [SerializeField] private string breakRecoverClip = "";
 
+        [Header("Full-body hit reaction (Wave H: the attack selects the reaction)")]
+        [Tooltip("Applied Break damage at which one blow stops being a tap. Morrowfang: BreakRecoveryPerSecond = 30 (§16.4).")]
+        [SerializeField] private float joltBreakDamage = VictimReaction.JoltBreakDamage;
+        [Tooltip("Applied Break damage at which the whole animal moves. Morrowfang: 30/s x the 3.2 s recovery delay = 96 (§16.4).")]
+        [SerializeField] private float staggerBreakDamage = VictimReaction.StaggerBreakDamage;
+        [Tooltip("Ticks after a full-body reaction ENDS before another may start. 0 = the reaction clip's own length.")]
+        [SerializeField] private int bodyReactionLockoutTicks = 0;
+        [Tooltip("Fallback length of the full-body hurt clip when it cannot be measured off the controller. morrowfang_hurt_heavy = 42.")]
+        [SerializeField] private int bodyReactionFallbackTicks = 42;
+
         [Header("Locomotion")]
         [SerializeField] private string speedParameter = "Speed";
         [Tooltip("Metres/second the visual root must move before the locomotion blend leaves its idle sample.")]
@@ -112,8 +150,18 @@ namespace Bellwrought.Presentation
 
         // reaction
         private long _reactionStartTick = long.MinValue;
-        private float _reactionWeight;
-        private int _reactionLengthTicks;
+        private VictimReactionSpec _reactionSpec;
+
+        // full-body reaction (Wave H)
+        // Seeded to Acquire, not Dormant: the driver can subscribe after the boss has already entered a state (the
+        // arena injects the bus late and TrySubscribe retries), and a boss that cannot be damaged - Dormant, Intro,
+        // PhaseTransition, Death - never produces a HitLanded to reach this code in the first place.
+        private BossState _bossState = BossState.Acquire;
+        private StaggerKind _bossStagger = StaggerKind.Break;
+        private long _bodyReactionStartTick = long.MinValue;
+        private long _bodyReactionLockUntilTick = long.MinValue;
+        private int _bodyReactionTicks;
+        private int _bodyClipTicksCache = -1;
 
         // locomotion
         private Vector3 _lastPosition;
@@ -133,6 +181,24 @@ namespace Bellwrought.Presentation
         public int ReactionClipTicks => reactionTicks;
         public float ReactionRefractorySeconds => reactionRefractorySeconds;
         public string LocomotionParameter => speedParameter;
+
+        // ---- Wave H diagnostics. Every one of these is read by the EditMode tests and by nothing at runtime; they
+        // exist so "the boss's body moved" is a measurement rather than a claim.
+        /// <summary>The tier the last acknowledged hit produced.</summary>
+        public VictimReactionTier LastReactionTier { get; private set; }
+        /// <summary>Masked head-and-collar acknowledgements played since Bind.</summary>
+        public int MaskedReactionsPlayed { get; private set; }
+        /// <summary>Full-body reactions played since Bind — the count that was structurally zero before Wave H.</summary>
+        public int BodyReactionsPlayed { get; private set; }
+        /// <summary>Stagger-grade blows the body refused (committed, locked out, or no authored clip).</summary>
+        public int BodyReactionsRefused { get; private set; }
+        /// <summary>Full-body reactions cut short because the boss committed to an attack.</summary>
+        public int BodyReactionsCancelled { get; private set; }
+        public bool BodyReactionPlaying => _bodyReactionStartTick != long.MinValue;
+        /// <summary>The authored clip a full-body hit reaction plays — the same row StaggerKind.Impact reads.</summary>
+        public string BodyReactionClip => ClipForState(BossState.Stagger, StaggerKind.Impact) ?? "";
+        public float JoltBreakDamage => joltBreakDamage;
+        public float StaggerBreakDamage => staggerBreakDamage;
 
         /// <summary>The clip a BossState (and, for Stagger, a StaggerKind) plays; "" when the row says to hold the previous clip.</summary>
         public string ClipForStateOrEmpty(BossState state, StaggerKind stagger)
@@ -202,6 +268,7 @@ namespace Bellwrought.Presentation
             long tick = clock != null ? clock.Tick : 0L;
             AdvanceSchedule(tick);
             AdvanceReaction(tick);
+            AdvanceBodyReaction(tick);
             DriveLocomotion();
         }
 
@@ -217,6 +284,16 @@ namespace Bellwrought.Presentation
         private void OnBossState(BossStateChanged e)
         {
             if (!IsTarget(e.Boss) || !Ready) return;
+            _bossState = e.To;
+            _bossStagger = e.Stagger;
+            // A full-body hit reaction is a presentation overlay on dead time. The moment the simulation gives the
+            // body something real to do - a tell, a swing, a Break, a death - that wins on its own frame.
+            if (_bodyReactionStartTick != long.MinValue)
+            {
+                bool committing = e.To == BossState.Telegraph || e.To == BossState.Attack;
+                if (committing) BodyReactionsCancelled++;
+                EndBodyReaction(e.Tick, false);
+            }
 
             // With a clip schedule authored, Telegraph and Attack belong to TelegraphStarted / HitboxActivated: the
             // machine holds BossState.Attack across every step and a state-name fade here would flatten the branch to
@@ -224,12 +301,15 @@ namespace Bellwrought.Presentation
             if (branchSteps != null && branchSteps.Length > 0 && (e.To == BossState.Telegraph || e.To == BossState.Attack)) return;
             if (e.To != BossState.Telegraph && e.To != BossState.Attack) ClearSchedule();
 
+            // An AUTHORED row that holds its previous clip is an empty string (BossState.Recover: "the recovery is
+            // authored INSIDE the branch-ending step's clip"). It has to be tested before the empty-clip fall-through,
+            // or an authored "play nothing" is indistinguishable from "no row at all" and falls into the state-name
+            // path, which warns three times per encounter about a state that was never meant to exist.
+            if (HoldsPrevious(e.To, e.Stagger)) return;
             string clip = ClipForState(e.To, e.Stagger);
             if (!string.IsNullOrEmpty(clip))
             {
-                int hash = Animator.StringToHash(clip);
-                if (HoldsPrevious(e.To, e.Stagger)) return;
-                CrossFade(hash, 0.08f, layer, 0f, clip);
+                CrossFade(Animator.StringToHash(clip), 0.08f, layer, 0f, clip);
                 return;
             }
 
@@ -355,26 +435,36 @@ namespace Bellwrought.Presentation
             if (e.HealthDamage <= 0f && e.BreakDamage <= 0f) return;   // a refused hit is not an acknowledgement
             ICombatClock clock = context != null ? context.Clock : null;
             long tick = clock != null ? clock.Tick : 0L;
-            if (_reactionStartTick != long.MinValue && tick - _reactionStartTick < Mathf.RoundToInt(reactionRefractorySeconds * 60f)) return;
 
+            // THE ATTACK SELECTS THE REACTION. The tier comes from the hit's own applied Break against two spec-pinned
+            // anchors; the victim answers only "may my whole body move right now".
+            int bodyTicks = BodyReactionTicks();
+            bool bodyAvailable = BodyReactionAllowed(tick) && bodyTicks > 0;
+            VictimReactionSpec spec = VictimReaction.For(e.BreakDamage, e.HealthDamage, e.Severity,
+                joltBreakDamage, staggerBreakDamage, bodyTicks, bodyAvailable);
+            if (spec.Tier == VictimReactionTier.None) return;
+            LastReactionTier = spec.Tier;
+            if (spec.Tier == VictimReactionTier.Stagger && !spec.FullBody) BodyReactionsRefused++;
+
+            if (spec.FullBody)
+            {
+                if (BeginBodyReaction(tick, bodyTicks)) return;
+                // The authored clip is missing from this controller: fall back to the hardest masked reaction rather
+                // than acknowledging a maul heavy with nothing.
+                BodyReactionsRefused++;
+                spec = VictimReaction.For(e.BreakDamage, e.HealthDamage, e.Severity, joltBreakDamage, staggerBreakDamage, 0, false);
+            }
+
+            // The masked refractory is the SHIPPED rule and is deliberately not applied to the full-body tier above: a
+            // blow that moves the animal is not something a 0.22 s nod window may swallow.
+            if (_reactionStartTick != long.MinValue && tick - _reactionStartTick < Mathf.RoundToInt(reactionRefractorySeconds * 60f)) return;
             int hash = ReactionStateFor(e.Point);
             if (hash == 0) return;
             _reactionStartTick = tick;
-            _reactionLengthTicks = reactionTicks;
-            _reactionWeight = WeightFor(e.Severity);
-            animator.SetLayerWeight(reactionLayer, _reactionWeight);
+            _reactionSpec = spec;
+            MaskedReactionsPlayed++;
+            animator.SetLayerWeight(reactionLayer, spec.LayerWeight);
             animator.CrossFadeInFixedTime(hash, 0.04f, reactionLayer, 0f);
-        }
-
-        /// <summary>A tap is acknowledged; a hammer is acknowledged more. Nothing here changes a window, a frame or a number.</summary>
-        private static float WeightFor(InterruptClass cls)
-        {
-            switch (cls)
-            {
-                case InterruptClass.Light: return 0.55f;
-                case InterruptClass.Medium: return 0.80f;
-                default: return 1.00f;
-            }
         }
 
         /// <summary>Which authored directional clip the contact point asks for, in the target's own frame.</summary>
@@ -387,22 +477,122 @@ namespace Bellwrought.Presentation
             return local.x < 0f ? reactionLeftHash : reactionRightHash;
         }
 
+        /// <summary>
+        /// The masked layer's envelope, which is now DS3's pair rather than one constant with a fixed tail: the weight
+        /// is flat for `HoldTicks` (`*_ContTime`) and falls linearly to zero across `DecayTicks` (`*_decTime`). The
+        /// totals still sum to the clip's authored 19 ticks; only the split moves with the tier.
+        /// </summary>
         private void AdvanceReaction(long tick)
         {
             if (reactionLayer <= 0 || _reactionStartTick == long.MinValue) return;
             long elapsed = tick - _reactionStartTick;
-            if (elapsed >= _reactionLengthTicks)
+            int total = _reactionSpec.TotalTicks > 0 ? _reactionSpec.TotalTicks : reactionTicks;
+            if (elapsed >= total)
             {
                 animator.SetLayerWeight(reactionLayer, 0f);
                 _reactionStartTick = long.MinValue;
                 return;
             }
-            // Ease the layer out over the clip's last 8 ticks so the head returns instead of snapping.
-            const int Tail = 8;
-            float w = _reactionWeight;
-            if (_reactionLengthTicks > Tail && elapsed > _reactionLengthTicks - Tail)
-                w *= (_reactionLengthTicks - elapsed) / (float)Tail;
-            animator.SetLayerWeight(reactionLayer, w);
+            animator.SetLayerWeight(reactionLayer, _reactionSpec.WeightAt((int)elapsed));
+        }
+
+        // ---------------------------------------------------------------- the full-body hit reaction (Wave H)
+
+        /// <summary>
+        /// May the whole animal move right now? Not while it is committed to its own swing (that is hyperarmor, and a
+        /// hurt clip over an open hitbox would hide a tell), not while one is already playing, and not inside the
+        /// lockout that stops a maul chain pinning it. Break, Impact, Death and the transitions own the body outright.
+        /// </summary>
+        private bool BodyReactionAllowed(long tick)
+        {
+            if (_bodyReactionStartTick != long.MinValue) return false;
+            if (tick < _bodyReactionLockUntilTick) return false;
+            switch (_bossState)
+            {
+                case BossState.Acquire:
+                case BossState.Reposition:
+                case BossState.Recover:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// The authored length of the full-body hurt clip, measured off the controller that is actually loaded rather
+        /// than written down here. Falls back to the serialized figure (morrowfang_hurt_heavy = 42 ticks).
+        /// </summary>
+        private int BodyReactionTicks()
+        {
+            if (_bodyClipTicksCache >= 0) return _bodyClipTicksCache;
+            string clip = ClipForState(BossState.Stagger, StaggerKind.Impact);
+            if (string.IsNullOrEmpty(clip)) { _bodyClipTicksCache = 0; return 0; }
+            int ticks = bodyReactionFallbackTicks > 0 ? bodyReactionFallbackTicks : 42;
+            RuntimeAnimatorController rac = animator != null ? animator.runtimeAnimatorController : null;
+            if (rac != null)
+            {
+                AnimationClip[] clips = rac.animationClips;
+                for (int i = 0; i < clips.Length; i++)
+                {
+                    if (clips[i] == null || !string.Equals(clips[i].name, clip, StringComparison.Ordinal)) continue;
+                    int measured = Mathf.RoundToInt(clips[i].length * 60f);
+                    if (measured > 0) ticks = measured;
+                    break;
+                }
+            }
+            _bodyClipTicksCache = ticks;
+            return ticks;
+        }
+
+        /// <summary>Plays the authored full-body hurt clip on the base layer. Returns false when the controller has no such state.</summary>
+        private bool BeginBodyReaction(long tick, int ticks)
+        {
+            string clip = ClipForState(BossState.Stagger, StaggerKind.Impact);
+            if (string.IsNullOrEmpty(clip)) return false;
+            int hash = Animator.StringToHash(clip);
+            if (!animator.HasState(layer, hash)) return false;
+            ClearSchedule();
+            _playingAttackHash = 0;
+            _bodyReactionStartTick = tick;
+            _bodyReactionTicks = ticks;
+            BodyReactionsPlayed++;
+            // The masked nod is dropped: the full-body clip already moves head, neck, jaw, collar and chain, and two
+            // overrides of the same 24 bones read as a twitch.
+            if (reactionLayer > 0)
+            {
+                animator.SetLayerWeight(reactionLayer, 0f);
+                _reactionStartTick = long.MinValue;
+            }
+            animator.CrossFadeInFixedTime(hash, 0.04f, layer, 0f);
+            return true;
+        }
+
+        private void AdvanceBodyReaction(long tick)
+        {
+            if (_bodyReactionStartTick == long.MinValue) return;
+            if (tick - _bodyReactionStartTick < _bodyReactionTicks) return;
+            EndBodyReaction(tick, true);
+        }
+
+        /// <summary>
+        /// Closes the reaction and arms the lockout. <paramref name="restore"/> hands the body back to whatever its
+        /// current BossState asks for, through the same authored table; a state row that holds its previous clip
+        /// (Recover) falls through to the locomotion row, because leaving the animator parked on the last frame of a
+        /// hurt clip is how a boss ends up frozen mid-fight.
+        /// </summary>
+        private void EndBodyReaction(long tick, bool restore)
+        {
+            if (_bodyReactionStartTick == long.MinValue) return;
+            long ended = _bodyReactionStartTick + _bodyReactionTicks;
+            if (ended < tick) ended = tick;
+            int lockout = bodyReactionLockoutTicks > 0 ? bodyReactionLockoutTicks : _bodyReactionTicks;
+            _bodyReactionLockUntilTick = ended + lockout;
+            _bodyReactionStartTick = long.MinValue;
+            if (!restore || !Ready) return;
+            string clip = ClipForState(_bossState, _bossStagger);
+            if (string.IsNullOrEmpty(clip)) clip = ClipForState(BossState.Acquire, StaggerKind.Break);
+            if (string.IsNullOrEmpty(clip)) return;
+            CrossFade(Animator.StringToHash(clip), 0.08f, layer, 0f, clip);
         }
 
         private void OnBreak(BreakOccurred e)
@@ -467,6 +657,17 @@ namespace Bellwrought.Presentation
         {
             context = ctx;
             animator = target;
+            _bodyClipTicksCache = -1;
+            _bossState = BossState.Acquire;
+            _bossStagger = StaggerKind.Break;
+            _bodyReactionStartTick = long.MinValue;
+            _bodyReactionLockUntilTick = long.MinValue;
+            _reactionStartTick = long.MinValue;
+            LastReactionTier = VictimReactionTier.None;
+            MaskedReactionsPlayed = 0;
+            BodyReactionsPlayed = 0;
+            BodyReactionsRefused = 0;
+            BodyReactionsCancelled = 0;
             if (_subscribed) { Unsubscribe(); TrySubscribe(); }
         }
 
@@ -477,6 +678,21 @@ namespace Bellwrought.Presentation
             branchSteps = steps ?? Array.Empty<BranchStepRow>();
             stateClips = states ?? Array.Empty<StateClipRow>();
             breakRecoverClip = breakRecover ?? "";
+            _bodyClipTicksCache = -1;   // the full-body reaction reads this table; a new table is a new answer
+        }
+
+        /// <summary>
+        /// Generator seam for the Wave H ladder. Every warden after Morrowfang authors its own poise numbers, and the
+        /// two anchors ARE poise numbers (`BreakRecoveryPerSecond` and that times `BreakRecoveryDelaySeconds`), so a
+        /// boss generator should pass its own rather than inherit Morrowfang's. Non-positive values keep the defaults.
+        /// </summary>
+        public void SetReactionLadder(float joltBreak, float staggerBreak, int lockoutTicks, int bodyClipFallbackTicks)
+        {
+            if (joltBreak > 0f) joltBreakDamage = joltBreak;
+            if (staggerBreak > 0f) staggerBreakDamage = staggerBreak;
+            if (lockoutTicks >= 0) bodyReactionLockoutTicks = lockoutTicks;
+            if (bodyClipFallbackTicks > 0) bodyReactionFallbackTicks = bodyClipFallbackTicks;
+            _bodyClipTicksCache = -1;
         }
 
         /// <summary>Generator wiring for the masked acknowledgement layer; layerIndex &lt;= 0 disables it.</summary>

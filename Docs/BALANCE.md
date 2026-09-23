@@ -18,30 +18,31 @@ the EditMode test `BalanceLedgerMatchesDataAssets` fails when they diverge.
 | Combat deceleration | 46 m/s² | |
 | Facing speed | 900°/s free, 660°/s locked | |
 | Post-hit invulnerability | 0.48 s | prevents multi-volume double damage |
-| Stamina regen | **40/s** | 10/s while guarding (unchanged — see §2a). Was 30/s. Wave G (G-3). |
-| Regen delay | **0.25 s** | Was 0.62 s, which was bit-identical to `dodgeDurationSeconds`. Wave G (G-3); see §2a. |
+| Stamina regen | **40/s** | 10/s while guarding. Was 30/s (Wave G, G-3). **Wave H (H1) left it alone on purpose**: 40/s on a 100 bar is 40%/s against DS3's 28.1%/s, and that surplus is what pays for our 2.85 s boss cycle. See §2b. |
+| Regen delay | **0.6333 s (38 ticks)** | Was 0.25 s (Wave G, G-3); 0.62 s before that. 38 is one tick past the roll's own 37-tick period, which is DS3's identity (delay = one roll period) without re-creating Wave G's bit-collision. Wave H (H1); see §2b. |
 | Exhaustion delay | 1.05 s | after reaching 0 stamina |
 | Exhausted move speed | ×0.55 | Wave F (F-4). `IsExhausted` was read by two tests and nothing else, so emptying the bar had no physical consequence. 0.55 is `guardMoveSpeedScale` reused, not a new number. **Chosen.** |
 | Turn-in-place pivot | free ≤45°, falling to ×0.15 at ≥135°, unlocked only | Wave F (F-4). 45° is the spacing of the authored walk ring, 135° is the boundary `PlayerLocomotion.DodgeClip` already calls "back"; the 0.15 floor is **chosen**. Locked strafing is untouched. |
 
 ## 2. Dodge (§12.4)
 
-Reshaped by Wave F lane F4 (F-4) and again by Wave G lane G3 (G-3); see §9. The authored art — the 37-tick dodge
-clips — is unchanged and is the source every derived number below is taken from. **Wave G widened the i-frame
-window and nothing else about the roll: the clip, the 2.58 m of travel, the ease curve, the 37-tick commitment and
-the 22 stamina are all exactly as Wave F left them.**
+Reshaped by Wave F lane F4 (F-4), again by Wave G lane G3 (G-3), and again by Wave H lane H1; see §9. The authored
+art — the 37-tick dodge clips — is unchanged and is the source every derived number below is taken from. **Wave H moved
+the i-frame window to start on tick 0 and re-derived its width from DS3's naked tail, and cut the roll's stamina cost;
+the clip, the 2.58 m of travel, the ease curve and the 37-tick commitment are exactly as Wave F left them.** Full
+working: `Docs/WaveH/H1_ROLL.md`.
 
 | Stat | Value | Was |
 |---|---|---|
-| Stamina cost | 22 | — |
+| Stamina cost | **10** | 22. Wave H (H1): 10 is 10% of the bar, which is DS3's 16-of-160 exactly, and it makes a full bar ten consecutive rolls, which is also DS3's figure. The roll's commitment is now paid in the 38-tick regen blackout, not in bar — see §2b. |
 | Total duration | 0.62 s (37 ticks = the authored clip) | — |
-| Invulnerability | **0.10–0.40 s (ticks 6–24, 18 ticks)** | 0.17–0.39 s (ticks 10–23, 13 ticks) |
+| Invulnerability | **0.00–0.35 s (ticks 0–21, 21 ticks)** | 0.10–0.40 s (ticks 6–24, 18 ticks) |
 | Travel distance | **2.58 m** (× weapon multiplier) | 3.35 m |
 | Travel window | 0–0.49 s (ticks 0–29, authored art) | — |
 | Travel curve | `dodgeEaseExponent` **2** (`t^e / (t^e + (1-t)^e)`) | hard-coded smoothstep; the field was read by nothing |
 | Input buffer | 0.16 s | — |
 | Late recovery cancel | **after 0.62 s** (tick 37, the clip's own end) | after 0.49 s (tick 29) |
-| Dodge attack earliest | **0.40 s (tick 24, where the i-frames end)** | 0.39 s (tick 23, same rule, older window) |
+| Dodge attack earliest | **0.35 s (tick 21, where the i-frames end)** | 0.40 s (tick 24, same rule, older window) |
 | Neutral direction | away from aim/boss | — |
 | Momentum | the run's own stopping distance (v²/2×deceleration, ≤0.24 m at full run) is carried into the roll, signed | discarded: `BeginAuthored` zeroed velocity |
 
@@ -226,6 +227,98 @@ at the keyboard the knob is `dodgeStamina` (22), and it is **R-066**.
 
 The cycle lengths (171 t, 197 t) are the Wave G audit's measurement of the fight's cadence (21 branches/min in phase
 one, 18.3 in phase two; THE_DANCE_SPEC §2–§3), not something derived from the branch table.
+
+### 2b. The roll and the bar — Wave H (H1)
+
+Two changes, and one of them reverses Wave G. Full derivation in `Docs/WaveH/H1_ROLL.md`; this is the ledger row.
+
+**The i-frames start on tick 0.** `SOULSLIKE_SPEC.md` §2.1 rules the animation read — the authority §2.1 above used to
+place the window on the clip's crouch key — the wrong authority. DS3's roll is invulnerable on frame 0, before the body
+has visibly moved, and that is precisely why it reads as reliable (wikidot combat-mechanics, table headed
+`Action (60 FPS)`: fast and mid roll `0–26`). Under Wave G the first six ticks of every roll were committed and
+unprotected, *after* the player had pressed the defensive button.
+
+**The width is derived from the TAIL, not from a fraction of the clip.** DS3 is a 42-tick period with 26 invulnerable
+and a **16-tick (267 ms) naked tail**, and the tail is a *reaction-time* quantity: 267 ms is inside human reaction, so a
+player who threw a roll away cannot react out of the consequence. That is the whole mechanism that punishes
+panic-rolling, and a reaction-time window does not get shorter because our clip is shorter. So the tail crosses at its
+absolute value and the count falls out: **37 − 16 = 21 ticks, [0, 21)**.
+
+| | Wave F | Wave G | **Wave H** | DS3 fast/med roll |
+|---|---|---|---|---|
+| period | 37 t | 37 t | 37 t | 42 t |
+| i-frames start on tick | 10 | 6 | **0** | 0 |
+| i-frames | 13 t | 18 t | **21 t** | 26 t |
+| naked tail | 14 t (0.233 s) | 13 t (0.217 s) | **16 t (0.267 s)** | 16 t (0.267 s) |
+| invulnerable share of the period | 35.1% | 48.6% | **56.8%** | 61.9% |
+
+Against Morrowfang, the four 15-tick rake steps go from margin **+3 to +6** and every other timing step gains 3 ticks
+with them. The 60–93 tick sweeps stay negative and are still a spatial problem answered by travel.
+
+**The stamina model of §2a was redone, because the load it used was wrong.** §2a required net ≥ 0 on *two rolls and two
+lights* per 171-tick cycle, and four spends inside 171 ticks can only be funded by a delay short enough to expire
+between them — which is how the delay was back-solved to 15 ticks against DS3's 42. But `vigil.light1` is 22 damage, so
+two lights per cycle is 989 dmg/min and a **1.19-minute** clear of Morrowfang's 1,180 HP: 2.1× faster than the fastest
+clear `MASTER_PROMPT.txt:2352` authors. **One** light per cycle is 463 dmg/min and a **2.55-minute** clear — the fast
+end of the authored 2.5–4.5 min band, and within 0.1% of the never-roll arm Wave G measured in PlayMode (463.7).
+
+The model is now three bands rather than one, measured on the real `PlayerResources` at the tightest legal placement:
+
+| band | load per cycle | requirement | Wave G net (171 t) | **Wave H net (171 t)** |
+|---|---|---|---|---|
+| **sustain** — the authored clear rate | 2 rolls + 1 light | net ≥ 0 | +26.0 | **+5.3** |
+| **burst** | 2 rolls + 2 lights | affordable ≥ 3 cycles from full, and NOT sustainable | +1.0 | **−23.0** (funds 3 cycles) |
+| **spam** | rolls at the roll's own cadence | refunds exactly nothing | +14.7 per roll | **+0.0 per roll** |
+
+| | Wave G | **Wave H** | DS3 |
+|---|---|---|---|
+| regen delay | 15 t | **38 t** | 42 t |
+| regen rate | 40/s | 40/s | 45/s on a 160 bar |
+| roll cost, share of the bar | 22% | **10%** | 10% |
+| consecutive rolls from a full bar | 12 | **10** | 10 |
+| one roll then a 1.5 s quiet beat | +28.7 | **+25.3** (2.5 rolls' worth) | net positive |
+
+One beat of disengagement returns two and a half rolls; one extra roll returns nothing. That asymmetry *is* the
+economy, and it is produced by the delay rather than by the rate. After the tenth chained roll the bar is at 0, which
+arms `exhaustionDelaySeconds` (1.05 s) with no regen at all and ×0.55 move speed.
+
+### 2c. The cancel ladder — Wave H (H1)
+
+Every player attack had one cancel window granting Dodge, Guard and Art together, a mean of ~5 ticks after the hitbox
+closed. DS3 staggers them, and the ORDER is the feel: *you can always continue the offence immediately; retreating
+costs you.* `AttackDefinition.CancelAllowedAt` already ORs every window containing the tick, so this is pure data.
+
+Rungs: **offence** (`Light`/`Heavy`/`Utility`/`Art`; on `Light1`/`Light2` the combo window already is this rung, so
+those rows grant only `Utility`/`Art`) → **roll** (`Dodge`) → **guard** (`Guard`) → **move** (`recoveryEnd`, the clip).
+
+Rung tick = `lastActiveEnd + round(fraction × (recoveryEnd − lastActiveEnd))`, with the fraction scaled by weapon class:
+
+| weapon | DS3 class | offence | roll | guard |
+|---|---|---|---|---|
+| Vigil Blade | straight sword (Longsword, Reg 1.06.1) | 0.10 | 0.44 | 0.67 |
+| Thorn Glaive | halberd (Lucerne, Reg 1.06.1) | 0.38 | 0.64 | 0.75 (interpolated — no guard column in that sheet) |
+| Grave Maul | ultra greatsword (Zweihander, Reg 1.08) | 0.50 | 0.75 | 0.83 |
+
+Fractions rather than DS3's absolute offsets, because our recoveries are shorter (a Vigil light recovers in 16 ticks
+after the hitbox, a DS3 straight sword in 24). Two independent checks that the outliers behave: `maul.art.land`'s roll
+rung lands at +69 against DS3's great-hammer 2H L2 at +70, and Deadfall is 2.25 s press-to-retreat against DS3's ~3.4 s.
+
+The per-attack table is in `Docs/WaveH/H1_ROLL.md` §3.3. **Coupling to the boss lane:** `MorrowfangPunishLadderTests`
+derives the player's punish costs from the first Dodge cancel in `attacks.json`, so these rungs grade H5's punish
+windows. Every ladder rule still holds, with margins Light +4 t (was 1), Medium +8 (was 11), Heavy +12 (was 29), Major
++5 (was 18). If H5 shortens the Heavy or Major neutral gaps, the Maul heavy (93 t) and the full charge (142 t) bind
+first.
+
+### 2d. Buffered presses — Wave H (H1)
+
+`InputBuffer.SetHold` had three call sites and all three were Light or Heavy, so a buffered Dodge, Guard, Art, Utility
+or Phial aged out on its flat buffer and was dropped with no event — across 62% of a Maul heavy. Every bufferable
+action now gets a hold at the first tick the current commitment can honour it, read from that attack's own cancel
+windows. The accept window is the commitment and nothing wider: holds clear at every state entry, and a new hold FLOOR
+refuses a hold to any entry pressed against a commitment the player has already left. DS3 also discards presses that are
+too early; the difference is the size and authoring of the window, not the existence of a discard. **This changes
+commitment, not latency** — the action still cannot come out one tick earlier than the ladder allows. Requires a
+`SHARED_CONTRACTS.md` §3 amendment (requested by H1, root ratifies).
 
 ## 3. Guard and perfect guard (§12.5–12.6)
 
@@ -561,6 +654,83 @@ outlive their step). Fewer, bigger, more varied. See R-071, R-072, R-073.
 **The combined effect of this lane and lane G3's roll and stamina reshaping is unmeasured until integration.**
 
 
+### 7.4 The fight's shape — Wave H, lane H4 (2026-09-22)
+
+Full working, distributions and derivations: `Docs/WaveH/H4_DANCE.md`. **No health, tell length, damage, Break,
+guard-pressure, stamina, recovery or i-frame value moved, and neither did `BaseMoveSpeed`.**
+
+#### The tell stride
+
+The boss stood perfectly still for the whole of every wind-up — `BossEncounter`'s `Telegraph` case turned the body and
+moved nothing, and every authored displacement starts from the tell *end*. Over 0.42–1.18 s that is 1.7–5.5 m of free
+separation handed to a retreating player *before the attack's geometry starts*, while legality was tested before all
+of it. Measured as the share of each branch's own authored band from which its first step can still make contact
+against a chained roller: **21.2% mean, and both gap-closers at zero.**
+
+| value | number | derivation |
+|---|---|---|
+| stride speed | `BaseMoveSpeed`, **4.2 m/s, unchanged** | not a new number. The boss is allowed to *use* its authored speed during a wind-up it spent frozen. |
+| the arithmetic that makes that enough | 2.58 / 0.62 = **4.161 m/s** sustained roll retreat vs **4.200 m/s** | the exploit and its answer were **0.039 m/s** apart and nobody had put the two numbers side by side. A *running* player still gains 0.45 m/s, which is correct. |
+| stop distance | the branch's own `distanceMin`, or `BodyRadius` 1.10 m where that is zero | no new magnitude; a hound cannot be closer to anything than its own body. No authored band moved. |
+| which branches | 5 of 11 | only where §16.5/§16.7 authors the tell as a **step**. Refused for the coils (pounces), the plants (tolls) and the arcs — each with the branch's own tell prose as the reason. |
+
+Measured after: 21.2% → **60.7%** mean band share against a chained roller; a player rolling once on the tell
+0.660 → 0.785, so the roll still buys more than standing on every branch.
+
+#### The leap's wind-up lead
+
+A pounce froze its landing point 0.59 s before touchdown, so it landed where the player *was*. It is now displaced by
+the radial ground the player gave up during the wind-up, scaled by `(lock lead + flight) / (tell − lock lead)` — for
+Chain Pounce exactly **1:1**, so no constant enters. Committed, already-happened displacement read once at the lock
+tick, still clamped by the leap's own `MaxTargetMetres`, and **defeated completely by a direction change after the
+lock**. Chain Pounce 0% → 44% of its band, Twin Pounce 0% → 48%.
+
+#### The rush's active-steering cap
+
+| | lateral it buys over the rush's own 14 m run | one roll of player travel |
+|---|---|---|
+| 25° (A4's value) | 5.917 m | 2.58 m |
+| **10°** | 2.431 m | 2.58 m |
+
+Derived: `14 · sin θ ≤ dodgeTravelMetres` → `θ ≤ 10.62°`, and 10 is the whole degree under it. The steering *window*
+(0.36 s, §16.5 "moderate during the first third") is unchanged. 18 of the kit's 20 steps already authored zero active
+correction, so this was the only exception that needed moving; `bell_jaw_snap`'s 3° buys 0.13 m and is kept.
+
+#### The rest beat becomes the mechanism
+
+Wave G's own comment called its every-third-branch counter an approximation. H-R3 read the mechanism: **R18** rolls
+independently after every action against that attack's own authored probability (Gyoubu: 100 on every attack act, 0 on
+every repositioning act), and **R19** then draws the rest from a weighted menu.
+
+| value | number | derivation |
+|---|---|---|
+| `restOdds` per branch | **100** on the 8 attack branches, **0** on the two arcs and the culmination | R18 `[DATA]`, and R18's own other half — a repositioning act returns 0, and an arc *is* a reposition. The culmination is 0 because §16.7 calls it "highly punishable at the end". |
+| `restBitWaitSeconds` | **0.50** | `GOAL_COMMON_Wait`, datamined |
+| `restBackAndSideSeconds` | **1.00** | shortest observed `GOAL_COMMON_SidewayMove`, datamined |
+| `restBackSeconds` | **2.00** | floor of `GOAL_COMMON_LeaveTarget`'s `rand_float(2,4)`, datamined |
+| `restBackstepSeconds` | **0.262** | derived: `BodyRadius / BaseMoveSpeed` = 1.1 / 4.2, one boss step. No new magnitude. |
+| menu weights 45 / 25 / 15 / 10 / 5 | **mine, and derived rather than felt** | chosen so the expected added neutral is `0.365 s` per branch against the `0.400 s` Wave G's mechanism cost — **91%, the same cost with a different shape.** Wave G's rest was 1.200 s or nothing; this is 0.000 s on 45% of rests and five distinct lengths up to 2.000 s. |
+
+`Back` / `BackAndSide` / `Backstep` give ground **only inside `PreferredBandMax`**, so a spacing beat can never become
+a second escape for a player who already ran. Control arm: `restUsesPerAttackOdds` false reproduces Wave G exactly and
+`Validate` refuses it on a shipping asset, the same shape as `cooldownArmsAtRecoveryEnd`.
+
+#### Strings self-terminate
+
+`StepConditionKind.PlayerInCone` at **±90°** on middle links, nothing on the finisher — H-R3 R5/R6's
+`ComboRepeat successAngle 90` / `ComboFinal successAngle 180`. Enforced by `BranchDefinition.Validate`, not by
+convention. Applied to the kit's only two strings with middle links (`first_toll_frenzy`, `broken_toll`); the four
+two-step branches have no middle and are deliberately unchanged, because gating their second step would delete the
+finisher that R6 says must always come out.
+
+#### The contract export
+
+`morrowfang-attacks.json` wrote a single linear `motion.forward` from `DistanceMetres`, which is authored only for
+Lunge, Rush and Retreat — so a 4.5–11 m pounce and a 3.5 m / 225° arc both exported **0.00 m of travel**. Every kind is
+decomposed exactly now (`MorrowfangMotion.PlanarDisplacement`): arc `(r(1−cos θ), −r sin θ)`, pounce its guaranteed
+floor with the band beside it. `dragging_circle` 0.00 → **5.975 forward / 2.475 lateral / 13.74 m of path**. This is
+the second wave running to fix this file; the rule is now a test.
+
 ## 8. Modes (§15.11)
 
 | Mode | Incoming damage | Boss Break recovery | Other |
@@ -594,3 +764,11 @@ Practice Phase: standardized resources; separate records; no clear credit; resta
 | 2026-09-21 | Dodge attack earliest | 0.39 s (tick 23) → 0.40 s (tick 24) | Wave G, G-3. Not a retune: the authored rule is "where the i-frames end" (spec §13.2 "no overlap", enforced by `AttackValidator`), so it follows the window. `ScriptedInputSource.DodgeProgressAtDodgeAttack` 0.92814 → 0.95181 with it. | G3 lane; root to ratify |
 | 2026-09-21 | Stamina regen delay | 0.62 s (37 t) → **0.25 s (15 t)** | Wave G, G-3. 0.62 was bit-identical to `dodgeDurationSeconds` and `dodgeLateCancelSeconds`, and the delay is armed at acceptance (spec §12.4), so it expired on the exact tick the next roll became legal: a chained roll regenerated on ZERO ticks, forever, by construction. 0.25 s sits under every action-to-action interval the kit can produce (the roll's 37-tick cadence, `vigil.light1`'s 20-tick `comboStart`). **Chosen** on the 0.10 s grid §22's Resonances already use. No special-case re-arm rule was added; the rule only misbehaved because of the magnitude. | G3 lane; root to ratify |
 | 2026-09-21 | Stamina regen rate | 30/s → **40/s** (guarded 10/s unchanged) | Wave G, G-3, and this row corrects the brief's premise. The delay alone CANNOT fix the economy: at 30/s a 171-tick cycle supplies at most 85.5 stamina with no block at all, against a 73-stamina load, so the whole delay budget for a net-zero cycle is 25 ticks across four spends and no arming rule fits 4 × 37 into 25. The rate is the binding constraint. **Chosen**; the floor is derived (35.6/s is break-even at a 15-tick delay) and 40 was taken as the next round value above it. Measured: two rolls + two lights per phase-one cycle −53.0 → +1.0; a full bar funded 1 cycle of that load and now funds it indefinitely. The cost is that a full bar buys 12 consecutive rolls instead of 5 — see R-066. The roll's 22 stamina was deliberately NOT lowered. `PlayerRollAnswersTheFightTests.TheBarSurvivesTwoRollsAndTwoHitsPerBossCycle`, TestResults/EditMode/20260921-213959. | G3 lane; root to ratify |
+| 2026-09-22 | Morrowfang tell behaviour | the boss was stationary for the whole of every 0.42–1.18 s wind-up → 5 of 11 branches close at the boss's own unchanged `BaseMoveSpeed` during the tell, stopping at their own `distanceMin` | Wave H, H4. Branch legality is tested at SELECTION and the authored displacement does not start until the tell ENDS, so every attack handed a retreating player 1.7–5.5 m before its geometry began. **No speed changed**: 4.2 m/s is §16.4 and untouched — the boss is allowed to use it during a wind-up. The arithmetic was already in the fight: a chained roll sustains 2.58 / 0.62 = **4.161 m/s** against the boss's **4.200**, and a RUNNING player still gains 0.45 m/s. Stop distances are each branch's own `distanceMin` or `BodyRadius`, so no authored band moved. Measured (closed form over the shipping data): share of each branch's own band from which it can still contact a chained roller **21.2% → 60.7%**, both gap-closers **0% → 44/48%**. `MorrowfangKitingTests`. | H4 lane; root to ratify |
+| 2026-09-22 | Chain Pounce / Twin Pounce landing point | frozen 0.59 s before touchdown → displaced by the radial ground the player gave up during the wind-up, scaled 1:1, still clamped by `MaxTargetMetres` | Wave H, H4. Both leaps landed where the player WAS and could not reach a chained roller from anywhere inside their own bands. The lead is committed, already-happened displacement read once at the lock tick (H-R3 R29's fairness line), and a direction change after the lock defeats it completely — dodging still works, kiting does not. **No leap distance, band, tell or flight time moved.** `MorrowfangKitingTests`. | H4 lane; root to ratify |
+| 2026-09-22 | Shoulder Rush / Frenzy Rush active correction cap | 25° → **10°** | Wave H, H4. H-R3 R22: an attack meant to be dodged BY DIRECTION is authored to zero tracking, and 18 of the kit's 20 steps already are. 25° bought 5.917 m of lateral over the rush's own 14 m run against a 2.58 m roll, so it out-reached the dodge §16.5 says it should leave open. Derived: `14 · sin θ ≤ 2.58` → θ ≤ 10.62°. The 0.36 s steering WINDOW is unchanged. `bell_jaw_snap`'s 3° (0.13 m) is kept. `MorrowfangKitingTests`. | H4 lane; root to ratify |
+| 2026-09-22 | Boss rest beat | one 1.20 s circling beat every 3 branches → a per-attack probability (100 / 0) plus a weighted menu: NoAct 45 @ 0.000 s, BitWait 25 @ 0.500, Backstep 15 @ 0.262, BackAndSide 10 @ 1.000, Back 5 @ 2.000 | Wave H, H4. H-R3 R18/R19, datamined: an independent roll after EVERY action against that attack's own odds, then a weighted draw for what the rest looks like. The DURATIONS are DS3's; the WEIGHTS are mine and were chosen so the expected added neutral is **0.365 s/branch against the 0.400 s it replaces (91%)** — the same cost with a different shape, which is the whole argument, since Wave G's own rule is that an improved mean proves nothing. Odds 0 on the two arcs (R18: a repositioning act returns 0) and on the culmination (§16.7 "highly punishable at the end"). Back/BackAndSide/Backstep give ground only inside `PreferredBandMax`, so a rest can never help a kiter. Control arm `restUsesPerAttackOdds`. `MorrowfangRestAndStringTests`. | H4 lane; root to ratify |
+| 2026-09-22 | Boss string grammar (middle links) | every step of a frozen branch ran unconditionally → middle links of a 3+ step string gate on a ±90° cone; finishers gate on nothing | Wave H, H4. H-R3 R5/R6 `[DATA]`: `ComboRepeat successAngle 90`, `ComboFinal successAngle 180`. It is how a DS3 string stops on its own when the player leaves while still always ending on a silhouette the player can learn. Enforced by `BranchDefinition.Validate` rather than by convention. Applied to `first_toll_frenzy` (two middles) and `broken_toll` (the shard volley); the four TWO-step branches are deliberately unchanged, because a two-link string has no middle link and gating its second step would delete the finisher. **No step timing, damage or recovery moved.** `MorrowfangRestAndStringTests`. | H4 lane; root to ratify |
+| 2026-09-22 | `morrowfang-attacks.json` motion export | one linear `motion.forward` from `DistanceMetres`, so every Pounce and Arc exported **0.00 m of travel** → an exact planar decomposition per `MorrowfangMotionKind`, plus `arc.kind` and machine-readable `qaTags` | Wave H, H4. `DistanceMetres` is authored only for Lunge/Rush/Retreat; a pounce carries its travel in Min/MaxTargetMetres and an arc in ArcRadius/ArcDegrees. The file has now caused two wrong conclusions in two waves (Wave F fixed the same export zeroing knockback, hitStop and impulse). `dragging_circle` 0.00 → 5.975 forward / 2.475 lateral / 13.74 m of path; the frenzy's 2.5 m `PreMotion` retreat had no representation at all and now has one. **No authored motion value changed — only what the file says about them.** `MorrowfangRestAndStringTests.TheGeneratedExportRepresentsEveryMotionKindHonestly`. | H4 lane; root to ratify |
+| 2026-09-22 | Boss reposition when the pool is blocked by ARENA SPACE | fell through to `phase.DefaultReposition` (= `Approach`), i.e. a boss with no runway walked further into the wall → `BossBrain.TryRecoverArenaSpace` names a `Retreat` to the pool's own smallest runway deficit, capped at its widest band | Wave H, H4, R-072. The gate found a player standing at 9 m (`ArenaSceneRoot.thresholdRadius`, the arena's own fight-start distance) taking **zero attacks in fifteen seconds at every one of 24 camera yaws**. Not a camera finding - the count was uniformly zero, so the sweep's invariance held. At 9 m only two Phase One branches are legal and both need forward runway (pounce 6.0 m, rush 8.0 m); every attack walks the boss forward, so the pair marches to the wall and the boss ends pinned facing outward with ~0 runway. H-R3 R20 `[DATA]` is the missing rule: a boss with no room picks a different act. Backing off k metres increases forward runway by exactly k, so the distance is derived, not chosen. **No band widened, no cooldown lowered** - `MorrowfangKitingTests.ABossWithNoRoomBacksOffInsteadOfWalkingFurtherIntoTheWall` asserts exactly two branches stay legal at 9 m, so a fix by widening would fail it. Offline port, 8 seeds x 15 s: 9 m went 1.62 -> 4.00 attacks and the 4 m control row did not move. | H4 lane; root to ratify |
+| 2026-09-22 | Tell stride vs `RequiredRunwayForward` | the stride spent runway the branch reserved at selection → it may spend only the SURPLUS (`FreeRunwayForward - RequiredRunwayForward`, recomputed per tick) | Wave H, H4, R-072, and the one thing in this lane I provably broke. Shoulder Rush is selected only with 8.0 m of clear floor and the stride then gave up to 0.82 x 4.2 = 3.44 m of it to its own wind-up - **the same defect class this lane exists to fix** (a quantity measured at selection and invalidated during the tell), introduced by the fix for it. `BossMotor.TickTellStride`. | H4 lane; root to ratify |

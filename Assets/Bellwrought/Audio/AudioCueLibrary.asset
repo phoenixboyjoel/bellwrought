@@ -13,6 +13,59 @@ MonoBehaviour:
   m_Name: AudioCueLibrary
   m_EditorClassIdentifier: Bellwrought.Presentation::Bellwrought.Presentation.AudioCueLibrary
   cues:
+  - id: ambience.arena.morrowfang
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 7ac7f91c1fc2483280ca7e6655c7dd01, type: 3}
+    gainDb: 0
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 0
+    loop: 1
+  - id: ambience.cue.bell_distant
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: dc5ad825cea420d36cf03b3f643db789, type: 3}
+    - {fileID: 8300000, guid: a130f52c9c5b4d3f1253717e9af28584, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 1.5
+    maxVoices: 1
+    cooldownTicks: 300
+    loop: 0
+  - id: ambience.cue.chain_shift
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: c7ce4cad82d824e382737cfcc08f8d13, type: 3}
+    - {fileID: 8300000, guid: 5d8663d1941d77bcee4c1045f96d8dd4, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 2
+    maxVoices: 1
+    cooldownTicks: 180
+    loop: 0
+  - id: ambience.cue.stone_settle
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 4ccaf9cc494afb53e22a8cf7b5147bf1, type: 3}
+    - {fileID: 8300000, guid: 65b427d9cd0eb78d62ca77befad08800, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 2
+    maxVoices: 1
+    cooldownTicks: 180
+    loop: 0
+  - id: ambience.hub.cloister
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 3d32406767f64c906c9c7ae16a0f73b4, type: 3}
+    gainDb: 0
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 0
+    loop: 1
   - id: audio.undeflectable_pulse
     bus: 7
     clips:
@@ -153,6 +206,201 @@ MonoBehaviour:
     maxVoices: 4
     cooldownTicks: 1
     loop: 0
+  - id: morrowfang.cue.chain_drag
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: af18df97baf75048a243dafcd3d126aa, type: 3}
+    - {fileID: 8300000, guid: c517fc60e93571da35a6c2eab56f3271, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 2
+    cooldownTicks: 10
+    loop: 0
+  - id: morrowfang.cue.chain_snag
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 7476ec293a596691a15c89729e527153, type: 3}
+    - {fileID: 8300000, guid: d315a05af84b6d1231eaef67de2eb170, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: morrowfang.cue.chain_taut
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: f91e2c7ed364de2085eec371ab558d8a, type: 3}
+    - {fileID: 8300000, guid: 2c7da3de0f608c2ee54bdeef498a00a4, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.3
+    maxVoices: 2
+    cooldownTicks: 6
+    loop: 0
+  - id: morrowfang.cue.chest_low
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 2b985414f8e7a61df0c78fe5e947bbdd, type: 3}
+    - {fileID: 8300000, guid: c8f679e026277bd27691a88ae7053a0b, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.2
+    maxVoices: 2
+    cooldownTicks: 8
+    loop: 0
+  - id: morrowfang.cue.collar_break
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 9c8a71b07dc59ceb32ee2e03d6f570e9, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.1
+    maxVoices: 1
+    cooldownTicks: 20
+    loop: 0
+  - id: morrowfang.cue.collar_click_one
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 1bc6ab4b2f6d44442e69de69a5f1a81d, type: 3}
+    - {fileID: 8300000, guid: bd55fc0653d53a3d5936ad204bf6c404, type: 3}
+    - {fileID: 8300000, guid: 9c2489b30510d3f976163758c8ca8ad3, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.4
+    maxVoices: 2
+    cooldownTicks: 4
+    loop: 0
+  - id: morrowfang.cue.collar_click_two
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: df6a9164c8511ffc0fdec954f7e1722a, type: 3}
+    - {fileID: 8300000, guid: a7e241cc995b27912b9bcd0386505330, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.25
+    maxVoices: 2
+    cooldownTicks: 4
+    loop: 0
+  - id: morrowfang.cue.death
+    bus: 4
+    clips:
+    - {fileID: 8300000, guid: d64cc0625462234b025be1784f8cf37a, type: 3}
+    gainDb: 0
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 120
+    loop: 0
+  - id: morrowfang.cue.first_toll_frenzy
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 12ac20c8b0044808686beabfa505d313, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 20
+    loop: 0
+  - id: morrowfang.cue.hurt_break
+    bus: 4
+    clips:
+    - {fileID: 8300000, guid: a2da07b7006e89eb5e817ac79b8ae50b, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.2
+    maxVoices: 1
+    cooldownTicks: 60
+    loop: 0
+  - id: morrowfang.cue.hurt_heavy
+    bus: 4
+    clips:
+    - {fileID: 8300000, guid: 9f11eb269dc62d34d90916d287a47344, type: 3}
+    - {fileID: 8300000, guid: 5a759d1ed600659c7f80f7d069f21d05, type: 3}
+    - {fileID: 8300000, guid: ae5e29b81162cbac244e14694554ad0a, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.6
+    maxVoices: 2
+    cooldownTicks: 9
+    loop: 0
+  - id: morrowfang.cue.hurt_light
+    bus: 4
+    clips:
+    - {fileID: 8300000, guid: 7c3fbfbc08c06a6120ac53bf5f1acf0f, type: 3}
+    - {fileID: 8300000, guid: e7aca14a00fce5a0a21eb75092bbf7f3, type: 3}
+    - {fileID: 8300000, guid: b2abd0d502b5db23c3c7376ae86c933f, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.8
+    maxVoices: 2
+    cooldownTicks: 9
+    loop: 0
+  - id: morrowfang.cue.paw_scrape
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 0f88029ec03996a4704d768b53567b64, type: 3}
+    - {fileID: 8300000, guid: 44d4ae15270fa4c3127ac33574699ca8, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.25
+    maxVoices: 2
+    cooldownTicks: 10
+    loop: 0
+  - id: morrowfang.cue.phase_two
+    bus: 4
+    clips:
+    - {fileID: 8300000, guid: a3f720d202b4bba7d6e6f7642662611d, type: 3}
+    gainDb: 0
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 120
+    loop: 0
+  - id: morrowfang.cue.shoulder_rise
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: 61564cc124e100a743598614ab7905cb, type: 3}
+    - {fileID: 8300000, guid: 1a18206ddfea5d81b670207586b672e0, type: 3}
+    - {fileID: 8300000, guid: c9407ee38fc3e534b9736804d223ff06, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.4
+    maxVoices: 2
+    cooldownTicks: 4
+    loop: 0
+  - id: morrowfang.cue.two_bell
+    bus: 7
+    clips:
+    - {fileID: 8300000, guid: b8b5dd44ecfd040185aaed5bf5b337ef, type: 3}
+    - {fileID: 8300000, guid: b3aa0993b0d7ef290d2429b4b2c53791, type: 3}
+    gainDb: 0
+    gainJitterDb: 2
+    pitchJitterSemitones: 0.15
+    maxVoices: 2
+    cooldownTicks: 12
+    loop: 0
+  - id: music.morrowfang.phase_one
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 7226dfdc3555ce4186bdfe2a3a5bec83, type: 3}
+    gainDb: 0
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 0
+    loop: 1
+  - id: music.morrowfang.phase_two
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: da85f5696602890c601b65f2953f177d, type: 3}
+    gainDb: 0
+    gainJitterDb: 0
+    pitchJitterSemitones: 0
+    maxVoices: 1
+    cooldownTicks: 0
+    loop: 1
   - id: player.charge_ready
     bus: 3
     clips:

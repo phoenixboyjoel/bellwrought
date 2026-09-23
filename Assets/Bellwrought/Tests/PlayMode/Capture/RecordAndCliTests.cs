@@ -120,7 +120,11 @@ namespace Bellwrought.Tests.PlayMode.Capture
         [Test]
         public void AllNamedScenariosExistAndValidate()
         {
-            Assert.AreEqual(23, ScenarioCatalog.Names.Length); // spec 26.4 lists 22; player-lab-soak-10min is the Milestone 1 ten-minute session (root, 2026-09-05)
+            // spec 26.4 lists 22; player-lab-soak-10min is the Milestone 1 ten-minute session (root, 2026-09-05);
+            // morrowfang-contact-{vigil,maul,glaive} are Wave H's (H6) boss-contact captures, one per weapon, added
+            // because MASTER_PROMPT 16.10 requires the Golden Boss captured live with all three and every Morrowfang
+            // scenario before them ran the player on "idle".
+            Assert.AreEqual(26, ScenarioCatalog.Names.Length);
             System.Text.RegularExpressions.Regex kebab = new System.Text.RegularExpressions.Regex("^[a-z0-9]+(-[a-z0-9]+)*$");
             HashSet<string> seen = new HashSet<string>();
             for (int i = 0; i < ScenarioCatalog.Names.Length; i++)
@@ -145,6 +149,19 @@ namespace Bellwrought.Tests.PlayMode.Capture
                     Assert.AreEqual("practice_effigy", def.boss.id);
                     Assert.IsTrue(def.boss.aiFreeze);
                     Assert.AreEqual(5, def.capture.cameras.Length);
+                }
+                else if (name.StartsWith("morrowfang-contact-"))
+                {
+                    // The capture 16.10 needs: the player actually attacking a LIVE boss, one scenario per weapon.
+                    Assert.AreEqual("bosskit", def.input.file, name + ": the player must attack, not stand still");
+                    Assert.AreEqual("morrowfang", def.boss.id);
+                    Assert.IsFalse(def.boss.aiFreeze, name + ": a contact gate scored against a frozen boss measures a mannequin");
+                    Assert.IsFalse(def.player.invulnerable, name + ": an invulnerable player is not the fight being scored");
+                    Assert.IsTrue(def.capture.contactAnalysis);
+                    Assert.AreEqual(5, def.capture.cameras.Length);
+                    Assert.AreEqual(ScriptedInputSource.BossKitDurationTicks, def.durationTicks);
+                    CollectionAssert.DoesNotContain(def.invariants, "NoBranchSwitch",
+                        name + ": a player who interrupts the boss makes it switch branches; that is correct behaviour");
                 }
                 else if (name.StartsWith("player-"))
                 {

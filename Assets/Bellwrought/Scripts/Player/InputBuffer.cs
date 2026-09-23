@@ -5,6 +5,16 @@
 // the current state can honour it (a combo window that has not opened yet, the dodge-attack window); an entry's buffer
 // age then counts from max(observedTick, hold), so a chain press made early in an attack survives until its window opens
 // and is consumed there. Holds belong to the state: every state entry rewrites them, so a hold never outlives its state.
+//
+// Wave H (H1, AUDIT_attack_feel F-8): the hold is no longer only for Light and Heavy. PlayerStateMachine.RefreshHolds now
+// registers one for EVERY bufferable action at the first tick the current commitment can honour it, which is what stops a
+// Dodge/Guard/Art press made early in an attack from being thrown away in silence (on a Maul heavy that was 55 of the
+// move's 89 ticks). The HOLD FLOOR is the bound that keeps this from becoming an unbounded queue of stored intentions:
+// only an entry observed at or after the current commitment's first tick may use a hold, so a press that belongs to a
+// commitment the player has already left ages normally and expires. DS3 does the same thing - "whenever an input can be
+// queued, it is instead executed immediately. If input is too early and can't be queued, then it will have no effect"
+// (NimbleSouls author, quoted in Docs/WaveH/RESEARCH_frame_data.md §5.1) - the difference is the size and authoring of
+// the accept window, not whether early presses can be discarded at all.
 using System;
 using Bellwrought.Combat;
 using Bellwrought.Core;
@@ -46,6 +56,7 @@ namespace Bellwrought.Player
         private readonly long[] _holdUntil = new long[ActionSlots];
         private IInputSource _source = NullInputSource.Instance;
         private long _now;
+        private long _holdFloor = long.MinValue;
 
         public InputBuffer(PlayerBaselineDefinition baseline)
         {
@@ -65,7 +76,21 @@ namespace Bellwrought.Player
         public void ClearHolds()
         {
             for (int i = 0; i < ActionSlots; i++) _holdUntil[i] = -1;
+            _holdFloor = long.MinValue;
         }
+
+        /// <summary>
+        /// Wave H (H1): the first tick of the commitment the holds belong to. An entry observed BEFORE this tick was
+        /// pressed against a commitment the player has already left, so it ages from its own press and expires on the
+        /// ordinary buffer; only entries observed at or after it may ride a hold. Without this a press could be carried
+        /// from one attack into the next indefinitely, which is the "queue of stored intentions" the spec forbids.
+        /// </summary>
+        public void SetHoldFloor(long tick)
+        {
+            _holdFloor = tick;
+        }
+
+        public long HoldFloor => _holdFloor;
 
         public long HoldUntil(PlayerAction action)
         {
@@ -224,7 +249,7 @@ namespace Bellwrought.Player
                 // Chain rule: a hold registered by the state machine moves the origin to the tick the state first honours the action.
                 long origin = _entries[i].ObservedTick;
                 int slot = (int)_entries[i].Action;
-                if (slot >= 0 && slot < ActionSlots && _holdUntil[slot] > origin) origin = _holdUntil[slot];
+                if (slot >= 0 && slot < ActionSlots && _holdUntil[slot] > origin && origin >= _holdFloor) origin = _holdUntil[slot];
                 if (tick - origin >= _baseline.BufferTicks(_entries[i].Action)) _entries[i].Active = false;
             }
         }

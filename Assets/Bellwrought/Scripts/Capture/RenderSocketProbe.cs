@@ -33,20 +33,15 @@ namespace Bellwrought.Capture
         public const string MethodSimContact = "simContact";
         public const int MaxLinks = 4;
         /// <summary>Sweep sub-sampling step between the previous and the current socket pose (metres of endpoint travel).</summary>
-        public const float SweepStepMetres = 0.15f;
+        public const float SweepStepMetres = ContactSweep.SweepStepMetres;
         /// <summary>Any lossyScale axis below this counts as collapsed: a 0.1 mm weapon draws nothing a camera can resolve.</summary>
         public const float DegenerateScale = 1e-4f;
-
-        /// <summary>One rendered weapon link (world space) with its previous-frame pose.</summary>
-        public struct RenderedLink
-        {
-            public Capsule Now;
-            public Capsule Prev;
-            public ContactBand Band;
-            public int FromSocket;
-            public int ToSocket;
-            public bool Valid;
-        }
+        /// <summary>
+        /// How far outside an authored active window a frame still counts as "in the window" for the per-frame
+        /// window facts. One tick, matching Tools/analyze/contact_analyzer.py's WINDOW_EDGE_TOLERANCE_TICKS: the
+        /// probe measures in LateUpdate and the resolver sweeps inside the tick, so they may straddle an edge.
+        /// </summary>
+        public const int WindowEdgeToleranceTicks = 1;
 
         [SerializeField] private PresentationContext context;
         [SerializeField] private PlayerController player;
@@ -58,7 +53,8 @@ namespace Bellwrought.Capture
         private static readonly Renderer[] NoRenderers = new Renderer[0];
 
         private readonly WeaponSocketLocator _locator = new WeaponSocketLocator();
-        private readonly RenderedLink[] _links = new RenderedLink[MaxLinks];
+        private readonly ContactLink[] _links = new ContactLink[MaxLinks];
+        private readonly ContactSample[] _contacts = new ContactSample[ContactSweep.MaxContactsPerFrame];
         private readonly Vector3[] _socketNow = new Vector3[WeaponSocketLocator.SocketNames.Length];
         private readonly bool[] _socketValid = new bool[WeaponSocketLocator.SocketNames.Length];
         private readonly Plane[] _frustum = new Plane[6];
@@ -73,6 +69,7 @@ namespace Bellwrought.Capture
         private long _frames;
         private System.Action<RenderSocketProbe> _onMeasured;
         private bool _armed;
+        private CombatantId _targetId = CombatantId.None;
 
         // ---- last measurement
         public bool Detected { get; private set; }
@@ -88,6 +85,32 @@ namespace Bellwrought.Capture
         public float SubSample { get; private set; }
         /// <summary>True when the player's attack timeline was running during the measurement (contacts outside attacks are ignored).</summary>
         public bool AttackActive { get; private set; }
+
+        // ---- last measurement: the whole contact set, and WHERE IN THE ATTACK the frame sat (Wave H, H6)
+        /// <summary>Overlaps recorded this frame: one per (link x hurtbox) pair, never just the deepest one.</summary>
+        public int ContactCount { get; private set; }
+        public ContactSample Contact(int i) => _contacts[i];
+        /// <summary>Overlaps that did not fit the fixed buffer. Non-zero is a defect in the buffer size, and is reported.</summary>
+        public int ContactsDropped { get; private set; }
+        /// <summary>
+        /// Attack-relative tick of this frame (<c>tick - ActiveAttackStartTick</c>), or -1 outside an attack. For the
+        /// PLAYER this counts from the attack STATE entry, so the wind-up occupies ticks 0..windUpEnd; for a boss
+        /// BossEncounter only exposes a definition while its window is open, so 0 is the window's first tick.
+        /// </summary>
+        public int AttackLocalTick { get; private set; } = -1;
+        /// <summary>Index of the authored active window this frame is inside (edge tolerance applied), else -1.</summary>
+        public int ActiveWindowIndex { get; private set; } = -1;
+        /// <summary>True when this frame lies in [activeStart - 1, activeEnd + 1] of some authored window.</summary>
+        public bool InActiveWindow { get; private set; }
+        /// <summary>Absolute tick the credited window opened, or -1 when this frame is in no window.</summary>
+        public long ActiveWindowStartTick { get; private set; } = -1;
+        /// <summary>Absolute tick the credited window closes (exclusive), or -1.</summary>
+        public long ActiveWindowEndTick { get; private set; } = -1;
+        /// <summary>
+        /// Bit mask over <see cref="ContactBand"/> of the bands this attack can actually hurt with - the highest
+        /// BandScale it presents, the same link HitDetection.OpenWindow picks. 0 outside an attack.
+        /// </summary>
+        public int DamagingBandMask { get; private set; }
 
         // ---- last measurement: was the weapon the sockets belong to actually DRAWN? (B8)
         /// <summary>
@@ -122,7 +145,7 @@ namespace Bellwrought.Capture
         public long Frames => _frames;
         public string Method => HasSockets ? MethodRenderSocket : MethodSimContact;
 
-        public RenderedLink Link(int i) => _links[i];
+        public ContactLink Link(int i) => _links[i];
         public bool SocketValid(int i) => i >= 0 && i < _socketValid.Length && _socketValid[i];
         public Vector3 Socket(int i) => _socketNow[i];
 
@@ -182,7 +205,20 @@ namespace Bellwrought.Capture
         public AnalysisWriter.RenderContact ToRenderContact()
         {
             return new AnalysisWriter.RenderContact(HasSockets, SocketCount, Detected, Instance, AttackIdHash, Point, Band, Zone, Surface, LinkIndex, HurtboxIndex, SubSample,
-                VisibilityMeasured, RendererDrawn, RendererCount, RenderersEnabled, RenderersDrawn, RendererInGameplayFrustum);
+                VisibilityMeasured, RendererDrawn, RendererCount, RenderersEnabled, RenderersDrawn, RendererInGameplayFrustum)
+            {
+                Subject = AnalysisWriter.SubjectPlayer,
+                TargetId = _targetId,
+                Contacts = _contacts,
+                ContactCount = ContactCount,
+                ContactsDropped = ContactsDropped,
+                AttackLocalTick = AttackLocalTick,
+                ActiveWindowIndex = ActiveWindowIndex,
+                InActiveWindow = InActiveWindow,
+                ActiveWindowStartTick = ActiveWindowStartTick,
+                ActiveWindowEndTick = ActiveWindowEndTick,
+                DamagingBandMask = DamagingBandMask,
+            };
         }
 
         private void OnEnable()
@@ -210,6 +246,14 @@ namespace Bellwrought.Capture
             HurtboxIndex = -1;
             LinkIndex = -1;
             AttackActive = false;
+            ContactCount = 0;
+            ContactsDropped = 0;
+            AttackLocalTick = -1;
+            ActiveWindowIndex = -1;
+            InActiveWindow = false;
+            ActiveWindowStartTick = -1;
+            ActiveWindowEndTick = -1;
+            DamagingBandMask = 0;
             if (playerVisualRoot == null && player != null) { playerVisualRoot = player.transform; _locator.Bind(playerVisualRoot); InvalidateRenderers(); }
             _locator.Refresh();
             // Before any early return: whether the weapon was drawn is a fact about EVERY measured frame, not only about the
@@ -228,49 +272,66 @@ namespace Bellwrought.Capture
             AttackDefinition def = source != null ? source.ActiveDefinition : null;
             AttackActive = def != null;
             ICombatant target = context.Target;
-            if (!AttackActive || target == null || target.IsDead) { CarryPrev(); return; }
+            _targetId = target != null ? target.Id : CombatantId.None;
+            if (!AttackActive) { CarryPrev(); return; }
+
+            // The window facts, recorded on EVERY frame of the attack whether or not anything overlapped. Without
+            // them "first contact" means "first contact anywhere in the attack state", which for the player includes
+            // the whole wind-up: that is the entire CONTACT_LATE artefact (Docs/WaveH/AUDIT_contact_accuracy.md).
+            DescribeWindow(def, tick - source.ActiveAttackStartTick);
+            if (target == null || target.IsDead) { CarryPrev(); return; }
 
             AttackInstanceId instance = source.ParentInstance;
-            int hash = def.IdHash;
-            float best = float.MaxValue;
-            int hurtboxes = target.HurtboxCount;
-            for (int l = 0; l < _linkCount; l++)
+            int dropped;
+            ContactCount = ContactSweep.Sweep(_links, _linkCount, target, tick, alpha, _contacts, out dropped);
+            ContactsDropped = dropped;
+            int deepest = ContactSweep.Deepest(_contacts, ContactCount);
+            if (deepest >= 0)
             {
-                if (!_links[l].Valid) continue;
-                Capsule w0 = _links[l].Prev;
-                Capsule w1 = _links[l].Now;
-                float moved = CapsuleMath.MaxEndpointTravel(in w0, in w1);
-                int k = moved <= 1e-5f ? 1 : (int)Mathf.Ceil(moved / SweepStepMetres);
-                if (k < 1) k = 1;
-                for (int s = 1; s <= k; s++)
-                {
-                    float u = s / (float)k;
-                    Capsule cap = CapsuleMath.Lerp(in w0, in w1, u);
-                    for (int h = 0; h < hurtboxes; h++)
-                    {
-                        Capsule hurt; HurtZone zone; SurfaceFamily surface;
-                        target.GetHurtbox(h, tick, alpha, out hurt, out zone, out surface);
-                        if (hurt.Radius <= 0f) continue;
-                        Vector3 point, normal; float dist;
-                        bool overlap = CapsuleMath.Overlap(in cap, in hurt, out point, out normal, out dist);
-                        if (!overlap || dist >= best) continue;
-                        best = dist;
-                        Detected = true;
-                        Instance = instance;
-                        AttackIdHash = hash;
-                        Point = point;
-                        Normal = normal;
-                        Band = _links[l].Band;
-                        Zone = zone;
-                        Surface = surface;
-                        HurtboxIndex = h;
-                        LinkIndex = l;
-                        SubSample = u;
-                    }
-                    if (Detected && s == k) break;
-                }
+                // The legacy single-contact fields still report the deepest pair, for the overlay and for every
+                // reader written before the array existed. The ARRAY is the evidence.
+                ContactSample sample = _contacts[deepest];
+                Detected = true;
+                Instance = instance;
+                AttackIdHash = def.IdHash;
+                Point = sample.Point;
+                Normal = sample.Normal;
+                Band = sample.Band;
+                Zone = sample.Zone;
+                Surface = sample.Surface;
+                HurtboxIndex = sample.Hurtbox;
+                LinkIndex = sample.Link;
+                SubSample = sample.SubSample;
             }
             CarryPrev();
+        }
+
+        /// <summary>
+        /// Fills the per-frame window facts from the authored windows of <paramref name="def"/>. The credited window
+        /// is the one this frame lies in with <see cref="WindowEdgeToleranceTicks"/> applied; when the frame is in
+        /// none (wind-up, the gap between two windows, recovery) the index is -1 and the writer says so.
+        /// </summary>
+        private void DescribeWindow(AttackDefinition def, long localTickLong)
+        {
+            int local = localTickLong > int.MaxValue ? int.MaxValue : (localTickLong < int.MinValue ? int.MinValue : (int)localTickLong);
+            AttackLocalTick = local;
+            DamagingBandMask = ContactSweep.DamagingBandMask(def);
+            ActiveWindowIndex = -1;
+            InActiveWindow = false;
+            ActiveWindowStartTick = -1;
+            ActiveWindowEndTick = -1;
+            long attackStart = _measuredTick - local;
+            for (int w = 0; w < def.ActiveWindowCount; w++)
+            {
+                int start = def.ActiveStartTick(w);
+                int end = def.ActiveEndTick(w);
+                if (local < start - WindowEdgeToleranceTicks || local > end + WindowEdgeToleranceTicks) continue;
+                ActiveWindowIndex = w;
+                InActiveWindow = true;
+                ActiveWindowStartTick = attackStart + start;
+                ActiveWindowEndTick = attackStart + end;
+                return;
+            }
         }
 
         private void CarryPrev()
@@ -424,7 +485,7 @@ namespace Bellwrought.Capture
                     int from = WeaponSocketLocator.IndexOf(link.fromSocket);
                     int to = WeaponSocketLocator.IndexOf(link.toSocket);
                     bool valid = from >= 0 && to >= 0 && _socketValid[from] && _socketValid[to];
-                    RenderedLink r = _links[_linkCount];
+                    ContactLink r = _links[_linkCount];
                     r.Band = link.band;
                     r.FromSocket = from;
                     r.ToSocket = to;
@@ -439,7 +500,7 @@ namespace Bellwrought.Capture
             for (int i = 0; i + 1 < WeaponSocketLocator.SocketNames.Length && _linkCount < MaxLinks; i++)
             {
                 if (!_socketValid[i] || !_socketValid[i + 1]) continue;
-                RenderedLink r = _links[_linkCount];
+                ContactLink r = _links[_linkCount];
                 r.Band = i == 2 ? ContactBand.Blade : ContactBand.Shaft;
                 r.FromSocket = i;
                 r.ToSocket = i + 1;

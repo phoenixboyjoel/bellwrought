@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.6
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.46
+  - start: 0.45
     end: 0.6
-    allowed: 35
+    allowed: 48
+  - start: 0.5167
+    end: 0.6
+    allowed: 1
+  - start: 0.5333
+    end: 0.6
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0.37
@@ -451,4 +457,9 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: hooking lateral cut
+  notes: 'hooking lateral cut. Wave H, H1 cancel ladder: hitbox closes at tick 22;
+    offence +5, roll +9, guard +10, move +14 = 0.38/0.64/0.75 of the recovery span,
+    DS3 halberd (Lucerne, Reg 1.06.1): 0.38/0.64, guard interpolated. Roll cancel
+    was tick 28 (+6), now tick 31 (+9). The offence rung is the combo window on this
+    row, so Light/Heavy are NOT in the cancel list (a cancel-accepted Light would
+    restart the chain at stage 1).'

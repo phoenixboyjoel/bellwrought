@@ -12,6 +12,15 @@ namespace Bellwrought.Presentation
         [SerializeField] private PresentationContext context;
         [SerializeField] private VfxPoolService pools;
 
+        [Header("Heavy-contact gate (Wave H; see OnLanded)")]
+        [Tooltip("Applied Break damage at which a contact stops being a tap. Morrowfang: BreakRecoveryPerSecond = 30 (§16.4).")]
+        [SerializeField] private float joltBreakDamage = VictimReaction.JoltBreakDamage;
+        [Tooltip("Applied Break damage at which the cue reaches its authored ceiling. Morrowfang: 30/s x 3.2 s = 96 (§16.4).")]
+        [SerializeField] private float staggerBreakDamage = VictimReaction.StaggerBreakDamage;
+
+        /// <summary>Heavy contacts spawned since OnEnable — the count the lab measured at 1-in-11 before Wave H.</summary>
+        public int HeavyContacts { get; private set; }
+
         private IDisposable[] _subs;
         private CombatantId _playerId;
         private CombatantId _targetId;
@@ -26,6 +35,7 @@ namespace Bellwrought.Presentation
 
         private void OnEnable()
         {
+            HeavyContacts = 0;
             if (context == null || context.Events == null || pools == null) return;
             _playerId = context.PlayerId;
             _targetId = context.TargetId;
@@ -82,12 +92,29 @@ namespace Bellwrought.Presentation
             pools.Spawn(VfxKind.ContactLight, e.Point, e.Normal, intensity, e.Tick);
         }
 
+        /// <summary>
+        /// WAVE H (lane H2, SOULSLIKE_SPEC §5.4). The shipped gate was `Severity >= Heavy || reaction is
+        /// HeavyStagger/Knockdown`. A boss reaction is ALWAYS ReactionKind.None — BossHealth is hyperarmoured against
+        /// every interrupt class — so the second half of that test was dead on every boss hit and the whole gate
+        /// collapsed to `InterruptClass == Heavy`, which none of the three weapons' uncharged heavies reach. Measured
+        /// in the lab: 11 hits, 1 ContactHeavy. `maul.heavy` (70 damage / 96 Break) threw the same ten sparks as a
+        /// 15-Break glaive jab.
+        ///
+        /// It now gates on the same applied-Break ladder every other victim channel uses, and the cue's intensity
+        /// varies continuously inside it. NO NEW PARTICLE SYSTEM AND NO RAISED EMITTER COUNT (SOULSLIKE_SPEC §11,
+        /// D-016): VfxCue.Play scales the prefab's AUTHORED burst by Lerp(0.6, 1, intensity), so the ceiling is the
+        /// 18 particles the ContactHeavy prefab already authors and the floor is 60% of it.
+        /// </summary>
         private void OnLanded(HitLanded e)
         {
-            if (e.Severity >= InterruptClass.Heavy || e.Reaction == ReactionKind.HeavyStagger || e.Reaction == ReactionKind.Knockdown)
-            {
-                pools.Spawn(VfxKind.ContactHeavy, e.Point, e.Normal, 1f, e.Tick);
-            }
+            VictimReactionTier tier = VictimReaction.TierFor(e.BreakDamage, e.HealthDamage, e.Severity,
+                joltBreakDamage, staggerBreakDamage);
+            // The gate is a SUPERSET of the shipped one: the InterruptClass and reaction clauses are kept so nothing
+            // that used to spawn a heavy contact stops doing so, on any target.
+            if (!VictimReaction.WantsHeavyContact(tier, e.Severity, e.Reaction)) return;
+            float intensity = VictimReaction.HeavyContactIntensity(e.BreakDamage, joltBreakDamage, staggerBreakDamage);
+            HeavyContacts++;
+            pools.Spawn(VfxKind.ContactHeavy, e.Point, e.Normal, intensity, e.Tick);
         }
 
         private void OnGuarded(Guarded e)
@@ -200,6 +227,14 @@ namespace Bellwrought.Presentation
         {
             context = ctx;
             pools = service;
+            HeavyContacts = 0;
+        }
+
+        /// <summary>Generator seam: a warden with its own poise numbers gates its contact cue on its own ladder.</summary>
+        public void SetHeavyContactLadder(float joltBreak, float staggerBreak)
+        {
+            if (joltBreak > 0f) joltBreakDamage = joltBreak;
+            if (staggerBreak > 0f) staggerBreakDamage = staggerBreak;
         }
     }
 }

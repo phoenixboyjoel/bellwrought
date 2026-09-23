@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.62
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.4
+  - start: 0.3833
     end: 0.62
-    allowed: 3
+    allowed: 60
+  - start: 0.4833
+    end: 0.62
+    allowed: 1
+  - start: 0.5167
+    end: 0.62
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -460,5 +466,8 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: pulls humanoid targets <= 0.4 m toward the player during eligible recovery
-    (authored knockback toward attacker); pronounced miss recovery
+  notes: 'pulls humanoid targets <= 0.4 m toward the player during eligible recovery
+    (authored knockback toward attacker); pronounced miss recovery. Wave H, H1 cancel
+    ladder: hitbox closes at tick 14; offence +9, roll +15, guard +17, move +23 =
+    0.38/0.64/0.75 of the recovery span, DS3 halberd (Lucerne, Reg 1.06.1): 0.38/0.64,
+    guard interpolated. Roll cancel was tick 24 (+10), now tick 29 (+15).'

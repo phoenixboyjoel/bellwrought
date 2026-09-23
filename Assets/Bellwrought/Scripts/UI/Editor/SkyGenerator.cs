@@ -106,7 +106,26 @@ namespace Bellwrought.Presentation.Editor
         private static readonly Color CourtyardZenith = new Color(0.050f, 0.054f, 0.072f, 1f);
         private static readonly Color CourtyardHorizon = new Color(0.290f, 0.216f, 0.106f, 1f);
         private static readonly Color CourtyardBelow = new Color(0.030f, 0.026f, 0.022f, 1f);
-        private static readonly Color CourtyardGlow = new Color(0.460f, 0.285f, 0.086f, 1f);
+
+        // WAVE H (H5). The Courtyard glow was (0.460, 0.285, 0.086) at _Exposure 1 — byte (117, 73, 22), saturation
+        // 0.81, linear peak 0.086. It was the brightest thing in the sky and the sky was still DARKER THAN THE GROUND
+        // in every one of the 22 stills H-A2 measured. The measured frame had 0 % of pixels above byte 192 and 95 %
+        // below byte 94: not dark, NARROW. A frame with no highlight has nothing for its darks to be dark against.
+        //
+        // The fix is not a grade. Grading cannot invent a value that was never written, and the arena's brightest
+        // authored albedo (the wax band, linear 0.475) cannot exceed 1.0 under any light rig — RESEARCH_atmosphere §2.2
+        // and AUDIT_atmosphere §1.4 say the same thing from opposite ends. The one element in this room that is ALLOWED
+        // to be brighter than white is the sky at the key light's own bearing: DS3 blooms "the sky through a window"
+        // and nothing else [CAPTURE]. So the glow becomes a low sun behind haze that is genuinely hot, and it stays
+        // exactly as wide as it was narrow — see _GlowTightness / _GlowHeight below.
+        //
+        // It is also LESS saturated than what it replaces, which is the point rather than a side effect. The measured
+        // Dark Souls palette is a saturation HUMP: 15 % in the darks, 37 % in the midtones, 9 % in the highlight
+        // (RESEARCH §2.1). Our frame is 96-99 % one orange hue at mean S 0.36 — the midtone is already on target and
+        // the highlight does not exist. (1.00, 0.86, 0.62) has S = 0.38 authored and reads S ≈ 0.24 after the tone
+        // curve: the brightest thing in the room becomes the least saturated thing in it, which is the shape of the
+        // reference palette and the opposite of what an ACES shoulder would do.
+        private static readonly Color CourtyardGlow = new Color(1.00f, 0.86f, 0.62f, 1f);
 
         // The cloister is the quieter room, but "quieter" was first authored five times dimmer than the Courtyard and
         // that is not quiet, it is unlit: the priory band measured byte 11 against a byte-45 sky and barely read at
@@ -127,6 +146,73 @@ namespace Bellwrought.Presentation.Editor
         // slabs photograph around byte 108, the cloister's at 124), so the room still reads in front of them.
         private static readonly Color CourtyardSilhouette = new Color(0.095f, 0.084f, 0.076f, 1f);
         private static readonly Color CloisterSilhouette = new Color(0.085f, 0.078f, 0.074f, 1f);
+
+        // ---- WAVE H (H5): the sky's own exposure, and the fog. See H5_DREAD.md for every number's derivation.
+        //
+        // _Exposure multiplies the WHOLE sky (gradient + glow) in linear, after Unity's gamma→linear conversion of the
+        // authored colours. 1.35 is chosen for one reason: it carries the glow above 1.0 so the Neutral tone curve and
+        // the bloom threshold have something to act on, and it lifts the horizon band from byte 74 to byte ~86 so the
+        // sky stops being darker than the ground (H-A2 measured the ground 8-16 % BRIGHTER than the sky in every
+        // frame — an inversion of the reference, where atmospheric perspective always makes distance the light part).
+        // It is not a brightness cheat: ambient is AmbientMode.Flat and authored, so raising the sky changes no
+        // surface's irradiance by one photon. The sky is a picture, exactly as this file already argued at §Ambient.
+        /// <summary>Linear multiplier on the whole Courtyard sky. Carries the horizon glow above 1.0 for the tone curve and bloom.</summary>
+        public const float CourtyardSkyExposure = 1.35f;
+        /// <summary>The cloister stays as authored: it is the quiet room and nothing in Wave H measured it.</summary>
+        public const float CloisterSkyExposure = 1f;
+
+        // ---- Fog. m_Fog has been 0 in EVERY scene in this project since it was created, sitting on Unity's untouched
+        // 50 % grey (AUDIT_atmosphere §1.6), and THIS FILE is what kept it that way: ApplySky wrote
+        // `RenderSettings.fog = false` unconditionally at every regenerate.
+        //
+        // Why it matters more than anything else on the list: the highest-contrast edge in the arena frame is the
+        // 88 m backdrop skyline, which renders at a fixed byte 22 against a byte-74 horizon — 5.3 : 1, where nothing
+        // in the playable space exceeds 2 : 1. The frame's contrast budget is being spent at the very back, on
+        // scenery. Exp² fog spends it on depth instead: it barely touches the fighting plane and almost completely
+        // dissolves the skyline.
+        //
+        // Exp² blend = 1 - exp(-(d·density)²). At density 0.018, measured against this arena's real distances:
+        //     12.5 m (arena rim from centre)      4.9 %   — the fight is untouched
+        //     25.0 m (wall to opposite wall)     18.3 %   — the far side recedes
+        //     50.0 m (shadow distance)           55.5 %
+        //     88-93 m (the bell-city ring)       92-93 %  — the skyline becomes haze, not a silhouette
+        // RESEARCH §1.3 recommends 0.012 for a ~70 m arena and 0.020 for a claustrophobic one; this room is 25 m with
+        // its distance at 88 m, so it wants the tight end. CAVEAT CARRIED FORWARD: the research's own DS3 figure
+        // (`Fog-Dist = 22.8`) HAS NO STATED UNIT, so it calibrated nothing here. 0.018 is derived from OUR distances.
+        /// <summary>Exp² density for the Courtyard: 0.5 % at melee range, ~5 % at the arena rim, ~92 % at the 88 m bell-city ring.</summary>
+        public const float CourtyardFogDensity = 0.018f;
+        /// <summary>
+        /// The cloister's distance ring is at 34 m rather than 88, so the same treatment wants a lower density:
+        /// 2.5 % at 10 m, 9 % at 20 m, 26 % on the priory band. NOT MEASURED — no Wave H lane rendered the hub, and
+        /// the 22 stills under Logs\offline predate every Wave E/F/G change. It is here so the two rooms do not
+        /// disagree about whether air exists, and it is deliberately the gentler of the two.
+        /// </summary>
+        public const float CloisterFogDensity = 0.016f;
+
+        // Fog colour rule (RESEARCH §4.3, and it is the rule people get backwards): the fog must be LIGHTER than the
+        // scene average and warmer than the shadows. DS3's shipped fog is (205, 183, 172) — a LIGHT warm grey that
+        // lifts distance. Fog darker than the scene reads as smoke or as a bug, not as depth.
+        //
+        // These are not DS3's bytes, because our sky is not DS3's sky. The rule that transfers is the RELATIONSHIP:
+        // fog ≈ the sky's horizon band, one step lighter and one step less saturated (RESEARCH §1.3).
+        //
+        // And there is a second rule it must not break, which is THIS FILE'S OWN: "a backdrop mass is a SILHOUETTE …
+        // it must stay darker than every wall in the room so the room reads in front of it." A fog light enough to
+        // match DS3's (205, 183, 172) would lift the 88 m skyline to luma byte 102 against a wall that fogs to 95 —
+        // inverting the depth order this generator was written to protect. So the colour is solved against both
+        // rules at once, per channel, through the Neutral tone curve:
+        //
+        //     sky horizon band, at _Exposure 1.35  bytes (88, 66, 34)  luma 70  S 0.61
+        //     fog                                  bytes (92, 82, 70)  luma 84  S 0.23   <- one step lighter, far less saturated
+        //     88 m skyline, 92 % fogged            luma 83   (was 22)
+        //     arena wall at 25 m, 18 % fogged      luma 92   (was 93)
+        //
+        // The skyline's contrast against the sky falls from 5.3:1 to 1.30:1 — it dissolves, which is the entire point
+        // — while staying 9 bytes under the wall, so the room still reads in front of the distance.
+        /// <summary>Courtyard fog: the horizon band one step lighter and far less saturated. Luma ≈ byte 84.</summary>
+        private static readonly Color CourtyardFog = new Color(0.360f, 0.322f, 0.276f, 1f);
+        /// <summary>Cloister fog: the same relationship against the cloister's own (cooler, dimmer) horizon.</summary>
+        private static readonly Color CloisterFog = new Color(0.345f, 0.315f, 0.282f, 1f);
 
         /// <summary>
         /// Authors (or refreshes) the room's skybox material and installs it on <see cref="RenderSettings"/>.
@@ -176,19 +262,43 @@ namespace Bellwrought.Presentation.Editor
             m.SetFloat("_HorizonFalloff", courtyard ? 1.30f : 1.70f);
             m.SetFloat("_GroundFalloff", 2.2f);
             m.SetFloat("_GlowAzimuth", Mathf.Repeat(glowAzimuthDegrees, 360f));
-            m.SetFloat("_GlowTightness", courtyard ? 4.5f : 6.0f);
-            m.SetFloat("_GlowHeight", courtyard ? 0.24f : 0.18f);
-            m.SetFloat("_Exposure", 1f);
+            // Tighter and lower than before (was 4.5 / 0.24) precisely BECAUSE the glow got hot. alignment^7 falls to
+            // half by 25 deg off the bearing and to a quarter by 35 deg, and _GlowHeight 0.17 halves the band by about
+            // 10 deg of elevation. The bright core is therefore a small patch near the horizon on the sun's bearing —
+            // a highlight, not a sunset. RESEARCH §11 forbids "a visible sun disc in a clear blue sky"; this shader
+            // draws no disc by construction and the band is warm haze, which is what the reference actually has.
+            m.SetFloat("_GlowTightness", courtyard ? 7.0f : 6.0f);
+            m.SetFloat("_GlowHeight", courtyard ? 0.17f : 0.18f);
+            m.SetFloat("_Exposure", courtyard ? CourtyardSkyExposure : CloisterSkyExposure);
             EditorUtility.SetDirty(m);
 
             RenderSettings.skybox = m;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = ambient;
-            RenderSettings.fog = false;
+            ApplyFog(room);
             ctx.Add(courtyard ? CourtyardSkyPath : CloisterSkyPath,
                 (created ? "authored" : "refreshed") + " the " + room + " sky (gradient skybox, glow bearing " +
-                Mathf.Round(glowAzimuthDegrees) + " deg); flat ambient " + ambient);
+                Mathf.Round(glowAzimuthDegrees) + " deg, exposure " + (courtyard ? CourtyardSkyExposure : CloisterSkyExposure) +
+                "); flat ambient " + ambient + "; fog Exp2 density " + (courtyard ? CourtyardFogDensity : CloisterFogDensity) +
+                " colour " + (courtyard ? CourtyardFog : CloisterFog));
             return m;
+        }
+
+        /// <summary>
+        /// Turns the room's distance fog on, with an authored colour, mode and density. Replaces the unconditional
+        /// <c>RenderSettings.fog = false</c> this method carried from Wave E until Wave H.
+        /// <para>
+        /// The serialized colour, mode and density in every committed scene are Unity's untouched defaults — 50 % grey,
+        /// Exp², 0.01 — which is to say nothing in this repository had ever chosen them. They are chosen here.
+        /// </para>
+        /// </summary>
+        public static void ApplyFog(SkyRoom room)
+        {
+            bool courtyard = room == SkyRoom.Courtyard;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = courtyard ? CourtyardFog : CloisterFog;
+            RenderSettings.fogDensity = courtyard ? CourtyardFogDensity : CloisterFogDensity;
         }
 
         /// <summary>

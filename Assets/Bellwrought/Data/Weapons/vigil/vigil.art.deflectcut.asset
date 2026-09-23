@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.85
   recoveryEndMax: 0
   cancelWindows:
+  - start: 0.35
+    end: 0.85
+    allowed: 60
   - start: 0.55
     end: 0.85
-    allowed: 3
+    allowed: 1
+  - start: 0.6667
+    end: 0.85
+    allowed: 2
   hyperarmorWindows:
   - start: 0
     end: 0.3
@@ -433,4 +439,7 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: hit-stop strong but capped (0.14)
+  notes: 'hit-stop strong but capped (0.14). Wave H, H1 cancel ladder: hitbox closes
+    at tick 18; offence +3, roll +15, guard +22, move +33 = 0.10/0.44/0.67 of the
+    recovery span, DS3 straight sword (Longsword, Reg 1.06.1): 0.08/0.44/0.67. Roll
+    cancel was tick 33 (+15), now tick 33 (+15).'

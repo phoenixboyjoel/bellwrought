@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 1.14
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.8
+  - start: 0.8667
     end: 1.14
-    allowed: 35
+    allowed: 60
+  - start: 1
+    end: 1.14
+    allowed: 1
+  - start: 1.05
+    end: 1.14
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -532,4 +538,7 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: overhead slam; physical debris only, no shockwave
+  notes: 'overhead slam; physical debris only, no shockwave. Wave H, H1 cancel ladder:
+    hitbox closes at tick 36; offence +16, roll +24, guard +27, move +32 = 0.50/0.75/0.83
+    of the recovery span, DS3 ultra greatsword (Zweihander, Reg 1.08): 0.50/0.75/0.83.
+    Roll cancel was tick 48 (+12), now tick 60 (+24).'

@@ -17,6 +17,7 @@ namespace Bellwrought.Capture
             "player-vigil-full-kit", "player-maul-full-kit", "player-glaive-full-kit",
             "player-lab-soak-10min",
             "morrowfang-phase1-all-attacks", "morrowfang-phase2-all-attacks",
+            "morrowfang-contact-vigil", "morrowfang-contact-maul", "morrowfang-contact-glaive",
             "avel-combo-branches", "avel-input-reading-audit",
             "behemoth-edge-charge", "behemoth-crown-break",
             "pair-token-stress", "pair-orra-survivor", "pair-pell-survivor",
@@ -110,6 +111,9 @@ namespace Bellwrought.Capture
                 case "player-lab-soak-10min": return PlayerLabSoak(name, "vigil_blade", 36000, 4u);
                 case "morrowfang-phase1-all-attacks": return Boss(name, "Bosses/Morrowfang", "morrowfang", 1, 1234u, 3600, true);
                 case "morrowfang-phase2-all-attacks": return Boss(name, "Bosses/Morrowfang", "morrowfang", 2, 1234u, 3600, true);
+                case "morrowfang-contact-vigil": return MorrowfangContact(name, "vigil_blade", 101u);
+                case "morrowfang-contact-maul": return MorrowfangContact(name, "grave_maul", 102u);
+                case "morrowfang-contact-glaive": return MorrowfangContact(name, "thorn_glaive", 103u);
                 case "avel-combo-branches": return Boss(name, "Bosses/DameAvel", "avel", 1, 7u, 3600, false);
                 case "avel-input-reading-audit": return Boss(name, "Bosses/DameAvel", "avel", 1, 0u, 3600, false);
                 case "behemoth-edge-charge": return Boss(name, "Bosses/RootCrownedBehemoth", "behemoth", 1, 7u, 1800, false);
@@ -180,6 +184,41 @@ namespace Bellwrought.Capture
             d.durationTicks = ticks;
             d.capture.cameras = AllCameras; // named scenarios carry the five review cameras (E26); the perf kind never dumps frames
             d.capture.contactAnalysis = true; // every named scenario carries the analysis document (E26); the perf wrapper simply does not run the analyzer
+            return d;
+        }
+
+        /// <summary>
+        /// WAVE H (H6). THE CAPTURE 16.10 NEEDS AND THE PROJECT HAS NEVER TAKEN.
+        ///
+        /// <see cref="Boss"/> hard-codes input.file = "idle", so every Morrowfang capture in this project's history is
+        /// the player standing still. That is why the 2026-09-21 boss run recorded ten hits and zero player-side
+        /// visible contacts, and why its CONTACT_LATE count was boss-to-player hits no probe could measure. It is not
+        /// evidence of a defect and must never be read as one.
+        ///
+        /// These three are the same arena, the same phase and the same boss, with the player actually attacking
+        /// (input.file "bosskit"), one per weapon — MASTER_PROMPT 16.10: "The Golden Boss must be captured live with
+        /// all three weapons." The boss is NOT ai-frozen and the player is NOT invulnerable: a contact gate scored
+        /// against a frozen target measures a mannequin.
+        ///
+        /// NoBranchSwitch is deliberately NOT among the invariants. A player who interrupts the boss makes it switch
+        /// branches, which is the machine behaving correctly; flagging it here would bury the contact findings under
+        /// noise from a rule written for a capture in which nobody hit anything.
+        /// </summary>
+        private static ScenarioDefinition MorrowfangContact(string name, string weapon, uint seed)
+        {
+            ScenarioDefinition d = new ScenarioDefinition();
+            d.name = name;
+            d.seed = seed;
+            d.scene = "Bosses/Morrowfang";
+            d.player.weapon = weapon;
+            d.boss.id = "morrowfang";
+            d.boss.phase = 1;
+            d.input.kind = "script";
+            d.input.file = "bosskit";
+            d.invariants = CommonInvariants;
+            d.durationTicks = ScriptedInputSource.BossKitDurationTicks;
+            d.capture.cameras = AllCameras;
+            d.capture.contactAnalysis = true;
             return d;
         }
 

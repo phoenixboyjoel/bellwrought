@@ -30,6 +30,9 @@ namespace Bellwrought.Bosses
         public StepConditionKind condition = StepConditionKind.Always;
         public float conditionMin = 0f;
         public float conditionMax = 0f;
+        [Tooltip("Wave H / H4, H-R3 R6: half-width of the cone a MIDDLE link gates on. DS3's reference goals use 90 for "
+            + "ComboRepeat and 180 (i.e. nothing) for ComboFinal, so a string stops on its own when the player leaves the front.")]
+        public float conditionAngleHalfWidthDegrees = 90f;
         [Tooltip("Hostile projectiles this step spawns (reserved from ProjectileBudget at selection).")]
         public int projectileCount = 0;
 
@@ -39,6 +42,27 @@ namespace Bellwrought.Bosses
         public string cueId = "";
         public AccessibilityTag accessibilityTag = AccessibilityTag.None;
         public CueSeverity cueSeverity = CueSeverity.Medium;
+
+        // ---- WAVE H / H4 (for H3) — THE BOSS'S VOICE, AND WHY IT NEEDED A SECOND FIELD.
+        //
+        // `cueId` above is the ACCESSIBILITY cue: it is what TelegraphStarted carries, and A4 §9 REQUIRES six of
+        // Morrowfang's branches to set it to the shared `floorcue.broken_ring` so an undeflectable attack always
+        // announces itself on the channel a player relying on §11.6's pairing is watching. That requirement is correct
+        // and nothing here weakens it.
+        //
+        // The consequence nobody had traced: because those six branches must spend their one cue field on the shared
+        // pulse, six of eleven Morrowfang attacks could not say anything in the boss's own voice at all. H3 authored
+        // and bound all eleven telegraph sounds and only five could be heard. The step's own authored AudioCueId was
+        // written onto the Combat catalog row, where `AttackDefinition.AudioCue(i)` has exactly ONE consumer in the
+        // project - AttackValidator, which checks that it exists. Eleven authored sounds wired to a validator and to
+        // nothing else: the same class of defect as the unreachable hurt animation and the dead phase-two light.
+        //
+        // So the voice is its own field and the two channels are ADDITIVE rather than either/or. A player hears the
+        // pulse AND the hound; a player relying on captions gets both lines; and a MID-BRANCH step can speak, which is
+        // the part TelegraphStarted structurally cannot do (it fires once, at branch freeze).
+        [Tooltip("The boss's own telegraph sound for THIS step, published as BossAudioCue at this step's tell start. "
+            + "Additive to cueId, never a replacement for it: cueId is the accessibility channel A4 §9 governs.")]
+        public string voiceCueId = "";
 
         public bool OverridesCue => !string.IsNullOrEmpty(cueId);
         /// <summary>An undeflectable melee step: the thing A4 §9's shared cue pair exists to announce. Projectile steps read as projectiles instead.</summary>
@@ -83,6 +107,22 @@ namespace Bellwrought.Bosses
         [Tooltip("Projectile steps draw from the Veyr peak budget (160) instead of the normal cap (90).")]
         public bool usesPeakBudget = false;
 
+        [Header("The rest beat (Wave H / H4; H-R3 R18/R19)")]
+        [Tooltip("0-100. After THIS branch ends, one independent dice roll decides whether a spacing beat plays. "
+            + "Gyoubu Oniwa sets it to 100 on every attack act and 0 on every repositioning act (H-R3 R18, [DATA]); "
+            + "what the rest COSTS is then decided by the weighted menu in BossBalance, not by this number.")]
+        [Range(0, 100)] public int restOdds = 100;
+
+        [Header("The tell (Wave H / H4)")]
+        [Tooltip("The boss closes at its own authored move speed while this branch's first tell runs, stopping at "
+            + "tellStrideStopMetres. It is NOT a speed change - BaseMoveSpeed is spec-pinned and untouched - it is the "
+            + "boss being allowed to use it during a wind-up it previously spent standing perfectly still. Off for "
+            + "attacks whose authored tell IS a plant or a coil (the tolls, the arcs, the pounces).")]
+        public bool tellStride = false;
+        [Tooltip("The stride never closes past this separation. Authored as the branch's own distanceMin when that is "
+            + "positive, else the boss's body radius, so no new number enters the fight.")]
+        public float tellStrideStopMetres = 0f;
+
         [Header("Cues (spec §15.3; A4 §9 undeflectable pair)")]
         public string cueId = "";
         public AccessibilityTag accessibilityTag = AccessibilityTag.None;
@@ -119,6 +159,8 @@ namespace Bellwrought.Bosses
             if (distanceMin < 0f || distanceMax <= distanceMin) problems.Add(n + ": distance band invalid [" + distanceMin + "," + distanceMax + "]");
             if (angleHalfWidthDegrees <= 0f || angleHalfWidthDegrees > 180f) problems.Add(n + ": angleHalfWidthDegrees must be in (0,180]");
             if (cooldownSeconds < 0f) problems.Add(n + ": cooldownSeconds < 0");
+            if (restOdds < 0 || restOdds > 100) problems.Add(n + ": restOdds must be in [0,100] (H-R3 R18 is a percentage)");
+            if (tellStride && tellStrideStopMetres < 0f) problems.Add(n + ": tellStrideStopMetres < 0");
             if (baseWeight < 0f) problems.Add(n + ": baseWeight < 0");
             if ((tags & BranchTag.Culmination) != 0 && baseWeight != 0f) problems.Add(n + ": culmination branches are forced, baseWeight must be 0");
             if (healPunishOnly && (tags & BranchTag.HealPunish) == 0) problems.Add(n + ": healPunishOnly requires the HealPunish tag");
@@ -138,8 +180,35 @@ namespace Bellwrought.Bosses
                     if (i == 0 && s.gapBeforeSeconds != 0f) problems.Add(sn + ": first step gapBefore must be 0");
                     if (s.gapBeforeSeconds < 0f) problems.Add(sn + ": gapBeforeSeconds < 0");
                     if (s.projectileCount < 0) problems.Add(sn + ": projectileCount < 0");
-                    if (s.condition == StepConditionKind.PlayerInDistanceBand && s.conditionMax <= s.conditionMin) problems.Add(sn + ": condition band invalid");
+                    // A voice id is optional (not every boss has a voice yet) but a MALFORMED one is a sound that will
+                    // never be found in the library and will fail silently, which is the failure mode this whole change
+                    // exists to remove.
+                    if (!string.IsNullOrEmpty(s.voiceCueId) && !IdRules.IsValidId(s.voiceCueId))
+                        problems.Add(sn + ": voiceCueId '" + s.voiceCueId + "' is not a valid cue id, so it would resolve to nothing and fail silently");
+                    if (!string.IsNullOrEmpty(s.voiceCueId) && s.voiceCueId == BrokenRingFloorCue)
+                        problems.Add(sn + ": voiceCueId is the shared undeflectable pulse. The voice is the boss's OWN sound and is additive to that cue, not a second copy of it");
+                    if ((s.condition == StepConditionKind.PlayerInDistanceBand || s.condition == StepConditionKind.PlayerInBandAndCone)
+                        && s.conditionMax <= s.conditionMin) problems.Add(sn + ": condition band invalid");
+                    if ((s.condition == StepConditionKind.PlayerInCone || s.condition == StepConditionKind.PlayerInBandAndCone)
+                        && (s.conditionAngleHalfWidthDegrees <= 0f || s.conditionAngleHalfWidthDegrees >= 180f))
+                        problems.Add(sn + ": a cone condition needs a half-width in (0,180); 180 IS the unconditional case and must be authored as StepConditionKind.Always");
                     if (s.condition != StepConditionKind.Always && i == 0) problems.Add(sn + ": the first step cannot be conditional (the branch is selected as a whole)");
+                    // WAVE H / H4 - THE STRING GRAMMAR, ENFORCED IN DATA (H-R3 R5/R6).
+                    // `opener -> N x repeat -> final`: middle links gate on distance AND a cone, the finisher gates on
+                    // neither, and that is the whole mechanism by which a DS3 string self-terminates when the player
+                    // leaves while still always ending on a silhouette the player can learn. A branch of three or more
+                    // steps that leaves its middles unconditional is a string the player cannot escape by moving,
+                    // which is "survive the animation" rather than a dance (R7). A TWO-step branch has no middle link,
+                    // so this rule is silent about it on purpose: opener + finisher is a complete string in the same
+                    // grammar, and gating its second step would delete the finisher.
+                    if (steps.Length >= 3 && i > 0 && i < steps.Length - 1
+                        && s.condition != StepConditionKind.PlayerInCone && s.condition != StepConditionKind.PlayerInBandAndCone)
+                        problems.Add(sn + ": a MIDDLE link of a " + steps.Length + "-step string must gate on a cone (H-R3 R6: ComboRepeat successAngle 90). "
+                            + "Only the opener and the finisher come out unconditionally.");
+                    if (i == steps.Length - 1 && i > 0
+                        && (s.condition == StepConditionKind.PlayerInCone || s.condition == StepConditionKind.PlayerInBandAndCone))
+                        problems.Add(sn + ": the FINISHER must not gate on a cone (H-R3 R6: ComboFinal successAngle 180). "
+                            + "It is the swing that always comes out, and it is how the player learns the string is ending.");
                     if (s.IsUndeflectableMelee) anyUndeflectable = true;
 
                     // A4 §9's shared pair announces a step, not a branch, and the branch's own cue announces STEP 0 (it is
@@ -196,9 +265,13 @@ namespace Bellwrought.Bosses
         public StepConditionKind Condition;
         public float ConditionMin;
         public float ConditionMax;
+        /// <summary>Half-width of the middle-link cone (H-R3 R6). Meaningless unless <see cref="Condition"/> names a cone.</summary>
+        public float ConditionAngleHalfWidthDegrees;
         public int ProjectileCount;
         /// <summary>Effective cue for THIS step's tell (the step's own when it authors one, else the branch's), resolved at load.</summary>
         public string CueId = "";
+        /// <summary>The boss's own telegraph sound for this step (Wave H / H4). Empty for a boss with no voice authored.</summary>
+        public string VoiceCueId = "";
         public AccessibilityTag AccessibilityTag;
         public CueSeverity CueSeverity;
 
@@ -227,6 +300,11 @@ namespace Bellwrought.Bosses
         public bool RequiresCommitToken;
         public bool RequiresLineOfSight;
         public bool HealPunishOnly;
+        /// <summary>0-100 chance of a spacing beat after this branch ends (H-R3 R18).</summary>
+        public int RestOdds = 100;
+        /// <summary>The boss closes at its own move speed while this branch's first tell runs (Wave H / H4).</summary>
+        public bool TellStride;
+        public float TellStrideStopMetres;
         public float RequiredRunwayForward;
         public bool UsesPeakBudget;
         public string CueId = "";
@@ -257,6 +335,7 @@ namespace Bellwrought.Bosses
                 DistanceMin = distMin, DistanceMax = distMax, AngleHalfWidthDegrees = 180f,
                 CooldownTicks = Sim.TicksFromSeconds(cooldownSeconds), BaseWeight = baseWeight, NoConsecutive = noConsecutive,
                 RequiresCommitToken = true, RequiresLineOfSight = true,
+                RestOdds = 100,
                 AccessibilityTag = AccessibilityTag.None, CueSeverity = CueSeverity.Medium,
             };
             b.GroupHash = StableHash.Of(b.Group);
@@ -293,6 +372,9 @@ namespace Bellwrought.Bosses
                 RequiresCommitToken = d.requiresCommitToken,
                 RequiresLineOfSight = d.requiresLineOfSight,
                 HealPunishOnly = d.healPunishOnly,
+                RestOdds = d.restOdds,
+                TellStride = d.tellStride,
+                TellStrideStopMetres = d.tellStrideStopMetres,
                 RequiredRunwayForward = d.requiredRunwayForward,
                 UsesPeakBudget = d.usesPeakBudget,
                 CueId = d.cueId ?? "",
@@ -322,8 +404,10 @@ namespace Bellwrought.Bosses
                     Condition = s.condition,
                     ConditionMin = s.conditionMin,
                     ConditionMax = s.conditionMax,
+                    ConditionAngleHalfWidthDegrees = s.conditionAngleHalfWidthDegrees,
                     ProjectileCount = s.projectileCount,
                     CueId = s.OverridesCue ? s.cueId : b.CueId,
+                    VoiceCueId = s.voiceCueId ?? "",
                     AccessibilityTag = s.OverridesCue ? s.accessibilityTag : b.AccessibilityTag,
                     CueSeverity = s.OverridesCue ? s.cueSeverity : b.CueSeverity,
                 };

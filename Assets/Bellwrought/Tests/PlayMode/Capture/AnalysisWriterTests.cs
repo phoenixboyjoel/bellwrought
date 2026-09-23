@@ -154,7 +154,13 @@ namespace Bellwrought.Tests.PlayMode.Capture
             Dictionary<string, object> f6 = MiniJson.Obj(frames[6], "frame 6");
             List<object> f6flags = MiniJson.Arr(f6["flags"], "flags");
             CollectionAssert.Contains(f6flags, "DOUBLE_HIT", "the invariant flags the frame of the second outcome");
-            CollectionAssert.Contains(f6flags, "CONTACT_LATE", "the duplicate outcome is 3 ticks after its contact: flagged on the same frame");
+            // WAVE H (H6) fix wave. This asserted CONTACT_LATE here, from the SIMULATION's contact tick. The duplicate
+            // outcome is 3 ticks after the contact the FIRST outcome already consumed, so the old rule counted one
+            // defect twice: DOUBLE_HIT, plus a "late hit" derived from the duplicate's distance from a contact that was
+            // never its own. CONTACT_LATE is now |T_hit - T_vis| against a RENDERED in-window contact, and this run has
+            // no probe at all (contactMethod "simContact"), so there is no T_vis and no claim to make.
+            CollectionAssert.DoesNotContain(f6flags, "CONTACT_LATE",
+                "a duplicate outcome's distance from the first outcome's sim contact is not a visible-contact measurement");
             Assert.AreEqual(0, MiniJson.Arr(MiniJson.Obj(frames[4], "frame 4")["flags"], "flags").Count, "the real outcome (1 tick after contact) is clean");
 
             Dictionary<string, object> summary = MiniJson.Obj(MiniJson.Get(doc, "summary"), "summary");
@@ -166,13 +172,15 @@ namespace Bellwrought.Tests.PlayMode.Capture
                 Assert.IsTrue(MiniJson.IsInteger(flags[AnalysisWriter.KnownFlags[i]]));
             }
             Assert.AreEqual(1.0, flags["DOUBLE_HIT"]);
-            Assert.AreEqual(1.0, flags["CONTACT_LATE"], "the duplicate outcome is also 3 ticks late (the analyzer computes the same)");
+            Assert.AreEqual(0.0, flags["CONTACT_LATE"], "no rendered contact was measured in this run, so no delta is claimed");
+            // The 3-tick sim contact-to-outcome distance is not hidden - it moved to the counter that says what it is.
+            Assert.AreEqual(1, run.Writer.SimContactLagHits, "the sim's own lag is still counted, out loud, as the sim's own lag");
             Assert.AreEqual(2.0, summary["hits"]);
             Assert.AreEqual(2.0, summary["hitsWithContact"]);
             Assert.AreEqual(10.0, summary["frames"]);
-            Assert.IsFalse(run.Writer.ContactPass);
-            Assert.AreEqual(2, run.Writer.TotalFlags);
-            Debug.Log("[AnalysisWriterTests] sample written to " + samplePath + " (run Tools/analyze/contact_analyzer.py on it: expected exit 10, CONTACT_LATE=1, DOUBLE_HIT=1, no source mismatches)");
+            Assert.IsFalse(run.Writer.ContactPass, "DOUBLE_HIT alone still fails the run");
+            Assert.AreEqual(1, run.Writer.TotalFlags);
+            Debug.Log("[AnalysisWriterTests] sample written to " + samplePath + " (run Tools/analyze/contact_analyzer.py on it: expected exit 10, DOUBLE_HIT=1, CONTACT_LATE=0, refused for contactMethod simContact)");
         }
 
         [Test]
@@ -200,11 +208,23 @@ namespace Bellwrought.Tests.PlayMode.Capture
             Assert.AreEqual(true, MiniJson.Obj(doc["summary"], "summary")["contactPass"]);
             string cleanPath = Path.Combine(SampleDir(), "analysis-writer-clean.json");
             Directory.CreateDirectory(Path.GetDirectoryName(cleanPath));
-            File.WriteAllText(cleanPath, json); // contact_analyzer.py on this file: expected exit 0, zero flags
+            // Zero WRITER flags. contact_analyzer.py still exits 10 on it and always has: this run has no probe, so
+            // its contactMethod is "simContact" and the analyzer refuses to PASS a document whose T_vis came from the
+            // simulation. The comment here used to claim exit 0; it never was.
+            File.WriteAllText(cleanPath, json);
         }
 
+        /// <summary>
+        /// WAVE H (H6) fix wave. Was `ContactToOutcomeBeyondOneTick_IsContactLate_AndProbesFlagDrift`, and it asserted
+        /// the rule H6 removed: CONTACT_LATE stamped from the SIMULATION's HitContact tick. That number is the
+        /// resolver's internal contact-to-outcome lag - a constant 2 ticks on every boss attack in 2026-09-21's
+        /// Morrowfang capture, which is how ten unmeasurable hits came to carry CONTACT_LATE. It is still counted, as
+        /// `simContactLagHits`, which is what it is. The visible-contact flag now needs a rendered in-window contact,
+        /// and this run has no probe; the positive case lives in ContactInstrumentTests
+        /// .AnalysisWriter_AnInWindowRenderContactThatIsLateStillFlags. The run still FAILS here, on VFX_DRIFT.
+        /// </summary>
         [Test]
-        public void ContactToOutcomeBeyondOneTick_IsContactLate_AndProbesFlagDrift()
+        public void ContactToOutcomeBeyondOneTick_IsSimLagNotContactLate_AndProbesFlagDrift()
         {
             Run run = new Run();
             PresentationCueLog audio = new PresentationCueLog(16);
@@ -220,11 +240,13 @@ namespace Bellwrought.Tests.PlayMode.Capture
             run.Dispose();
             Assert.IsTrue(run.Writer.AudioProbeActive);
             Assert.IsTrue(run.Writer.VfxProbeActive);
-            Assert.AreEqual(1, run.Writer.FlagCount("CONTACT_LATE"));
+            Assert.AreEqual(0, run.Writer.FlagCount("CONTACT_LATE"),
+                "no rendered contact was measured, so the 3-tick sim distance is not a visible-contact delta");
+            Assert.AreEqual(1, run.Writer.SimContactLagHits, "and it is reported as the resolver's own lag instead");
             Assert.AreEqual(0, run.Writer.FlagCount("AUDIO_DRIFT"), "audio cue landed on the contact tick");
             Assert.AreEqual(1, run.Writer.FlagCount("VFX_DRIFT"), "vfx cue 6 ticks late");
-            Assert.AreEqual(3, run.Writer.MaxContactToOutcomeTicks);
-            Assert.IsFalse(run.Writer.ContactPass);
+            Assert.AreEqual(3, run.Writer.MaxContactToOutcomeTicks, "the raw sim distance is still in the statistics");
+            Assert.IsFalse(run.Writer.ContactPass, "VFX_DRIFT alone still fails the run");
         }
     }
 }

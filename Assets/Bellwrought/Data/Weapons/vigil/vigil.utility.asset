@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.5
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.3
+  - start: 0.2333
     end: 0.5
-    allowed: 3
+    allowed: 60
+  - start: 0.3333
+    end: 0.5
+    allowed: 1
+  - start: 0.4
+    end: 0.5
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -304,4 +310,7 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: short (0.55 m p); vs humanoid guard and stagger windows
+  notes: 'short (0.55 m p); vs humanoid guard and stagger windows. Wave H, H1 cancel
+    ladder: hitbox closes at tick 12; offence +2, roll +8, guard +12, move +18 =
+    0.10/0.44/0.67 of the recovery span, DS3 straight sword (Longsword, Reg 1.06.1):
+    0.08/0.44/0.67. Roll cancel was tick 18 (+6), now tick 20 (+8).'

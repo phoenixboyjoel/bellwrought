@@ -22,6 +22,10 @@ namespace Bellwrought.Presentation.Editor
             public string id = "";
             public string bus = "Impacts";
             public string[] files = new string[0];
+            /// <summary>The peak the generator normalised every file of this cue to — the loudness ladder, as data.
+            /// Not consumed at runtime (the level is already in the samples); read by the audio tests, which is the
+            /// point: a silent drift in synth_sfx.py's ladder now fails a test instead of quietly flattening the mix.</summary>
+            public float peakDbfs = -6f;
             public float gainDb = 0f;
             public float gainJitterDb = 2f;
             public float pitchJitterSemitones = 1f;
@@ -132,20 +136,47 @@ namespace Bellwrought.Presentation.Editor
         }
     }
 
-    /// <summary>Import rules for the generated SFX: PCM, decompress on load, mono, no 3D (panning is computed by the router).</summary>
+    /// <summary>
+    /// Import rules for the generated SFX: PCM, decompress on load, mono, no 3D (panning is computed by the router).
+    ///
+    /// Two Wave H (H3) amendments, both mirrored by <c>Tools/audio/sync_unity_audio.py</c> so the committed .meta files
+    /// and this postprocessor never disagree:
+    ///
+    /// 1. <b>normalize is now explicitly OFF</b> - in the committed .meta files, not here, because
+    ///    <c>AudioImporter.normalize</c> has no public C# accessor in Unity 6000.3 (it is inspector-only serialized
+    ///    state, <c>m_Normalize</c>). Every .meta in the folder carried Unity's default <c>normalize: 1</c>, which
+    ///    re-normalises a clip to full scale when the importer downmixes it to mono. The generator authors a ~20 dB
+    ///    loudness ladder into the files themselves (a menu move at -24 dBFS, a Weapon Art at -4), so a re-normalise
+    ///    would make a light tap exactly as loud as a Break. Unity applies it only when there is an actual downmix and
+    ///    these files are already 1-channel, so it was most likely inert - but the ladder is the whole loudness design
+    ///    and it should not rest on "most likely". <c>Tools/audio/sync_unity_audio.py</c> writes the flag and
+    ///    <c>--check</c> (and the EditMode audio tests) fail if it ever comes back.
+    /// 2. <b>The beds and the themes stream.</b> Wave H added looping Ambience and Music cues; the arena bed and the
+    ///    two Morrowfang themes are 2-3 MB each, and DecompressOnLoad + preload would hold all of them in memory and
+    ///    pay for them at scene load. Over 1 MiB (the longest one-shot in the project is 3.25 s / ~312 KiB, so nothing
+    ///    percussive can cross this line by accident) the clip is a bed: Vorbis + Streaming + load in background.
+    ///    Short cues keep PCM so their transients are not Vorbis-smeared, which is the reason this rule exists at all.
+    /// </summary>
     public sealed class GeneratedAudioImportRules : AssetPostprocessor
     {
+        /// <summary>Above this size a generated clip is a bed or a theme, not a one-shot (see the class remarks).</summary>
+        public const long StreamingBytes = 1024L * 1024L;
+
         private void OnPreprocessAudio()
         {
             if (!assetPath.StartsWith(PresentationEditorPaths.AudioGeneratedFolder + "/", StringComparison.Ordinal)) return;
+            bool streaming = false;
+            try { streaming = new FileInfo(assetPath).Length > StreamingBytes; }
+            catch (IOException) { streaming = false; }   // unreadable: fall back to the safe, lossless setting
             AudioImporter importer = (AudioImporter)assetImporter;
             AudioImporterSampleSettings s = importer.defaultSampleSettings;
-            s.loadType = AudioClipLoadType.DecompressOnLoad;
-            s.compressionFormat = AudioCompressionFormat.PCM;
-            s.preloadAudioData = true;
+            s.loadType = streaming ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+            s.compressionFormat = streaming ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.PCM;
+            s.quality = streaming ? 0.7f : 1f;
+            s.preloadAudioData = !streaming;
             importer.defaultSampleSettings = s;
             importer.forceToMono = true;
-            importer.loadInBackground = false;
+            importer.loadInBackground = streaming;   // normalize: see the class remarks - it lives in the .meta, not in this API
         }
     }
 }

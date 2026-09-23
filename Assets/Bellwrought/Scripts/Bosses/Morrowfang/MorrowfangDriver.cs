@@ -44,6 +44,10 @@ namespace Bellwrought.Bosses.Morrowfang
         private Vector3 _lockedForward = Vector3.forward;
         private Vector3 _stepStartPosition;
         private Vector3 _preMotionStartPosition;
+        /// <summary>Where the player was when this step's own wind-up began, and when that was. The lead's only inputs (Wave H / H4).</summary>
+        private Vector3 _stepStartPlayerPosition;
+        private bool _hasStepStartPlayer;
+        private float _leadMetres;
         private float _previousEase;
         private float _previousPreEase;
         private bool _contactSeen;
@@ -58,6 +62,8 @@ namespace Bellwrought.Bosses.Morrowfang
         public float PostContactSlideSpentMetres => _slideSpent;
         public bool TargetFrozen => _targetFrozen;
         public Vector3 FrozenTarget => _frozenTarget;
+        /// <summary>Metres the frozen landing point was displaced along the player's own wind-up drift (Wave H / H4). Diagnostics and tests.</summary>
+        public float LeadMetres => _leadMetres;
         public bool IsBound => _bound;
 
         /// <summary>Generator / test wiring before Bind.</summary>
@@ -155,6 +161,8 @@ namespace Bellwrought.Bosses.Morrowfang
             _steerSpent = 0f;
             _previousEase = 0f;
             _previousPreEase = 0f;
+            _hasStepStartPlayer = false;
+            _leadMetres = 0f;
 
             // The branch's first step authors the acquisition rate; the framework turns at 0.4 × this during Telegraph.
             if (_branch != null && _branch.Steps.Length > 0 && encounter.Motor != null)
@@ -203,6 +211,10 @@ namespace Bellwrought.Bosses.Morrowfang
                 _previousPreEase = 0f;
                 _stepStartPosition = encounter.Motor.Position;
                 _preMotionStartPosition = _stepStartPosition;
+                _leadMetres = 0f;
+                IPlayerObservable atStart = encounter.Perception != null ? encounter.Perception.Player : null;
+                _hasStepStartPlayer = atStart != null;
+                _stepStartPlayerPosition = _hasStepStartPlayer ? atStart.SimPosition : Vector3.zero;
                 if (encounter.Motor != null) encounter.Motor.TurnRateDegreesPerSecond = _step.Tracking.AcquisitionDegreesPerSecond;
             }
         }
@@ -276,9 +288,45 @@ namespace Bellwrought.Bosses.Morrowfang
             Vector3 target = Flatten(player.SimPosition, bossPos.y);
             if (_step.Motion.Kind != MorrowfangMotionKind.Pounce) return target;
 
+            // WAVE H / H4: aim where the animal is going. See MorrowfangTracking.LeadsTargetByWindUpDrift for why this
+            // is committed evidence rather than prediction, and for why a direction change after the lock defeats it.
+            target = ApplyWindUpLead(target, bossPos, tick);
+
             BossRuntime rt = encounter.Runtime;
             Vector3 clamped = MorrowfangMotion.ClampLandingToArena(target, rt.ArenaCenter, rt.ArenaRadius, rt.BodyRadius, MorrowfangTuning.LandingWallMarginMetres);
             return Flatten(clamped, bossPos.y);
+        }
+
+        /// <summary>
+        /// Displace the landing point by the radial ground the player gave up during THIS step's wind-up, scaled by how
+        /// much of the flight is still to come.
+        ///
+        /// windowSeconds = the tell already spent before the lock; leadSeconds = lock lead + flight, i.e. everything
+        /// still between the freeze and touchdown. For Chain Pounce both are 0.59 s, so the leap lands exactly as far
+        /// past the sampled point as the player travelled while it was winding up - a 1:1 rule with no constant in it.
+        /// Only the component ALONG the boss-to-player line is used: a player circling the hound is not retreating, and
+        /// leading a circle would be a homing leap, which §15.5 forbids in so many words.
+        /// </summary>
+        private Vector3 ApplyWindUpLead(Vector3 target, Vector3 bossPos, long tick)
+        {
+            _leadMetres = 0f;
+            if (!_step.Tracking.LeadsTargetByWindUpDrift || !_hasStepStartPlayer) return target;
+            float windowSeconds = (float)((tick - _stepStartTick) * Sim.FixedDeltaD);
+            if (windowSeconds <= 0f) return target;
+            float leadSeconds = _step.Tracking.LockLeadSecondsBeforeTellEnd + _step.Motion.EndSecondsAfterTell;
+            if (leadSeconds <= 0f) return target;
+
+            Vector3 away = target - bossPos; away.y = 0f;
+            float d = away.magnitude;
+            if (d < 1e-4f) return target;
+            away /= d;
+
+            Vector3 drift = target - Flatten(_stepStartPlayerPosition, target.y);
+            float radial = Vector3.Dot(drift, away);
+            if (radial <= 0f) return target;                    // closed the distance, or circled: nothing to lead
+            float lead = radial * (leadSeconds / windowSeconds);
+            _leadMetres = lead;
+            return target + away * lead;
         }
 
         private static Vector3 Flatten(Vector3 v, float y) => new Vector3(v.x, y, v.z);

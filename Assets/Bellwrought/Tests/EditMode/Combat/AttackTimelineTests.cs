@@ -54,7 +54,9 @@ namespace Bellwrought.Tests.EditMode.Combat
             new Row("glaive.art.part1", 34, 0, 30, 0, 38, 0.16f, 0.20f, 0.30f, 0.44f, 0, 0),
             new Row("glaive.art.part2", 39, 0, 34, 0, 0, 0.14f, 0.18f, 0.34f, 0.48f, 0, 0),
             new Row("glaive.art.part3", 52, 0, 64, 0, 0, 0.18f, 0.22f, 0.36f, 0.90f, 0, 0),
-            new Row("player.dodge", 0, 0, 0, 0, 22, 0, 0, 0, 0.62f, 0, 0),
+            // Wave H (H-1): dodge stamina 22 -> 10. Ten is 10% of the 100 bar and buys ten consecutive rolls from full,
+            // both of which are DS3's own figures. The clip length is UNCHANGED at 0.62 s.
+            new Row("player.dodge", 0, 0, 0, 0, 10, 0, 0, 0, 0.62f, 0, 0),
             new Row("player.phial", 0, 0, 0, 0, 0, 0, 0, 0, 1.15f, 0, 0),
         };
 
@@ -228,14 +230,20 @@ namespace Bellwrought.Tests.EditMode.Combat
             Assert.AreEqual(100f, p.MaxHealth); Assert.AreEqual(100f, p.MaxStamina); Assert.AreEqual(100f, p.MaxToll); Assert.AreEqual(3, p.Phials);
             Assert.AreEqual(4.65f, p.BaseMoveSpeed, 1e-5f); Assert.AreEqual(34f, p.Acceleration); Assert.AreEqual(46f, p.Deceleration);
             Assert.AreEqual(900f, p.FacingSpeedFree); Assert.AreEqual(660f, p.FacingSpeedLocked);
-            // Wave G (G-3): regen 30 -> 40/s and the regen delay 0.62 s -> 0.25 s (37 -> 15 ticks). The old delay was
-            // bit-identical to dodgeDurationSeconds, so it expired on the exact tick the next roll became legal and a
-            // chained roll regenerated on zero ticks, forever. See BALANCE §2a and R-064.
-            Assert.AreEqual(40f, p.StaminaRegen); Assert.AreEqual(10f, p.GuardedStaminaRegen); Assert.AreEqual(15, p.RegenDelayTicks); Assert.AreEqual(63, p.ExhaustionDelayTicks);
-            // Wave G (G-3): i-frames [10,23) -> [6,24), 13 -> 18 ticks = 48.6% of the 37-tick clip (DS3 ~48%), and the
-            // window is now the clip's own crouch: its 'crouch + push' key is tick 6 and its landing key is tick 26.
-            Assert.AreEqual(22f, p.DodgeStamina); Assert.AreEqual(37, p.DodgeDurationTicks); Assert.AreEqual(6, p.DodgeIFrameStartTick); Assert.AreEqual(24, p.DodgeIFrameEndTick);
-            Assert.AreEqual(24, p.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close (spec §13.2, BALANCE §2)");
+            // Wave H (H-1): the regen DELAY is the economy, not the rate. 0.25 s -> 0.6333 s (15 -> 38 ticks), one tick
+            // past the roll's own 37-tick period, which is DS3's relationship (its delay is one roll period) stated
+            // rather than coincidental — and one tick off 37 so it cannot re-create Wave G's bit-collision. A chained
+            // roll now refunds exactly 0.0 (Wave G: +14.7). Wave G cut this delay to fix a real bug and cut it the
+            // wrong way. Regen itself is UNCHANGED at 40/s. See BALANCE §2b and Docs/WaveH/H1_ROLL.md §2.
+            Assert.AreEqual(40f, p.StaminaRegen); Assert.AreEqual(10f, p.GuardedStaminaRegen); Assert.AreEqual(38, p.RegenDelayTicks); Assert.AreEqual(63, p.ExhaustionDelayTicks);
+            // Wave H (H-1): i-frames [6,24) -> [0,21). DS3's roll is invulnerable from tick ZERO — the instant the
+            // dodge begins, before the body has visibly moved — and Wave G's animation-read authority was the wrong
+            // authority. The COUNT falls out of the tail: DS3's 16-tick naked tail is a reaction-time quantity
+            // (267 ms is inside human reaction, so you cannot react out of a roll you threw away), and a reaction-time
+            // window does not scale with clip length, so it crosses at its absolute value: 37 - 16 = 21.
+            // Roll cost 22 -> 10 = 10% of the bar, and ten consecutive rolls from full — both DS3's own figures.
+            Assert.AreEqual(10f, p.DodgeStamina); Assert.AreEqual(37, p.DodgeDurationTicks); Assert.AreEqual(0, p.DodgeIFrameStartTick); Assert.AreEqual(21, p.DodgeIFrameEndTick);
+            Assert.AreEqual(21, p.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close (spec §13.2, BALANCE §2)");
             // Wave F (F-4): travel 3.35 -> 2.58 m and the late cancel 29 -> 37 ticks (the dodge clip's own end).
             Assert.AreEqual(2.58f, p.DodgeTravelMetres, 1e-5f); Assert.AreEqual(10, p.DodgeBufferTicks); Assert.AreEqual(37, p.DodgeLateCancelTick);
             Assert.AreEqual(2f, p.DodgeEaseExponent, 1e-5f, "dodgeEaseExponent is authored and now drives MotionSpec.Progress");

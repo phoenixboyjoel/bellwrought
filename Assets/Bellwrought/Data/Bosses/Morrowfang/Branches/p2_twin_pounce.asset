@@ -30,6 +30,9 @@ MonoBehaviour:
   healPunishOnly: 0
   requiredRunwayForward: 6
   usesPeakBudget: 0
+  restOdds: 100
+  tellStride: 0
+  tellStrideStopMetres: 0
   cueId: floorcue.broken_ring
   accessibilityTag: 1
   cueSeverity: 2
@@ -46,10 +49,12 @@ MonoBehaviour:
     condition: 0
     conditionMin: 0
     conditionMax: 0
+    conditionAngleHalfWidthDegrees: 90
     projectileCount: 0
     cueId: 
     accessibilityTag: 0
     cueSeverity: 1
+    voiceCueId: morrowfang.cue.two_bell
   - attackId: morrowfang.p2.twin_pounce_second
     tellSeconds: 0.55
     activeStartSeconds: 0.44
@@ -62,7 +67,9 @@ MonoBehaviour:
     condition: 0
     conditionMin: 0
     conditionMax: 0
+    conditionAngleHalfWidthDegrees: 90
     projectileCount: 0
     cueId: floorcue.broken_ring
     accessibilityTag: 1
     cueSeverity: 2
+    voiceCueId: morrowfang.cue.chest_low

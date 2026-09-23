@@ -239,9 +239,14 @@ namespace Bellwrought.Tests.EditMode.Bosses.Morrowfang
             Assert.Greater(p.NeutralGapMediumTicks, p.NeutralGapLightTicks);
             Assert.Greater(p.NeutralGapHeavyTicks, p.NeutralGapMediumTicks);
             Assert.Greater(p.NeutralGapMajorTicks, p.NeutralGapHeavyTicks);
-            Assert.Greater(p.RestAfterConsecutiveBranches, 0, "the boss has no way to rest again");
+            // WAVE H / H4 amended what these two mean. They are no longer the shipping rest - that is
+            // RestMenu.PerAttackOdds plus the weighted menu, measured in MorrowfangRestAndStringTests - they are the
+            // Wave G CONTROL ARM, kept reachable so the before/after has a before. They must still be sane, because a
+            // control arm that has quietly rotted measures nothing.
+            Assert.IsTrue(p.Rest.PerAttackOdds, "the shipping default is Wave G's deterministic counter, not the per-attack mechanism H-R3 R18 datamined");
+            Assert.Greater(p.RestAfterConsecutiveBranches, 0, "the Wave G control arm can no longer rest, so the before-arm of the rest measurement is dead");
             Assert.GreaterOrEqual(p.RestBeatTicks, Sim.TicksFromSeconds(1.15f),
-                "the rest beat is shorter than the Mourning Phial (1.15 s), so it is a pause the player watches rather than a beat they can spend");
+                "the Wave G control arm's beat is shorter than the Mourning Phial (1.15 s), so the arm no longer reproduces what it is the control for");
 
             // Derived, not asserted from a copy: a Light window must be shorter than a Medium one BEFORE the recoveries
             // are added, or the class is doing nothing the recovery was not already doing.

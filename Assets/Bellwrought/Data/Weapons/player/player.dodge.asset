@@ -34,8 +34,8 @@ MonoBehaviour:
   cancelWindows: []
   hyperarmorWindows: []
   invulnerabilityWindows:
-  - start: 0.1
-    end: 0.4
+  - start: 0
+    end: 0.35
     resists: 3
   comboWindowStart: 0
   comboWindowEnd: 0
@@ -104,28 +104,46 @@ MonoBehaviour:
     headBreak: 1
     haftDamage: 1
     haftBreak: 1
-  staminaCost: 22
+  staminaCost: 10
   tollCost: 0
   audioCues: []
   vfxCues: []
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: 'Wave G, G-3. i-frames 0.10-0.40 = ticks [6,24), 18 ticks (was 0.17-0.39
-    = [10,23), 13 ticks). The 37-tick clip, the 2.58 m of travel and the 22 stamina
-    are UNCHANGED. Two independent derivations give the same window. (a) SHAPE: 18/37
-    = 48.6% of the clip invulnerable, against DS3 mid-roll''s ~48% (Docs/WaveG/THE_DANCE_SPEC.md
-    s1); the fraction transfers, the absolute 0.30 s does not, because our clip is
-    0.617 s and DS3''s is ~0.9 s. (b) THE ANIMATION READ (spec s6): the authored
-    dodge clip drops the root to -0.10 at its ''crouch + push'' key on tick 6 and
-    begins the landing step at i1+3 = tick 26 (Tools/blender/player/unfinished_anim.py
-    dodge_clip). The old window opened FOUR ticks after the body was already down
-    and closed THREE ticks before it came up, so the silhouette and the invulnerability
-    disagreed at both ends - which is exactly ''no clear indication for when my roll
-    i frames start and stop''. [6,24) begins on the tick the body leaves the standing
-    pose and ends two ticks before the landing key. MECHANICAL CONSEQUENCE: foreclaw_rake''s
-    15-tick active window is the widest timing attack Morrowfang throws and was 2
-    ticks wider than the i-frames; margin -2 -> +3, and all four 15-tick rake steps
-    with it. Travel inside the window 71.8% -> 89.0%. dodgeAttackEarliestSeconds
-    follows its own rule (''where the i-frames end'', BALANCE s2) from 0.39 to 0.40.
-    No hitbox during i-frames.'
+  notes: 'Wave H, H1. THE ROLL IS INVULNERABLE FROM TICK 0. i-frames 0.00-0.35 =
+    ticks [0,21), 21 ticks (was 0.10-0.40 = [6,24), 18 ticks that started at 6).
+    The 37-tick clip, the 2.58 m of travel and the ease curve are UNCHANGED. WHY
+    TICK 0: DS3''s roll is invulnerable on frame 0 of the animation, before the body
+    has visibly moved (wikidot combat-mechanics, table headed ''Action (60 FPS)'',
+    Fast/Med Roll 0-26; RESEARCH_frame_data s2.2, s10.1). Wave G derived [6,24) from
+    the clip''s own crouch and landing keys - the ANIMATION READ - and SOULSLIKE_SPEC
+    s2.1 rules that the wrong authority: in DS3 the indication that the i-frames
+    have started is that you pressed the button, and there is nothing to indicate.
+    For the first 6 ticks (100 ms) of every roll the player was committed and unprotected
+    having pressed the defensive button; that is gone. WHY 21 TICKS: the count is
+    derived from the TAIL and not the other way round. DS3''s roll is a 42-tick period,
+    26 invulnerable, with a 16-tick (267 ms) naked tail, and that tail is a REACTION-TIME
+    quantity - 267 ms sits inside human reaction, so a player cannot react their
+    way out of a roll they threw away, which is the entire mechanism that punishes
+    panic-rolling (RESEARCH_frame_data s10.2). A reaction-time window does not scale
+    with clip length, so the tail crosses at its absolute value: 16 ticks. The period
+    is the authored 37-tick clip, so the window is 37 - 16 = 21 ticks, [0,21) = 56.8%
+    of the clip against DS3''s 61.9%. Scaling DS3''s FRACTION instead would have
+    given 23 ticks and a 14-tick tail; the tail is the number that has to be right,
+    so it was fixed first and the count fell out. MECHANICAL CONSEQUENCE: foreclaw_rake''s
+    15-tick active window - the widest timing attack Morrowfang throws - goes from
+    margin +3 to +6, and every other timed step gains 3 ticks with it; the window
+    now starts where the roll starts, so the travel begins inside it instead of 6
+    ticks into it. dodgeAttackEarliestSeconds follows its own rule (''where the i-frames
+    end'', BALANCE s2) from 0.40 to 0.35. No hitbox during i-frames. STAMINA 22 ->
+    10: DS3''s roll is 16 of a 160 bar (10%) and a full bar is exactly ten consecutive
+    rolls; ours was 22% and is now both of those. The roll''s commitment is no longer
+    paid in bar, it is paid in the 38-tick regen blackout every spend arms (player.regenDelaySeconds),
+    which a chained roll can never out-regenerate - see Docs/WaveH/H1_ROLL.md s2.
+    KNOWN MISMATCH WITH THE ART: clips.json still carries bw_clips.DODGE_IFRAMES
+    [10,23], so ticks 21-25 of the clip still LOOK tucked while vulnerable. That
+    is the naked tail doing its job rather than a defect - in DS3 the tail is supposed
+    to look like you are still rolling - and the half of the old invariant that still
+    matters (nothing may look safe before it IS safe) is satisfied unconditionally
+    by a window that opens at 0.'

@@ -379,6 +379,11 @@ namespace Bellwrought.Capture
             CaptureCameraSet cameras = go.AddComponent<CaptureCameraSet>();
             CaptureHitShapeOverlay overlay = go.AddComponent<CaptureHitShapeOverlay>();
             RenderSocketProbe probe = go.AddComponent<RenderSocketProbe>();
+            // WAVE H (H6). The boss-subject probe, on the same object. MASTER_PROMPT 16.10 scores MORROWFANG's
+            // visible-contact accuracy and nothing could measure it: the player probe's subject is a PlayerController.
+            // The runner binds it to whatever the scene's PresentationContext calls its target, and stays silent when
+            // that target cannot swing (the frozen Practice Effigy in the two Lab scenes).
+            BossSocketProbe bossProbe = go.AddComponent<BossSocketProbe>();
             PerfRecorder perf = go.AddComponent<PerfRecorder>();
             MemoryRecorder memory = go.AddComponent<MemoryRecorder>();
 
@@ -392,6 +397,9 @@ namespace Bellwrought.Capture
             runner.Bind(context, dumper, cameras, overlay, perf, memory, audio, vfx);
             runner.BindActors(player, FindInScenes<PracticeEffigy>());
             runner.BindRenderProbe(probe, player.transform);
+            Component bossComponent = context.Target as Component;
+            runner.BindBossProbe(bossProbe, bossComponent != null ? bossComponent.transform
+                : (context.TargetComponent != null ? context.TargetComponent.transform : null));
             return runner;
         }
 

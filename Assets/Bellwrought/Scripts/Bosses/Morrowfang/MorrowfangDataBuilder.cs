@@ -47,6 +47,9 @@ namespace Bellwrought.Bosses.Morrowfang
             target.healPunishOnly = row.HealPunishOnly;
             target.requiredRunwayForward = row.RequiredRunwayForward;
             target.usesPeakBudget = row.UsesPeakBudget;
+            target.restOdds = row.RestOdds;
+            target.tellStride = row.TellStride;
+            target.tellStrideStopMetres = row.TellStrideStopMetres;
             target.cueId = row.CueId;
             target.accessibilityTag = row.AccessibilityTag;
             target.cueSeverity = row.CueSeverity;
@@ -69,8 +72,12 @@ namespace Bellwrought.Bosses.Morrowfang
                     condition = s.Condition,
                     conditionMin = s.ConditionMin,
                     conditionMax = s.ConditionMax,
+                    conditionAngleHalfWidthDegrees = s.ConditionAngleHalfWidthDegrees,
                     projectileCount = s.ProjectileCount,
                     cueId = s.CueId,
+                    // Wave H / H4 (for H3): the step's authored boss-voice sound reaches the RUNTIME now, not only the
+                    // Combat catalog row where nothing played it. Additive to cueId, which A4 §9 still governs.
+                    voiceCueId = s.AudioCueId,
                     accessibilityTag = s.AccessibilityTag,
                     cueSeverity = s.CueSeverity,
                 };

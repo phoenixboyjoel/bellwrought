@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.88
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.57
+  - start: 0.5
     end: 0.88
-    allowed: 35
+    allowed: 60
+  - start: 0.6333
+    end: 0.88
+    allowed: 1
+  - start: 0.7333
+    end: 0.88
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -442,4 +448,7 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: two-handed finisher
+  notes: 'two-handed finisher. Wave H, H1 cancel ladder: hitbox closes at tick 27;
+    offence +3, roll +11, guard +17, move +26 = 0.10/0.44/0.67 of the recovery span,
+    DS3 straight sword (Longsword, Reg 1.06.1): 0.08/0.44/0.67. Roll cancel was tick
+    34 (+7), now tick 38 (+11).'

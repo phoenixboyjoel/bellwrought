@@ -33,22 +33,57 @@ window. Two additions:
   * PASS is REFUSED for such a run, exactly as it is for simContact - and equally for a run in which drawn-ness was
     never recorded at all. UNKNOWN IS NOT PROOF: a document that carries no rendererDrawn anywhere (every analysis
     written before this field existed) is treated as "not proven drawn", not as "fine". Silence is not evidence.
+
+Fix wave 4 (Wave H, H6; Docs/WaveH/AUDIT_contact_accuracy.md, Docs/WaveH/H6_INSTRUMENT.md). renderSocket measured the
+right thing at the WRONG TIME. RenderSocketProbe gated measurement on "an attack definition is live", which for the
+player is the whole attack state - wind-up included - so "first contact" was the blade grazing past during the raise
+at attack-relative tick 0-2. Sixteen of twenty-one recorded contacts in 2026-09-06_a0f45d1 sat at attack-relative
+tick 0, against wind-ups of 8.4-40.8 ticks, and the reported 13-tick CONTACT_LATE delta was the wind-up length.
+
+T_vis is now WINDOW-BOUNDED and BAND-MATCHED. For each hit the analyzer reconstructs the active window the resolver
+credited from the document's own activeHitboxes rows (activeWindowTick counts from the window opening, so
+windowStart = tick - activeWindowTick) and the window length from the catalog, then takes:
+
+    T_vis = the earliest rendered frame in [windowStart - 1, windowEnd + 1] on which the DAMAGING band of the attack
+            (the highest-BandScale link, the one HitDetection.OpenWindow already picks - never a pass-through haft)
+            overlapped the hurtbox ZONE the resolver charged, with the weapon provably drawn.
+
+It can still return a negative, four ways:
+  * NO_RENDER_CONTACT_IN_WINDOW - nothing in the window satisfies band+zone. This is a HARD FAIL and is what catches
+    the glaive's known data defect (B9: the baked clip holds the weapon near-vertical, the Blade band is unreachable
+    at any separation, every glaive hit lands on Shaft), which scored a quiet zero under every earlier rule.
+  * CONTACT_LATE  - the weapon visibly arrived and damage resolved more than a tick later.
+  * CONTACT_EARLY - damage resolved before the weapon visibly arrived. The nearest-match rule could never see this.
+  * BAND_MISMATCH - there is an in-window contact but not on the damaging band / charged zone.
+PREWINDOW_INTERPENETRATION is counted and reported and DOES NOT fail the gate: it is the readability/spacing defect
+the old rule was accidentally measuring, and naming it is how the wind-up graze stops masquerading as a late hit.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections import Counter
 from pathlib import Path
 
 SCHEMA = "bellwrought.contact-analysis/1"
 CONTACT_TOLERANCE_TICKS = 1
+# How far outside the credited active window a rendered contact may sit and still certify the hit. One tick, because
+# the probe measures in LateUpdate and the resolver sweeps inside the tick: they can legitimately straddle an edge.
+WINDOW_EDGE_TOLERANCE_TICKS = 1
+# How far either side of a credited window a contact may still belong to THAT attack instance. Attack instance ids
+# repeat across arena retries, so this bounds the "no contact anywhere for this instance" question to one attempt.
+INSTANCE_NEIGHBOURHOOD_TICKS = 120
 CONTACT_SEARCH_WINDOW_TICKS = 6  # how far around T_hit to look for a visible-contact frame when no instance id is present
 DAMAGE_TOLERANCE = 0.01  # 1% of the catalog value, per BALANCE; a wider band would hide a whole missing multiplier
 MEASURED_CONTACT_METHOD = "renderSocket"
+TICK_HZ = 60.0
 DEFAULT_CATALOG = Path(__file__).resolve().parents[2] / "Assets" / "Bellwrought" / "Data" / "Weapons" / "attacks.json"
+# Boss attacks live in their own per-boss catalogs. Without them a boss-subject run has no windows and no band scales,
+# and section 16.10 ("visible-contact accuracy >= 9.0 for MORROWFANG") cannot be scored at all.
+BOSS_CATALOG_DIR = Path(__file__).resolve().parents[2] / "Assets" / "Bellwrought" / "Data" / "Bosses"
 BAND_KEYS = {"blade": ("blade", "bladeBreak"), "shaft": ("shaft", "shaftBreak"), "head": ("head", "headBreak"), "haft": ("haft", "haftBreak")}
 KNOWN_FLAGS = (
     "CONTACT_LATE",
@@ -65,8 +100,14 @@ KNOWN_FLAGS = (
     "ZERO_DAMAGE_CONTACT",
     "EXPECTED_DAMAGE",
     "NO_RENDER_CONTACT",
+    "NO_RENDER_CONTACT_IN_WINDOW",
     "WEAPON_NOT_DRAWN",
+    "PREWINDOW_INTERPENETRATION",
 )
+# Counted, reported, and NOT added to totalFlags. PREWINDOW_INTERPENETRATION is a real readability/spacing signal
+# (the drawn weapon entering the target's silhouette during the wind-up) and it is somebody else's ticket; the one
+# thing it must never do is masquerade as a late hit, which is exactly what it did for two critic cycles.
+NON_FATAL_FLAGS = frozenset({"PREWINDOW_INTERPENETRATION"})
 HEADER_REQUIRED = {
     "buildHash": str,
     "buildProfile": str,
@@ -151,6 +192,18 @@ def validate(doc: object) -> list[str]:
                 problems.append(f"{where}.visibleContact must be an object with boolean 'detected'")
             elif isinstance(visible, dict) and "rendererDrawn" in visible and not isinstance(visible["rendererDrawn"], bool):
                 problems.append(f"{where}.visibleContact.rendererDrawn must be a boolean when present")
+            subjects = frame.get("visibleContacts")
+            if subjects is not None and not isinstance(subjects, list):
+                problems.append(f"{where}.visibleContacts must be a list of per-subject objects")
+            elif isinstance(subjects, list):
+                for s_index, block in enumerate(subjects):
+                    if not isinstance(block, dict) or not isinstance(block.get("detected"), bool):
+                        problems.append(f"{where}.visibleContacts[{s_index}] must be an object with boolean 'detected'")
+                        break
+                    rows = block.get("contacts")
+                    if rows is not None and not isinstance(rows, list):
+                        problems.append(f"{where}.visibleContacts[{s_index}].contacts must be a list")
+                        break
     summary = doc.get("summary")
     if not isinstance(summary, dict):
         problems.append("summary must be an object")
@@ -172,20 +225,100 @@ class Catalog:
         self.rules = doc.get("rules", {}) or {}
         self.attacks = {a["id"]: a for a in doc.get("attacks", []) if isinstance(a, dict) and "id" in a}
         self.weapons = {w["id"]: w for w in doc.get("weapons", []) if isinstance(w, dict) and "id" in w}
+        self.sources: list[str] = []
 
     @staticmethod
     def load(path: Path) -> "Catalog | None":
         try:
-            return Catalog(json.loads(path.read_text(encoding="utf-8")))
+            catalog = Catalog(json.loads(path.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             return None
+        catalog.sources.append(str(path))
+        return catalog
+
+    def merge(self, other: "Catalog | None") -> "Catalog":
+        """Folds another catalog's rows in. Attack ids are namespaced ('vigil.light1', 'morrowfang.p1.bell_jaw_snap')."""
+        if other is None:
+            return self
+        for key, row in other.attacks.items():
+            self.attacks.setdefault(key, row)
+        for key, row in other.weapons.items():
+            self.weapons.setdefault(key, row)
+        self.sources.extend(other.sources)
+        return self
+
+    @staticmethod
+    def load_with_bosses(path: Path, boss_dir: "Path | None" = None) -> "Catalog | None":
+        """
+        The player catalog plus every per-boss catalog beside it. A boss-subject run's attack ids are not in
+        attacks.json, and an attack the analyzer cannot look up has no window and no band scale - i.e. no rule.
+        """
+        catalog = Catalog.load(path)
+        if catalog is None:
+            return None
+        root = boss_dir if boss_dir is not None else BOSS_CATALOG_DIR
+        try:
+            extra = sorted(root.glob("*/*-attacks.json")) if root.is_dir() else []
+        except OSError:
+            extra = []
+        for other in extra:
+            catalog.merge(Catalog.load(other))
+        return catalog
+
+    @staticmethod
+    def _authored(bands: object) -> bool:
+        """
+        Mirrors AttackDefinition.cs:482 - `row.bands.IsAuthored ? row.bands.ToRule() : ContactBandRule.Uniform`.
+        Every boss row carries bands with authored=false and all-zero scales; reading those literally would make
+        every boss hit expect zero damage and make its damaging band the empty set.
+        """
+        if not isinstance(bands, dict) or not bands:
+            return False
+        if "authored" in bands:
+            return bool(bands.get("authored"))
+        return True  # a hand-written fixture that lists scales and no flag means them
 
     def band_scales(self, attack: dict, band: str | None) -> list[tuple[float, float]]:
-        """(damage, break) band multipliers. Unauthored bands are 1.0 (the WeaponDataGenerator default)."""
+        """(damage, break) band multipliers. Unauthored bands are 1.0 (ContactBandRule.Uniform)."""
         bands = attack.get("bands") or {}
+        if not self._authored(bands):
+            bands = {}
         if band is None:
             return [self._band(bands, b) for b in BAND_KEYS]
         return [self._band(bands, band)]
+
+    def damaging_bands(self, attack_id: "str | None") -> "set[str] | None":
+        """
+        The bands that can actually hurt: the highest BandScale the attack presents, which is the same link
+        HitDetection.OpenWindow picks for its overlay (HitDetection.cs:171-178, 239-246) and never a pass-through
+        haft. None = the attack is not in any loaded catalog, so criterion (2) is not computable for it.
+        """
+        attack = self.attacks.get(attack_id or "")
+        if attack is None:
+            return None
+        bands = attack.get("bands") or {}
+        if not self._authored(bands):
+            return set(BAND_KEYS)  # Uniform: every band scales 1.0, so every band is a damaging band
+        scales = {name: max(self._band(bands, name)) for name in BAND_KEYS}
+        top = max(scales.values())
+        if top <= 0.0:
+            return set()
+        return {name for name, value in scales.items() if value >= top - 1e-6}
+
+    def windows_ticks(self, attack_id: "str | None") -> list[tuple[float, float]]:
+        """The authored active windows in TICKS, attack-relative. Empty = unknown attack or no authored window."""
+        attack = self.attacks.get(attack_id or "")
+        if attack is None:
+            return []
+        out: list[tuple[float, float]] = []
+        for w in attack.get("active", []) or []:
+            if not isinstance(w, dict):
+                continue
+            start = float(w.get("start", 0.0) or 0.0) * TICK_HZ
+            end = float(w.get("end", 0.0) or 0.0) * TICK_HZ
+            if end > start:
+                out.append((start, end))
+        return out
 
     @staticmethod
     def _band(bands: dict, band: str) -> tuple[float, float]:
@@ -379,29 +512,188 @@ def _drawn_by_tick(frames: list) -> "dict[int, bool]":
     """
     out: dict[int, bool] = {}
     for frame in frames:
-        visible = frame.get("visibleContact")
-        if not isinstance(visible, dict):
+        if not isinstance(frame.get("tick"), int):
             continue
-        drawn = visible.get("rendererDrawn")
-        if isinstance(drawn, bool) and isinstance(frame.get("tick"), int):
-            out[frame["tick"]] = drawn
+        for visible in _subject_blocks(frame):
+            drawn = visible.get("rendererDrawn")
+            if not isinstance(drawn, bool):
+                continue
+            # Two subjects on one tick: "nothing was drawn" wins, because this map is only ever a fallback for a
+            # contact row that did not carry its own drawn fact, and the strict reading is the safe one.
+            out[frame["tick"]] = out.get(frame["tick"], True) and drawn
     return out
 
 
-def _hit_drawn(event: dict, t_vis: "int | None", drawn_ticks: "dict[int, bool]") -> "bool | None":
+def _hit_drawn(event: dict, chosen: "dict | None", t_vis: "int | None", drawn_ticks: "dict[int, bool]") -> "bool | None":
     """
-    True / False / None (= never recorded) for "was the weapon drawn on this hit's contact frame".
+    True / False / None (= never recorded) for "was the subject's rig drawn on the frame this rule chose as T_vis".
 
-    The writer pins the fact on the hit row itself (renderContactDrawn) at the frame that first recorded the render
-    contact for that attack instance; the per-frame map is the fallback for the frame this analyzer independently
-    chose as T_vis. None is returned only when neither source carries the fact, and None is never treated as proof.
+    The CHOSEN CONTACT's own fact wins: it is subject-correct, which the per-tick map is not once a frame can carry
+    both the player's weapon and a boss's limb. The per-frame map is the next fallback, and the hit row's own
+    renderContactDrawn is last, because the writer pins that at the frame which first recorded a contact for the
+    instance - before fix wave 4 a wind-up graze several ticks outside the active window. None is returned only when
+    no source carries the fact, and None is never treated as proof.
     """
+    if isinstance(chosen, dict) and isinstance(chosen.get("drawn"), bool):
+        return chosen["drawn"]
+    if t_vis is not None and t_vis in drawn_ticks:
+        return drawn_ticks[t_vis]
     recorded = event.get("renderContactDrawn")
     if isinstance(recorded, bool):
         return recorded
-    if t_vis is not None and t_vis in drawn_ticks:
-        return drawn_ticks[t_vis]
     return None
+
+
+def _subject_blocks(frame: dict) -> list[dict]:
+    """
+    Every swinging subject measured on this frame.
+
+    `visibleContacts` (fix wave 4) is the per-subject array: a boss swings with its own rig, and §16.10 scores
+    MORROWFANG, so one frame can carry the player's weapon chain and the boss's Hit_* limb chain. Older documents
+    carry only the single `visibleContact` object, which is the player.
+    """
+    rows = frame.get("visibleContacts")
+    if isinstance(rows, list) and rows:
+        return [r for r in rows if isinstance(r, dict)]
+    visible = frame.get("visibleContact")
+    return [visible] if isinstance(visible, dict) else []
+
+
+def _frame_contacts(frame: dict) -> list[dict]:
+    """
+    Every overlap every subject recorded on this frame, normalised.
+
+    Two shapes are accepted on purpose. `visibleContact.contacts` (an ARRAY, fix wave 4) is the full set of
+    (link, band, hurtbox, zone, depth) overlaps; every document written before that carried a single object holding
+    only the DEEPEST overlap of the frame, which is why the maul's long haft crossing the wide body capsule beat its
+    compact head reaching the head capsule by two ticks. The legacy shape is read so the rule can be validated
+    against the capture sets that survive - but it cannot carry criteria (2)+(3) faithfully, and the report says so.
+    """
+    out: list[dict] = []
+    for visible in _subject_blocks(frame):
+        out.extend(_block_contacts(frame, visible))
+    return out
+
+
+def _block_contacts(frame: dict, visible: dict) -> list[dict]:
+    tick = frame.get("tick")
+    drawn = visible.get("rendererDrawn")
+    drawn = drawn if isinstance(drawn, bool) else None
+    rows = visible.get("contacts")
+    out: list[dict] = []
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            out.append({
+                "tick": tick,
+                "attackInstanceId": row.get("attackInstanceId", visible.get("attackInstanceId")),
+                "attackId": row.get("attackId", visible.get("attackId")),
+                "band": row.get("band"),
+                "zone": row.get("zone"),
+                "link": row.get("link"),
+                "hurtbox": row.get("hurtbox"),
+                "depth": row.get("depth"),
+                "drawn": drawn,
+                "array": True,
+            })
+        return out
+    if visible.get("detected") is True:
+        out.append({
+            "tick": tick,
+            "attackInstanceId": visible.get("attackInstanceId"),
+            "attackId": visible.get("attackId"),
+            "band": visible.get("band"),
+            "zone": visible.get("zone"),
+            "link": visible.get("link"),
+            "hurtbox": visible.get("hurtbox"),
+            "depth": None,
+            "drawn": drawn,
+            "array": False,
+        })
+    return out
+
+
+def _contacts_by_instance(frames: list) -> "tuple[dict[object, list[dict]], bool]":
+    """instance id -> its rendered contacts in tick order, plus whether ANY frame carried the per-frame array."""
+    out: dict[object, list[dict]] = {}
+    has_array = False
+    for frame in frames:
+        for contact in _frame_contacts(frame):
+            has_array = has_array or contact["array"]
+            inst = contact.get("attackInstanceId")
+            if inst is None:
+                continue
+            out.setdefault(inst, []).append(contact)
+    for rows in out.values():
+        rows.sort(key=lambda c: (c["tick"], c.get("link") if isinstance(c.get("link"), int) else 0))
+    return out, has_array
+
+
+def _window_starts(frames: list) -> "dict[object, list[dict]]":
+    """
+    instance id -> every ACTIVE WINDOW opening it was seen with, read from the document itself.
+
+    activeHitboxes[].activeWindowTick is `tick - hb.SinceTick` (AnalysisWriter.cs:291), i.e. it counts from the tick
+    HitDetection opened the window. So windowStart = tick - activeWindowTick.
+
+    A LIST, not one value, because attack instance ids are NOT unique across a run: an arena that retries in place
+    restarts the boss machine and its instance numbering, so 2026-09-21's Morrowfang capture carries instance
+    12884901889 at tick 361 (Collar Toll) and again at tick 1890 (Shoulder Rush). Collapsing those would have scored
+    the second attempt's hits against the first attempt's window, 1500 ticks away.
+    """
+    out: dict[object, list[dict]] = {}
+    for frame in frames:
+        tick = frame.get("tick")
+        if not isinstance(tick, int):
+            continue
+        for shape in frame.get("activeHitboxes", []) or []:
+            if not isinstance(shape, dict):
+                continue
+            local = shape.get("activeWindowTick")
+            inst = shape.get("attackInstanceId")
+            if inst is None or not isinstance(local, int):
+                continue
+            start = tick - local
+            groups = out.setdefault(inst, [])
+            for group in groups:
+                if group["start"] == start:
+                    group["last"] = max(group["last"], tick)
+                    if not group.get("attackId"):
+                        group["attackId"] = shape.get("attackId")
+                    break
+            else:
+                groups.append({"start": start, "last": tick, "attackId": shape.get("attackId")})
+    for groups in out.values():
+        groups.sort(key=lambda g: g["start"])
+    return out
+
+
+def _pick_window_group(groups: "list[dict] | None", t_hit: int) -> "dict | None":
+    """The opening this outcome belongs to: the latest one at or before T_hit, else the earliest recorded."""
+    if not groups:
+        return None
+    at_or_before = [g for g in groups if g["start"] <= t_hit]
+    return max(at_or_before, key=lambda g: g["start"]) if at_or_before else groups[0]
+
+
+def _credited_window(catalog: "Catalog | None", attack_id: "str | None", start: int, out_rel: int) -> "tuple[int, int] | None":
+    """
+    The absolute [open, close) tick span of the window that resolved this hit.
+
+    `start` comes from the document (activeWindowTick == 0); the LENGTH comes from the catalog, which the runtime
+    never consults at capture time - so the bound is an independent recomputation and not an echo of the runner.
+    A multi-window attack whose windows share one instance is resolved conservatively: the SHORTEST authored window
+    that could still contain the outcome, so the search band is never widened to make a hit easier to certify.
+    """
+    if catalog is None:
+        return None
+    lengths = [end - begin for begin, end in catalog.windows_ticks(attack_id)]
+    if not lengths:
+        return None
+    fits = [length for length in lengths if length > out_rel]
+    length = min(fits) if fits else max(lengths)
+    return start, start + int(math.ceil(length))
 
 
 def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
@@ -414,70 +706,133 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
         for flag in frame.get("flags", []):
             frame_flags[flag] += 1
 
-    # Visible-contact rule per hit event: T_vis is the FIRST tick this attack instance was in contact - never the tick
-    # nearest the outcome, which is what made the gate unable to fail (cycle 2).
-    visible_by_instance: dict[object, list[int]] = {}
-    visible_ticks: list[int] = []
-    contact_by_tick: dict[int, dict] = {}
-    for frame in frames:
-        visible = frame.get("visibleContact")
-        if isinstance(visible, dict) and visible.get("detected") is True:
-            visible_ticks.append(frame["tick"])
-            contact_by_tick.setdefault(frame["tick"], visible)
-            inst = visible.get("attackInstanceId")
-            if inst is not None:
-                visible_by_instance.setdefault(inst, []).append(frame["tick"])
-
+    # Visible-contact rule per hit event (fix wave 4): T_vis is the earliest rendered contact INSIDE the credited
+    # active window, on the attack's damaging band, on the hurtbox the resolver charged. Never the tick nearest the
+    # outcome (cycle 2, unable to fail), and never the first contact of the whole attack state (cycle 3, which
+    # measured the wind-up graze and called a 13-tick wind-up a late hit).
+    contacts_by_instance, has_contact_array = _contacts_by_instance(frames)
+    window_starts = _window_starts(frames)
     drawn_ticks = _drawn_by_tick(frames)
 
     hits: list[dict] = []
     seen_pairs: Counter[tuple] = Counter()
     computed: Counter[str] = Counter()
     drawn_counts = {"drawn": 0, "notDrawn": 0, "unknown": 0}
+    no_window_data = 0
+    unknown_attacks: set[str] = set()
+    prewindow_ticks: Counter[str] = Counter()
+    prewindow_worst: dict[str, int] = {}
     for frame in frames:
         for event in frame.get("hitEvents", []):
             t_hit = frame["tick"]
             inst = event.get("attackInstanceId")
+            attack_id = event.get("attackId")
             target = str(event.get("target", ""))
             owner = target.split("/")[0] if target else ""
+            hit_zone = target.split("/", 1)[1] if "/" in target else ""
+            hit_band = event.get("band")
             pair = (inst, owner)
             seen_pairs[pair] += 1
             if seen_pairs[pair] == 2:
                 computed["DOUBLE_HIT"] += 1
-            # Prefer the engine's own per-hit renderContactTick (the first contact it saw for this instance); else the
-            # earliest instance-matched contact tick. There is deliberately no any-instance fallback: crediting a hit
-            # with a neighbouring attack's contact is how a run full of interpenetration scored a perfect zero.
+
+            all_rows = contacts_by_instance.get(inst) or []
+            window_info = _pick_window_group(window_starts.get(inst), t_hit)
+            window = None
+            if window_info is not None:
+                window = _credited_window(catalog, attack_id or window_info.get("attackId"),
+                                          window_info["start"], t_hit - window_info["start"])
+            # Instance ids repeat across arena attempts, so "this instance recorded no contact at all" has to be asked
+            # of the attempt, not of the whole run. INSTANCE_NEIGHBOURHOOD_TICKS is two seconds - longer than the
+            # longest authored wind-up (40.8 ticks) plus its entry blend, and far shorter than a retry.
+            rows = all_rows if window is None else [
+                c for c in all_rows if window[0] - INSTANCE_NEIGHBOURHOOD_TICKS <= c["tick"] <= window[1] + INSTANCE_NEIGHBOURHOOD_TICKS
+            ]
+            damaging = catalog.damaging_bands(attack_id) if catalog is not None else None
+            if damaging is None and attack_id:
+                unknown_attacks.add(str(attack_id))
+
             t_vis = None
-            recorded = event.get("renderContactTick")
-            if isinstance(recorded, (int, float)) and not isinstance(recorded, bool):
-                t_vis = int(recorded)
-            else:
-                candidates = visible_by_instance.get(inst)
-                if candidates:
-                    t_vis = min(candidates)
-                elif method_render_socket:
-                    # The run measured render sockets and recorded no contact at all for this instance. That is the
-                    # finding, not a gap to fill with someone else's contact.
-                    computed["NO_RENDER_CONTACT"] += 1
-            delta = None if t_vis is None else t_hit - t_vis
+            chosen = None
             verdict = "no-visible-contact-data"
+            window_str = None
+            band_mismatch = False
+            in_window: list[dict] = []
+            if window is None:
+                # No activeHitboxes row for this instance, or the attack is not in any catalog: the window cannot be
+                # reconstructed, so the rule cannot be applied. That is reported as a gap and refused, never guessed.
+                no_window_data += 1
+                verdict = "no-active-window-data"
+            else:
+                lo = window[0] - WINDOW_EDGE_TOLERANCE_TICKS
+                hi = window[1] + WINDOW_EDGE_TOLERANCE_TICKS
+                window_str = f"{window[0]}-{window[1]}"
+                # Deliberately NOT filtered by drawn-ness. Skipping an undrawn frame here would quietly promote a
+                # later, drawn one and hide exactly the defect B8 exists to catch; criterion (4) is enforced instead
+                # by the WEAPON_NOT_DRAWN flag and refusal, asked of the frame this rule actually chose.
+                in_window = [c for c in rows if lo <= c["tick"] <= hi]
+                before = sorted({c["tick"] for c in rows if c["tick"] < lo and c.get("drawn") is not False})
+                if before:
+                    prewindow_ticks[str(attack_id or "?")] += len(before)
+                    gap = window[0] - before[0]
+                    prewindow_worst[str(attack_id or "?")] = max(prewindow_worst.get(str(attack_id or "?"), 0), gap)
+                    computed["PREWINDOW_INTERPENETRATION"] += 1
+                # Criterion (2): the overlapping link is the attack's DAMAGING band.
+                on_band = [c for c in in_window if damaging is None or c.get("band") in damaging]
+                # Criterion (3): on the hurtbox the resolver charged.
+                matched = [c for c in on_band if not hit_zone or str(c.get("zone")) == hit_zone]
+                if matched:
+                    chosen = min(matched, key=lambda c: c["tick"])
+                    t_vis = chosen["tick"]
+                elif on_band:
+                    # The damaging band did reach something in the window, just not the hurtbox that was charged.
+                    # Delta is still reported so LATE/EARLY stay visible, but the hit is not cleanly certified.
+                    chosen = min(on_band, key=lambda c: c["tick"])
+                    t_vis = chosen["tick"]
+                    band_mismatch = True
+                    verdict = "BAND_MISMATCH"
+                elif rows:
+                    # Contacts exist for this instance but none in the window is on a damaging band: either only
+                    # pass-through bands touched, or the only contacts were the wind-up graze. The damaging band never
+                    # visually reached the target while the damage resolved. No T_vis is produced - an uncertified hit
+                    # must not carry a delta that looks like a measurement.
+                    computed["NO_RENDER_CONTACT_IN_WINDOW"] += 1
+                    verdict = "NO_RENDER_CONTACT_IN_WINDOW"
+                # else: nothing was recorded for this instance anywhere. That is NO_RENDER_CONTACT, raised below, and
+                # naming it twice would inflate the count for one absence.
+            if not rows and method_render_socket:
+                # The run measured render sockets and recorded no contact at all for this instance, anywhere. That is
+                # the finding, not a gap to fill with someone else's contact.
+                computed["NO_RENDER_CONTACT"] += 1
+                if verdict in ("no-visible-contact-data", "NO_RENDER_CONTACT_IN_WINDOW"):
+                    verdict = "NO_RENDER_CONTACT"
+
+            delta = None if t_vis is None else t_hit - t_vis
             if delta is not None:
                 if delta > CONTACT_TOLERANCE_TICKS:
                     computed["CONTACT_LATE"] += 1
-                    verdict = "CONTACT_LATE"
+                    verdict = "CONTACT_LATE" if verdict in ("ok", "no-visible-contact-data") else verdict + "+CONTACT_LATE"
                 elif -delta > CONTACT_TOLERANCE_TICKS:
                     computed["CONTACT_EARLY"] += 1
-                    verdict = "CONTACT_EARLY"
-                else:
+                    verdict = "CONTACT_EARLY" if verdict in ("ok", "no-visible-contact-data") else verdict + "+CONTACT_EARLY"
+                elif verdict == "no-visible-contact-data":
                     verdict = "ok"
-            band_flag = _band_agreement(event, contact_by_tick.get(t_vis) if t_vis is not None else None)
-            if band_flag:
-                computed[band_flag] += 1
-                verdict = band_flag if verdict in ("ok", "no-visible-contact-data") else verdict + "+" + band_flag
+            # The resolver charging a band the attack cannot hurt with is its own disagreement, independent of what
+            # the renderer did: the maul's Burial Stroke resolving on its 0-scale haft is the worked example.
+            if damaging and hit_band and str(hit_band) not in damaging:
+                band_mismatch = True
+                if "BAND_MISMATCH" not in verdict:
+                    verdict = "BAND_MISMATCH" if verdict in ("ok", "no-visible-contact-data") else verdict + "+BAND_MISMATCH"
+            if band_mismatch:
+                computed["BAND_MISMATCH"] += 1
 
             # Was there a weapon on screen at the moment this contact was recorded? Socket transforms are correct while
             # the mesh is culled, so a "measured" contact with no drawn renderer is a measurement of nothing (B8).
-            drawn = _hit_drawn(event, t_vis, drawn_ticks)
+            # An uncertified hit still has a drawn-ness question, asked of the earliest frame the window DID see.
+            if chosen is None and in_window:
+                chosen = min(in_window, key=lambda c: c["tick"])
+            drawn_tick = t_vis if t_vis is not None else (chosen["tick"] if chosen else None)
+            drawn = _hit_drawn(event, chosen, drawn_tick, drawn_ticks)
             if drawn is True:
                 drawn_counts["drawn"] += 1
             elif drawn is False:
@@ -508,6 +863,13 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
                     "tVis": t_vis,
                     "deltaTicks": delta,
                     "weaponDrawn": drawn,
+                    "window": window_str,
+                    "damagingBands": None if damaging is None else sorted(damaging),
+                    "inWindowContacts": len(in_window),
+                    # What the SHIPPED rule scored, kept beside the corrected value so a reader can see the artefact
+                    # rather than take it on trust: the engine's own ungated first contact for this instance.
+                    "tVisRecorded": event.get("renderContactTick"),
+                    "deltaRecorded": event.get("renderToOutcomeTicks"),
                     "verdict": verdict,
                 }
             )
@@ -523,7 +885,8 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
             mismatches.append({"flag": flag, **sources})
 
     deltas = [h["deltaTicks"] for h in hits if h["deltaTicks"] is not None]
-    total_flags = sum(merged.values())
+    # PREWINDOW_INTERPENETRATION is reported, never fatal: it is a readability defect, not a hit-timing one.
+    total_flags = sum(count for flag, count in merged.items() if flag not in NON_FATAL_FLAGS)
     # The contact evidence is only evidence when it was measured on the rendered frame. simContact reads T_vis from the
     # simulation's own contact tick, so the |T_hit - T_vis| rule is a tautology: refuse PASS instead of reporting one.
     contact_method = str(doc["header"].get("contactMethod") or "simContact")
@@ -553,6 +916,27 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
         )
     if catalog is None:
         refusals.append("attack catalog not found: ZERO_DAMAGE_CONTACT and EXPECTED_DAMAGE could not be checked")
+    # Fix wave 4. A hit whose active window cannot be reconstructed has not been scored by the window-bounded rule at
+    # all, and an unscored hit must never leave a PASS behind.
+    if no_window_data:
+        refusals.append(
+            f"{no_window_data} hit(s) carry no reconstructable active window (no activeHitboxes row for the instance, "
+            "or the attack is not in any loaded catalog): the window-bounded T_vis rule could not be applied to them"
+        )
+    if unknown_attacks:
+        refusals.append(
+            "attack id(s) not found in any loaded catalog, so their damaging band and active window are unknown: "
+            + ", ".join(sorted(unknown_attacks)[:8])
+        )
+    # The single-contact-per-frame documents (everything written before fix wave 4) keep only the DEEPEST overlap of
+    # each frame, so criteria (2) and (3) are evaluated against a lossy record. Say so rather than imply the rule was
+    # applied in full.
+    if len(hits) and not has_contact_array:
+        refusals.append(
+            "visibleContact carries one contact per frame (the deepest overlap), not the per-frame array: the "
+            "damaging-band and charged-hurtbox criteria are evaluated against a lossy record and this run cannot PASS "
+            "the fix-wave-4 rule on its own evidence"
+        )
     return {
         "schema": "bellwrought.contact-analysis-summary/1",
         "scenario": doc["header"]["scenario"],
@@ -575,6 +959,16 @@ def analyse(doc: dict, catalog: "Catalog | None" = None) -> dict:
         "hitsWithDrawnWeapon": drawn_counts["drawn"],
         "hitsWithoutDrawnWeapon": drawn_counts["notDrawn"],
         "hitsDrawnUnknown": drawn_counts["unknown"],
+        "hitsWithoutWindowData": no_window_data,
+        "perFrameContactArray": has_contact_array,
+        "catalogSources": list(catalog.sources) if catalog is not None else [],
+        "unknownAttackIds": sorted(unknown_attacks),
+        # The wind-up graze, named. Counted and reported; deliberately NOT part of totalFlags (NON_FATAL_FLAGS).
+        "prewindowInterpenetration": {
+            "hits": computed.get("PREWINDOW_INTERPENETRATION", 0),
+            "contactFramesByAttack": dict(sorted(prewindow_ticks.items())),
+            "earliestLeadTicksByAttack": dict(sorted(prewindow_worst.items())),
+        },
         "damageChecked": catalog is not None,
         "refusals": refusals,
         "contactPass": total_flags == 0 and not refusals,
@@ -593,7 +987,11 @@ def render_report(summary: dict, analysis_path: Path) -> str:
         f"- build: {summary['buildHash']}  seed: {summary['seed']}  frames: {summary['frames']}",
         f"- hits: {summary['hits']} (with visible-contact data: {summary['hitsWithVisibleContact']})"
         f"  mean delta: {summary['meanContactDeltaTicks']}  max |delta|: {summary['maxAbsContactDeltaTicks']} ticks",
-        f"- rule: |T_hit - T_vis| <= {CONTACT_TOLERANCE_TICKS} tick at 60 Hz; runner contactPass = {summary['runnerContactPass']}",
+        f"- rule: T_vis = earliest rendered contact in [activeStart - {WINDOW_EDGE_TOLERANCE_TICKS}, activeEnd + {WINDOW_EDGE_TOLERANCE_TICKS}]"
+        f" on the attack's damaging band at the charged hurtbox, |T_hit - T_vis| <= {CONTACT_TOLERANCE_TICKS} tick at 60 Hz;"
+        f" runner contactPass = {summary['runnerContactPass']}",
+        f"- per-frame contact array present: {summary['perFrameContactArray']};"
+        f" hits with no reconstructable window: {summary['hitsWithoutWindowData']}",
         f"- contact method: `{summary['contactMethod']}` (measured on the rendered frame: {summary['contactMeasured']});"
         f" catalog damage checked: {summary['damageChecked']}",
         f"- weapon drawn on the contact frame: {summary['hitsWithDrawnWeapon']} hit(s) yes,"
@@ -606,7 +1004,24 @@ def render_report(summary: dict, analysis_path: Path) -> str:
         "| flag | count |",
         "|---|---|",
     ]
-    lines += [f"| {flag} | {count} |" for flag, count in summary["flags"].items()]
+    lines += [f"| {flag} | {count}{' (non-fatal)' if flag in NON_FATAL_FLAGS else ''} |" for flag, count in summary["flags"].items()]
+    pre = summary["prewindowInterpenetration"]
+    if pre["hits"]:
+        lines += [
+            "",
+            "## Pre-window interpenetration (reported, NOT a gate failure)",
+            "",
+            f"{pre['hits']} hit(s) recorded a DRAWN contact before their active window opened: the weapon entered the",
+            "target's silhouette during the wind-up. That is a clipping/spacing defect and it is not a hit-timing",
+            "defect - it is what the pre-fix-wave-4 rule was accidentally scoring as CONTACT_LATE.",
+            "",
+            "| attack | pre-window contact frames | earliest lead before the window (ticks) |",
+            "|---|---:|---:|",
+        ]
+        lines += [
+            f"| {attack} | {count} | {pre['earliestLeadTicksByAttack'].get(attack, 0)} |"
+            for attack, count in pre["contactFramesByAttack"].items()
+        ]
     if summary["flagSourceMismatches"]:
         lines += ["", "## Flag source mismatches (frames vs summary vs analyzer)", "", "| flag | frames | summary | analyzer |", "|---|---|---|---|"]
         lines += [f"| {m['flag']} | {m['frames']} | {m['summary']} | {m['analyzer']} |" for m in summary["flagSourceMismatches"]]
@@ -617,12 +1032,13 @@ def render_report(summary: dict, analysis_path: Path) -> str:
         "",
         "## Hits",
         "",
-        "| tick | instance | attack | band | target | health | expected | break | expected | guarded | perfect | T_vis | delta | drawn | verdict |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| tick | instance | attack | band | target | health | expected | break | expected | window | damaging bands | in-win | T_vis | delta | T_vis(shipped) | delta(shipped) | drawn | verdict |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---:|---|---|---|---|---|---|",
     ]
     lines += [
         f"| {h['tick']} | {h['attackInstanceId']} | {h['attackId']} | {h['band']} | {h['target']} | {h['healthDamage']} | {h['expectedHealth']}"
-        f" | {h['breakDamage']} | {h['expectedBreak']} | {h['guarded']} | {h['perfect']} | {h['tVis']} | {h['deltaTicks']}"
+        f" | {h['breakDamage']} | {h['expectedBreak']} | {h['window']} | {'' if h['damagingBands'] is None else '/'.join(h['damagingBands'])}"
+        f" | {h['inWindowContacts']} | {h['tVis']} | {h['deltaTicks']} | {h['tVisRecorded']} | {h['deltaRecorded']}"
         f" | {'not recorded' if h['weaponDrawn'] is None else h['weaponDrawn']} | {h['verdict']} |"
         for h in summary["hitTable"]
     ]
@@ -639,6 +1055,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--report", default=None, help="markdown report path (default: beside the analysis as .analysis.report.md)")
     parser.add_argument("--json-out", default=None, help="write the computed summary JSON here")
     parser.add_argument("--catalog", default=None, help=f"attack catalog json (default: {DEFAULT_CATALOG})")
+    parser.add_argument("--boss-catalogs", default=None,
+                        help=f"directory of per-boss <boss>/<boss>-attacks.json catalogs (default: {BOSS_CATALOG_DIR})")
     try:
         args = parser.parse_args(argv)
     except SystemExit:
@@ -659,7 +1077,7 @@ def main(argv: list[str]) -> int:
             print(f"  - {p}")
         return 1
     catalog_path = Path(args.catalog) if args.catalog else DEFAULT_CATALOG
-    catalog = Catalog.load(catalog_path)
+    catalog = Catalog.load_with_bosses(catalog_path, Path(args.boss_catalogs) if args.boss_catalogs else None)
     if catalog is None:
         print(f"WARNING attack catalog not readable at {catalog_path}: damage checks are skipped and PASS is refused", file=sys.stderr)
     summary = analyse(doc, catalog)

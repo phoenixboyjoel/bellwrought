@@ -75,8 +75,40 @@ namespace Bellwrought.Bosses
         SupportOnly,
     }
 
-    /// <summary>Reposition intent when the brain cannot select (A4 §1.2 Reposition).</summary>
-    public enum RepositionGoal : byte { None, Approach, Retreat, Circle, ToBand }
+    /// <summary>
+    /// Reposition intent when the brain cannot select (A4 §1.2 Reposition), plus the rest-beat menu (Wave H / H4).
+    ///
+    /// APPEND ONLY. PhaseDefinition.defaultReposition is a serialized enum, so the first five ordinals are frozen;
+    /// BackAndSide/Backstep/Hold were added at the end for that reason.
+    ///
+    /// The last three are the spacing acts H-R3 R19 datamined out of GetWellSpace_Act
+    /// (Guard / NoAct / BackAndSide / Back / BitWait / Backstep). Guard is not here: Morrowfang has no guard meter, so
+    /// authoring a Guard rest would be a menu entry that resolves to standing still under a different name. NoAct and
+    /// BitWait are not goals at all - NoAct is "no rest happened" and BitWait is Hold - so the menu maps onto four
+    /// motor behaviours plus the no-op.
+    /// </summary>
+    public enum RepositionGoal : byte { None, Approach, Retreat, Circle, ToBand, BackAndSide, Backstep, Hold }
+
+    /// <summary>
+    /// One entry of the post-action spacing menu (H-R3 R19). Chosen by a weighted draw AFTER the independent
+    /// per-attack rest roll (R18) has already decided that a rest happens at all; <see cref="None"/> is what the
+    /// machine reports when the rest roll failed, so the audit log can tell "no rest" from "a rest that did nothing".
+    /// </summary>
+    public enum RestKind : byte
+    {
+        /// <summary>The rest roll failed; the boss decides again immediately.</summary>
+        None,
+        /// <summary>R19 NoAct: the rest fired and its menu drew "do nothing", which is not the same event as no rest.</summary>
+        NoAct,
+        /// <summary>R19 BitWait: a brief hold in place (GOAL_COMMON_Wait, 0.5 s).</summary>
+        BitWait,
+        /// <summary>R19 Backstep: one short hop back.</summary>
+        Backstep,
+        /// <summary>R19 BackAndSide: give ground and strafe (GOAL_COMMON_SidewayMove).</summary>
+        BackAndSide,
+        /// <summary>R19 Back: straight back to the resting band (GOAL_COMMON_LeaveTarget).</summary>
+        Back,
+    }
 
     /// <summary>Culmination repeat policy (D-012: Dying Orchard = Cooldown(20 s); every other culmination Once).</summary>
     public enum RepeatPolicy : byte { Once, Cooldown }
@@ -112,12 +144,25 @@ namespace Bellwrought.Bosses
         Reset,
     }
 
-    /// <summary>The only runtime branching allowed inside a frozen branch: an authored step condition read at a fixed moment (A4 §3.1).</summary>
+    /// <summary>
+    /// The only runtime branching allowed inside a frozen branch: an authored step condition read at a fixed moment
+    /// (A4 §3.1).
+    ///
+    /// WAVE H / H4. The cone entries are H-R3 R5/R6, datamined out of the shared GOAL_COMMON_* reference
+    /// implementations: a string is authored `opener -> N x repeat -> final`, every MIDDLE link carries a
+    /// `successDistance` AND a `successAngle` of 90 degrees, and the FINAL link carries 180 (i.e. nothing). That is the
+    /// mechanism by which a DS3 string stops on its own when the player leaves, and the reason the swing that always
+    /// comes out is the one players learn to read as "it's ending". APPEND ONLY: `condition` is a serialized enum.
+    /// </summary>
     public enum StepConditionKind : byte
     {
         Always,
         /// <summary>Step runs only when the player is inside [min,max] metres at the step's scheduled start (First Toll Frenzy → Shoulder Rush).</summary>
         PlayerInDistanceBand,
+        /// <summary>R6 middle link: runs only while the player is inside ±<c>conditionAngleHalfWidthDegrees</c> of the boss's facing.</summary>
+        PlayerInCone,
+        /// <summary>R5 + R6 middle link: both the distance band and the cone must hold.</summary>
+        PlayerInBandAndCone,
     }
 
     /// <summary>Player move class vs a boss guard meter (D-009 / root ruling: light 10, heavy 30, charged 45, shove 40, guard-counter 35).</summary>

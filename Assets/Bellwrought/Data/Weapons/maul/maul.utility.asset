@@ -39,9 +39,15 @@ MonoBehaviour:
   recoveryEnd: 0.48
   recoveryEndMax: 0
   cancelWindows:
-  - start: 0.3
+  - start: 0.3333
     end: 0.48
-    allowed: 3
+    allowed: 60
+  - start: 0.4167
+    end: 0.48
+    allowed: 1
+  - start: 0.4333
+    end: 0.48
+    allowed: 2
   hyperarmorWindows: []
   invulnerabilityWindows: []
   comboWindowStart: 0
@@ -298,4 +304,7 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: shoulder-and-haft shove, <= 0.50 m; the haft hits here
+  notes: 'shoulder-and-haft shove, <= 0.50 m; the haft hits here. Wave H, H1 cancel
+    ladder: hitbox closes at tick 11; offence +9, roll +14, guard +15, move +18 =
+    0.50/0.75/0.83 of the recovery span, DS3 ultra greatsword (Zweihander, Reg 1.08):
+    0.50/0.75/0.83. Roll cancel was tick 18 (+7), now tick 25 (+14).'

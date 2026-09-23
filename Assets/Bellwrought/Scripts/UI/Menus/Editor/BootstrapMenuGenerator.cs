@@ -45,12 +45,15 @@ namespace Bellwrought.Menus.Editor
 
             DestroyRoot(scene, MenuScreenStack.RootName);
             DestroyRoot(scene, SceneCurtain.RootName);
+            DestroyRoot(scene, DeathCard.RootName);
 
             int screenCount;
             GameObject menus = BuildMenus(ctx, out screenCount);
+            GameObject death = BuildDeathCard();
             GameObject curtain = BuildCurtain();
             menus.transform.SetSiblingIndex(2);
-            curtain.transform.SetSiblingIndex(3);
+            death.transform.SetSiblingIndex(3);
+            curtain.transform.SetSiblingIndex(4);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, assetPath))
@@ -59,7 +62,8 @@ namespace Bellwrought.Menus.Editor
                 return;
             }
             ctx.Add(assetPath, "Bootstrap menus (" + screenCount + " screens, canvas " + MenuScreenStack.CanvasSortingOrder +
-                " over the HUD's 10; curtain canvas " + SceneCurtain.CanvasSortingOrder + "; body face " +
+                " over the HUD's 10; death card canvas " + DeathCard.CanvasSortingOrder +
+                "; curtain canvas " + SceneCurtain.CanvasSortingOrder + "; body face " +
                 FaceName(MenuUiBuilder.BodyFont) + ", display face " + FaceName(MenuUiBuilder.DisplayFont) + ")");
         }
 
@@ -93,6 +97,45 @@ namespace Bellwrought.Menus.Editor
             raycaster.enabled = false;
             for (int i = 0; i < built.Count; i++) built[i].gameObject.SetActive(false);
             if (MenuUiBuilder.BodyFont == null) ctx.Warn(Label + ": no TMP font asset at all; the menu labels render with TMP's default settings");
+            return root;
+        }
+
+        /// <summary>
+        /// THE BELL DOES NOT ANSWER (§12.12 step 5, §23.6). Built here rather than in the arena because the event it
+        /// consumes is published by the Bootstrap-resident driver and must survive the arena's in-place retry.
+        /// <para>
+        /// The wordmark is 72 pt — the same size as the title screen's, and the only other place in the project that
+        /// uses it. RESEARCH_atmosphere §8: the card works because it is the one time the game shouts.
+        /// </para>
+        /// <para>
+        /// Canvas order 90 puts it above the HUD (10) and BELOW the menu stack (100). That is deliberate: a card that
+        /// could cover the pause menu is a card that can trap a player behind a full-screen overlay, and the menu
+        /// stack is the one surface that must always be reachable.
+        /// </para>
+        /// </summary>
+        private static GameObject BuildDeathCard()
+        {
+            GameObject root = new GameObject(DeathCard.RootName, typeof(RectTransform));
+            GraphicRaycaster raycaster;
+            CanvasScaler scaler;
+            Canvas canvas = MenuUiBuilder.Canvas(root, DeathCard.CanvasSortingOrder, false, out raycaster, out scaler);
+            Image scrim = MenuUiBuilder.Fill(root.transform, "Scrim", DeathCard.ScrimColour);
+            scrim.raycastTarget = false;   // the card is a picture, not a blocker; the menu stack owns input
+
+            TextMeshProUGUI headline = MenuUiBuilder.Text(root.transform, "Line", MenuUiBuilder.DisplayFont,
+                MenuTheme.TitleWordmarkSize, DeathCard.LineColour, TextAlignmentOptions.Center,
+                new Vector2(1600f, 120f), new Vector2(0f, 24f), new Vector2(0.5f, 0.5f));
+            headline.text = DeathCard.Line;
+            headline.characterSpacing = 14f;
+
+            TextMeshProUGUI detail = MenuUiBuilder.Text(root.transform, "Detail", MenuUiBuilder.BodyFont,
+                MenuTheme.LabelSize, MenuTheme.Dim, TextAlignmentOptions.Center,
+                new Vector2(900f, 32f), new Vector2(0f, -56f), new Vector2(0.5f, 0.5f));
+            detail.text = "";
+
+            DeathCard card = root.AddComponent<DeathCard>();
+            card.Configure(canvas, scrim, headline, detail, 0.30f, 1.60f, 0.40f, 0.82f);
+            canvas.enabled = false;
             return root;
         }
 

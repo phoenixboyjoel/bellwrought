@@ -1,18 +1,31 @@
-// Bellwrought.Tests.EditMode.Player — Wave G, lane G3 (G-3). WHAT THE ROLL CAN ANSWER, AND WHAT IT COSTS TO ANSWER IT.
+// Bellwrought.Tests.EditMode.Player — Wave G (G-3), REDONE BY WAVE H (H1). WHAT THE ROLL ANSWERS AND WHAT IT COSTS.
 //
-// Joel, on the Wave F build: "the rolls suck, they dont dodge anything ... i hit him a bit, and then suddenly im dying".
-// Two measurements, both of which were true and neither of which was a matter of feel:
+// H1 changed both halves of this file and one of them reverses Wave G:
+//
+//   * THE WINDOW starts on tick 0 now, and its width is derived from DS3's 16-tick naked TAIL rather than from a
+//     fraction of the clip. SOULSLIKE_SPEC §2.1 rules the animation read - the authority Wave G used to place the
+//     window on the clip's crouch key - the wrong authority: in DS3 the indication that the i-frames have started is
+//     that you pressed the button.
+//   * THE BAR's regen delay went UP, 0.25 s -> 0.6333 s, and Wave G's own model of "solvent per boss cycle" is what
+//     forced it down. That model demanded net >= 0 on two rolls AND TWO LIGHTS per 171-tick cycle, which is 47 damage
+//     every 2.85 s = 989 dmg/min = a 1.19-minute clear: 2.1x faster than the fastest clear the design authors
+//     (MASTER_PROMPT 2.5-4.5 min). The sustainable load is two rolls and ONE light - 463 dmg/min, a 2.55-minute clear,
+//     the fast end of the authored band and within 0.1% of the measured never-roll arm. That is the load this file now
+//     requires to be solvent; two lights is a BURST, required to be affordable from a full bar but not sustainable.
+//     Docs/WaveH/H1_ROLL.md §2 carries the working.
+//
+// Wave G's own two findings, kept because they are still the reason this file exists:
 //
 //   1. TIMING MARGIN. foreclaw_rake's active window is 15 ticks and the i-frame window was 13, so there was no roll
-//      start that kept you invulnerable through it - roll it perfectly and you were covered for 13 of 15 ticks. Four
-//      of Morrowfang's twenty authored steps are that same 15-tick rake. This file measures margin = i-frame ticks
-//      minus active ticks for EVERY step, reading the boss's own contract export rather than a number typed here, and
-//      refuses to let any step the roll is supposed to answer go negative.
+//      start that kept you invulnerable through it. Four of Morrowfang's twenty authored steps are that same rake.
+//      This file measures margin = i-frame ticks minus active ticks for EVERY step, reading the boss's own contract
+//      export rather than a number typed here, and refuses to let any step the roll must answer go negative.
 //
-//   2. THE BAR. The regen delay was 0.62 s - bit-identical to dodgeDurationSeconds and dodgeLateCancelSeconds - and it
-//      is armed at action acceptance, so it expired on the exact tick the next roll became legal. A chained roll
-//      regenerated on ZERO ticks, by construction, forever. This file measures net stamina per boss cycle under the
-//      load the spec names as realistic (two rolls and two hits) against the same load on the Wave F numbers.
+//   2. THE BAR. Wave F's regen delay was 0.62 s - bit-identical to dodgeDurationSeconds AND to
+//      dodgeLateCancelSeconds - and it is armed at acceptance, so it expired on the exact tick the next roll became
+//      legal. Wave G fixed that by shortening it to 0.25 s. H1 keeps the bug fixed and reverses the direction: the
+//      delay is 38 ticks, one tick PAST the roll period, so a chained roll refunds zero by design rather than by
+//      coincidence, and no field can be mistaken for another.
 //
 // Neither test asserts a feel. Whether the roll now reads as a dodge is Joel at the keyboard (THE_DANCE_SPEC §8).
 using System;
@@ -46,58 +59,64 @@ namespace Bellwrought.Tests.EditMode.Player
         // ------------------------------------------------------------------ 1. the window itself
 
         /// <summary>
-        /// The window is 18 ticks, and BOTH of the numbers that produce it are derived rather than picked.
+        /// The window is [0, 21), and both halves of it are derived rather than picked.
         ///
-        /// SHAPE. THE_DANCE_SPEC §1 records the DS3 comparison: a mid-roll is ~0.9 s long and ~0.37-0.43 s invulnerable,
-        /// i.e. about 48% of itself. That FRACTION is the part that transfers; the absolute 0.4 s does not, because our
-        /// authored clip is 37 ticks and theirs is about 54. 48% of 37 = 17.8 → 18 ticks.
+        /// PLACEMENT is not a choice any more. DS3's roll is invulnerable on frame 0 - wikidot's combat-mechanics table,
+        /// headed `Action (60 FPS)`, gives Fast and Med Roll as 0-26 - and SOULSLIKE_SPEC §2.1 rules that the authority
+        /// over the animation read Wave G used. "Get the 'starts at 0' part wrong and every dodge in the game feels like
+        /// a lie" (RESEARCH_frame_data §10.1). Under Wave G the first six ticks of every roll were committed and
+        /// unprotected, after the player had pressed the defensive button.
         ///
-        /// PLACEMENT. The authored clip drops the root 0.10 m at its "crouch + push" key on tick 6 and starts the
-        /// landing step at i1+3 (tick 26) - Tools/blender/player/unfinished_anim.py, dodge_clip. The old [10, 23) window
-        /// opened four ticks AFTER the body was already down and closed three ticks BEFORE it came up, so the silhouette
-        /// and the invulnerability disagreed at both ends. [6, 24) opens on the crouch key and closes two ticks inside
-        /// the landing key. That is the whole of §6's "fix the animation read first": no cue is added, the window is
-        /// moved onto the pose that was already there.
+        /// WIDTH comes from the TAIL. DS3 is a 42-tick period with 26 invulnerable and a 16-tick (267 ms) naked tail,
+        /// and the tail is a reaction-time quantity: 267 ms is inside human reaction, so you cannot react your way out
+        /// of a roll you threw away, which is the whole mechanism that punishes panic-rolling (RESEARCH_frame_data
+        /// §10.2). A reaction-time window does not scale with animation length, so the tail crosses at its ABSOLUTE
+        /// value and the count falls out of the authored 37-tick period: 37 - 16 = 21. Scaling DS3's fraction instead
+        /// would have given 23 and a 14-tick tail; this lane fixed the number that has to be right first.
         /// </summary>
         [Test]
-        public void TheIFrameWindowIsTheClipsOwnCommittedPose()
+        public void TheIFrameWindowStartsOnTickZeroAndKeepsDS3sTail()
         {
             PlayerBaselineDefinition p = CombatHarness.SharedCatalog.Player;
             int start = p.DodgeIFrameStartTick, end = p.DodgeIFrameEndTick, clip = p.DodgeDurationTicks;
             int width = end - start;
 
             TestContext.Out.WriteLine(
-                "EVIDENCE G-3 roll shape, against DS3's rather than against the number it happened to have\n"
+                "EVIDENCE H1 roll shape, against DS3's own three numbers\n"
                 + "\n"
-                + "|                        | Wave F        | Wave G        | DS3 mid-roll (THE_DANCE_SPEC §1) |\n"
-                + "|---|---|---|---|\n"
-                + "| total                  | 0.617 s       | " + (clip * Sim.FixedDelta).ToString("0.000") + " s       | ~0.9 s   |\n"
-                + "| invulnerable           | 0.217 s       | " + (width * Sim.FixedDelta).ToString("0.000") + " s       | ~0.37-0.43 s |\n"
-                + "| invulnerable fraction  | 35.1%         | " + (100f * width / clip).ToString("0.0") + "%         | ~48%     |\n"
+                + "|                        | Wave F | Wave G | Wave H | DS3 fast/med roll |\n"
+                + "|---|---|---|---|---|\n"
+                + "| period, ticks          | 37     | 37     | " + clip + " | 42 |\n"
+                + "| i-frames START on tick | 10     | 6      | " + start + " | 0 |\n"
+                + "| i-frames, ticks        | 13     | 18     | " + width + " | 26 |\n"
+                + "| naked tail, ticks      | 14     | 13     | " + (clip - end) + " | 16 |\n"
+                + "| naked tail, seconds    | 0.233  | 0.217  | " + ((clip - end) * Sim.FixedDelta).ToString("0.000") + " | 0.267 |\n"
                 + "\n"
-                + "The clip is UNCHANGED at 37 ticks, so the absolute figure is still short of DS3's and will stay short\n"
-                + "until the clip is longer, which is an art change and not this lane's. The fraction is now theirs.");
+                + "The clip is UNCHANGED at 37 ticks - art, not this lane. The TAIL is now DS3's to the tick, and the\n"
+                + "i-frame count is what a 37-tick period has left once the tail is paid for.");
 
             Assert.AreEqual(37, clip, "the authored dodge clip is 37 ticks and this lane does not change art");
-            Assert.AreEqual(6, start, "the window opens on the clip's crouch key");
-            Assert.AreEqual(24, end, "and closes two ticks before its landing key (i1+3 = 26)");
-            Assert.AreEqual(18, width);
-            Assert.AreEqual(0.48f, (float)width / clip, 0.015f,
-                "the invulnerable fraction must sit on DS3's ~48%, not on whatever number the window happens to have");
+            Assert.AreEqual(0, start, "SOULSLIKE_SPEC §10.4: the roll is invulnerable from the tick it begins");
+            Assert.AreEqual(16, clip - end, "the naked tail must be DS3's 16 ticks; the i-frame count is derived from it");
+            Assert.AreEqual(21, width);
             Assert.AreEqual(end, p.DodgeAttackEarliestTick,
                 "spec §13.2: the dodge attack opens exactly where the i-frames close, so it follows the window rather than being pinned");
         }
 
         /// <summary>
-        /// The runtime window and the ART's own claim about it must be reconciled, because they are two files and
-        /// nothing made them agree. clips.json still carries the Wave F pair (bw_clips.DODGE_IFRAMES), and the runtime
-        /// window must at minimum CONTAIN it - a runtime narrower than the art's claim would mean the roll looks
-        /// invulnerable while it is not, which spec §12.4 forbids in as many words ("no invulnerability implied by
-        /// visual afterimages outside the real window"). The divergence itself is printed, and it is the content of
-        /// this lane's request to the art pipeline.
+        /// The runtime window and the ART's own claim about it, reconciled the way Wave H's reading requires.
+        ///
+        /// Wave G asserted CONTAINMENT in both directions: the runtime had to open no later and close no earlier than
+        /// bw_clips.DODGE_IFRAMES. H1 keeps the opening half and DROPS the closing half, on purpose and with a reason
+        /// rather than for convenience. The opening half still matters and is now satisfied unconditionally - a window
+        /// that opens on tick 0 can never open after the body has visibly tucked, so nothing can ever LOOK safe before
+        /// it is. The closing half was the animation read in another form, and the naked tail is precisely a stretch
+        /// where the body is still visibly rolling and is not protected: that is what the tail is FOR (DS3's roll runs
+        /// to tick 42-50 with its i-frames ending at 26). Requiring the runtime to cover the clip's tuck to its last
+        /// frame would forbid having a tail at all.
         /// </summary>
         [Test]
-        public void TheArtsOwnIFrameClaimIsContainedByTheRuntimeWindow()
+        public void TheRuntimeWindowNeverOpensAfterTheArtLooksSafe()
         {
             PlayerBaselineDefinition p = CombatHarness.SharedCatalog.Player;
             Assert.IsTrue(File.Exists(PlayerClipsPath), "clips.json is missing: " + PlayerClipsPath);
@@ -112,16 +131,17 @@ namespace Bellwrought.Tests.EditMode.Player
                 Assert.AreEqual(a1, int.Parse(m[i].Groups[2].Value), "the four dodge clips disagree about where their i-frames end");
             }
 
-            TestContext.Out.WriteLine("EVIDENCE G-3 authored clip window [" + a0 + ", " + a1 + ") on " + m.Count
-                + " clip rows; runtime window [" + p.DodgeIFrameStartTick + ", " + p.DodgeIFrameEndTick + ")"
-                + (a0 == p.DodgeIFrameStartTick && a1 == p.DodgeIFrameEndTick
-                    ? " - reconciled."
-                    : " - DIVERGENT. The runtime is the wider of the two, so nothing looks safer than it is, but"
-                      + " bw_clips.DODGE_IFRAMES still drives the clip's own tuck keys and should be re-authored to"
-                      + " [" + p.DodgeIFrameStartTick + ", " + p.DodgeIFrameEndTick + "] (G3 → art pipeline request)."));
+            TestContext.Out.WriteLine("EVIDENCE H1 authored clip window [" + a0 + ", " + a1 + ") on " + m.Count
+                + " clip rows; runtime window [" + p.DodgeIFrameStartTick + ", " + p.DodgeIFrameEndTick + "). The clip's"
+                + " tuck outlasts the runtime window by " + Math.Max(0, a1 - p.DodgeIFrameEndTick) + " ticks, which is"
+                + " the naked tail showing: the body is still rolling and is no longer protected. The art request that"
+                + " remains is the START key - bw_clips.DODGE_IFRAMES still begins the tuck at " + a0 + ", and a roll"
+                + " invulnerable from tick 0 wants its silhouette to commit sooner (H1 → art pipeline).");
 
-            Assert.LessOrEqual(p.DodgeIFrameStartTick, a0, "the runtime window opens after the art says it does: the roll would look safe while it is not");
-            Assert.GreaterOrEqual(p.DodgeIFrameEndTick, a1, "the runtime window closes before the art says it does: the roll would look safe while it is not");
+            Assert.LessOrEqual(p.DodgeIFrameStartTick, a0,
+                "the runtime window opens AFTER the art already looks tucked: the roll would look safe while it is not");
+            Assert.Less(p.DodgeIFrameEndTick, p.DodgeDurationTicks,
+                "the runtime window covers the whole clip, so there is no naked tail left for the art to show");
         }
 
         // ------------------------------------------------------------------ 2. per-attack timing margin
@@ -147,7 +167,7 @@ namespace Bellwrought.Tests.EditMode.Player
         public void NoTimingAttackMorrowfangThrowsIsWiderThanTheIFrameWindow()
         {
             PlayerBaselineDefinition now = CombatHarness.SharedCatalog.Player;
-            PlayerBaselineDefinition was = WaveFBaseline();
+            PlayerBaselineDefinition was = PreviousBaseline();
             int window = now.DodgeIFrameEndTick - now.DodgeIFrameStartTick;
             int before = was.DodgeIFrameEndTick - was.DodgeIFrameStartTick;
             int spatialBoundary = now.DodgeTravelEndTick;
@@ -158,11 +178,11 @@ namespace Bellwrought.Tests.EditMode.Player
 
             StringBuilder sb = new StringBuilder(4096);
             sb.AppendLine();
-            sb.AppendLine("EVIDENCE G-3 per-attack timing margin against Morrowfang's contract export, read on "
+            sb.AppendLine("EVIDENCE H1 per-attack timing margin against Morrowfang's contract export, read on "
                 + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + " (lane G2 owns these numbers and is editing them: this is");
             sb.AppendLine("the data as this run found it, not a claim about what it will be at integration)");
             sb.AppendLine();
-            sb.AppendLine("i-frame window: Wave F " + before + " ticks, Wave G " + window
+            sb.AppendLine("i-frame window: Wave G " + before + " ticks, Wave H " + window
                 + " ticks. A step is a TIMING attack when its active window is <= the roll's own travel window ("
                 + spatialBoundary + " ticks); above that it is answered by travel.");
             sb.AppendLine();
@@ -186,8 +206,8 @@ namespace Bellwrought.Tests.EditMode.Player
                   .AppendLine(" |");
             }
             sb.AppendLine();
-            sb.AppendLine("negative margins: " + negativeBefore + " of " + steps.Count + " (Wave F) -> "
-                + negativeNow + " of " + steps.Count + " (Wave G). " + timing + " timing steps, " + spatial + " spatial.");
+            sb.AppendLine("negative margins: " + negativeBefore + " of " + steps.Count + " (Wave G) -> "
+                + negativeNow + " of " + steps.Count + " (Wave H). " + timing + " timing steps, " + spatial + " spatial.");
             sb.AppendLine("the spatial steps are answered by " + now.DodgeTravelMetres.ToString("0.00")
                 + " m of roll travel x the weapon multiplier, not by the window, and widening the window cannot reach them.");
             TestContext.Out.WriteLine(sb.ToString());
@@ -201,10 +221,10 @@ namespace Bellwrought.Tests.EditMode.Player
                     + "-tick i-frame window. There is no roll start that covers it, which is exactly the defect Joel named."
                     + " Either widen the window here or ask lane G2 to narrow the step - do not leave it negative.");
             }
-            // Deliberately NOT asserted: that Wave G fixed more steps than Wave F left broken. Lane G2 owns these
+            // Deliberately NOT asserted: that Wave H fixed more steps than Wave G left broken. Lane H5 owns these
             // numbers and may narrow the rake itself, at which point both columns would agree and an assertion on the
             // DELTA would fail for the best possible reason. What is asserted is the fact about this lane's own change.
-            Assert.Greater(window, before, "the Wave G window is not wider than the Wave F one, so the before column is not a before");
+            Assert.Greater(window, before, "the Wave H window is not wider than the Wave G one, so the before column is not a before");
             if (negativeBefore == negativeNow)
                 TestContext.Out.WriteLine("NOTE: the two margin columns now agree. Either the window did nothing here or lane G2 has"
                     + " narrowed the steps that were negative; read the table above rather than this line.");
@@ -229,7 +249,7 @@ namespace Bellwrought.Tests.EditMode.Player
             int i0 = p.DodgeIFrameStartTick, width = p.DodgeIFrameEndTick - i0;
 
             TestContext.Out.WriteLine(
-                "EVIDENCE G-3 the roll's own commitment, which is what makes a multi-hit branch hard:\n"
+                "EVIDENCE H1 the roll's own commitment, which is what makes a multi-hit branch hard:\n"
                 + "  a roll accepted at tick S is invulnerable over [S+" + i0 + ", S+" + (i0 + width) + ") and cannot be\n"
                 + "  followed by another until S+" + commit + " (dodgeLateCancelSeconds, the clip's own end).\n"
                 + "  So two damage events can both be rolled only when their earliest-feasible i-frame openings are at\n"
@@ -243,125 +263,167 @@ namespace Bellwrought.Tests.EditMode.Player
         // ------------------------------------------------------------------ 3. the bar
 
         /// <summary>
-        /// THE_DANCE_SPEC §7: "Stamina is measured as net per boss cycle under a realistic load (two rolls and two
-        /// hits), not in isolation."
+        /// THE MODEL, REDONE (SOULSLIKE_SPEC §2.2, and this is partly undoing Wave G's own change).
         ///
-        /// The schedule is the TIGHTEST LEGAL one, and every tick in it is authored rather than chosen:
-        ///   roll 1 at cycle tick 0; roll 2 at +37 (dodgeLateCancelTick - the earliest a second roll is legal);
-        ///   light 1 at +74 (the tick the second roll releases control); light 2 at +20 from it (vigil.light1's
-        ///   authored comboStart 0.34 s). Everything after that is quiet.
-        /// Tighter than this is impossible, so a cycle that survives this survives any real placement of the same load.
+        /// Wave G measured "net per boss cycle under a realistic load" and named the load two rolls and TWO lights. It
+        /// then required that load to be net-positive, and the only way to fund four spends inside a 171-tick cycle is
+        /// a regen delay short enough to expire between them - which is how the delay ended at 15 ticks against DS3's
+        /// 42, and why chained rolling has been refunding most of its own cost ever since.
         ///
-        /// The cycle lengths are the audit's own measurement of the fight's cadence (21 branches/min in phase one, 18.3
-        /// in phase two → 171 and 197 ticks; THE_DANCE_SPEC §2/§3). They are NOT derived from the branch table and lane
-        /// G2 is changing them - a rest beat makes every row below strictly better, never worse.
+        /// The load was wrong, and it is arithmetic rather than opinion. vigil.light1 is 22 damage. Two lights per
+        /// 171-tick cycle is 47 damage every 2.85 s = 989 dmg/min, which clears Morrowfang's 1,180 HP in 1.19 minutes -
+        /// 2.1x faster than the fastest clear MASTER_PROMPT:2352 authors (2.5-4.5 min). ONE light per cycle is 463
+        /// dmg/min and a 2.55-minute clear: the fast end of the authored band, and within 0.1% of the never-roll arm
+        /// Wave G measured in PlayMode (463.7). So:
+        ///
+        ///   SUSTAIN = 2 rolls + 1 light per cycle. This is the authored clear rate and it must be net >= 0.
+        ///   BURST   = 2 rolls + 2 lights per cycle. This must be AFFORDABLE from a full bar for several cycles and
+        ///             must NOT be sustainable, or the 1.19-minute clear is the game.
+        ///   SPAM    = rolls at the roll's own cadence, forever. This must refund EXACTLY NOTHING.
+        ///
+        /// Both schedules are the tightest legal placement, so no real placement of the same load is worse. Supply is
+        /// read off the real PlayerResources rather than recomputed here, because the rule under test IS the delay.
         /// </summary>
         [Test]
-        public void TheBarSurvivesTwoRollsAndTwoHitsPerBossCycle()
+        public void TheBarFundsTheFightAndRefusesTheSpam()
         {
-            CombatCatalog now = CombatHarness.SharedCatalog;
-            PlayerBaselineDefinition waveF = WaveFBaseline();
-            PlayerBaselineDefinition probeF = SupplyProbe(true), probeG = SupplyProbe(false);
-            float l1 = now.Find("vigil.light1").StaminaCost, l2 = now.Find("vigil.light2").StaminaCost;
-            float roll = now.Player.DodgeStamina;
+            CombatCatalog cat = CombatHarness.SharedCatalog;
+            PlayerBaselineDefinition now = cat.Player, was = PreviousBaseline();
+            PlayerBaselineDefinition probeNow = SupplyProbe(false), probeWas = SupplyProbe(true);
+            float l1 = cat.Find("vigil.light1").StaminaCost, l2 = cat.Find("vigil.light2").StaminaCost;
 
             StringBuilder sb = new StringBuilder(4096);
             sb.AppendLine();
-            sb.AppendLine("EVIDENCE G-3 net stamina per boss cycle, tightest legal placement of the load");
+            sb.AppendLine("EVIDENCE H1 net stamina per boss cycle, tightest legal placement of each load");
             sb.AppendLine();
-            sb.AppendLine("regen / delay: Wave F " + waveF.StaminaRegen.ToString("0") + "/s after "
-                + waveF.RegenDelayTicks + " ticks; Wave G " + now.Player.StaminaRegen.ToString("0") + "/s after "
-                + now.Player.RegenDelayTicks + " ticks. Costs are unchanged: roll " + roll.ToString("0")
-                + ", light1 " + l1.ToString("0") + ", light2 " + l2.ToString("0") + ".");
+            sb.AppendLine("regen / delay / roll: Wave G " + was.StaminaRegen.ToString("0") + "/s after " + was.RegenDelayTicks
+                + " t, roll " + was.DodgeStamina.ToString("0") + "  ->  Wave H " + now.StaminaRegen.ToString("0") + "/s after "
+                + now.RegenDelayTicks + " t, roll " + now.DodgeStamina.ToString("0") + ". Lights unchanged at "
+                + l1.ToString("0") + " / " + l2.ToString("0") + ".");
             sb.AppendLine();
-            sb.AppendLine("| load | cycle | spend | Wave F net | Wave G net |");
-            sb.AppendLine("|---|---|---|---|---|");
+            sb.AppendLine("| load | cycle | spend (H) | Wave G net | Wave H net | Wave H: cycles a full bar funds |");
+            sb.AppendLine("|---|---|---|---|---|---|");
 
-            float worstNow = float.MaxValue;
-            float worstBefore = float.MinValue;
             int[] cycles = { 171, 197 };
             string[] phase = { "phase 1 (171 t)", "phase 2 (197 t)" };
-            for (int rolls = 1; rolls <= 2; rolls++)
+            float sustainWorst = float.MaxValue, burstWorst = float.MaxValue;
+            int burstCycles = int.MaxValue;
+            for (int lights = 1; lights <= 2; lights++)
             {
                 for (int c = 0; c < cycles.Length; c++)
                 {
-                    int[] schedule = Schedule(rolls, now.Player);
-                    float[] costs = Costs(rolls, roll, l1, l2);
+                    int[] schedNow = Schedule(2, lights, now);
+                    int[] schedWas = Schedule(2, lights, was);
+                    float[] costNow = Costs(2, lights, now.DodgeStamina, l1, l2);
+                    float[] costWas = Costs(2, lights, was.DodgeStamina, l1, l2);
                     float spend = 0f;
-                    for (int i = 0; i < costs.Length; i++) spend += costs[i];
-                    float netF = NetPerCycle(probeF, cycles[c], Schedule(rolls, waveF), costs);
-                    float netG = NetPerCycle(probeG, cycles[c], schedule, costs);
-                    sb.Append("| ").Append(rolls).Append(rolls == 1 ? " roll + 2 lights" : " rolls + 2 lights")
+                    for (int i = 0; i < costNow.Length; i++) spend += costNow[i];
+                    float netWas = NetPerCycle(probeWas, cycles[c], schedWas, costWas);
+                    float netNow = NetPerCycle(probeNow, cycles[c], schedNow, costNow);
+                    int funded = CyclesToEmpty(now, cycles[c], schedNow, costNow);
+                    sb.Append("| 2 rolls + ").Append(lights).Append(lights == 1 ? " light" : " lights")
                       .Append(" | ").Append(phase[c])
                       .Append(" | ").Append(spend.ToString("0"))
-                      .Append(" | ").Append(netF.ToString("+0.0;-0.0;0.0"))
-                      .Append(" | ").Append(netG.ToString("+0.0;-0.0;0.0"))
+                      .Append(" | ").Append(netWas.ToString("+0.0;-0.0;0.0"))
+                      .Append(" | ").Append(netNow.ToString("+0.0;-0.0;0.0"))
+                      .Append(" | ").Append(Describe(funded))
                       .AppendLine(" |");
-                    if (rolls == 2)
-                    {
-                        if (netG < worstNow) worstNow = netG;
-                        if (netF > worstBefore) worstBefore = netF;
-                    }
+                    if (lights == 1 && netNow < sustainWorst) sustainWorst = netNow;
+                    if (lights == 2 && c == 0) { burstWorst = netNow; burstCycles = funded == int.MaxValue ? int.MaxValue : funded; }
                 }
             }
 
-            int emptyF = CyclesToEmpty(waveF, 171, Schedule(2, waveF), Costs(2, roll, l1, l2));
-            int emptyG = CyclesToEmpty(now.Player, 171, Schedule(2, now.Player), Costs(2, roll, l1, l2));
+            float refundNow = NetPerCycle(probeNow, now.DodgeLateCancelTick, new[] { 0 }, new[] { 0f });
+            float refundWas = NetPerCycle(probeWas, was.DodgeLateCancelTick, new[] { 0 }, new[] { 0f });
             sb.AppendLine();
-            sb.AppendLine("cycles of the two-roll load a full bar funds in phase one: Wave F " + Describe(emptyF)
-                + ", Wave G " + Describe(emptyG) + ".");
-            sb.AppendLine("the cost of the fix, stated: consecutive rolls a full bar buys with no other spend, "
-                + ChainedRolls(waveF) + " (Wave F) -> " + ChainedRolls(now.Player) + " (Wave G).");
-            sb.AppendLine("that is the price of funding real play and the knob for it is dodgeStamina (" + roll.ToString("0")
-                + "), which this lane did NOT move - see the lane report and R-066.");
+            sb.AppendLine("a chained roll refunds " + refundWas.ToString("0.0") + " stamina over its own cadence on the Wave G"
+                + " numbers and " + refundNow.ToString("0.0") + " on these. DS3's delay is exactly one roll period, so the"
+                + " refund there is zero by construction; ours is one tick longer than the period, which gets the same"
+                + " property without re-creating the bit-identity Wave G found (RESEARCH_frame_data §1, §10.5).");
+            sb.AppendLine("consecutive rolls a full bar buys with nothing else spent: Wave G " + ChainedRolls(was)
+                + ", Wave H " + ChainedRolls(now) + ". DS3: ten (160 bar / 16 a roll).");
             TestContext.Out.WriteLine(sb.ToString());
 
-            Assert.Less(worstBefore, 0f,
-                "the Wave F arm is not underwater on the load the spec calls realistic, so this fixture is not measuring the defect it exists for");
-            Assert.GreaterOrEqual(worstNow, 0f,
-                "two rolls and two hits per boss cycle still empties the bar (" + worstNow.ToString("0.0")
-                + " per cycle): the fight is still one roll wide");
-            Assert.AreEqual(int.MaxValue, emptyG, "a full bar must fund the two-roll load indefinitely, not for a number of cycles");
+            Assert.GreaterOrEqual(sustainWorst, 0f,
+                "the AUTHORED CLEAR RATE - two rolls and one light per boss cycle - is underwater by "
+                + (-sustainWorst).ToString("0.0") + " stamina a cycle. A player who dodges properly and attacks must not"
+                + " go under (SOULSLIKE_SPEC §2.2).");
+            Assert.Less(burstWorst, 0f,
+                "two rolls and two lights every 171 ticks is net-positive, i.e. sustainable. That is a 1.19-minute clear,"
+                + " 2.1x faster than the fastest clear the design authors: the bar has stopped being an economy.");
+            Assert.GreaterOrEqual(burstCycles, 3,
+                "a full bar funds only " + burstCycles + " cycles of maximum aggression. A burst that short is not a"
+                + " decision, it is a lockout.");
         }
 
         /// <summary>
-        /// The other direction, and the reason the roll's COST was not the lever: chain-rolling must still drain the
-        /// bar. A roll that pays for itself inside its own cadence would make mashing dodge free, which is the Wave E
-        /// defect R-054 exists to stop.
+        /// THE ANTI-SPAM MECHANISM, stated as the identity it is. "The delay, not the rate, is the economy. Back-to-back
+        /// actions recover nothing because each one resets the timer; one beat of disengagement recovers more than the
+        /// action cost." (RESEARCH_frame_data §10.5.)
+        ///
+        /// In DS3 the regen delay is 42 ticks and the roll period is 42 ticks, so a chained roll regenerates zero. Ours
+        /// is 38 against a 37-tick period: the same property, deliberately one tick off the period rather than on it,
+        /// because landing ON it is the Wave G bug (0.62 s was bit-identical to dodgeDurationSeconds AND to
+        /// dodgeLateCancelSeconds, so nobody could tell an intended identity from a coincidence).
         /// </summary>
         [Test]
-        public void ChainRollingStillDrainsTheBar()
+        public void AChainedRollRefundsNothingAndOneQuietBeatRefundsMoreThanARoll()
         {
             PlayerBaselineDefinition p = CombatHarness.SharedCatalog.Player;
-            float regenPerRoll = (p.DodgeLateCancelTick - p.RegenDelayTicks) * p.StaminaRegen * Sim.FixedDelta;
-            TestContext.Out.WriteLine("EVIDENCE G-3 a chained roll costs " + p.DodgeStamina.ToString("0")
-                + " and refunds " + regenPerRoll.ToString("0.0") + " over its own " + p.DodgeLateCancelTick
-                + "-tick cadence: net " + (regenPerRoll - p.DodgeStamina).ToString("+0.0;-0.0")
-                + " per roll, " + ChainedRolls(p) + " consecutive rolls from a full bar.");
-            Assert.Less(regenPerRoll, p.DodgeStamina,
-                "a chained roll now refunds at least what it costs, so mashing dodge is free: that is the Wave E defect, not a fix");
+            PlayerBaselineDefinition probe = SupplyProbe(false);
+
+            Assert.Greater(p.RegenDelayTicks, p.DodgeLateCancelTick,
+                "the regen delay (" + p.RegenDelayTicks + " t) is shorter than the roll's own cadence (" + p.DodgeLateCancelTick
+                + " t), so every chained roll regenerates and mashing dodge pays for itself");
+            Assert.AreNotEqual(p.DodgeLateCancelTick, p.RegenDelayTicks, "the delay is back on the tick the next roll becomes legal: that is the Wave G bug");
+            Assert.AreNotEqual(p.DodgeDurationTicks, p.RegenDelayTicks, "the delay is bit-identical to the roll's duration again");
+
+            float refund = NetPerCycle(probe, p.DodgeLateCancelTick, new[] { 0 }, new[] { 0f });
+            int quiet = Sim.TicksFromSeconds(1.5f);
+            float disengage = NetPerCycle(probe, quiet, new[] { 0 }, new[] { 0f });
+            TestContext.Out.WriteLine("EVIDENCE H1 a roll costs " + p.DodgeStamina.ToString("0") + " and refunds "
+                + refund.ToString("0.0") + " over its own " + p.DodgeLateCancelTick + "-tick cadence (net "
+                + (refund - p.DodgeStamina).ToString("+0.0;-0.0") + "), giving " + ChainedRolls(p)
+                + " consecutive rolls from a full bar. One 1.5 s beat of disengagement instead returns "
+                + disengage.ToString("0.0") + " - " + (disengage / p.DodgeStamina).ToString("0.0") + " rolls' worth.");
+
+            Assert.AreEqual(0f, refund, 1e-4f, "a chained roll must refund exactly nothing: that is the whole economy");
+            Assert.Greater(disengage, p.DodgeStamina,
+                "one beat of disengagement must recover more than an action costs, or there is no reason to ever stop pressing");
+            Assert.LessOrEqual(ChainedRolls(p), 10,
+                "a full bar buys more consecutive rolls than DS3's ten; panic-rolling is still affordable");
         }
 
         // ------------------------------------------------------------------ helpers
 
         private static string Describe(int cycles)
         {
-            return cycles == int.MaxValue ? "indefinitely" : cycles + " cycles (" + (cycles * 171 * Sim.FixedDelta).ToString("0.0") + " s)";
+            return cycles == int.MaxValue ? "indefinitely" : cycles + " cycles";
         }
 
-        /// <summary>Tick offsets inside one cycle at which stamina is committed, tightest legal placement.</summary>
-        private static int[] Schedule(int rolls, PlayerBaselineDefinition p)
+        /// <summary>
+        /// Tick offsets inside one cycle at which stamina is committed, TIGHTEST LEGAL placement, so no real placement
+        /// of the same load is worse. Every tick is authored rather than chosen: roll 1 at 0; roll 2 at the earliest a
+        /// second roll is legal (dodgeLateCancelTick); the first light when that roll releases control; the second at
+        /// vigil.light1's own comboStart. Everything after that is quiet.
+        /// </summary>
+        private static int[] Schedule(int rolls, int lights, PlayerBaselineDefinition p)
         {
             const int ComboTick = 20;   // vigil.light1 comboStart 0.34 s, the earliest the second light is legal
-            if (rolls == 1) return new[] { 0, p.DodgeLateCancelTick, p.DodgeLateCancelTick + ComboTick };
-            int secondRoll = p.DodgeLateCancelTick;
-            int firstLight = secondRoll + p.DodgeLateCancelTick;
-            return new[] { 0, secondRoll, firstLight, firstLight + ComboTick };
+            int[] all = new int[rolls + lights];
+            for (int i = 0; i < rolls; i++) all[i] = i * p.DodgeLateCancelTick;
+            int firstLight = rolls * p.DodgeLateCancelTick;
+            for (int i = 0; i < lights; i++) all[rolls + i] = firstLight + i * ComboTick;
+            return all;
         }
 
-        private static float[] Costs(int rolls, float roll, float light1, float light2)
+        private static float[] Costs(int rolls, int lights, float roll, float light1, float light2)
         {
-            return rolls == 1 ? new[] { roll, light1, light2 } : new[] { roll, roll, light1, light2 };
+            float[] all = new float[rolls + lights];
+            for (int i = 0; i < rolls; i++) all[i] = roll;
+            if (lights > 0) all[rolls] = light1;
+            if (lights > 1) all[rolls + 1] = light2;
+            return all;
         }
 
         /// <summary>
@@ -375,7 +437,7 @@ namespace Bellwrought.Tests.EditMode.Player
         /// Supply is read by running the schedule with ZERO-cost spends. <see cref="PlayerResources.TrySpend"/> arms
         /// <c>_regenBlockedUntil</c> identically whatever the cost is, so the block pattern is exactly the real one,
         /// while the bar only ever rises - which keeps the reading off BOTH rails. That matters: with real costs the
-        /// Wave F arm empties inside one cycle, the spends after that are refused, and the bar then regenerates
+        /// underwater arm empties inside one cycle, the spends after that are refused, and the bar then regenerates
         /// freely, so a naive "change in the bar per cycle" reports the DEFECT as a surplus. Seeded at 1 stamina, and
         /// the most any cycle here can supply is 91, so the 100 clamp is never reached either.
         /// </summary>
@@ -452,25 +514,30 @@ namespace Bellwrought.Tests.EditMode.Player
             }
         }
 
-        /// <summary>The shipping catalog with the Wave F stamina and i-frame numbers put back; nothing else differs.</summary>
-        private static PlayerBaselineDefinition WaveFBaseline()
+        /// <summary>
+        /// The shipping catalog with the numbers H1 changed put back to what Wave G shipped (bb49f1f) - the roll
+        /// window, the regen delay, the roll's cost - and nothing else. This is the BEFORE arm, and it has to be the
+        /// version that was actually on disk when Joel played, not an older one, or the comparison means nothing.
+        /// </summary>
+        private static PlayerBaselineDefinition PreviousBaseline()
         {
-            return CatalogLoader.BuildInMemory(WaveFFile()).Player;
+            return CatalogLoader.BuildInMemory(PreviousFile()).Player;
         }
 
-        private static CatalogFile WaveFFile()
+        private static CatalogFile PreviousFile()
         {
             CatalogFile file = CatalogLoader.ParseFile(CombatHarness.JsonPath);
-            file.player.staminaRegen = 30f;
-            file.player.regenDelaySeconds = 0.62f;
-            file.player.dodgeIFrameStart = 0.17f;
-            file.player.dodgeIFrameEnd = 0.39f;
-            file.player.dodgeAttackEarliestSeconds = 0.39f;
+            file.player.regenDelaySeconds = 0.25f;      // Wave G (G-3)
+            file.player.dodgeStamina = 22f;             // Wave F, untouched by Wave G
+            file.player.dodgeIFrameStart = 0.10f;       // Wave G (G-3): ticks [6, 24)
+            file.player.dodgeIFrameEnd = 0.40f;
+            file.player.dodgeAttackEarliestSeconds = 0.40f;
             for (int i = 0; i < file.attacks.Length; i++)
             {
                 if (file.attacks[i].id != "player.dodge" || file.attacks[i].invulnerability.Length == 0) continue;
-                file.attacks[i].invulnerability[0].start = 0.17f;
-                file.attacks[i].invulnerability[0].end = 0.39f;
+                file.attacks[i].invulnerability[0].start = 0.10f;
+                file.attacks[i].invulnerability[0].end = 0.40f;
+                file.attacks[i].stamina = 22f;
             }
             return file;
         }
@@ -479,9 +546,9 @@ namespace Bellwrought.Tests.EditMode.Player
         /// The same baseline with maxStamina raised out of reach, and nothing else touched. Used only by
         /// <see cref="NetPerCycle"/>, whose reading must not be truncated by either rail of a 100-point bar.
         /// </summary>
-        private static PlayerBaselineDefinition SupplyProbe(bool waveF)
+        private static PlayerBaselineDefinition SupplyProbe(bool previous)
         {
-            CatalogFile file = waveF ? WaveFFile() : CatalogLoader.ParseFile(CombatHarness.JsonPath);
+            CatalogFile file = previous ? PreviousFile() : CatalogLoader.ParseFile(CombatHarness.JsonPath);
             file.player.maxStamina = 100000f;
             return CatalogLoader.BuildInMemory(file).Player;
         }

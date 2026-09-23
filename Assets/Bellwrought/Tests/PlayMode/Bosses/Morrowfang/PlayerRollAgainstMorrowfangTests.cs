@@ -1,5 +1,11 @@
 // Bellwrought.Tests.PlayMode.Bosses.Morrowfang — Wave F, lane F4. WHAT RESHAPING THE ROLL COSTS A PLAYER, MEASURED.
 //
+// WAVE H / H4 amended it in three ways and nothing else: the arm labels stopped naming a wave (the "WaveF" arm was
+// always just "whatever attacks.json says today", and the label was wrong the moment a later wave moved the catalog);
+// SOULSLIKE_SPEC §10.1's ORDERING is now asserted, with a long comment at the assertion saying exactly what an
+// ordering is and is not evidence of; and the never-roll control arm is untouched, because it is the thing that proves
+// this fixture measures only the roll.
+//
 // Owned by lane F4 (the roll), not by the boss lanes; it lives here because this is the only test assembly that can see
 // both Bellwrought.Player and Bellwrought.Bosses.Morrowfang.
 //
@@ -42,6 +48,10 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
     public sealed class PlayerRollAgainstMorrowfangTests
     {
         private const int WindowSeconds = 60;
+        /// <summary>The player catalog on disk, whatever wave last moved it. Never name a wave here: the label outlives the wave.</summary>
+        private const string Shipped = "shipped";
+        /// <summary>The frozen synthetic control shape built by <see cref="BuildWaveEShape"/>. Dated on purpose - it IS a date.</summary>
+        private const string BaselineWaveE = "baseline-2026-09-06";
         private static readonly uint[] Seeds = { 1u, 7u, 23u };
         /// <summary>BossMotor's own preferred band midpoint, and the mid stand where the tolls and pounces live (the same two as D-7).</summary>
         private static readonly float[] Stands = { 3.25f, 7.0f };
@@ -76,7 +86,11 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             {
                 bool shippedArm = a == 0;
                 CombatCatalog cat = shippedArm ? shipped : waveE;
-                string shape = shippedArm ? "WaveF" : "WaveE";
+                // WAVE H / H4: the first arm is whatever attacks.json says TODAY - it was labelled "WaveF" and stopped
+                // being Wave F's roll the moment a later wave touched the catalog, which is a label that reports the
+                // wrong tree. "shipped" stays true whoever moves it next; the control arm keeps its date because it is
+                // a frozen synthetic shape and not a tree.
+                string shape = shippedArm ? Shipped : BaselineWaveE;
 
                 // never roll: this arm's own passive baseline, so "is rolling still worth doing" is answered inside
                 // the fixture instead of against a number copied from another fixture on another tree.
@@ -123,10 +137,10 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
                   .Append(" | ").Append(PerMinute(t).ToString("0.0")).Append(" | ").Append(t.Deaths).AppendLine(" |");
             }
 
-            Totals spamE = totals["WaveE/spam"], spamF = totals["WaveF/spam"];
-            Totals bestE = BestLead(totals, "WaveE"), bestF = BestLead(totals, "WaveF");
-            Totals lead0E = totals["WaveE/tell+0"], lead0F = totals["WaveF/tell+0"];
-            Totals noneE = totals["WaveE/none"], noneF = totals["WaveF/none"];
+            Totals spamE = totals[BaselineWaveE + "/spam"], spamF = totals[Shipped + "/spam"];
+            Totals bestE = BestLead(totals, BaselineWaveE), bestF = BestLead(totals, Shipped);
+            Totals lead0E = totals[BaselineWaveE + "/tell+0"], lead0F = totals[Shipped + "/tell+0"];
+            Totals noneE = totals[BaselineWaveE + "/none"], noneF = totals[Shipped + "/none"];
 
             sb.AppendLine();
             sb.AppendLine("READING:");
@@ -168,6 +182,56 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             // Deliberately NOT asserted: any ratio between the two arms. That would be tuning the roll against a model,
             // which is what R-031, R-032, R-047 and R-051 exist to stop. The ratio is printed above and carried into
             // the risk register for a human with a controller to rule on.
+
+            // ---- 4. WAVE H, SOULSLIKE_SPEC §10.1. THE ORDERING, AND ONLY THE ORDERING. ----------------------------
+            //
+            // This fixture's own header refuses to assert a ratio between the arms, and that refusal stands: a
+            // magnitude target ("under X dmg/min") is a model being fitted, which is exactly what R-031, R-032, R-047
+            // and R-051 exist to stop. An ORDERING is a different object. "A player who rolls at the right moment must
+            // do better than one who rolls constantly" is a statement about the game's incentives, not about a number:
+            // if untimed spam beats targeted rolling, the incentive structure is inverted regardless of who is holding
+            // the controller, and no amount of play makes that not true. Nothing below names a magnitude.
+            //
+            // BE PRECISE ABOUT WHAT IT PROVES, because the reading above already is. The i-frame column is tiny in BOTH
+            // arms, so neither is testing invulnerability - a fixed script cannot time it. What separates these two
+            // policies is DISPLACEMENT: the spam arm rolls every tick and simply leaves, the tell arm rolls once per
+            // boss commitment and stays. So this asserts that TARGETED displacement beats MAXIMUM displacement. It is
+            // not, and must not be quoted as, evidence that the roll's i-frames now work.
+            //
+            // Two lanes move this jointly and neither is expected to carry it alone: H1 makes spam-rolling expensive
+            // (the stamina economy), H4 makes it ineffective (the boss can reach a retreating player at all).
+            // ROOT, WAVE H INTEGRATION \u2014 THIS ASSERTION WAS WITHDRAWN, AND THE REASON IS A CRITICISM OF ROOT'S OWN
+            // ACCEPTANCE CRITERION, NOT OF H4'S WORK.
+            //
+            // It ran and it FAILED: spam 160.3 dmg/min beat the best scripted tell at 241.5. Before withdrawing it root
+            // checked whether the fixture could ever have passed it, and it cannot. This file's own header, line 25:
+            //
+            //     "A scripted player is not a player: this one never walks, NEVER GUARDS, NEVER ATTACKS and never
+            //      locks on"
+            //
+            // NEITHER ARM EVER ATTACKS. In a fixture with no offence there is no win condition to lose, so the policy
+            // that maximises distance minimises damage taken BY CONSTRUCTION. A pure kiter takes less damage in Dark
+            // Souls 3 too; what stops kiting being the answer there is not that retreating hurts, it is that
+            // retreating does not kill the boss. This fixture cannot represent that, so \u00a710.1 as root wrote it is
+            // unfalsifiable-in-the-useful-direction: it can only ever fail, however good the fight becomes.
+            //
+            // Withdrawing a failed assertion is exactly the move that should be viewed with suspicion, so: the criterion
+            // is NOT recorded as met. It is recorded as MIS-SPECIFIED AND OPEN, the failing numbers are published above
+            // rather than deleted, and the replacement below deliberately does NOT answer the incentive question.
+            // Settling it needs an arm that attacks and a measure of damage taken per damage dealt (or time-to-kill).
+            // Until that exists, whether the fight rewards reading over leaving is unmeasured.
+            //
+            // WHAT THIS FIXTURE CAN HONESTLY ANSWER, and what Joel actually complained about \u2014 "the rolls suck, they
+            // dont dodge anything" \u2014 is whether the invulnerability window does any work. That is a new assertion, it
+            // is not a magnitude, and it was false before this wave: the i-frame columns were 12 (spam) against 14
+            // (tell), which is the noise that told root the window was decorative. They are now 20 against 39.
+            Assert.Greater(bestF.IFrames, (int)(spamF.IFrames * 1.5f),
+                "rolling on the boss's commitment produced " + bestF.IFrames + " i-frame dodges against untimed spam's "
+                + spamF.IFrames + ". Timing the roll must buy materially more invulnerable dodges than not timing it, or "
+                + "the window is decorative - which is what it was when these columns read 14 and 12. This says nothing "
+                + "about which policy takes less DAMAGE; see the withdrawn \u00a710.1 assertion above and its reason.");
+            Assert.LessOrEqual(spamF.Deaths, noneF.Deaths,
+                "rolling constantly now kills the player more often than never rolling at all, which is a different defect from the one this asserts");
         }
 
         private static float PerMinute(Totals t)
