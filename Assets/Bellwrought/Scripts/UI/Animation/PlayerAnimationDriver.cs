@@ -5,13 +5,25 @@
 // smallest contract this driver needs, and they already exist in Contracts.
 //
 // Wave E status (D-024f), stated plainly because it was mis-read during exploration: this component is attached to
-// nothing. It is on no prefab and in no scene — a GUID search of every .unity/.prefab/.asset returns no hit — so the
-// Speed/StrafeX/StrafeY/Locked writes below have never actually run. The locomotion blend tree is fed by
+// nothing. It is on no prefab and in no scene — a GUID search of every .unity/.prefab/.asset returns no hit (re-run and
+// still true in Wave J) — so the Speed/StrafeX/StrafeY/Locked writes it then carried never actually ran. The blend tree is fed by
 // Bellwrought.Player.PlayerAnimatorDriver, which is on the generated prefab and can reach PlayerLocomotion for the
 // LocomotionRate rule (Presentation does not reference Bellwrought.Player, so this class cannot).
 // If this driver is ever bound (D-019), it must NOT be bound alongside PlayerAnimatorDriver: two writers of the same
 // Animator parameters, and this one does not write LocomotionRate, so the locomotion state would run at its default
 // rate and the feet would slide on every strafe.
+//
+// Wave J (J3), and the reason the locomotion writes below are gone. That warning was not hypothetical: the no-foot-slide
+// rule is "playback rate = motor speed / the foot speed the blended clips are producing", and producing that number needs
+// two things Presentation cannot legitimately reach — the motor's base move speed (PlayerBaseline.asset, reached through
+// Bellwrought.Combat) and the authored foot speed of every locomotion clip (Art/Generated/Player/clips.json, mirrored in
+// Bellwrought.Player.PlayerLocomotion). Re-declaring either here would put the same magnitude in two files that must
+// agree, which is the defect class this wave is cleaning up, not a fix for it. So this driver no longer writes Speed,
+// StrafeX or StrafeY at all: binding it could only ever half-drive the blend tree, and a half-driven tree runs the
+// authored walk ring at 1.375-1.875 m/s under a 4.65 m/s motor — a 2.5x-3.4x foot slide. Until Contracts carries a
+// locomotion cue (see the J3 shared-contract request), Bellwrought.Player.PlayerAnimatorDriver is the single writer of
+// the locomotion parameter set, and this class owns only what the presentation bus actually gives it: the clock rate,
+// the state cross-fades, the lock flag and the charge fraction.
 using System;
 using UnityEngine;
 
@@ -20,8 +32,6 @@ namespace Bellwrought.Presentation
     [DisallowMultipleComponent]
     public sealed class PlayerAnimationDriver : MonoBehaviour
     {
-        public const float BaseMoveSpeed = 4.65f; // BALANCE §1
-
         [SerializeField] private PresentationContext context;
         [SerializeField] private Animator animator;
         [SerializeField] private float locomotionCrossFade = 0.08f;
@@ -69,23 +79,12 @@ namespace Bellwrought.Presentation
             if (animator == null || !animator.isActiveAndEnabled) return;
             ICombatClock clock = context != null ? context.Clock : null;
             animator.speed = clock != null ? clock.Rate : 1f;
-            IPlayerObservable obs = context != null ? context.PlayerObservable : null;
-            if (obs != null && animator.runtimeAnimatorController != null)
-            {
-                Vector3 v = obs.Velocity;
-                v.y = 0f;
-                Vector3 fwd = obs.Forward;
-                fwd.y = 0f;
-                if (fwd.sqrMagnitude < 1e-6f) fwd = Vector3.forward;
-                fwd.Normalize();
-                Vector3 right = Vector3.Cross(Vector3.up, fwd);
-                float speed = v.magnitude / BaseMoveSpeed;
-                animator.SetFloat(AnimHashes.Speed, speed);
-                animator.SetFloat(AnimHashes.StrafeX, Vector3.Dot(v, right) / BaseMoveSpeed);
-                animator.SetFloat(AnimHashes.StrafeY, Vector3.Dot(v, fwd) / BaseMoveSpeed);
-                animator.SetBool(AnimHashes.Locked, _locked);
-                animator.SetFloat(AnimHashes.ChargeFraction, _charge);
-            }
+            if (animator.runtimeAnimatorController == null) return;
+            // Speed / StrafeX / StrafeY / LocomotionRate are deliberately absent — see the file header. Writing the
+            // pose parameters without the cadence one is what makes a character glide, and the cadence cannot be
+            // computed here without copying numbers that live in the art and in Bellwrought.Player.
+            animator.SetBool(AnimHashes.Locked, _locked);
+            animator.SetFloat(AnimHashes.ChargeFraction, _charge);
         }
 
         private void OnStateChanged(PlayerStateChanged e)

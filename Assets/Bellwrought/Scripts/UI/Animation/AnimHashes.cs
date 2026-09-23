@@ -13,6 +13,11 @@ namespace Bellwrought.Presentation
         public static readonly int[] PlayerStates = BuildPlayerStates();
         public static readonly int[] BossStates = BuildBossStates();
 
+        // The locomotion parameter set. Mirrors Bellwrought.Player.PlayerLocomotion.Param* by name; Presentation
+        // publishes the hashes but, since Wave J (J3), writes none of them. The whole set has one writer —
+        // Bellwrought.Player.PlayerAnimatorDriver — because the pose parameters and the cadence parameter are only
+        // correct together, and the cadence needs the motor's base speed and the clips' authored foot speeds, neither of
+        // which Presentation can reach without duplicating a magnitude. See PlayerAnimationDriver's header.
         public static readonly int Speed = Animator.StringToHash("Speed");
         public static readonly int StrafeX = Animator.StringToHash("StrafeX");
         public static readonly int StrafeY = Animator.StringToHash("StrafeY");

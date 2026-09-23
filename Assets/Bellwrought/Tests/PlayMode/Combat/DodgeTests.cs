@@ -1,10 +1,11 @@
 // QA_MATRIX P11 (DodgeTests.InvulnerabilityBeginsAndEnds) + A3 PM_Dodge_IFramesBeginAndEnd: scripted hits at dodge ticks
-// 0 / 20 / 21 / 36 (0.000 / 0.333 / 0.350 / 0.600 s) → dodged / dodged / hit / hit; the IsInIFrames observable flips at the
-// same ticks; a clean dodge grants the follow-up Toll window. (After-image VFX timing is Presentation's — B6.)
+// 0 / 25 / 26 / 41 (0.000 / 0.4167 / 0.4333 / 0.6833 s) → dodged / dodged / hit / hit; the IsInIFrames observable flips at
+// the same ticks; a clean dodge grants the follow-up Toll window. (After-image VFX timing is Presentation's — B6.)
 //
-// Wave G (lane G3, G-3): the window was [10, 23) and is [6, 24) — 13 ticks to 18, 35.1% of the 37-tick clip to 48.6%.
-// Tick 6 is the dodge clip's own 'crouch + push' key and tick 26 its landing key, so the invulnerability now starts
-// and stops where the silhouette does.
+// Wave H (H1) put the window's START on tick 0, which is DS3's own value. Wave J (J1) moved the PERIOD to DS3's own 42
+// ticks — Joel played Wave H and said "The rolls dont feel great still. I want to really ROLL", which is about the
+// body, and the clip needed the room to be an actual revolution — so the same 16-tick-tail rule now yields DS3's own
+// 26 i-frames. Docs/WaveJ/J1_ROLL.md.
 using System.Collections;
 using Bellwrought.Combat;
 using Bellwrought.Tests.Combat.Support;
@@ -36,7 +37,7 @@ namespace Bellwrought.Tests.PlayMode.Combat
         private static IEnumerator Body()
         {
             yield return null;
-            // Wave H (H-1): the observable is TRUE on the dodge's very first tick and flips off at 21. There is no
+            // Wave J (J1): the observable is TRUE on the dodge's very first tick and flips off at 26. There is no
             // "not yet" tick any more — DS3's roll is invulnerable from tick 0, and the six ticks we used to spend
             // committed-but-unprotected were the whole of "the rolls dont dodge anything".
             using (CombatLabRig rig = new CombatLabRig())
@@ -45,19 +46,19 @@ namespace Bellwrought.Tests.PlayMode.Combat
                 rig.Step(5);
                 Assert.AreEqual(PlayerState.Dodge, rig.State.State);
                 Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 0: invulnerable on the tick the roll begins");
-                rig.Step(20);
-                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 20: still invulnerable");
+                rig.Step(25);
+                Assert.IsTrue(rig.Core.Combatant.IsInIFrames, "tick 25: still invulnerable");
                 rig.Step(1);
-                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 21: i-frames end (0.35 s), and the 16-tick naked tail begins");
+                Assert.IsFalse(rig.Core.Combatant.IsInIFrames, "tick 26: i-frames end (0.4333 s), and the 16-tick naked tail begins");
                 Assert.AreEqual(PlayerState.Dodge, rig.State.State);
                 Assert.AreEqual(PlayerCommittedState.Dodging, rig.Core.Combatant.State);
             }
-            // Wave H (H-1): [0, 21). The scripted contact at local 0 is the one that matters — it is the case that
+            // Wave J (J1): [0, 26). The scripted contact at local 0 is the one that matters — it is the case that
             // could not pass before, and the reason a roll pressed on the tell used to eat the attack anyway.
             Assert.AreEqual("iframe", ContactAtDodgeLocal(0), "0.000 s: invulnerable on the tick the roll begins");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(20), "0.333 s: last i-frame tick");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(21), "0.350 s: i-frames over, the naked tail begins");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(36), "0.600 s: still committed, still exposed");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(25), "0.4167 s: last i-frame tick");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(26), "0.4333 s: i-frames over, the naked tail begins");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(41), "0.6833 s: still committed, still exposed");
         }
 
         private static string ContactAtDodgeLocal(int local)

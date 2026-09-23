@@ -54,9 +54,10 @@ namespace Bellwrought.Tests.EditMode.Combat
             new Row("glaive.art.part1", 34, 0, 30, 0, 38, 0.16f, 0.20f, 0.30f, 0.44f, 0, 0),
             new Row("glaive.art.part2", 39, 0, 34, 0, 0, 0.14f, 0.18f, 0.34f, 0.48f, 0, 0),
             new Row("glaive.art.part3", 52, 0, 64, 0, 0, 0.18f, 0.22f, 0.36f, 0.90f, 0, 0),
-            // Wave H (H-1): dodge stamina 22 -> 10. Ten is 10% of the 100 bar and buys ten consecutive rolls from full,
-            // both of which are DS3's own figures. The clip length is UNCHANGED at 0.62 s.
-            new Row("player.dodge", 0, 0, 0, 0, 10, 0, 0, 0, 0.62f, 0, 0),
+            // Wave H: dodge stamina 22 -> 10. Ten is 10% of the 100 bar and buys ten consecutive rolls from full, both
+            // DS3's own figures. Wave J: the clip 0.62 -> 0.70 s, DS3's own 42-tick period, so the roll has room to be
+            // an actual revolution rather than a crouch-and-slide.
+            new Row("player.dodge", 0, 0, 0, 0, 10, 0, 0, 0, 0.70f, 0, 0),
             new Row("player.phial", 0, 0, 0, 0, 0, 0, 0, 0, 1.15f, 0, 0),
         };
 
@@ -230,25 +231,33 @@ namespace Bellwrought.Tests.EditMode.Combat
             Assert.AreEqual(100f, p.MaxHealth); Assert.AreEqual(100f, p.MaxStamina); Assert.AreEqual(100f, p.MaxToll); Assert.AreEqual(3, p.Phials);
             Assert.AreEqual(4.65f, p.BaseMoveSpeed, 1e-5f); Assert.AreEqual(34f, p.Acceleration); Assert.AreEqual(46f, p.Deceleration);
             Assert.AreEqual(900f, p.FacingSpeedFree); Assert.AreEqual(660f, p.FacingSpeedLocked);
-            // Wave H (H-1): the regen DELAY is the economy, not the rate. 0.25 s -> 0.6333 s (15 -> 38 ticks), one tick
-            // past the roll's own 37-tick period, which is DS3's relationship (its delay is one roll period) stated
-            // rather than coincidental — and one tick off 37 so it cannot re-create Wave G's bit-collision. A chained
-            // roll now refunds exactly 0.0 (Wave G: +14.7). Wave G cut this delay to fix a real bug and cut it the
-            // wrong way. Regen itself is UNCHANGED at 40/s. See BALANCE §2b and Docs/WaveH/H1_ROLL.md §2.
-            Assert.AreEqual(40f, p.StaminaRegen); Assert.AreEqual(10f, p.GuardedStaminaRegen); Assert.AreEqual(38, p.RegenDelayTicks); Assert.AreEqual(63, p.ExhaustionDelayTicks);
-            // Wave H (H-1): i-frames [6,24) -> [0,21). DS3's roll is invulnerable from tick ZERO — the instant the
-            // dodge begins, before the body has visibly moved — and Wave G's animation-read authority was the wrong
-            // authority. The COUNT falls out of the tail: DS3's 16-tick naked tail is a reaction-time quantity
-            // (267 ms is inside human reaction, so you cannot react out of a roll you threw away), and a reaction-time
-            // window does not scale with clip length, so it crosses at its absolute value: 37 - 16 = 21.
-            // Roll cost 22 -> 10 = 10% of the bar, and ten consecutive rolls from full — both DS3's own figures.
-            Assert.AreEqual(10f, p.DodgeStamina); Assert.AreEqual(37, p.DodgeDurationTicks); Assert.AreEqual(0, p.DodgeIFrameStartTick); Assert.AreEqual(21, p.DodgeIFrameEndTick);
-            Assert.AreEqual(21, p.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close (spec §13.2, BALANCE §2)");
-            // Wave F (F-4): travel 3.35 -> 2.58 m and the late cancel 29 -> 37 ticks (the dodge clip's own end).
-            Assert.AreEqual(2.58f, p.DodgeTravelMetres, 1e-5f); Assert.AreEqual(10, p.DodgeBufferTicks); Assert.AreEqual(37, p.DodgeLateCancelTick);
+            // The regen DELAY is the economy, not the rate, and it is not a number of its own: it is whatever clears the
+            // roll's PERIOD, so that a chained roll refunds exactly nothing. Wave H set 38 against a 37-tick roll;
+            // Wave J moved the period to DS3's own 42, so the delay followed to 43. Leaving it at 38 would have
+            // refunded 2.7 stamina a roll. Regen itself is UNCHANGED at 40/s. BALANCE §2b, Docs/WaveJ/J1_ROLL.md.
+            Assert.AreEqual(40f, p.StaminaRegen); Assert.AreEqual(10f, p.GuardedStaminaRegen); Assert.AreEqual(43, p.RegenDelayTicks); Assert.AreEqual(63, p.ExhaustionDelayTicks);
+            // Wave H put the window's START on tick 0 — DS3's roll is invulnerable the instant it begins, before the
+            // body has visibly moved, and Wave G's animation-read authority was the wrong authority. Wave J then moved
+            // the PERIOD to DS3's own 42 ticks, because Joel played Wave H and said "The rolls dont feel great still.
+            // I want to really ROLL": that is about the BODY, and the clip needed room to be an actual revolution
+            // rather than a crouch-and-slide. The COUNT is not chosen either time — it falls out of holding the
+            // 16-tick naked tail, which is a reaction-time quantity (267 ms is inside human reaction, so you cannot
+            // react out of a roll you threw away) and therefore does not scale with clip length: 42 - 16 = 26, which
+            // is DS3's own count. Period, count and tail now all match the source.
+            // Roll cost 10 = 10% of the bar, and ten consecutive rolls from full — both DS3's own figures.
+            Assert.AreEqual(10f, p.DodgeStamina); Assert.AreEqual(42, p.DodgeDurationTicks); Assert.AreEqual(0, p.DodgeIFrameStartTick); Assert.AreEqual(26, p.DodgeIFrameEndTick);
+            Assert.AreEqual(26, p.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close (spec §13.2, BALANCE §2)");
+            // Travel did NOT move with the period: Wave J lengthened the clip, not the escape, so the last 13 ticks are
+            // a stationary rise and 98.7% of the 2.58 m is now inside the i-frames (was 87.3%).
+            Assert.AreEqual(2.58f, p.DodgeTravelMetres, 1e-5f); Assert.AreEqual(10, p.DodgeBufferTicks); Assert.AreEqual(42, p.DodgeLateCancelTick);
             Assert.AreEqual(2f, p.DodgeEaseExponent, 1e-5f, "dodgeEaseExponent is authored and now drives MotionSpec.Progress");
             Assert.AreEqual(0.55f, p.ExhaustedMoveSpeedScale, 1e-5f, "exhaustion has a physical consequence");
-            Assert.AreEqual(69, p.PhialDurationTicks); Assert.AreEqual(47, p.PhialApplyTick); Assert.AreEqual(42f, p.PhialHeal); Assert.AreEqual(0.35f, p.PhialMoveSpeedScale, 1e-5f);
+            // Wave J: the payoff moves 47 -> 24 ticks (0.78 -> 0.40 s); the COMMITMENT does not move. Measured across
+            // all 30 player rows the kit pays out at a mean fraction of 0.310 and a maximum of 0.493; the phial paid at
+            // 0.678, the latest in the game by 1.37x the maximum, which is the "drinking is a little slow" Joel felt.
+            // Duration stays 69 ticks because that is the Medium punish band (73-78) and shortening it would move the
+            // heal into the Light band — i.e. make it safer, which is a different change from making it feel quicker.
+            Assert.AreEqual(69, p.PhialDurationTicks); Assert.AreEqual(24, p.PhialApplyTick); Assert.AreEqual(42f, p.PhialHeal); Assert.AreEqual(0.35f, p.PhialMoveSpeedScale, 1e-5f);
             Assert.AreEqual(69, p.GuardBreakTicks);
             CombatRulesDefinition rules = cat.Rules;
             Assert.AreEqual(125f, rules.GuardArcDegrees); Assert.AreEqual(0.80f, rules.GuardReduction, 1e-5f); Assert.AreEqual(8, rules.PerfectWindowTicks); Assert.AreEqual(2, rules.PerfectGraceTicks);

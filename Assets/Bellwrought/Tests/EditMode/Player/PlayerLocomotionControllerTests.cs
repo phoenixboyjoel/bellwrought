@@ -42,7 +42,7 @@ namespace Bellwrought.Tests.EditMode.Player
             Assert.IsNotNull(tree, "Locomotion must be a blend tree, not a single clip: a locked strafe cannot be a forward run");
             Assert.AreEqual(BlendTreeType.FreeformCartesian2D, tree.blendType,
                 "Cartesian, measured: Directional smeared a full-speed strafe across walk_ne/walk_e/walk_se/run because it " +
-                "weighs the run sample's 0.824 magnitude against a walk ring that only reaches 0.403 (see the generator's note)");
+                "weighs the run sample's magnitude against a walk ring that only reaches 0.403 (see the generator's note)");
             Assert.AreEqual(PlayerLocomotion.ParamStrafeX, tree.blendParameter);
             Assert.AreEqual(PlayerLocomotion.ParamStrafeY, tree.blendParameterY);
 
@@ -82,7 +82,8 @@ namespace Bellwrought.Tests.EditMode.Player
             {
                 if (children[i].motion == null || PlayerLocomotion.ClipNameOf(children[i].motion.name) != PlayerLocomotion.RunClip) continue;
                 run = true;
-                Assert.AreEqual(PlayerLocomotion.RunSample(BaseMoveSpeed).y, children[i].position.y, 1e-3f, "run sits at its authored foot speed");
+                Assert.AreEqual(PlayerLocomotion.RunSample(BaseMoveSpeed).y, children[i].position.y, 1e-3f,
+                    "run sits at the foot speed the tree produces (Wave J: its authored 36-tick cycle normalised onto the walk's 48)");
                 Assert.AreEqual(0f, children[i].position.x, 1e-3f);
             }
             Assert.IsTrue(run, PlayerLocomotion.RunClip + " must still be in the tree: it is the forward sample above walking pace");

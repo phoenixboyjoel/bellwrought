@@ -23,6 +23,10 @@ namespace Bellwrought.Presentation
         private long _spawnFailures;
 
         public PresentationCueLog Log => _log;
+        /// <summary>The bound library. Read-only seam so the floor cue can borrow the shared additive line material (J2).</summary>
+        public VfxLibrary Library => library;
+        /// <summary>The accessibility profile the pool scales cues with; the floor cue reads the same one (J2).</summary>
+        public AccessibilityService Accessibility => accessibility;
         public int TotalLive => _live.Count;
         public long SpawnFailures => _spawnFailures;
         public bool IsInitialized => _initialized;

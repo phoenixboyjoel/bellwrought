@@ -133,8 +133,16 @@ def unfinished_anim_extra():
             "runMetersPerCycle": unfinished_anim.RUN_STRIDE,
             "runSpeedMetresPerSecond": round(unfinished_anim.RUN_STRIDE / (walk_t["run_loop"] / 60.0), 3),
         },
-        "dodge": {"travelMetres": 3.35, "iFrames": bw_clips.DODGE_IFRAMES, "lateCancelTick": bw_clips.ticks(0.49)},
-        "heal": {"applicationTick": bw_clips.HEAL_EVENT_TICK},
+        # J1 (Wave J): both rows come from unfinished_anim's mirrors of attacks.json now, not from
+        # bw_clips' older pair. travelMetres was 3.35 against a runtime 2.58 and the i-frame pair was
+        # Wave F's [10, 23] against a runtime [0, 26]; a delivered inventory that disagrees with the
+        # data it describes is worse than no inventory. bw_clips.DODGE_IFRAMES / HEAL_EVENT_TICK are
+        # now unreferenced - root to retire them (see Docs/WaveJ/J1_ROLL.md, shared-contract request).
+        "dodge": {"travelMetres": 2.58, "iFrames": list(unfinished_anim.DODGE_IFRAME_TICKS),
+                  "lateCancelTick": bw_clips.ticks(bw_clips.BASELINE["dodge"]),
+                  "revolutionDegrees": unfinished_anim.ROLL_REVOLUTION_DEGREES,
+                  "revolutionEndTick": unfinished_anim.DODGE_TRAVEL_END_TICKS},
+        "heal": {"applicationTick": unfinished_anim.HEAL_APPLY_TICK},
         "attackIds": {a["attackId"]: bw_clips.clip_name(a["clip"], a["weapon"], a["clip"].endswith("_loop")) for a in bw_clips.PLAYER_ATTACKS},
         "aliases": dict(sorted(bw_clips.ALIASES.items())),
     }

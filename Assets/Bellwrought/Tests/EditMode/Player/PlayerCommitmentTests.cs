@@ -62,7 +62,9 @@ namespace Bellwrought.Tests.EditMode.Player
         /// period with 26 invulnerable and a 16-tick (267 ms) NAKED tail, and that tail is what punishes panic-rolling:
         /// 267 ms sits inside human reaction, so a player cannot react their way out of a roll they threw away
         /// (RESEARCH_frame_data §10.2). A reaction-time window does not scale with clip length, so H1 carried DS3's
-        /// tail across at its absolute value and let the i-frame count fall out of it: 37 - 16 = 21.
+        /// tail across at its absolute value and let the i-frame count fall out of it. Wave J (J1) then moved the
+        /// PERIOD to DS3's own 42 ticks - for the body, not the window - and the same rule gives 42 - 16 = 26, which
+        /// is DS3's own count. Nothing here is written as a literal, so the rule is what is pinned, not the wave.
         ///
         /// What is required here is that the tail EXISTS, is vulnerable, and is uncancellable — the failure mode this
         /// guards is "widen the window until the roll is safe and leave two ticks of tail", which would make the whole

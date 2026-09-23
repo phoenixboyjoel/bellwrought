@@ -117,6 +117,81 @@ Three things the telemetry says, which will shape how it feels:
   attack already advertised — a bite, a rake, a ring and a rush are now five different shapes instead of one, but none of
   them follows a limb. When the animation clips are baked, one call changes and nothing else moves.
 
+## What Wave J changed: your four notes, and what was actually behind each
+
+Joel played the Wave H build and reported four things. All four had a cause, and three of them were the same
+cause the whole project keeps producing: **authored content wired to a validator and to nothing that draws or
+plays it.**
+
+### "I want to really ROLL"
+
+- **Every roll had a 1.68 m leg stretch in it.** The clip planted the feet on tick 6 while the authored root was
+  already 1.678 m down the track, and the exporter zeroes the planar root curve - so what shipped was the
+  character's legs stretching 1.68 m across twelve ticks of every single roll.
+- **It never inverted.** The deepest pose in the clip was a 38 degree lean with the hips 16 cm down. You were not
+  rolling; you were crouching and sliding.
+- It is now **one full 360 degree revolution** locked to the motor's own travel curve. The corroboration: 2.58 m of
+  travel in one revolution implies a 0.411 m rolling radius, which is a real human tuck. The numbers always
+  described a roll - the clip was not doing one.
+- **The period is DS3's own 42 ticks** (was 37) and the i-frame count fell out rather than being picked: holding
+  the same 16-tick vulnerable tail against the longer period gives **26 i-frames, DS3's own count.** Period, count
+  and tail now all match the source. The extra time is paid entirely inside the invulnerable window.
+- **Measured against Morrowfang: a roll thrown on the boss's commitment now passes through an attack 31% of the
+  time, against 11% before Wave H.** One in three, where it used to be one in nine.
+
+### "When Morrowfang does his scream attack there is no way to tell"
+
+It is the Collar Toll, and you were right in a way that was worse than it sounded.
+
+- **The attack that hits you had never been drawn. At all.** The damage comes from a hazard - a ring crossing the
+  floor at 9 m/s out to 8.5 m - and nothing in the project has ever drawn a hazard. The spec authors it as "a
+  bright physical pressure ring expands across the floor". You were being hit by an object that was not on screen.
+- **The floor tell was drawn under the hound and faded out before the hit.** Authored 0.03 m wide at a radius of
+  0.8-1.6 m, beneath a body of radius 1.10 m, with its alpha reaching zero at 0.60 s against an authored tell of
+  0.62 s - it finished disappearing 20 ms before the collar landed.
+- **"I get hit several times" is literal.** Ring one tells for 620 ms; the second ring tells for **60 ms**, and in
+  phase two it is three hits for 48 damage against your 100. The attack is authored at 180 degrees, so there is
+  nothing to sidestep.
+- Now: the ring is drawn at its live radius for every tick it is a live volume. At 3.5 / 5.0 / 6.5 / 8.5 m it is
+  visible for **239 / 406 / 572 / 794 ms** before it reaches you. Every one of those was 0 ms.
+- The design rule, so this never becomes a danger-zone: the **tell contracts and brightens**, the **hazard
+  expands**. Different verbs, so the warning and the wall never speak the same language. The visible band is wider
+  than the collision band, so the error only ever runs your way. No particles were added.
+
+### "The feet dont swap when walking"
+
+- **Twenty clips that declare themselves looping were imported as non-looping.** The FBX import settings had an
+  empty clip list, so Unity used defaults with looping off - the word `loopTime` appeared **zero times** in that
+  file. A non-looping Mecanim clip plays once and clamps on its last frame.
+- So you took **one stride** - 0.8 s of walking - and then slid around on a frozen pose. Not a subtle skate: the
+  animation stopping. The same was true of the run, the eight directional walks, the per-weapon idles, the guard
+  holds, the charged holds and the art stance.
+- Morrowfang has had an importer that sets these flags all along. The player never did. The art pipeline has been
+  declaring `"loop": true` on those twenty clips since it was written, and nothing on the player side read it.
+
+### "The drinking is a little slow"
+
+Measured across all 30 player attacks, the kit pays out at a mean of 31% of its commitment and a maximum of 49%.
+**The phial paid at 68% - the latest payoff in the game by 1.37x the maximum.** The heal now lands at 0.40 s
+instead of 0.78. The commitment is deliberately unchanged at 69 ticks, because shortening it would move the phial
+into a safer punish band - that is a balance change, not a feel one.
+
+### One cost, knowingly shipped, and it is your call
+
+Fixing the walk required putting every clip in the locomotion blend tree on a common cycle, because **Mecanim
+time-synchronises blend-tree children** - measured, not assumed: with the fix off, a light stick input stretched
+the walk cycle to **1.147 s against its authored 0.800**, a 1.43x foot slide.
+
+A tree that time-syncs cannot hold a 2.000 s idle and a 0.800 s walk and have both play at their authored rate. So:
+
+- **shipped:** the walk is correct at every stick position, and the idle breathes **2.5x fast** at a standstill;
+- **the alternative:** the idle breathes correctly and the walk slides 1.43x on every acceleration ramp, every
+  gentle strafe, and the whole time you are drinking.
+
+The walk was picked because that is what was reported. The proper fix is art - a short idle authored for the tree,
+or moving the idle out of the tree into its own state - and it is a real job, not a constant.
+
+
 ## What Wave H changed: the roll starts working on the tick you press it
 
 Joel asked for "that authentic DS3 experience of fwacking your sword into a boss and rolling and going back and

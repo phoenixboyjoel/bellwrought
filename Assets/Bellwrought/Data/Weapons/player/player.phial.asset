@@ -111,5 +111,36 @@ MonoBehaviour:
   accessibilityCueId: 
   contactSocketIds: []
   qaTags: []
-  notes: 'spec 12.10: application at 0.78 s (+42 HP, charge consumed then), 35% move
-    speed, interruptible'
+  notes: 'Wave J, J1. Joel played Wave H: ''the drinking is a little slow''. ONE
+    number moved: phialApplySeconds 0.78 -> 0.40 (47 -> 24 ticks). phialDurationSeconds
+    (1.15), phialCancelFromSeconds (0.85), phialMoveSpeedScale (0.35) and bufferPhialTicks
+    (7) are all UNCHANGED, on purpose - the brief''s own distinction is that making
+    the heal SAFER is a balance change while making it feel QUICKER need not be,
+    and the apply point is the only one of the four that does not move the commitment.
+    THE DEFECT, MEASURED ACROSS THE CATALOG: every player action''s payoff (its first
+    active tick) lands at a mean 0.310 and a median 0.338 of its own recovery, and
+    the LATEST in the whole kit is maul.heavy at 0.493. The phial paid at 0.78/1.15
+    = 0.678 - 1.37x the kit''s own maximum and 2.0x its median. It was the latest
+    payoff in the game by a wide margin, and ''press, then wait 780 ms to find out
+    it worked'' is what reads as slow. Second measurement, from the clip: the reach-for-the-flask
+    beat ran 33 ticks (0.55 s) before the flask began to rise, which is a longer
+    wind-up than every attack in the kit except maul.heavy''s 0.68 s - the player
+    spent longer reaching for a bottle than winding up a two-handed maul. WHY 0.40
+    EXACTLY - two independent derivations landing 0.7 ticks apart: (1) the kit''s
+    MEDIAN wind-up is 0.165 s = 10 ticks, and the heal clip''s authored raise-and-drink
+    is 14 ticks, so 10 + 14 = 24 ticks = 0.400 s; (2) 24/69 = 0.348 payoff fraction
+    against the kit''s median payoff fraction of 0.338. WHAT IT DOES NOT CHANGE:
+    the player is still committed to tick 51 before Dodge/Guard open and to tick
+    69 before free movement and offence, so every punish window this action fits
+    inside is the same one it fitted before (69 ticks sits inside the Medium punish
+    band 73-78; it has never fitted a Light 47-57). WHAT IT DOES CHANGE, STATED:
+    the window in which a boss can DENY the heal halves, 47 ticks -> 24. Denial was
+    already the soft half of the risk - spec s12.10 consumes the charge at the application
+    event only, so an interrupted phial costs time and the hit, never a charge -
+    and the late apply point was silently acting as a denial gate the spec had already
+    declined to author. ART COUPLING: heal_clip is re-keyed around the new tick and
+    its beats now run to the last frame; before this the clip''s final pose was at
+    tick 55 of 69 and the last 14 ticks (0.233 s, 20% of the commitment) were a HELD
+    STANCE - a freeze the player could not act out of, which is the other half of
+    ''slow''. spec 12.10: +42 HP, 35% move speed, interruptible, charge consumed
+    at the event only.'

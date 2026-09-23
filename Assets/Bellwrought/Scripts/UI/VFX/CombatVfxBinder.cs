@@ -7,10 +7,15 @@ using UnityEngine;
 namespace Bellwrought.Presentation
 {
     [DisallowMultipleComponent]
-    public sealed class CombatVfxBinder : MonoBehaviour
+    public sealed class CombatVfxBinder : MonoBehaviour, IFloorCueFacing
     {
         [SerializeField] private PresentationContext context;
         [SerializeField] private VfxPoolService pools;
+
+        [Header("Floor cues (Wave J / J2)")]
+        [Tooltip("Left empty on purpose: the binder CREATES the surface at OnEnable. A serialized reference would be null in every scene that was generated before this field existed, which is exactly how the floor cue came to be authored and invisible.")]
+        [SerializeField] private FloorCueSurface floorCueSurface;
+        [SerializeField] private FloorCueTable floorCueTable = new FloorCueTable();
 
         [Header("Heavy-contact gate (Wave H; see OnLanded)")]
         [Tooltip("Applied Break damage at which a contact stops being a tap. Morrowfang: BreakRecoveryPerSecond = 30 (§16.4).")]
@@ -22,6 +27,7 @@ namespace Bellwrought.Presentation
         public int HeavyContacts { get; private set; }
 
         private IDisposable[] _subs;
+        private FloorCueDirector _floorCues;
         private CombatantId _playerId;
         private CombatantId _targetId;
         private Vector3 _lastTargetContact;
@@ -32,6 +38,21 @@ namespace Bellwrought.Presentation
         public bool BreakRingHeld => _breakRing != null;
 
         public VfxPoolService Pools => pools;
+
+        /// <summary>The floor-cue surface this binder owns; created at OnEnable, never scene-wired.</summary>
+        public FloorCueSurface FloorCues => floorCueSurface;
+        /// <summary>The floor-cue director, for evidence and for tests. Null before OnEnable.</summary>
+        public FloorCueDirector FloorCueDirector => _floorCues;
+
+        /// <summary>IFloorCueFacing: the boss's own yaw, which is the only thing the shard lanes need and no event carries.</summary>
+        public float YawDegrees
+        {
+            get
+            {
+                ICombatant t = context != null ? context.Target : null;
+                return t != null ? t.FacingYawDegrees : 0f;
+            }
+        }
 
         private void OnEnable()
         {
@@ -55,10 +76,38 @@ namespace Bellwrought.Presentation
                 ev.Subscribe<PlayerStateChanged>(OnPlayerState),
                 ev.Subscribe<TelegraphStarted>(OnTelegraph),
             };
+            EnsureFloorCues(ev);
+        }
+
+        /// <summary>
+        /// Builds the floor-cue surface and its director. The surface is CREATED, not looked up and not serialized:
+        /// every scene in the repo was generated before it existed, so a serialized reference would be null in all of
+        /// them and the ring would be invisible again — the same failure this lane is here to fix.
+        /// </summary>
+        private void EnsureFloorCues(IPresentationEventSource ev)
+        {
+            if (floorCueSurface == null)
+            {
+                GameObject go = new GameObject("FloorCues");
+                go.transform.SetParent(transform, false);
+                floorCueSurface = go.AddComponent<FloorCueSurface>();
+            }
+            floorCueSurface.EnsureBuilt();
+            Material cue = FloorCueSurface.ResolveCueMaterial(pools != null ? pools.Library : null);
+            floorCueSurface.Bind(cue, cue, pools != null ? pools.Accessibility : null);
+            // A serialized field added after every scene in the repo was generated comes back EMPTY from those
+            // scenes' YAML. Refusing to run on an empty table would reproduce the defect exactly, so an empty table
+            // is refilled with the authored defaults rather than trusted.
+            if (floorCueTable == null) floorCueTable = new FloorCueTable();
+            if (floorCueTable.Count == 0) floorCueTable.SetRows(FloorCueTable.MorrowfangDefaults());
+            if (_floorCues != null) _floorCues.Dispose();
+            _floorCues = new FloorCueDirector(ev, floorCueTable, floorCueSurface, _targetId, this);
         }
 
         private void OnDisable()
         {
+            if (_floorCues != null) { _floorCues.Dispose(); _floorCues = null; }
+            if (floorCueSurface != null) floorCueSurface.ClearAll();
             if (_subs == null) return;
             for (int i = 0; i < _subs.Length; i++) _subs[i].Dispose();
             _subs = null;
@@ -204,6 +253,11 @@ namespace Bellwrought.Presentation
 
         private void OnTelegraph(TelegraphStarted e)
         {
+            // Handled by the floor-cue surface, which draws a mark the player can actually see AND, unlike this
+            // pooled cue, keeps drawing the ring after the collar lands. Spawning both would put two rings of
+            // different sizes under the same hound in the same second, which reads as two attacks.
+            if (_floorCues != null && _floorCues.Handles(e.AttackIdHash)) return;
+
             Vector3 toPlayer = Vector3.forward;
             Vector3 playerPos;
             if (TryPlayerPosition(out playerPos))

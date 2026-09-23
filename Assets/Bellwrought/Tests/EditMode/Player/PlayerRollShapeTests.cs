@@ -12,13 +12,21 @@
 // Wave G (lane G3, G-3) widened the i-frame window from ticks [10, 23) to [6, 24) - 13 ticks to 18 - and shortened the
 // stamina regen delay from 0.62 s to 0.25 s while raising the rate from 30/s to 40/s.
 //
-// Wave H (lane H1) moved both again, and in one case reversed Wave G. The window is now [0, 21): it starts on TICK 0,
-// because DS3's does and because SOULSLIKE_SPEC s2.1 rules the animation read - which is what put it on tick 6 - the
-// wrong authority for it. The count is derived from DS3's 16-tick NAKED TAIL rather than from a fraction of the clip,
-// on the grounds that a tail is a reaction-time quantity and does not scale with animation length. The regen delay went
-// the other way, 0.25 s -> 0.6333 s (38 ticks, one tick past the roll's own 37-tick period), so a chained roll now
-// regenerates exactly nothing; the roll's cost fell 22 -> 10 to pay for that, which is DS3's own 10% of the bar and
-// DS3's own ten-rolls-per-bar. Docs/WaveH/H1_ROLL.md carries the arithmetic.
+// Wave H (lane H1) moved both again, and in one case reversed Wave G. The window started on TICK 0, because DS3's does
+// and because SOULSLIKE_SPEC s2.1 rules the animation read - which is what put it on tick 6 - the wrong authority for
+// it. The count was derived from DS3's 16-tick NAKED TAIL rather than from a fraction of the clip, on the grounds that
+// a tail is a reaction-time quantity and does not scale with animation length. The regen delay went the other way,
+// 0.25 s -> 0.6333 s, one tick past the roll's own period, so a chained roll refunds exactly nothing; the roll's cost
+// fell 22 -> 10 to pay for that, which is DS3's own 10% of the bar and DS3's own ten-rolls-per-bar.
+//
+// Wave J (lane J1) moved the PERIOD, because Joel played Wave H and said "The rolls dont feel great still. I want to
+// really ROLL" - which is about the body, and the body needed room. The clip is 42 ticks now, which is DS3's own roll
+// period, and holding Wave H's 16-tick tail against it gives 26 i-frames, which is DS3's own count: three numbers that
+// were derived approximations are the source's numbers. The extra five ticks are paid ENTIRELY inside the invulnerable
+// window - vulnerable-and-committed time is 16 ticks before and after - so the longer roll takes no extra risk, it only
+// delays the next action. The regen delay followed the period, 38 -> 43 ticks, by H1's own rule. The clip itself was
+// rewritten from a crouch-and-slide into one full revolution (Tools/blender/player/unfinished_anim.py). Docs/WaveH/
+// H1_ROLL.md and Docs/WaveJ/J1_ROLL.md carry the arithmetic.
 using System.Text;
 using Bellwrought.Combat;
 using Bellwrought.Player;
@@ -123,12 +131,14 @@ namespace Bellwrought.Tests.EditMode.Player
         public void TheRollsRecoveryIsACommitment()
         {
             PlayerBaselineDefinition b = CombatHarness.SharedCatalog.Player;
-            Assert.AreEqual(37, b.DodgeDurationTicks, "the authored dodge clip is 37 ticks (Art/Generated/Player/clips.json)");
-            Assert.AreEqual(29, b.DodgeTravelEndTick, "authored travel ends at tick 29 (clips.json dodge.lateCancelTick)");
+            Assert.AreEqual(42, b.DodgeDurationTicks, "J1: the roll's period is DS3's own 42 ticks (was 37)");
+            Assert.AreEqual(29, b.DodgeTravelEndTick, "authored travel still ends at tick 29 - J1 moved the period, not the travel");
             Assert.AreEqual(0, b.DodgeIFrameStartTick, "H1: the roll is invulnerable from the tick it begins, as DS3's is");
-            Assert.AreEqual(21, b.DodgeIFrameEndTick, "H1: 37-tick period minus DS3's 16-tick naked tail");
-            Assert.AreEqual(21, b.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close");
-            Assert.AreEqual(37, b.DodgeLateCancelTick, "F-4: the cancel is the clip's end, not the tick travel stops");
+            Assert.AreEqual(26, b.DodgeIFrameEndTick, "J1: 42-tick period minus DS3's 16-tick naked tail = DS3's own 26");
+            Assert.AreEqual(26, b.DodgeAttackEarliestTick, "the dodge attack still opens exactly where the i-frames close");
+            Assert.AreEqual(42, b.DodgeLateCancelTick, "F-4: the cancel is the clip's end, not the tick travel stops");
+            Assert.AreEqual(b.DodgeDurationTicks - b.DodgeIFrameEndTick, 16,
+                "the naked tail is a reaction-time quantity and is the invariant the count is derived FROM, in every wave");
 
             StringBuilder sb = new StringBuilder(2048);
             sb.AppendLine();
@@ -145,7 +155,7 @@ namespace Bellwrought.Tests.EditMode.Player
                 h.Step(2);   // tick 1 ingests, tick 2 is dodge-local 1
                 Assert.AreEqual(PlayerState.Dodge, h.State.State);
                 long entered = h.State.EnteredTick;
-                for (int local = 0; local <= 37; local++)
+                for (int local = 0; local <= 42; local++)
                 {
                     while (h.Tick - entered < local) h.Step();
                     bool iframe = h.Player.Combatant.IsInIFrames;
@@ -163,13 +173,13 @@ namespace Bellwrought.Tests.EditMode.Player
                 }
             }
             sb.AppendLine();
-            sb.AppendLine("committed tail after the i-frames end: ticks 21-36 = 16 ticks = 0.267 s, DS3's own tail exactly"
-                + " (Wave G: 13 from tick 24; Wave F: 14 from 23; Wave E: 6)");
+            sb.AppendLine("committed tail after the i-frames end: ticks 26-41 = 16 ticks = 0.267 s, DS3's own tail exactly"
+                + " (Wave H: 16 from tick 21; Wave G: 13 from 24; Wave F: 14 from 23; Wave E: 6)");
             TestContext.Out.WriteLine(sb.ToString());
 
             // and the hard version of the same claim: a buffered guard is refused all the way to tick 36
-            for (int local = 25; local <= 36; local += 4) Assert.IsFalse(CancelableAtDodgeLocal(local), "dodge-local " + local + " must still be committed");
-            Assert.IsTrue(CancelableAtDodgeLocal(37), "dodge-local 37: the clip is over");
+            for (int local = 30; local <= 41; local += 4) Assert.IsFalse(CancelableAtDodgeLocal(local), "dodge-local " + local + " must still be committed");
+            Assert.IsTrue(CancelableAtDodgeLocal(42), "dodge-local 42: the clip is over");
         }
 
         /// <summary>True when a guard buffered to land at <paramref name="local"/> is honoured at that dodge-local tick.</summary>
@@ -190,26 +200,63 @@ namespace Bellwrought.Tests.EditMode.Player
         // ---------------------------------------------------------------- F-7: the dead knobs
 
         /// <summary>
-        /// dodgeEaseExponent was serialized, exposed and read by nothing because MotionSpec.Progress hard-coded
-        /// smoothstep. It is authored at 2, and at 2 the curve puts materially more of the roll's travel inside the
-        /// authored i-frame window - which is the whole point of a roll.
+        /// Wave F's version of this test asserted that dodgeEaseExponent = 2 moves at least 5 points of travel into the
+        /// i-frame window against smoothstep. That premise is DEAD, and J1 records why rather than tuning the threshold
+        /// until it passed: with the window at [0, 26) the curve covers 98.7% of the travel and smoothstep covers 97.0%,
+        /// so the two differ by 1.7 points and no honest threshold separates them. The window won; the curve is no
+        /// longer what puts the travel inside it.
+        ///
+        /// What the exponent decides NOW is the SHAPE of the roll - and since J1 locks the clip's revolution to this
+        /// same curve (theta(t) = 360 x Progress(t, e) in unfinished_anim.dodge_clip), it decides the shape of the BODY
+        /// too: the wheel cannot slip, so whatever this curve does, the roll does. So this pins the three facts that
+        /// matter about it, printing the launch profile Joel's "I want to really ROLL" is measured against.
         /// </summary>
         [Test]
-        public void TheAuthoredEaseExponentMovesTravelIntoTheIFrames()
+        public void TheEaseExponentIsTheRollsOwnShapeAndTheClipIsLockedToIt()
         {
             CombatCatalog cat = CombatHarness.SharedCatalog;
             MotionSpec m = cat.Dodge.Motion;
             float e = cat.Player.DodgeEaseExponent;
             Assert.AreEqual(2f, e, 1e-5f, "attacks.json authors dodgeEaseExponent 2");
-
-            float inStart = cat.Player.DodgeIFrameStartTick * Sim.FixedDelta, inEnd = cat.Player.DodgeIFrameEndTick * Sim.FixedDelta;
-            float smoothstep = m.Progress(inEnd) - m.Progress(inStart);
-            float authored = m.Progress(inEnd, e) - m.Progress(inStart, e);
-            TestContext.Out.WriteLine("EVIDENCE F-7 travel inside the i-frame window: smoothstep " + (smoothstep * 100f).ToString("0.0")
-                + "%, dodgeEaseExponent=2 " + (authored * 100f).ToString("0.0") + "%");
-            Assert.Greater(authored, smoothstep + 0.05f, "the authored curve must move at least 5 points of travel into the window");
             Assert.AreEqual(m.Progress(0.6f), m.Progress(0.6f, 0f), 1e-6f, "exponent 0 keeps the original smoothstep for every other caller");
             Assert.AreEqual(0.5f, m.Progress((m.start + m.end) * 0.5f, 1f), 1e-4f, "exponent 1 is linear");
+
+            int endTick = cat.Player.DodgeTravelEndTick;
+            float total = cat.Player.DodgeTravelMetres;
+            StringBuilder sb = new StringBuilder(1024);
+            sb.AppendLine();
+            sb.AppendLine("EVIDENCE J1 the roll's launch, and the revolution locked to it (travel " + total.ToString("0.00")
+                + " m over " + endTick + " ticks, e = " + e.ToString("0.0") + ")");
+            sb.AppendLine();
+            sb.AppendLine("| tick | travel m | of travel | revolution deg |");
+            sb.AppendLine("|---|---|---|---|");
+            int[] probes = { 1, 3, 5, 8, 11, 14, 17, 20, 23, 26, 29 };
+            for (int i = 0; i < probes.Length; i++)
+            {
+                float p = m.Progress(probes[i] * Sim.FixedDelta, e);
+                sb.Append("| ").Append(probes[i]).Append(" | ").Append((p * total).ToString("0.000"))
+                  .Append(" | ").Append((p * 100f).ToString("0.0")).Append("% | ")
+                  .Append((p * 360f).ToString("0")).AppendLine(" |");
+            }
+            float inWindow = m.Progress(cat.Player.DodgeIFrameEndTick * Sim.FixedDelta, e);
+            float smoothstep = m.Progress(cat.Player.DodgeIFrameEndTick * Sim.FixedDelta);
+            sb.AppendLine();
+            sb.AppendLine("travel inside the i-frame window: " + (inWindow * 100f).ToString("0.0")
+                + "% (smoothstep would be " + (smoothstep * 100f).ToString("0.0") + "% - the window, not the curve, is what puts it there now)");
+            sb.AppendLine("peak speed: e x travel / window = " + (e * total / (endTick * Sim.FixedDelta)).ToString("0.00")
+                + " m/s = " + (e * total / (endTick * Sim.FixedDelta) / cat.Player.BaseMoveSpeed).ToString("0.00") + "x a run");
+            sb.AppendLine("the first 5 ticks cover " + (m.Progress(5 * Sim.FixedDelta, e) * total).ToString("0.000")
+                + " m. That is the push-off, and it is the knob to reach for if the launch reads soft - NOT the window.");
+            TestContext.Out.WriteLine(sb.ToString());
+
+            Assert.Greater(inWindow, 0.95f, "the window must cover essentially the whole escape, or the roll ends naked while still moving");
+            // One revolution over this travel implies a rolling radius the body can actually have. If either number is
+            // retuned without the other this is the assertion that notices.
+            float radius = total / (2f * Mathf.PI);
+            TestContext.Out.WriteLine("EVIDENCE J1 implied rolling radius: " + total.ToString("0.00") + " / 2pi = "
+                + radius.ToString("0.000") + " m (a tucked human is 0.35-0.50 m)");
+            Assert.That(radius, Is.InRange(0.35f, 0.50f),
+                "2.58 m in one revolution is a 0.411 m tuck. Move the travel far from that and the clip's single revolution stops being physical.");
         }
 
         /// <summary>

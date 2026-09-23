@@ -21,13 +21,14 @@ namespace Bellwrought.Combat
         /// inside the window still lands and still staggers — it is downgraded to <see cref="ReactionKind.HeavyStagger"/>,
         /// never ignored.
         ///
-        /// 133 ticks = 96 + 37: the full length of unfinished_hurt_knockdown plus one whole dodge (BALANCE §2, 0.62 s),
+        /// 138 ticks = 96 + 42: the full length of unfinished_hurt_knockdown plus one whole dodge (BALANCE §2, 0.70 s),
         /// so a player who has been put on the ground is always given at least one complete roll of agency before the
         /// fight is allowed to do it again. Both halves are asserted against their real sources by
         /// HitReactionTests.TheLockoutIsTheClipPlusOneWholeDodge, so this constant cannot drift away from the clip or
-        /// the baseline in silence.
+        /// the baseline in silence — and it did not: Wave J moved the roll 37 -> 42 ticks and that test is what caught
+        /// this, rather than a knocked-down player silently losing five ticks of the agency the rule promises them.
         /// </summary>
-        public const int KnockdownLockoutTicks = 133;
+        public const int KnockdownLockoutTicks = 138;
 
         private struct InstanceRecord
         {

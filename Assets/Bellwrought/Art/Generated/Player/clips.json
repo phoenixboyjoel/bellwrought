@@ -68,13 +68,13 @@
    "contactEndTick": null,
    "contactTick": null,
    "iFrames": [
-    10,
-    23
+    0,
+    26
    ],
    "loop": false,
    "name": "unfinished_dodge",
-   "rootMotionPolicy": "xz",
-   "ticks": 37,
+   "rootMotionPolicy": "none",
+   "ticks": 42,
    "weapon": null
   },
   {
@@ -82,13 +82,13 @@
    "contactEndTick": null,
    "contactTick": null,
    "iFrames": [
-    10,
-    23
+    0,
+    26
    ],
    "loop": false,
    "name": "unfinished_dodge_back",
-   "rootMotionPolicy": "xz",
-   "ticks": 37,
+   "rootMotionPolicy": "none",
+   "ticks": 42,
    "weapon": null
   },
   {
@@ -96,13 +96,13 @@
    "contactEndTick": null,
    "contactTick": null,
    "iFrames": [
-    10,
-    23
+    0,
+    26
    ],
    "loop": false,
    "name": "unfinished_dodge_fwd",
-   "rootMotionPolicy": "xz",
-   "ticks": 37,
+   "rootMotionPolicy": "none",
+   "ticks": 42,
    "weapon": null
   },
   {
@@ -110,13 +110,13 @@
    "contactEndTick": null,
    "contactTick": null,
    "iFrames": [
-    10,
-    23
+    0,
+    26
    ],
    "loop": false,
    "name": "unfinished_dodge_left",
-   "rootMotionPolicy": "xz",
-   "ticks": 37,
+   "rootMotionPolicy": "none",
+   "ticks": 42,
    "weapon": null
   },
   {
@@ -124,13 +124,13 @@
    "contactEndTick": null,
    "contactTick": null,
    "iFrames": [
-    10,
-    23
+    0,
+    26
    ],
    "loop": false,
    "name": "unfinished_dodge_right",
-   "rootMotionPolicy": "xz",
-   "ticks": 37,
+   "rootMotionPolicy": "none",
+   "ticks": 42,
    "weapon": null
   },
   {
@@ -1046,15 +1046,17 @@
  ],
  "dodge": {
   "iFrames": [
-   10,
-   23
+   0,
+   26
   ],
-  "lateCancelTick": 29,
-  "travelMetres": 3.35
+  "lateCancelTick": 42,
+  "revolutionDegrees": 360.0,
+  "revolutionEndTick": 29,
+  "travelMetres": 2.58
  },
  "fps": 60,
  "heal": {
-  "applicationTick": 47
+  "applicationTick": 24
  },
  "locomotion": {
   "rule": "clips are in place; scale playback rate by (motor speed / speedMetresPerSecond of the clip) to avoid foot slide",

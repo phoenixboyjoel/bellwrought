@@ -213,7 +213,9 @@ namespace Bellwrought.Player.Editor
                 ctx.Add(ControllerPath, "player animator controller");
             }
             if (controller.layers.Length == 0) controller.AddLayer("Base");
-            // Parameters Presentation's PlayerAnimationDriver writes every frame (B6 AnimHashes); absent parameters would log warnings.
+            // Parameters the driver writes (B6 AnimHashes). Wave J (J3) removed Presentation's PlayerAnimationDriver
+            // copy of the locomotion writes — it was bound to nothing and held its own duplicate BaseMoveSpeed —
+            // so the writer is Bellwrought.Player.PlayerAnimatorDriver. Absent parameters would log warnings.
             EnsureParameter(controller, PlayerLocomotion.ParamSpeed, AnimatorControllerParameterType.Float, 0f);
             EnsureParameter(controller, PlayerLocomotion.ParamStrafeX, AnimatorControllerParameterType.Float, 0f);
             EnsureParameter(controller, PlayerLocomotion.ParamStrafeY, AnimatorControllerParameterType.Float, 0f);
@@ -379,6 +381,7 @@ namespace Bellwrought.Player.Editor
             tree.AddChild(idleClip, Vector2.zero);
             for (int i = 0; i < PlayerLocomotion.DirectionCount; i++) tree.AddChild(walk[i], PlayerLocomotion.WalkSample(i, baseSpeed));
             tree.AddChild(runClip, PlayerLocomotion.RunSample(baseSpeed));
+            NormaliseCycleLengths(ctx, tree);
 
             state.motion = tree;
             state.speedParameterActive = true;
@@ -388,6 +391,51 @@ namespace Bellwrought.Player.Editor
             Debug.Log("[Content] PlayerPrefab: locomotion blend tree built (idle + 8 walk + run) against baseMoveSpeed " +
                       baseSpeed.ToString("0.###") + " m/s");
             return state;
+        }
+
+        /// <summary>
+        /// Wave J (J3's finding 2, landed by J1). Mecanim time-synchronises a blend tree's children by NORMALIZED time,
+        /// so a tree holding a 120-tick idle, eight 48-tick walks and a 36-tick run has no single cadence: the blended
+        /// cycle is pulled between the children's lengths. <c>PlayerLocomotion.ReferenceFootSpeed</c> assumes the
+        /// opposite — that an idle-to-walk blend scales only the STRIDE and leaves the cadence alone — and returns rate
+        /// 1 for the whole inside of the walk ring on that basis. The two together are a foot slide of 1.75x at half
+        /// stick, rising toward 2.5x near idle, reachable on every acceleration ramp, every partial stick, the phial's
+        /// 0.35 move scale and the pivot's 0.15. It is a separate defect from the missing loop flags (PlayerArtImport)
+        /// and fixing either alone leaves the other.
+        ///
+        /// Every child is put on the WALK cycle. That is forced, not chosen: the ring's sample radii are `authored
+        /// speed / base speed`, so a walk clip at its own sample must keep its authored 48-tick cycle or all nine radii
+        /// move. The run's sample follows through <c>PlayerLocomotion.RunEffectiveSpeed</c>; its on-screen cadence is
+        /// unchanged, because the playback rate divides by that same figure.
+        ///
+        /// KNOWN COST, reported every run rather than buried: the idle is 120 ticks and is scaled 2.5x by this. At a
+        /// standstill the idle is the only weighted child, so the breathing loop runs two and a half times fast. The
+        /// remedy is art, not code — an idle authored at 48 ticks, or a short stand loop for the tree's origin — and it
+        /// is in the J1 lane report as a request.
+        /// </summary>
+        private static void NormaliseCycleLengths(ContentContext ctx, BlendTree tree)
+        {
+            ChildMotion[] children = tree.children;
+            float worst = 1f;
+            string worstName = "";
+            for (int i = 0; i < children.Length; i++)
+            {
+                AnimationClip clip = children[i].motion as AnimationClip;
+                if (clip == null || clip.length <= 0f) continue;
+                int ticks = Mathf.RoundToInt(clip.length * 60f);
+                float scale = PlayerLocomotion.CycleTimeScale(ticks);
+                if (scale <= 0f) scale = 1f;
+                children[i].timeScale = scale;
+                float away = scale >= 1f ? scale : 1f / scale;
+                if (away > worst) { worst = away; worstName = PlayerLocomotion.ClipNameOf(clip.name); }
+            }
+            tree.children = children;
+            Debug.Log("[Content] PlayerPrefab: blend-tree children normalised to the " + PlayerLocomotion.WalkCycleTicks
+                + "-tick walk cycle (largest rescale " + worst.ToString("0.00") + "x on '" + worstName + "')");
+            if (worst > 1.5f)
+                ctx.Warn("PlayerPrefab: '" + worstName + "' is time-scaled " + worst.ToString("0.00")
+                    + "x to share the locomotion cycle. The gait is correct and that clip's own cadence is not; "
+                    + "re-author it at " + PlayerLocomotion.WalkCycleTicks + " ticks, or give the tree's origin a short stand loop.");
         }
 
         private static AnimatorState FindState(AnimatorStateMachine sm, string name)

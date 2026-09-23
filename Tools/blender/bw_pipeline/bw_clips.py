@@ -91,7 +91,11 @@ PLAYER_ATTACKS = [
 
 # ---- B2 baseline seconds (attacks.json `player`, 2026-09-05) ------------------------------------
 BASELINE = {
-    "dodge": 0.62, "phial": 1.15, "guardEnterTicks": 2, "guardExit": 0.10, "guardImpact": 0.12,
+    # Wave J (J1): the roll's period is DS3's own 42 ticks (0.70 s, was 0.62/37). Joel played Wave H and said "The
+    # rolls dont feel great still. I want to really ROLL" - which is about the BODY, so the clip was rewritten from a
+    # crouch-and-slide into one full revolution and needed the room to be one. Holding Wave H's 16-tick naked tail
+    # against the new period yields DS3's own 26 i-frames. dodge_clip raises if this and the clip length disagree.
+    "dodge": 0.70, "phial": 1.15, "guardEnterTicks": 2, "guardExit": 0.10, "guardImpact": 0.12,
     "deflect": 0.22, "guardBreak": 1.15, "hurtLight": 0.28, "hurtHeavy": 0.62, "glaiveArtRecover": 0.70,
 }
 
@@ -111,7 +115,7 @@ SHARED_CLIPS = [
     ("run_loop", ticks(0.60), True, "sprint (B2 PlayerClipTable.RunLoop)"),
     ("turn_l", ticks(0.30), False, "turn in place 90 deg left"),
     ("turn_r", ticks(0.30), False, "turn in place 90 deg right"),
-    ("dodge_fwd", ticks(BASELINE["dodge"]), False, "i-frames 0.17-0.39 s = ticks 10-23; travel 3.35 m stripped (motor)"),
+    ("dodge_fwd", ticks(BASELINE["dodge"]), False, "i-frames ticks [0,26) of 42; travel 2.58 m, rootMotionPolicy none (the planar curve is body-centre compensation, not travel)"),
     ("dodge_back", ticks(BASELINE["dodge"]), False, ""),
     ("dodge_left", ticks(BASELINE["dodge"]), False, ""),
     ("dodge_right", ticks(BASELINE["dodge"]), False, ""),
@@ -121,7 +125,7 @@ SHARED_CLIPS = [
     ("hurt_right", ticks(BASELINE["hurtLight"]), False, ""),
     ("hurt_heavy", ticks(BASELINE["hurtHeavy"]), False, "heavy stagger (B2 hurtHeavySeconds)"),
     ("hurt_knockdown", ticks(1.60), False, "knockdown + rise"),
-    ("heal", ticks(BASELINE["phial"]), False, "Mourning Phial; application event 0.78 s = tick 47"),
+    ("heal", ticks(BASELINE["phial"]), False, "Mourning Phial; application event 0.40 s = tick 24 (Wave J: was 0.78 s = tick 47, latest payoff in the kit by 1.37x)"),
     ("death", ticks(2.00), False, "collapse; boss freeze at +0.40 s"),
     ("victory", ticks(2.50), False, "raise weapon, bell-strike stance"),
     ("grabbed", ticks(1.00), False, "held by a boss grab; boss-driven length, pose holds at the last frame"),

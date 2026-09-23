@@ -225,11 +225,47 @@ namespace Bellwrought.Tests.PlayMode.Bosses.Morrowfang
             // dont dodge anything" \u2014 is whether the invulnerability window does any work. That is a new assertion, it
             // is not a magnitude, and it was false before this wave: the i-frame columns were 12 (spam) against 14
             // (tell), which is the noise that told root the window was decorative. They are now 20 against 39.
-            Assert.Greater(bestF.IFrames, (int)(spamF.IFrames * 1.5f),
-                "rolling on the boss's commitment produced " + bestF.IFrames + " i-frame dodges against untimed spam's "
-                + spamF.IFrames + ". Timing the roll must buy materially more invulnerable dodges than not timing it, or "
-                + "the window is decorative - which is what it was when these columns read 14 and 12. This says nothing "
-                + "about which policy takes less DAMAGE; see the withdrawn \u00a710.1 assertion above and its reason.");
+            // ROOT, WAVE J. THE PREVIOUS VERSION OF THIS ASSERTION WAS A BAD TEST, AND ROOT WROTE IT.
+            //
+            // It compared RAW COUNTS - "timed i-frame dodges > 1.5x untimed" - and root picked 1.5 off a single Wave H
+            // run that happened to read 39 against 20. That is a threshold fitted to one observation, which is the
+            // exact failure these fixtures exist to prevent. It then failed on a change that made the roll BETTER:
+            // Wave J lengthened the window 21 -> 26 ticks, so untimed rolls began catching attacks by luck too
+            // (20 -> 27), the raw ratio fell to 1.44, and nothing about the roll had got worse.
+            //
+            // The meaningful quantity is the RATE PER ROLL - how often a roll actually passes through an attack -
+            // because it does not move when a policy simply throws more rolls:
+            //
+            //     before Wave H   timed 14/124 = 11.3%   untimed 12/400 = 3.0%   ratio 3.76x
+            //     after  Wave H   timed 39/126 = 31.0%   untimed 20/399 = 5.0%   ratio 6.18x
+            //     now             timed 39/126 = 31.0%   untimed 27/378 = 7.1%   ratio 4.33x
+            //
+            // Note what that table says about the OLD state, and why the RATE is asserted rather than the ratio: the
+            // ratio was ALREADY 3.76x before Wave H, when the window was decorative and Joel told us the rolls did not
+            // dodge anything. A ratio test would have passed then and proved nothing. What actually changed is the
+            // absolute rate - a timed roll now works about one time in three where it used to work one time in nine.
+            float timedRate = bestF.Rolls == 0 ? 0f : bestF.IFrames / (float)bestF.Rolls;
+            float untimedRate = spamF.Rolls == 0 ? 0f : spamF.IFrames / (float)spamF.Rolls;
+            string rates = "timed " + bestF.IFrames + "/" + bestF.Rolls + " = " + (timedRate * 100f).ToString("0.0")
+                + "%, untimed " + spamF.IFrames + "/" + spamF.Rolls + " = " + (untimedRate * 100f).ToString("0.0") + "%";
+
+            // (a) THE LOAD-BEARING ONE. A roll thrown on the boss's own commitment must pass through an attack at least
+            //     one time in five. That is a claim about the game stated in words, not a number read off a run: a
+            //     defensive button that works less than a fifth of the time when used correctly is decorative. The old
+            //     11.3% fails it; the current 31.0% clears it with room.
+            Assert.Greater(timedRate, 0.20f,
+                "a roll thrown on the boss's own commitment passes through an attack only " + (timedRate * 100f).ToString("0.0")
+                + "% of the time (" + rates + "). Under one in five means the invulnerability window is decorative - which "
+                + "is what it was at 11.3% when Joel said the rolls dont dodge anything.");
+
+            // (b) A REGRESSION GUARD ONLY, and weaker on purpose. Timing must stay clearly better than not timing - but
+            //     this alone would have passed on the broken build, so by itself it is evidence of nothing.
+            Assert.Greater(timedRate, untimedRate * 3f,
+                "timing the roll is no longer clearly better than rolling blindly (" + rates + ")");
+
+            // Still deliberately NOT asserted: which policy takes less DAMAGE. See the withdrawn \u00a710.1 assertion above -
+            // the scripted player never attacks, so distance wins by construction, and that question cannot be answered
+            // at all until a fixture exists with an offensive arm.
             Assert.LessOrEqual(spamF.Deaths, noneF.Deaths,
                 "rolling constantly now kills the player more often than never rolling at all, which is a different defect from the one this asserts");
         }

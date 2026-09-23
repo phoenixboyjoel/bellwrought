@@ -129,8 +129,16 @@ namespace Bellwrought.Tests.EditMode.Player
                 float dot = Vector2.Dot(sample.normalized, PlayerLocomotion.WalkAxes[i]);
                 Assert.AreEqual(1f, dot, 1e-3f, PlayerLocomotion.WalkClips[i] + " must sit along its authored direction");
             }
-            Assert.AreEqual(PlayerLocomotion.RunSpeed / BaseMoveSpeed, PlayerLocomotion.RunSample(BaseMoveSpeed).y, 1e-4f);
+            // Wave J: the run's sample is its EFFECTIVE foot speed - 2.3 m over the walk's 48-tick cycle, not over
+            // its own 36 - because the blend tree normalises every child onto one cycle length (PlayerPrefabGenerator
+            // .NormaliseCycleLengths). Its authored speed is still 3.833; what the tree produces is 2.875, and the
+            // sample has to be the one the tree produces or the rate rule is correcting against a fiction.
+            Assert.AreEqual(PlayerLocomotion.RunEffectiveSpeed / BaseMoveSpeed, PlayerLocomotion.RunSample(BaseMoveSpeed).y, 1e-4f);
             Assert.AreEqual(0f, PlayerLocomotion.RunSample(BaseMoveSpeed).x, 1e-6f, "the run clip goes straight ahead");
+            Assert.AreEqual(PlayerLocomotion.RunSpeed * PlayerLocomotion.RunCycleTicks / PlayerLocomotion.WalkCycleTicks,
+                PlayerLocomotion.RunEffectiveSpeed, 1e-4f, "the effective speed is derived from the two authored lengths, never typed");
+            Assert.AreEqual(1f, PlayerLocomotion.CycleTimeScale(PlayerLocomotion.WalkCycleTicks), 1e-6f,
+                "the walk cycle is the tree's cycle, so a walk child is never rescaled and the ring's nine radii never move");
         }
 
         [Test]
@@ -151,8 +159,13 @@ namespace Bellwrought.Tests.EditMode.Player
         {
             // clips.json: "scale playback rate by (motor speed / speedMetresPerSecond of the clip)".
             float forward = PlayerLocomotion.PlaybackRate(0f, 1f, BaseMoveSpeed);
-            Assert.AreEqual(BaseMoveSpeed / PlayerLocomotion.RunSpeed, forward, 1e-3f,
-                "running straight ahead at base speed is the run clip's rule: 4.65 / 3.833");
+            Assert.AreEqual(BaseMoveSpeed / PlayerLocomotion.RunEffectiveSpeed, forward, 1e-3f,
+                "running straight ahead at base speed is the run clip's rule against the speed the TREE produces: 4.65 / 2.875");
+            // and the run's cadence ON SCREEN is unchanged by Wave J, which is the check that the timeScale and the
+            // rate are two halves of one correction rather than two opinions: 0.75 x 1.617 = 1.213 = 4.65 / 3.833.
+            Assert.AreEqual(BaseMoveSpeed / PlayerLocomotion.RunSpeed,
+                forward * PlayerLocomotion.CycleTimeScale(PlayerLocomotion.RunCycleTicks), 1e-3f,
+                "normalising the run onto the walk cycle must not change the speed the run clip plays at");
 
             float lateral = PlayerLocomotion.PlaybackRate(1f, 0f, BaseMoveSpeed);
             Assert.AreEqual(BaseMoveSpeed / PlayerLocomotion.WalkLateralSpeed, lateral, 1e-3f,

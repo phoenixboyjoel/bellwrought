@@ -49,6 +49,30 @@ namespace Bellwrought.Player
         public const float RunSpeed = 3.833f;
         public const int WalkCycleTicks = 48;
         public const int RunCycleTicks = 36;
+        /// <summary>The idle loop's authored length. It is not a gait, but it IS a blend-tree child, so it is here.</summary>
+        public const int IdleCycleTicks = 120;
+
+        /// <summary>
+        /// J3/J1 (Wave J). Mecanim time-synchronises a blend tree's children by normalized time, so a tree holding a
+        /// 120-tick idle, eight 48-tick walks and a 36-tick run has no single cadence: the blended cycle is pulled
+        /// between the children's lengths, and <see cref="ReferenceFootSpeed"/> assumes it is constant. The tree is
+        /// therefore built with a per-child timeScale that normalises every child to ONE cycle length, and that length
+        /// is the WALK cycle — not a choice: the walk ring's sample radii are `authored speed / base speed`, and for a
+        /// clip at its own sample to play at rate 1 without sliding, its cycle must stay its authored 48 ticks. Fixing
+        /// the length anywhere else would move all nine sample radii.
+        ///
+        /// The run is the one moving clip whose length is not the walk's, so normalising it changes its EFFECTIVE foot
+        /// speed: 2.3 m per 48 ticks instead of per 36. Its on-screen cadence is unchanged, because the playback rate
+        /// divides by this same figure and 0.75 x 1.617 is the 1.213 it always played at; what changes is that the
+        /// number the blend tree and the rate rule agree on is now the number the clip actually produces.
+        /// </summary>
+        public const float RunEffectiveSpeed = RunSpeed * RunCycleTicks / WalkCycleTicks;   // 2.875 m/s
+
+        /// <summary>The per-child blend-tree timeScale that puts <paramref name="clipTicks"/> on the walk cycle.</summary>
+        public static float CycleTimeScale(int clipTicks)
+        {
+            return clipTicks > 0 ? (float)clipTicks / WalkCycleTicks : 1f;
+        }
 
         /// <summary>Foot speed of each walk clip, indexed by <see cref="LocomotionDirection"/>.</summary>
         public static readonly float[] WalkFootSpeeds =
@@ -122,11 +146,15 @@ namespace Bellwrought.Player
             return WalkAxes[direction] * (WalkFootSpeeds[direction] / baseMoveSpeed);
         }
 
-        /// <summary>The run clip's place in the same velocity space: straight ahead at its authored foot speed.</summary>
+        /// <summary>
+        /// The run clip's place in the same velocity space: straight ahead at the foot speed it actually produces once
+        /// the tree has normalised it onto the walk cycle (<see cref="RunEffectiveSpeed"/>). Before Wave J this used
+        /// the authored 3.833 m/s, which is the speed the clip has in isolation and not the one it has in the tree.
+        /// </summary>
         public static Vector2 RunSample(float baseMoveSpeed)
         {
             if (baseMoveSpeed <= 0f) return Vector2.zero;
-            return new Vector2(0f, RunSpeed / baseMoveSpeed);
+            return new Vector2(0f, RunEffectiveSpeed / baseMoveSpeed);
         }
 
         // ---------------------------------------------------------------- playback rate (the no-foot-slide rule)
@@ -159,14 +187,18 @@ namespace Bellwrought.Player
             float m = Mathf.Sqrt(strafeX * strafeX + strafeY * strafeY);
             float ring = RingFootSpeed(strafeX, strafeY);
             float ringRatio = ring / baseMoveSpeed;
+            // Wave J: the idle-to-walk branch is only true when the blended CADENCE is constant across that blend,
+            // which is what the tree's per-child timeScale now guarantees (PlayerPrefabGenerator, J3's finding 2).
+            // Before that the cadence stretched toward the 120-tick idle and this line returned a speed the feet were
+            // not producing - a 1.75x slide at half stick, rising toward 2.5x near idle.
             if (m <= ringRatio) return m * baseMoveSpeed;                    // idle-to-walk blend: rate stays 1
-            float runRatio = RunSpeed / baseMoveSpeed;
+            float runRatio = RunEffectiveSpeed / baseMoveSpeed;
             float forwardness = m > 1e-6f ? strafeY / m : 0f;                // 1 straight ahead, 0 at 90 degrees, 0 behind
             if (forwardness < 0f) forwardness = 0f;
             float t = runRatio > ringRatio ? (m - ringRatio) / (runRatio - ringRatio) : 1f;
             if (t < 0f) t = 0f; else if (t > 1f) t = 1f;
             t *= forwardness;
-            return ring + (RunSpeed - ring) * t;
+            return ring + (RunEffectiveSpeed - ring) * t;
         }
 
         /// <summary>

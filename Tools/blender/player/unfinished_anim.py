@@ -1312,49 +1312,143 @@ def turn_clip(pz, name, T, sign):
     return pz.end(weapon=None, extra={"turnDegrees": 90 * sign})
 
 
-def dodge_clip(pz, name, T, direction):
-    st = stance_for("vigil")
-    d = Vector((direction[0], direction[1], 0.0)).normalized()
-    travel = 3.35
-    end_t = bw_clips.ticks(0.49)
-    i0, i1 = bw_clips.DODGE_IFRAMES
+# ---- the roll (J1, Wave J) ----------------------------------------------------------------------
+# Joel, after Wave H: "The rolls dont feel great still. I want to really ROLL." The window was not the
+# problem (Wave H put it on tick 0, which is DS3's own value and is not touched here). THE BODY was.
+#
+# What the clip did before, measured off its own keyframes: the deepest pose was `chest 38 deg, root
+# -0.16 m, feet lifted 0.16 m` held for nine ticks. That is a CROUCH AND A SLIDE. The silhouette never
+# left upright, nothing ever went over, and the only thing that said "roll" was 2.58 m of motor travel
+# underneath a body that stayed standing. There was also a real defect: the tick-6 key planted the feet
+# in world space while the authored root was already 3.35 x (1 - (1-6/29)^3) = 1.678 m along, and the
+# exporter zeroes the planar Root curve (rootMotionPolicy "xz"), so what shipped was a 1.68 m LEG
+# STRETCH for twelve ticks - the legs trailing a metre and a half behind the body, then snapping forward.
+#
+# What it does now: ONE FULL REVOLUTION about the horizontal axis perpendicular to the travel direction,
+# authored on the Root bone, with the body folding into a tuck and coming out of it. Three rules make it
+# a roll rather than a cartwheel, and each one is arithmetic rather than taste:
+#
+#  1. THE REVOLUTION IS LOCKED TO THE MOTOR'S OWN TRAVEL CURVE. theta(t) = 360 x Progress(t, e) with the
+#     same Progress (MotionSpec.Progress, Scripts/Combat/CombatTypes.cs), the same travel window and the
+#     same exponent the runtime uses. A wheel whose rotation and translation share one curve never slips,
+#     and a body that slips is exactly the "slide" this clip was. CORROBORATION that the numbers were
+#     already right: 2.58 m in one revolution implies a rolling radius of 2.58 / (2*pi) = 0.411 m, which
+#     is a real tucked-human radius. The authored travel and one revolution agree without being fitted.
+#  2. THE PIVOT IS THE PELVIS, NOT THE FLOOR. The Root bone's head sits on the ground, so spinning it
+#     about itself is a cartwheel: the pelvis would swing 0.98 m ahead of the capsule at quarter-roll and
+#     0.98 m behind it at three-quarters, and the body would visibly travel BACKWARDS between ticks 11
+#     and 19. The clip therefore carries a planar Root term of -ROLL_PIVOT_Z x sin(theta) x direction,
+#     which is exactly the pivot's own swing cancelled, nets to zero at both ends and peaks at 0.98 m.
+#     That is why rootMotionPolicy is "none" and not "xz": it is not travel - the motor still owns every
+#     metre the player covers - it is the body's turning centre being kept over the capsule, and a
+#     stripped planar curve would delete precisely the correction. The mesh-to-hurtbox divergence it
+#     implies is bounded by 0.98 m and is confined to the invulnerable window: at tick 26, where the
+#     i-frames end, theta is 355.3 deg and the correction is 0.07 m.
+#  3. THE BODY RIDES AT A FIXED HEIGHT WHILE IT IS OVER. Root z = ride(tuck) - ROLL_PIVOT_Z x cos(theta)
+#     holds the pelvis at `ride` through the whole revolution: 0.95 m standing, ROLL_RIDE_HEIGHT while
+#     tucked. Every other part of the body hangs below the pelvis by whatever the fold leaves it, so
+#     ROLL_RIDE_HEIGHT is the single number that decides whether anything grazes the floor at the
+#     inversion. It is the one value in this clip that a render settles and arithmetic cannot.
+ROLL_REVOLUTION_DEGREES = 360.0
+ROLL_PIVOT_Z = P["hip"]          # 0.98 m: the Pelvis bone's head, the point the body turns about
+ROLL_RIDE_HEIGHT = 0.66          # world height of that point at full tuck (standing it is 0.95)
+# Mirrors of the `player` block of Assets/Bellwrought/Data/Weapons/attacks.json. They are MIRRORS, not a
+# second authority - attacks.json is the runtime truth (SHARED_CONTRACTS s4) - and they exist only so the
+# revolution can be locked to the motor's curve. bw_clips.BASELINE["dodge"] supplies the TICK COUNT.
+DODGE_TRAVEL_END_TICKS = 29      # player.dodgeTravelEndSeconds 0.49
+DODGE_EASE = 2.0                 # player.dodgeEaseExponent
+DODGE_IFRAME_TICKS = (0, 26)     # player.dodgeIFrameStart 0.00 / dodgeIFrameEnd 0.4333
 
-    def dist(t):
-        u = min(1.0, t / float(end_t))
-        return travel * (1 - (1 - u) ** 3)
-    fl0, fr0 = Vector(st["foot_l"][0]), Vector(st["foot_r"][0])
-    lean_p = 24.0 * (-d.y)      # forward dodge leans forward
-    lean_r = 20.0 * d.x         # left dodge rolls left
+
+def dodge_progress(tick, end=DODGE_TRAVEL_END_TICKS, e=DODGE_EASE):
+    """MotionSpec.Progress(seconds, easeExponent) from Scripts/Combat/CombatTypes.cs, transcribed: the
+    rational sigmoid t^e / (t^e + (1-t)^e). Keep the two in step or the wheel slips."""
+    u = min(1.0, max(0.0, tick / float(end)))
+    if u <= 0.0:
+        return 0.0
+    if u >= 1.0:
+        return 1.0
+    a = u ** e
+    b = (1.0 - u) ** e
+    return a / (a + b)
+
+
+# One row per authored key: (tick, tuck 0..1, extra root dip in metres, chest fold deg, head pitch deg,
+# left foot, right foot, right hand, left hand). The fold is written for a FORWARD roll and is rotated
+# onto the travel axis by dodge_clip. Foot and hand positions are BODY frame (metres from the Root head,
+# before the revolution); the poser wants feet in the Root's translated frame, so dodge_clip adds the
+# root offset back on the way in. Hands are already Root-local and are passed through.
+_ROLL_KEYS = [
+    # tick tuck   dip  chest head   foot_l                foot_r                 hand_r                  hand_l
+    (0,   0.00,  0.00,   5,  -3, (0.18, -0.16, 0.10), (-0.17, 0.12, 0.10), (-0.30, -0.24, 0.90), (0.30, -0.18, 0.96)),
+    (3,   0.30, -0.06,  26,  -8, (0.18, -0.16, 0.10), (-0.17, 0.12, 0.10), (-0.30, -0.22, 0.72), (0.30, -0.18, 0.74)),
+    (7,   0.80, -0.04,  48, -18, (0.17, -0.02, 0.26), (-0.16, 0.16, 0.30), (-0.26, -0.46, 0.42), (0.28, -0.40, 0.50)),
+    (11,  1.00,  0.00,  58, -34, (0.16, -0.30, 0.78), (-0.15, -0.24, 0.82), (-0.26, -0.34, 0.92), (0.27, -0.30, 0.94)),
+    (14,  1.00,  0.00,  62, -40, (0.15, -0.34, 0.92), (-0.14, -0.30, 0.96), (-0.25, -0.30, 1.00), (0.26, -0.26, 1.02)),
+    (17,  1.00,  0.00,  56, -34, (0.16, -0.30, 0.80), (-0.15, -0.26, 0.84), (-0.27, -0.34, 0.88), (0.28, -0.30, 0.90)),
+    (20,  0.90,  0.00,  44, -22, (0.17, -0.16, 0.42), (-0.16, -0.06, 0.36), (-0.30, -0.26, 0.72), (0.30, -0.20, 0.76)),
+    (24,  0.55, -0.06,  34, -14, (0.19, -0.20, 0.12), (-0.18, 0.06, 0.10), (-0.32, -0.20, 0.80), (0.31, -0.14, 0.84)),
+    (29,  0.20, -0.17,  24,  -8, (0.20, -0.22, 0.10), (-0.18, 0.10, 0.10), (-0.31, -0.16, 0.80), (0.30, -0.12, 0.86)),
+    (34,  0.05, -0.08,  12,  -4, (0.19, -0.20, 0.10), (-0.18, 0.10, 0.10), (-0.30, -0.20, 0.86), (0.30, -0.16, 0.92)),
+    (42,  0.00,  0.00,   5,  -3, (0.18, -0.16, 0.10), (-0.17, 0.12, 0.10), (-0.30, -0.24, 0.90), (0.30, -0.18, 0.96)),
+]
+
+
+def dodge_clip(pz, name, T, direction):
+    """One revolution, tucked, travelling along `direction`. See the block comment above for the three
+    rules. `T` is the clip length in ticks and comes from bw_clips (attacks.json dodgeDurationSeconds)."""
+    st = stance_for("vigil")
+    # The key schedule below is authored AGAINST the 42-tick period, so a clip length that disagrees would silently
+    # drop the closing stance key and leave the body mid-rise on its last frame. Fail loudly instead: this is the one
+    # cross-file dependency this lane could not land itself (see Docs/WaveJ/J1_ROLL.md "What root must run").
+    if int(T) != _ROLL_KEYS[-1][0]:
+        raise ValueError(
+            "dodge_clip is authored for a %d-tick roll and was asked for %d. attacks.json player.dodgeDurationSeconds "
+            "is 0.70; set bw_clips.BASELINE['dodge'] = 0.70 to match, or re-author _ROLL_KEYS."
+            % (_ROLL_KEYS[-1][0], int(T)))
+    d = Vector((direction[0], direction[1], 0.0)).normalized()
+    # The spin axis is up x d, which for the four authored directions is exactly +/-X (fore/aft roll) or
+    # +/-Y (lateral roll), so it decomposes into the poser's pitch/roll channels without loss:
+    #   fwd  d=(0,-1) -> axis +X -> pitch +theta        back  d=(0,+1) -> axis -X -> pitch -theta
+    #   left d=(+1,0) -> axis +Y -> roll  +theta        right d=(-1,0) -> axis -Y -> roll  -theta
+    pitch_sign, roll_sign = -d.y, d.x
+    # Keys are spaced so no single step exceeds 80 degrees. That is not a style choice: the poser
+    # resolves each key's euler against the previous one with Blender's compatible_eul, which only
+    # corrects a difference GREATER than 3*pi/2 (270 deg). A uniform 90-degree schedule lands exactly on
+    # that threshold at the 270 -> 360 step and would silently unwind the last quarter of the
+    # revolution. The largest step in _ROLL_KEYS is 72.7 degrees (tick 14 -> 17).
+    schedule = []
     pz.begin(name, T, False)
-    k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
-    # crouch + push
-    k = Key(6, "BEZIER", "EASE_IN")
-    r = d * dist(6)
-    apply_pose(k, st, root=(r.x, r.y, st["root"][2] - 0.10), chest=(lean_p * 0.6 + 8, 0, lean_r * 0.6), pelvis=(6, 0, lean_r * 0.3), head=(-6, 0, 0),
-               hand_r=((-0.30, -0.10, 0.80), (0.2, -0.70, -0.68), 0), hand_l=((0.30, -0.06, 0.82), (0.2, -0.8, -0.55), 0),
-               foot_l=(fl0, 0, st["foot_l"][2]), foot_r=(fr0, 0, st["foot_r"][2]))
-    pz.key(k)
-    # airborne tuck through the i-frames
-    for t in (i0 + 2, (i0 + i1) // 2, i1 - 2):
-        k = Key(t, "BEZIER", "AUTO")
-        r = d * dist(t)
-        tuck = Vector((0, 0, 0.16))
-        apply_pose(k, st, root=(r.x, r.y, st["root"][2] - 0.16), chest=(lean_p + 14, 0, lean_r), pelvis=(10, 0, lean_r * 0.5), head=(-10, 0, 0),
-                   hand_r=((-0.30, -0.04, 0.78), (0.2, -0.60, -0.77), 0), hand_l=((0.30, 0.02, 0.80), (0.2, -0.7, -0.68), 0),
-                   foot_l=(r + fl0 + tuck + Vector((0, 0.10, 0)), 20, st["foot_l"][2]), foot_r=(r + fr0 + tuck + Vector((0, 0.10, 0)), 20, st["foot_r"][2]))
+    for tick, tuck, dip, chest_fold, head_pitch, fl, fr, hr, hl in _ROLL_KEYS:
+        if tick > T:
+            continue
+        theta = ROLL_REVOLUTION_DEGREES * dodge_progress(tick)
+        th = D(theta)
+        # rule 2: cancel the pivot's own planar swing so the turning centre stays over the capsule
+        planar = d * (-ROLL_PIVOT_Z * math.sin(th))
+        # rule 3: hold the pivot at `ride` through the revolution
+        ride = lerp(ROLL_PIVOT_Z + st["root"][2], ROLL_RIDE_HEIGHT, tuck)
+        root = Vector((planar.x, planar.y, ride - ROLL_PIVOT_Z * math.cos(th) + dip))
+        k = Key(tick, "BEZIER", "EASE_IN_OUT" if tick in (0, T) else "AUTO")
+        chest = (chest_fold * pitch_sign, 0.0, chest_fold * roll_sign)
+        pelvis = (chest_fold * 0.55 * pitch_sign, 0.0, chest_fold * 0.55 * roll_sign)
+        head = (head_pitch * pitch_sign, 0.0, head_pitch * roll_sign)
+        apply_pose(k, st, root=root, chest=chest, pelvis=pelvis, spine1=spine_from_chest(chest),
+                   spine2=spine_from_chest(chest), head=head,
+                   hand_r=(Vector(hr), (0.2, -0.70, -0.68), 0), hand_l=(Vector(hl), (0.2, -0.80, -0.55), 0),
+                   foot_l=(Vector(fl) + root, 0, st["foot_l"][2]), foot_r=(Vector(fr) + root, 0, st["foot_r"][2]))
+        # rule 1: the revolution itself, on the Root bone
+        k.bone("Root", pitch=theta * pitch_sign, roll=theta * roll_sign)
         pz.key(k)
-    # landing step, settle
-    k = Key(i1 + 3, "BEZIER", "EASE_OUT")
-    r = d * dist(i1 + 3)
-    apply_pose(k, st, root=(r.x, r.y, st["root"][2] - 0.08), chest=(lean_p * 0.5 + 6, 0, lean_r * 0.4), pelvis=(4, 0, 0), head=(-4, 0, 0),
-               foot_l=(d * dist(end_t) + fl0, 0, st["foot_l"][2]), foot_r=(d * dist(end_t) + fr0, 0, st["foot_r"][2]))
-    pz.key(k)
-    k = Key(T, "BEZIER", "EASE_IN_OUT")
-    r = d * dist(T)
-    apply_pose(k, st, root=(r.x, r.y, st["root"][2]), foot_l=(r + fl0, 0, st["foot_l"][2]), foot_r=(r + fr0, 0, st["foot_r"][2]))
-    pz.key(k)
-    return pz.end(policy="xz", weapon=None, extra={"iFrames": [i0, i1], "travelMetres": travel, "direction": [round(d.x, 3), round(d.y, 3)],
-                                                  "lateCancelTick": end_t})
+        schedule.append([tick, round(theta, 1)])
+    i0, i1 = DODGE_IFRAME_TICKS
+    return pz.end(policy="none", weapon=None,
+                  extra={"iFrames": [i0, i1], "travelMetres": 2.58, "direction": [round(d.x, 3), round(d.y, 3)],
+                         "lateCancelTick": T, "revolutionDegrees": ROLL_REVOLUTION_DEGREES,
+                         "revolutionEndTick": DODGE_TRAVEL_END_TICKS,
+                         "pivotHeightMetres": round(ROLL_PIVOT_Z, 3), "rideHeightMetres": ROLL_RIDE_HEIGHT,
+                         "rootPlanarIsCompensationNotTravel": True,
+                         "rootPlanarPeakMetres": round(ROLL_PIVOT_Z, 3), "spinSchedule": schedule})
 
 
 def hurt_clip(pz, name, T, kind):
@@ -1413,22 +1507,44 @@ def hurt_clip(pz, name, T, kind):
     return pz.end(policy="none", weapon=None, extra={"hitDirection": kind})
 
 
+# ---- the Mourning Phial (J1, Wave J) -------------------------------------------------------------
+# Joel, after Wave H: "the drinking is a little slow." Two things were slow and only one of them was a
+# number. The NUMBER is attacks.json player.phialApplySeconds, 0.78 s -> 0.40 s; the derivation is in
+# that row's notes and in Docs/WaveJ/J1_ROLL.md s3. The CLIP is the other half: its beats were pinned
+# at ev-14 / ev / ev+8 = ticks 33 / 47 / 55 of a 69-tick clip, so the last 14 ticks (0.233 s, a fifth of
+# a commitment the player cannot attack out of) were a HELD STANCE - no motion at all - and the first 33
+# were one slow reach. A 0.55 s reach is a longer wind-up than every attack in the kit except the Maul's
+# heavy (0.68 s): the player spent longer reaching for a bottle than winding up a two-handed maul.
+# The beats below are fractions of the clip instead, so the drink lands early and the recovery runs all
+# the way to the last frame.
+HEAL_APPLY_TICK = 24             # mirrors attacks.json player.phialApplySeconds 0.40 (0.40 x 60 = 24)
+HEAL_RAISE_TICKS = 14            # the flask's own travel to the lips, unchanged from the first pass
+
+
 def heal_clip(pz, name, T):
     st = stance_for("vigil")
-    ev = bw_clips.HEAL_EVENT_TICK
+    ev = min(HEAL_APPLY_TICK, T - 6)
     pz.begin(name, T, False)
     k = Key(0, "BEZIER", "EASE_IN"); apply_pose(k, st); pz.key(k)
-    k = Key(ev - 14, "BEZIER", "EASE_IN_OUT")
-    apply_pose(k, st, hand_l=((0.06, -0.20, 1.52), (0.2, -0.5, 0.84), 0), chest=(2, 6, 0), head=(-6, -4, 0))
+    # reach: the flask comes off the hip. ev - HEAL_RAISE_TICKS, so the raise keeps its authored length
+    # and everything taken out of the phial's latency comes out of the reach, which is where it was.
+    k = Key(max(2, ev - HEAL_RAISE_TICKS), "QUAD", "EASE_OUT")
+    apply_pose(k, st, hand_l=((0.22, -0.26, 1.02), (0.3, -0.7, 0.62), 0), chest=(4, 8, 0), head=(-4, -6, 0))
     pz.key(k)
-    k = Key(ev, "BEZIER", "EASE_OUT")
+    # the drink: head back, flask at the lips. THIS TICK IS THE APPLICATION EVENT.
+    k = Key(ev, "QUAD", "EASE_OUT")
     apply_pose(k, st, hand_l=((0.04, -0.20, 1.60), (0.1, -0.4, 0.91), 0), chest=(-4, 6, 0), head=(-18, -4, 0))
     pz.key(k)
-    k = Key(ev + 8, "BEZIER", "EASE_IN_OUT")
-    apply_pose(k, st, hand_l=((0.06, -0.24, 1.56), (0.1, -0.5, 0.86), 0), chest=(-2, 6, 0), head=(-14, -4, 0))
+    # and the recovery, in three beats that reach the last frame instead of stopping two thirds in
+    k = Key(ev + max(4, (T - ev) // 5), "SINE", "EASE_IN_OUT")
+    apply_pose(k, st, hand_l=((0.08, -0.26, 1.50), (0.1, -0.5, 0.84), 0), chest=(-2, 6, 0), head=(-14, -4, 0))
     pz.key(k)
-    k = Key(T, "BEZIER"); apply_pose(k, st); pz.key(k)
-    return pz.end(weapon=None, extra={"applicationTick": ev, "moveSpeedFraction": 0.35})
+    k = Key(ev + max(8, ((T - ev) * 3) // 5), "SINE", "EASE_IN_OUT")
+    apply_pose(k, st, hand_l=((0.24, -0.24, 1.10), (0.3, -0.7, 0.56), 0), chest=(2, 7, 0), head=(-6, -6, 0))
+    pz.key(k)
+    k = Key(T, "BEZIER", "EASE_IN_OUT"); apply_pose(k, st); pz.key(k)
+    return pz.end(weapon=None, extra={"applicationTick": ev, "raiseTicks": HEAL_RAISE_TICKS,
+                                      "moveSpeedFraction": 0.35})
 
 
 def death_clip(pz, name, T):

@@ -73,7 +73,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 60af64d3ff74e004f99974bbd44c54f7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Bellwrought.Player::Bellwrought.Player.PlayerAnimatorDriver
-  animator: {fileID: 2121118375296813365}
+  animator: {fileID: 8870973305898904136}
   locomotionBlend: 0.08
   attackBlend: 0.045
   useLocomotionBlendTree: 1
@@ -149,6 +149,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Visual
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: b668025e8d9991042826c99781305afc, type: 2}
+    - target: {fileID: 5866666021909216657, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -161,41 +169,16 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5851889473059283266, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8178566749007023508}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2121118375296813365}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
---- !u!1 &2789974749594135176 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
-  m_PrefabInstance: {fileID: 3059794149886859225}
-  m_PrefabAsset: {fileID: 0}
---- !u!95 &2121118375296813365
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2789974749594135176}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: b668025e8d9991042826c99781305afc, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &3313571719044558898 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
+  m_PrefabInstance: {fileID: 3059794149886859225}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &8870973305898904136 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: e43ce4f9bc984d343ac11f40f3794c6f, type: 3}
   m_PrefabInstance: {fileID: 3059794149886859225}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &8881244604781360795 stripped

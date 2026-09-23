@@ -2,6 +2,10 @@
 // delay 1.05 s, regen 40/s (10/s guarding, unchanged), dodge refused at 0 with ActionRefused(NoStamina) and no state change.
 //
 // Wave G (lane G3, G-3) moved two of these: the rate 30 -> 40/s and the regen delay 0.62 s -> 0.25 s (37 -> 15 ticks).
+// Wave H (H1) reversed the delay to 0.6333 s (38 t, one past the 37-tick roll period) and cut the roll's cost 22 -> 10.
+// Wave J (J1) moved the roll's period to DS3's own 42 ticks, so the delay followed it by the same rule: 0.7167 s
+// (43 t). The property being preserved is "a chained roll refunds exactly nothing", and it is the PERIOD the delay has
+// to clear, not a number of its own - leaving 38 against a 42-tick period would have refunded 2.7 stamina a roll.
 // The delay was bit-identical to dodgeDurationSeconds and is armed at acceptance, so it expired on the exact tick the
 // next roll became legal and a chained roll regenerated on zero ticks. BALANCE §2a; measured by
 // PlayerRollAnswersTheFightTests.TheBarSurvivesTwoRollsAndTwoHitsPerBossCycle.
@@ -120,19 +124,21 @@ namespace Bellwrought.Tests.EditMode.Combat
             }
             using (CombatHarness h = new CombatHarness())
             {
-                // Wave H (H-1): regen delay 0.6333 s = 38 ticks after a spend that did not exhaust. Wave G had cut this
+                // Wave J (J1): regen delay 0.7167 s = 43 ticks after a spend that did not exhaust. Wave G had cut this
                 // to 15 to fix a real bug — 0.62 s was bit-identical to the dodge clip, so the delay expired on the
                 // exact tick the next roll became legal and a chained roll regenerated on zero ticks — but it cut it
-                // the wrong way. 38 is ONE TICK PAST the roll's own 37-tick period: the same relationship DS3 has (its
-                // delay is one roll period), stated deliberately rather than landing on it by coincidence, and off the
-                // clip length so the bit-collision cannot come back. The roll therefore ends on tick 38 and regen
-                // begins on 39, so a chained roll still refunds exactly nothing — which is the point.
+                // the wrong way. The rule since H1 is ONE TICK PAST the roll's own period: the same relationship DS3
+                // has (its delay is one roll period), stated deliberately rather than landing on it by coincidence,
+                // and off the clip length so the bit-collision cannot come back. J1 moved the period 37 -> 42, so the
+                // delay moved 38 -> 43 with it; leaving it at 38 would have refunded 4 ticks (2.7 stamina) on every
+                // chained roll, which is exactly the refund this rule exists to keep at zero. The roll therefore ends
+                // on tick 43 and regen begins on 44.
                 h.Resources.SetPools(100f, 60f, 0f, 3, 0);
                 h.Input.Press(PlayerAction.Dodge, 1);
-                h.Step(38);
-                Assert.AreEqual(50f, h.Resources.Stamina, 1e-4f, "60 - 10, no regen through tick 38");
+                h.Step(43);
+                Assert.AreEqual(50f, h.Resources.Stamina, 1e-4f, "60 - 10, no regen through tick 43");
                 h.Step(1);
-                Assert.AreEqual(50f + 2f / 3f, h.Resources.Stamina, 1e-4f, "regen resumes at tick 39, one tick after the roll's own period");
+                Assert.AreEqual(50f + 2f / 3f, h.Resources.Stamina, 1e-4f, "regen resumes at tick 44, one tick after the roll's own period");
             }
         }
 

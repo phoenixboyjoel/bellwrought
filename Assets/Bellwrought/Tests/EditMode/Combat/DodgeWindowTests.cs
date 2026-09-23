@@ -1,5 +1,12 @@
-// QA_MATRIX E09 (DodgeWindowTests) + A3 EM_Dodge_*: i-frames are ticks [6, 24) of the dodge (0.10–0.40 s); dodge attack
-// not before tick 24; the 10-tick dodge buffer survives a cancel window opening at press+9 and drops at press+10.
+// QA_MATRIX E09 (DodgeWindowTests) + A3 EM_Dodge_*: i-frames are ticks [0, 26) of the dodge (0.00–0.4333 s); dodge
+// attack not before tick 26; no press made inside a commitment is discarded.
+//
+// Wave J (lane J1): the roll's PERIOD is DS3's own 42 ticks (0.70 s, was 37). Joel played Wave H and said "The rolls
+// dont feel great still. I want to really ROLL" — which is about the body, so the clip was rewritten as an actual
+// revolution and given the room to do it in. Holding Wave H's 16-tick naked tail against the new period gives 26
+// i-frames, DS3's own count. Vulnerable-and-committed time is 16 ticks before and after, so the longer roll carries no
+// extra risk; what it costs is five more ticks before the next action and a chained-roll speed of 0.793x a run
+// (was 0.900x). Docs/WaveJ/J1_ROLL.md.
 //
 // Wave G (lane G3, G-3) widened the window from [10, 23) to [6, 24) - 13 ticks to 18, 35.1% of the clip to 48.6% -
 // because foreclaw_rake's active window is 15 ticks and no roll start could cover it, and because the old window
@@ -30,57 +37,61 @@ namespace Bellwrought.Tests.EditMode.Combat
         [Test]
         public void EM_Dodge_Boundaries()
         {
-            // Wave H (H-1): the window is [0, 21). There is deliberately NO "before the i-frames" case any more —
-            // that case existing at all was the defect. DS3's roll is invulnerable on the tick it begins, and the
-            // six ticks we used to spend committed-but-vulnerable were the whole of "the rolls dont dodge anything".
+            // Wave H (H-1): the window starts on tick 0. There is deliberately NO "before the i-frames" case any
+            // more — that case existing at all was the defect. DS3's roll is invulnerable on the tick it begins, and
+            // the six ticks we used to spend committed-but-vulnerable were the whole of "the rolls dont dodge
+            // anything". Wave J (J1) moved the PERIOD to DS3's own 42 ticks so the clip has room to be an actual
+            // revolution, and the same tail rule then gives DS3's own count: the window is [0, 26).
             Assert.AreEqual("iframe", ContactAtDodgeLocal(0), "tick 0: invulnerable on the tick the roll begins — this is the point");
-            Assert.AreEqual("iframe", ContactAtDodgeLocal(20), "tick 20: last i-frame tick");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(21), "tick 21: i-frames over, and the 16-tick naked tail begins");
-            Assert.AreEqual("hit", ContactAtDodgeLocal(36), "tick 36: still committed, still exposed — the tail is what punishes a panic roll");
+            Assert.AreEqual("iframe", ContactAtDodgeLocal(25), "tick 25: last i-frame tick");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(26), "tick 26: i-frames over, and the 16-tick naked tail begins");
+            Assert.AreEqual("hit", ContactAtDodgeLocal(41), "tick 41: still committed, still exposed — the tail is what punishes a panic roll");
 
-            // the recovery is a commitment: nothing is cancelable at tick 36, everything is at 37 (the clip's end)
+            // the recovery is a commitment: nothing is cancelable at tick 41, everything is at 42 (the clip's end)
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                h.Input.Press(PlayerAction.Guard, 5 + 33);           // 6-tick guard buffer: alive through local 38
+                h.Input.Press(PlayerAction.Guard, 5 + 38);           // 6-tick guard buffer: alive through local 43
                 h.Step(5 + 28);
                 Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 28: was the old cancel tick, now still committed");
-                h.Step(8);
-                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 36 of the dodge: still committed");
+                h.Step(13);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 41 of the dodge: still committed");
                 h.Step(1);
-                Assert.AreEqual(PlayerState.GuardEnter, h.State.State, "tick 37 of the dodge: the clip is over, cancel accepted");
+                Assert.AreEqual(PlayerState.GuardEnter, h.State.State, "tick 42 of the dodge: the clip is over, cancel accepted");
             }
-            // and a roll cannot be chained into another roll before tick 37
+            // and a roll cannot be chained into another roll before tick 42
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                h.Input.Press(PlayerAction.Dodge, 5 + 30, -1, new Vector3(1f, 0f, 0f));   // 10-tick dodge buffer
-                h.Step(5 + 36);
-                Assert.AreEqual(1, h.Events.CountState(PlayerState.Dodge), "tick 36: the second roll has not started");
+                h.Input.Press(PlayerAction.Dodge, 5 + 35, -1, new Vector3(1f, 0f, 0f));   // 10-tick dodge buffer
+                h.Step(5 + 41);
+                Assert.AreEqual(1, h.Events.CountState(PlayerState.Dodge), "tick 41: the second roll has not started");
                 h.Step(1);
-                Assert.AreEqual(2, h.Events.CountState(PlayerState.Dodge), "tick 37: the buffered roll fires at the clip's end");
+                Assert.AreEqual(2, h.Events.CountState(PlayerState.Dodge), "tick 42: the buffered roll fires at the clip's end");
             }
-            // dodge attack not before tick 21 (it follows the i-frame end; spec §13.2 "no overlap"). Wave H moved the
-            // window to [0, 21), and this rule follows it rather than being renumbered independently.
+            // dodge attack not before tick 26 (it follows the i-frame end; spec §13.2 "no overlap"). The window moved
+            // twice now, and this rule has followed it both times rather than being renumbered independently.
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                h.Input.Press(PlayerAction.Light, 5 + 18);
-                h.Step(5 + 20);
-                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 20 of the dodge: light still buffered");
+                h.Input.Press(PlayerAction.Light, 5 + 23);
+                h.Step(5 + 25);
+                Assert.AreEqual(PlayerState.Dodge, h.State.State, "tick 25 of the dodge: light still buffered");
                 Assert.IsTrue(h.Player.Buffer.Has(PlayerAction.Light));
                 h.Step(1);
-                Assert.AreEqual(PlayerState.DodgeAttack, h.State.State, "tick 21 of the dodge: Wake Cut");
+                Assert.AreEqual(PlayerState.DodgeAttack, h.State.State, "tick 26 of the dodge: Wake Cut");
                 Assert.AreEqual(1, h.Events.CountState(PlayerState.DodgeAttack));
             }
-            // an uninterrupted dodge lasts 37 ticks and travels 2.58 m (Vigil ×1.00) along the move direction
+            // an uninterrupted dodge lasts 42 ticks and travels 2.58 m (Vigil ×1.00) along the move direction. The
+            // travel window did NOT move with the period: J1 lengthened the clip, not the escape, so the last 13
+            // ticks are a stationary rise. 98.7% of the 2.58 m is now inside the i-frames (it was 87.3%).
             using (CombatHarness h = new CombatHarness())
             {
                 h.Input.Press(PlayerAction.Dodge, 5, -1, new Vector3(1f, 0f, 0f));
-                h.Step(5 + 36);
+                h.Step(5 + 41);
                 Assert.AreEqual(PlayerState.Dodge, h.State.State);
                 h.Step(1);
-                Assert.AreEqual(PlayerState.Locomotion, h.State.State, "dodge ends at 0.62 s = 37 ticks");
+                Assert.AreEqual(PlayerState.Locomotion, h.State.State, "dodge ends at 0.70 s = 42 ticks");
                 Assert.AreEqual(2.58f, h.Motor.Position.x, 1e-3f, "authored travel 2.58 m reached by 0.49 s (from a standstill: no momentum carried)");
                 Assert.AreEqual(0f, h.Motor.Position.z, 1e-4f);
             }
